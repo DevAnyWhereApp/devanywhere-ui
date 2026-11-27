@@ -21,3 +21,31 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # 客户端测试（vitest）此前不在门禁里；UI 重构以它作回归安全网，纳入门禁
+      - run: npm run test:client
+
+  # 设计对账：App 与 design-X1-refine-412.html 逐状态比对 DOM 骨架、样式指纹、像素与几何。
+  # 两侧在同机同浏览器渲染，结论与平台无关；CI 没有 .env，所以显式给 VITE_PORT。
+  design-parity:
+    runs-on: ubuntu-latest
+    env:
+      CI: '1'
+      VITE_PORT: '5174'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # 生成物必须与设计稿一致，且设计稿的 sha256 必须与钉住的一致（计划的 SSOT 修订协议）
+      - run: npm run design:check
+      - run: npm run parity
+      - run: npm run geometry
+      # 固定装置只存在于开发态：生产包里既不留字符串，也不留孤儿块
+      - run: npm run build:client
+      - name: production bundle must not contain the design fixture
+        run: |
+          test -z "$(ls dist/assets | grep -i fixture)" || { echo "fixture chunk leaked into dist/assets"; ls dist/assets | grep -i fixture; exit 1; }
+          test -z "$(grep -l -E '__design|DesignFixturePage|data-design-fixture' dist/assets/*.js)" || { echo "fixture strings leaked into dist/assets"; grep -l -E '__design|DesignFixturePage|data-design-fixture' dist/assets/*.js; exit 1; }

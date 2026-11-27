@@ -1723,28 +1723,40 @@ expect(await app.page.evaluate(auditGeometry, geometry), 'W5 几何').toEqual(aw
 
 **Files:** `.github/workflows/ci.yml`
 
-- [ ] 现有 `gate` 作业在 `npm test` 后加一步 `- run: npm run test:client`。
-- [ ] 新增作业：
+- [x] 现有 `gate` 作业在 `npm test` 后加一步 `- run: npm run test:client`。
+- [x] 新增作业（比计划初稿多了最后两步：构建之后断言生产包里没有固定装置的块与字符串，把 `V-22` 变成常驻门禁）：
 
 ```yaml
+  # 设计对账：App 与 design-X1-refine-412.html 逐状态比对 DOM 骨架、样式指纹、像素与几何。
+  # 两侧在同机同浏览器渲染，结论与平台无关；CI 没有 .env，所以显式给 VITE_PORT。
   design-parity:
     runs-on: ubuntu-latest
+    env:
+      CI: '1'
+      VITE_PORT: '5174'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version-file: .nvmrc, cache: npm }
+        with:
+          node-version-file: .nvmrc
+          cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # 生成物必须与设计稿一致，且设计稿的 sha256 必须与钉住的一致（计划的 SSOT 修订协议）
       - run: npm run design:check
       - run: npm run parity
-        env: { CI: '1', VITE_PORT: '5174' }
       - run: npm run geometry
-        env: { CI: '1', VITE_PORT: '5174' }
+      # 固定装置只存在于开发态：生产包里既不留字符串，也不留孤儿块
+      - run: npm run build:client
+      - name: production bundle must not contain the design fixture
+        run: |
+          test -z "$(ls dist/assets | grep -i fixture)" || { echo "fixture chunk leaked into dist/assets"; ls dist/assets | grep -i fixture; exit 1; }
+          test -z "$(grep -l -E '__design|DesignFixturePage|data-design-fixture' dist/assets/*.js)" || { echo "fixture strings leaked into dist/assets"; grep -l -E '__design|DesignFixturePage|data-design-fixture' dist/assets/*.js; exit 1; }
 ```
 
 CI 里没有 `.env`，所以显式给 `VITE_PORT`。W2 在 CI 里排除 `LAYOUT_METRIC_PROPS`（§3.4）。
-- [ ] CI 作业要推分支之后才会在 GitHub 上跑。**推不推由用户决定**（用户约定未经要求不 push）；未推送时，在本机用 `CI=1` 加 `npx playwright install chromium` 跑同一组命令作等价验证。结果记入 `X1-412-GATE-RECORD.md`。
-- [ ] **Commit**：`ci: 客户端测试与设计对账进 CI`
+- [x] CI 作业要推分支之后才会在 GitHub 上跑。**推不推由用户决定**（用户约定未经要求不 push）。未推送时只能在本机做部分演练（执行记录 `V-25`）：YAML 解析、引用的脚本齐全、`design:check`、构建、产物断言、以及不带 `CI=1` 的 `parity` / `geometry`（用系统 Chrome）。完全等价的 `CI=1` 演练没有做——它要求停掉正在运行的 dev 实例并额外下载一份 chromium；Linux 上用自带 chromium 的那一次真实运行，要等推送之后才有。结果记入 `X1-412-GATE-RECORD.md`。
+- [x] **Commit**：`ci: 客户端测试与设计对账进 CI，并断言生产包不含固定装置`
 
 ### 7.4 第 2 期：基座
 
@@ -2075,6 +2087,7 @@ V-01～V-18 的探针脚本写在 `/tmp/m3x-probe/` 下，属一次性证据，�
 | V-22 | 固定装置能否被摇出生产包（任务 1.4） | 三种写法各构建一次，检查 `dist/assets` | 计划原写法（`const X = lazy(…)` + `if (DEV && …)`）：`__design` 字符串消失，但 `DesignFixturePage-*.js` 孤儿块仍在——变量无人使用后，`lazy(…)` 调用被当成有副作用的表达式语句保留；把条件直接写进 `if` 同样留块；`import.meta.env.DEV ? lazy(…) : null`：孤儿块与字符串全部消失 |
 | V-23 | 第一次真实对账（任务 1.5、1.6、2.1） | `npm run parity`：`l2.topbar` 三档 × 四主题；逐像素定位差异 | 顶栏移植后：W1 结构立即一致；W2 报出两类差异——设计稿被冻在 `.theming` 过渡态（全部元素 `transition-*` 不同），以及 App 缺运行时写入 `:root` 的 `--sp-*` / `--ef-*`；修正后 W2 一致。W3 整幅比较差 48.6%（设计稿里有尚未移植的星座、节点），裁到比对根后 expanded 差 15 / 71,680 像素（0.021%，是顶栏背后的三小簇星点）、medium 0.045%、compact 6.7%（底部 4 行被星座图鉴顶边占据，按 `w3Blocked` 挂起）。最终 12 / 12 通过，整个 parity 项目 25 / 25 |
 | V-24 | 几何审计函数的报警能力（任务 1.7） | `npm run geometry`：在干净的设计稿顶栏上逐类注入问题再撤掉 | 四类发现都能抓到（溢出、重叠、小字、compact 档的小触控目标），撤掉后报告全空；`l2.topbar` 接上 W5 后 12 / 12 仍通过 |
+| V-25 | CI 工作流的本地演练（任务 1.8） | `ruby -ryaml` 解析 `ci.yml`；核对脚本齐全；逐条演练 `design-parity` 作业里能在本机跑的步骤 | YAML 合法，两个作业（`gate`、`design-parity`）；8 个被引用的 npm 脚本都存在；`design:check` 退出 0；`build:client` 退出 0；“无固定装置块”“无固定装置字符串”两条断言通过。未演练：Linux + 自带 chromium + `CI=1` 的真实运行（需推送后在 GitHub 上看） |
 
 ## 附录 B：相关文件
 
