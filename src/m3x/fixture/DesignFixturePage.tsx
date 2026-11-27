@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
+import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 // 任务 2.3 起改为从 src/m3x/theme.ts 引入
@@ -26,7 +27,7 @@ export default function DesignFixturePage() {
 
   return (
     <CanvasRoot size={size} level={level}>
-      <div id="l2" />
+      <div id="l2">{state === 'l2.topbar' && <CanvasTopBar />}</div>
     </CanvasRoot>
   )
 }

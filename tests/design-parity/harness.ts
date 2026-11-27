@@ -24,7 +24,15 @@ export const LAYOUT_METRIC_PROPS: ReadonlyArray<string> = process.env.CI
 // 固定种子：两侧用同一个线性同余序列替换 Math.random
 const SEED = `(() => { let s = 42; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();`;
 
-export type Side = { page: Page; inner: { width: number; height: number }; shot: () => Promise<Buffer> };
+/** 两侧之一：页面、内容区尺寸、以及"截到比对根为止"的截图。root 为 '#canvas' 时截整个内容区。 */
+export type Side = { page: Page; inner: { width: number; height: number }; shot: (root: string) => Promise<Buffer> };
+
+// 截图裁到比对根的矩形。部分状态（root 不是整个 #canvas）必须这样比：
+// 否则设计稿那张里有星座、节点、星尘，而固定装置里只画了这一个表面，整幅比较毫无意义（V-23）。
+const shootRoot = (page: Page, root: string) => page.evaluate((selector: string) => {
+  const r = document.querySelector(selector)!.getBoundingClientRect();
+  return { x: r.left, y: r.top, width: r.width, height: r.height };
+}, root).then((clip) => page.screenshot({ clip }));
 
 async function seededPage(browser: Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
@@ -67,7 +75,7 @@ export async function openDesign(browser: Browser, size: Size, theme: Theme, sta
     return { x: r.left + parseFloat(s.borderLeftWidth), y: r.top + parseFloat(s.borderTopWidth),
              width: c.clientWidth, height: c.clientHeight };
   });
-  return { page, inner, shot: () => page.screenshot({ clip }) };
+  return { page, inner, shot: (root: string) => root === '#canvas' ? page.screenshot({ clip }) : shootRoot(page, root) };
 }
 
 export async function openApp(browser: Browser, design: Side, size: Size, theme: Theme, state: ParityState): Promise<Side> {
@@ -82,7 +90,7 @@ export async function openApp(browser: Browser, design: Side, size: Size, theme:
   }
   if (state.interact) await page.evaluate(state.interact);
   await page.evaluate(freeze);
-  return { page, inner: design.inner, shot: () => page.screenshot() };
+  return { page, inner: design.inner, shot: (root: string) => root === '#canvas' ? page.screenshot() : shootRoot(page, root) };
 }
 
 export const skeletonOf = (page: Page, root: string) => page.evaluate(skeleton, root);
