@@ -3,8 +3,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { THEMES, LAYOUT_METRIC_PROPS, firstDiff, fullStyleDump, openApp, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
 import { STATES } from './states';
+import { auditGeometry } from '../design-geometry/audit';
 
 const W3_GATE = 0.001; // 差异像素占比 ≤ 0.1%（计划 §2 的 W3）
+// W5 的"卡片"选择器：这些元素两两之间不该有矩形相交
+const CARDS = ['.node', '.big-node', '.toolcard', '.msg-user', '.msg-ai', '.gh-card', '.chg', '.stat-card', '.bubble'];
 
 for (const state of STATES) {
   for (const size of state.sizes) {
@@ -27,6 +30,10 @@ for (const state of STATES) {
           const names = [...new Set([...Object.keys(dd), ...Object.keys(aa)])].filter((p) => dd[p] !== aa[p]);
           throw new Error(`W2 样式：${d[i].el} 有 ${names.length} 个属性不同：${names.join(', ')}`);
         }
+
+        // W5 几何：固定装置态与 SSOT 对账——两侧的审计报告必须相等（SSOT 自身的相切两侧都有，见 V-02）
+        const geometry = { root, compact: size === 'compact', cards: CARDS };
+        expect(await app.page.evaluate(auditGeometry, geometry), 'W5 几何').toEqual(await design.page.evaluate(auditGeometry, geometry));
 
         // W3 像素：截到比对根为止；实测占比记进注解，方便盯住它趋近于 0
         const [designShot, appShot] = await Promise.all([design.shot(root), app.shot(root)]);

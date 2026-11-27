@@ -1573,8 +1573,11 @@ export async function pixelDiffRatio(a: Buffer, b: Buffer): Promise<number> {
 import { test, expect, type Page } from '@playwright/test';
 import { THEMES, LAYOUT_METRIC_PROPS, firstDiff, fullStyleDump, openApp, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
 import { STATES } from './states';
+import { auditGeometry } from '../design-geometry/audit';
 
 const W3_GATE = 0.001; // 差异像素占比 ≤ 0.1%（计划 §2 的 W3）
+// W5 的"卡片"选择器：这些元素两两之间不该有矩形相交
+const CARDS = ['.node', '.big-node', '.toolcard', '.msg-user', '.msg-ai', '.gh-card', '.chg', '.stat-card', '.bubble'];
 
 for (const state of STATES) {
   for (const size of state.sizes) {
@@ -1597,6 +1600,10 @@ for (const state of STATES) {
           const names = [...new Set([...Object.keys(dd), ...Object.keys(aa)])].filter((p) => dd[p] !== aa[p]);
           throw new Error(`W2 样式：${d[i].el} 有 ${names.length} 个属性不同：${names.join(', ')}`);
         }
+
+        // W5 几何：固定装置态与 SSOT 对账——两侧的审计报告必须相等（SSOT 自身的相切两侧都有，见 V-02）
+        const geometry = { root, compact: size === 'compact', cards: CARDS };
+        expect(await app.page.evaluate(auditGeometry, geometry), 'W5 几何').toEqual(await design.page.evaluate(auditGeometry, geometry));
 
         // W3 像素：截到比对根为止；实测占比记进注解，方便盯住它趋近于 0
         const [designShot, appShot] = await Promise.all([design.shot(root), app.shot(root)]);
@@ -1703,8 +1710,14 @@ export function auditGeometry({ root, compact, cards }: GeometryArgs): GeometryR
 const g = { root, compact: size === 'compact', cards: ['.node', '.big-node', '.toolcard', '.msg-user', '.msg-ai', '.gh-card', '.chg', '.stat-card', '.bubble'] };
 expect(await app.page.evaluate(auditGeometry, g), 'W5 几何').toEqual(await design.page.evaluate(auditGeometry, g));
 ```
-- [ ] `audit.spec.ts`：对 `l2.topbar` 人工制造一处溢出（临时给 `.cv-name` 加 2000px 的 `letter-spacing`），断言 `hOverflow` 非空；还原后为空。这证明审计函数真的会报警。
-- [ ] **Commit**：`test(m3x): 运行时几何审计并入对账`
+- [ ] `audit.spec.ts`：对 `l2.topbar` 人为制造问题，确认审计函数真的会报警。执行时四类发现各制造了一次（`V-24`）：给 `.cv-name` 加 2000px 字距 → `hOverflow` 含 `div.cv-name`；把 `.cv-logo` 绝对定位到 `.cv-name` 上 → `overlaps` 非空；`.cv-name` 字号 10px → `smallText` 含 `div.cv-name`；compact 档把 `.gearBtn` 压到 20×20 → `tinyTargets` 含 `button.icon-btn.gearBtn`，非 compact 档不查。撤掉注入的样式后报告回到全空。
+- [x] **Commit**：`test(m3x): 几何审计函数并入对账，四类发现各有报警测试`。结果：`audit.spec.ts` 5 / 5；`l2.topbar` 的 12 个用例在加上 W5 之后仍全部通过（两侧审计报告相等）。
+
+```ts
+// 接进 parity.spec.ts 的 W3 之前（W5：固定装置态与 SSOT 对账，两侧审计报告必须相等）
+const geometry = { root, compact: size === 'compact', cards: CARDS };
+expect(await app.page.evaluate(auditGeometry, geometry), 'W5 几何').toEqual(await design.page.evaluate(auditGeometry, geometry));
+```
 
 **任务 1.8 CI 接入**
 
@@ -2061,6 +2074,7 @@ V-01～V-18 的探针脚本写在 `/tmp/m3x-probe/` 下，属一次性证据，�
 | V-21 | `npm ci` 对共享 git 配置的副作用（任务 0.2） | 安装前后各读一次 `git config core.hooksPath` | 由未设置变为 `.husky/_`（husky 的 prepare 脚本所写）。已恢复为未设置；此后 worktree 内的安装一律带 `HUSKY=0` |
 | V-22 | 固定装置能否被摇出生产包（任务 1.4） | 三种写法各构建一次，检查 `dist/assets` | 计划原写法（`const X = lazy(…)` + `if (DEV && …)`）：`__design` 字符串消失，但 `DesignFixturePage-*.js` 孤儿块仍在——变量无人使用后，`lazy(…)` 调用被当成有副作用的表达式语句保留；把条件直接写进 `if` 同样留块；`import.meta.env.DEV ? lazy(…) : null`：孤儿块与字符串全部消失 |
 | V-23 | 第一次真实对账（任务 1.5、1.6、2.1） | `npm run parity`：`l2.topbar` 三档 × 四主题；逐像素定位差异 | 顶栏移植后：W1 结构立即一致；W2 报出两类差异——设计稿被冻在 `.theming` 过渡态（全部元素 `transition-*` 不同），以及 App 缺运行时写入 `:root` 的 `--sp-*` / `--ef-*`；修正后 W2 一致。W3 整幅比较差 48.6%（设计稿里有尚未移植的星座、节点），裁到比对根后 expanded 差 15 / 71,680 像素（0.021%，是顶栏背后的三小簇星点）、medium 0.045%、compact 6.7%（底部 4 行被星座图鉴顶边占据，按 `w3Blocked` 挂起）。最终 12 / 12 通过，整个 parity 项目 25 / 25 |
+| V-24 | 几何审计函数的报警能力（任务 1.7） | `npm run geometry`：在干净的设计稿顶栏上逐类注入问题再撤掉 | 四类发现都能抓到（溢出、重叠、小字、compact 档的小触控目标），撤掉后报告全空；`l2.topbar` 接上 W5 后 12 / 12 仍通过 |
 
 ## 附录 B：相关文件
 
