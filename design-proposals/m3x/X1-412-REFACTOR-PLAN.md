@@ -353,8 +353,8 @@ SSOT 与代码仓逐项对照后，所有差异归入四类。这张表就是**�
 |---|---|---|---|
 | **W1 结构一致** | 固定装置态下，App 与 SSOT 的 DOM 骨架逐元素相等：标签、id、class 集合、`data-*`、自有文本、内联样式（CSSOM 归一化后） | 对账测试（任务 1.6） | 0 处未登记差异 |
 | **W2 样式一致** | 每个对应元素在一张精选属性表（约 120 个高信号属性）、SSOT 用到的自定义属性、`::before/::after` 的内容与盒属性上相等；有差异时再拉该元素的全量属性定位 | 同上 | 0 处未登记差异（CI 里排除依赖字体度量的布局属性，见 §3.4） |
-| **W3 像素一致** | 同一个浏览器里，SSOT 的 `#canvas` 内容区截图与 App 视口截图相等 | 定格后逐像素比较（`sharp` 解码）：整幅状态比整个内容区；组件状态隔离截图后只比该组件自己画的像素 | 差异像素 ≤ 0.1%，目标 0（比对根周围尚未移植的内容影响比较时，在 `states.ts` 里用 `w3Blocked` 写明原因并挂起该档位，W1 / W2 照判） |
-| **W4 动效一致** | 动效元素的 `transition-*` / `animation-*` 计算值相等（W2 已覆盖）；JS 驱动的动画函数同输入同输出；层级缩放在 5 个定格帧上像素一致 | 黄金值取自设计稿的源码或页面，但**必须在同一个 JS 引擎里比**（`V-26`）；过渡用 `document.getAnimations()` 定格 | 全部相等 |
+| **W3 像素一致** | 同一个浏览器里，SSOT 的 `#canvas` 内容区截图与 App 视口截图相等 | 定格后逐像素比较（`sharp` 解码） | 差异像素 ≤ 0.1%，目标 0 |
+| **W4 动效一致** | 动效元素的 `transition-*` / `animation-*` 计算值相等（W2 已覆盖）；JS 驱动的动画函数同输入同输出；层级缩放在 5 个定格帧上像素一致 | 单测黄金值取自 SSOT 页面；`document.getAnimations()` 定格 | 全部相等 |
 | **W5 几何健康** | 无横向溢出；卡片矩形不相交；compact 触控目标 ≥44×44；文本不出容器 | 运行时几何审计（任务 1.7），固定装置态与 SSOT **对账**，真实数据与压力装置态**归零** | 见左 |
 | **W6 设计审计** | design skill 的 `audit.mjs` 对 App 页面无 must-fix | `audit.mjs <url> 1280,760,394` | must-fix = 0 |
 | **W7 功能不丢失** | 功能对账表（§1.7）每一行都有归宿并有可达性测试；既有测试迁移或等价替换后全绿；lint、typecheck、服务端测试全绿 | 可达性测试 + 既有门禁 | 全绿 |
@@ -458,8 +458,7 @@ body{font-family:var(--font-ui);background:var(--bg);color:var(--on-surface);dis
 ```ts
 // tests/design-parity/freeze.ts
 export async function freeze(): Promise<void> {
-  // window.setTimeout：显式取浏览器版（返回 number），避免 DOM 与 Node 类型并存时解析成 Node 的 Timeout
-  for (let i = window.setTimeout(() => {}, 0); i > 0; i--) clearTimeout(i);
+  for (let i = setTimeout(() => {}, 0); i > 0; i--) clearTimeout(i);
   for (let i = requestAnimationFrame(() => {}); i > 0; i--) cancelAnimationFrame(i);
   for (const a of document.getAnimations()) {
     try {
@@ -467,15 +466,12 @@ export async function freeze(): Promise<void> {
       else { a.pause(); a.currentTime = 0; }
     } catch {}
   }
-  // 终结瞬态：setTheme() 给 body 加的 .theming 过渡类本该在 420ms 后由定时器移除，
-  // 而上面刚清掉了所有定时器——不手动摘掉，设计稿一侧就会被定格在过渡态里（V-23）。
-  document.body.classList.remove('theming');
   // 归一化装饰性随机参数（H7）：节点的微漂、星尘的位置与闪烁节奏，两侧拉平，不参与比对
-  document.querySelectorAll<HTMLElement>('#world .node').forEach((el, i) => {
+  document.querySelectorAll('#world .node').forEach((el, i) => {
     el.style.animationDuration = '9s';
     el.style.animationDelay = -i + 's';
   });
-  document.querySelectorAll<HTMLElement>('#l2 .star').forEach((el, i) => {
+  document.querySelectorAll('#l2 .star').forEach((el, i) => {
     el.style.left = (i * 37) % 100 + '%';
     el.style.top = (i * 53) % 100 + '%';
     el.style.animationDelay = '0s';
@@ -490,7 +486,7 @@ export async function freeze(): Promise<void> {
 ```ts
 // tests/design-parity/skeleton.ts
 export function skeleton(root: string): string[] {
-  return [...document.querySelector(root)!.querySelectorAll<HTMLElement | SVGElement>('*')].map((el) => {
+  return [...document.querySelector(root)!.querySelectorAll('*')].map((el) => {
     const isSvg = el.namespaceURI === 'http://www.w3.org/2000/svg';
     const style = Array.from(el.style).sort().map((p) => p + ':' + el.style.getPropertyValue(p)).join(';');
     const own = [...el.childNodes].filter((n) => n.nodeType === 3)
@@ -514,63 +510,21 @@ export function skeleton(root: string): string[] {
 
 两条 Playwright 的硬约束，注入页面的函数都要遵守（`V-16`）：函数必须**自包含**，不能引用模块作用域里的常量；参数只能有**一个**，多个值包成对象传。
 
-第一次真实对账（任务 1.6，`V-23`）又给协议补了三条，都已写进 harness：
-
-- **定格要终结瞬态。** `setTheme()` 给 body 加的 `.theming` 过渡类靠一个 420ms 的定时器移除，而定格会清掉所有定时器——不手动摘掉它，设计稿一侧就被冻在过渡态里，全部元素的 `transition-*` 都对不上。
-- **W3 截到比对根为止。** 部分状态（`root` 不是整个 `#canvas`）如果比整幅画布，设计稿那张里的星座、节点、星尘全算成差异。裁到根的矩形后，顶栏在 expanded 下的差异从 48.6% 降到 0.021%。
-- **只看某个组件的状态，截图要隔离。** 把根以外的元素设为不可见、祖先的背景设为透明，用透明底截图，只比较两侧实际画了东西的像素；裁剪区取根及其全部可见后代的并集矩形（绝对定位的菜单不在根的布局盒里），再收进画布内容框。不隔离的话，圆角之外、阴影落处透出来的都是背后的内容，永远对不上（`V-28`）。
-- **比对根背后尚未移植的内容，用 `w3Blocked` 明确挂起。** 顶栏是透明的：expanded / medium 下透进来的是几颗星点（0.02%–0.05%，在门槛内）；compact 下底部 4 行被星座图鉴的顶边占据（6.7%）。这种情况不放宽门槛、不裁行，而是在 `states.ts` 里对该档位写明原因，W3 挂起并打印实测值，W1 / W2 照判，等背后的内容移植后解除。
-
 ### 3.5 状态矩阵
 
 规则：**SSOT 能摆出来的每一个状态都必须在矩阵里**，因为基准是现场生成的，多一个状态的边际成本很低。矩阵是代码（`tests/design-parity/states.ts`），下表是它的首批内容。
 
 ```ts
 // tests/design-parity/states.ts
-import type { Size } from '../../src/m3x/shell/CanvasRoot';
-import type { M3xTheme } from '../../src/m3x/theme';
-
-export type Theme = M3xTheme;                      // 与 App 共用同一个类型（src/m3x/theme.ts）
-
 export type ParityState = {
-  id: string;
+  id: string;                               // 'l0.chat.perm'
   sizes: ReadonlyArray<Size>;
-  designSetup?: string;                    // 只在 SSOT 页面执行：调用它的状态驱动函数
-  fixture?: Record<string, string>;        // 固定装置的初始参数
-  interact?: string;                       // 两侧执行的同一串 DOM 操作
-  root?: string;                           // 只比对的子树，缺省 '#canvas'
-  exempt?: ReadonlyArray<string>;          // 偏差登记编号
-  // W3（像素）在指定档位上明确挂起，并写明原因：只允许用于“比对根背后尚未移植的内容”
-  // （顶栏是透明的，背后还没画的东西会透进裁剪区）。W1 / W2 在这些档位上照常判。
-  w3Blocked?: Partial<Record<Size, string>>;
+  designSetup?: string;                     // 只在 SSOT 页面执行：调用它的状态驱动函数，如 "showPerm();"
+  fixture?: Record<string, string>;         // 固定装置的初始参数，如 { perm: '1' }
+  interact?: string;                        // 两侧执行的同一串 DOM 操作
+  root?: string;                            // 只比对的子树；缺省 '#canvas'
+  exempt?: ReadonlyArray<string>;           // 偏差登记编号（§3.8）
 };
-
-export const STATES: ParityState[] = [
-  {
-    id: 'l2.topbar', sizes: ['expanded', 'medium', 'compact'], root: '#l2 .cv-top',
-    // 顶栏裁剪区的底部 4 行（y=56–59）被 412 专项层的星座图鉴顶边占据（--surf-low 底色）；
-    // 图鉴随世界渲染移植（任务 3.2）与轨道条（任务 8.1）到位后解除挂起。
-    w3Blocked: { compact: '顶栏背后是尚未移植的星座图鉴 / 轨道条（任务 3.2、8.1）' },
-  },
-  {
-    // 模型 chip + 展开的模型 / 推理力度菜单（SSOT L1311–1322）。
-    // 设计稿没有给 #modelChip 绑打开菜单的脚本，所以"展开"由两侧执行的同一段 interact 直接加 .open 来呈现——
-    // .menu.open 的样式是设计稿自己定义的。
-    id: 'l0.chat.menu-model', sizes: ['expanded', 'medium', 'compact'], root: '.comp-tools .anchor:has(#modelChip)',
-    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
-    interact: "document.querySelector('#modelMenu').classList.add('open'); document.querySelector('#modelChip').setAttribute('aria-expanded', 'true');",
-    w3Blocked: {
-      // 固定装置的工具条里目前只有这一个 chip，它落在行首（设计稿里它前面还有斜杠 / 附件 / Token / 权限四个 chip，靠右）；
-      // medium 档下向上展开的 240px 菜单因此伸出屏幕左缘，两侧裁剪区宽度不同。整条工具条随第 5 期的 composer 进来后解除。
-      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 落在行首，菜单伸出屏幕左缘',
-    },
-  },
-  {
-    // 删除确认对话框（SSOT L1671–1678）。只比 .dlg：遮罩是半透明的，它背后是尚未移植的画布内容。
-    id: 'ov.confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgConfirm .dlg',
-    designSetup: "openDlg('#dlgConfirm');",
-  },
-];
 ```
 
 | 组 | 状态 | 档位 |
@@ -586,7 +540,7 @@ export const STATES: ParityState[] = [
 | 覆盖层 | `ov.settings.agents / appearance / git / api / notifications / remoteAccess / security / about`、`ov.confirm`、`ov.worktree`、`ov.issue`、`ov.cost`、`ov.palette`、`ov.login`、`ov.snackbar` | 三档 |
 | Bubbles | `bubble.mode` | compact |
 
-主题维度不省：**全部状态 × 四主题**。按适用档位算约 280 次采样。实测（`V-30`）每个用例平均 14 秒、4 个 worker 并行，63 个用例 3.7 分钟；照此外推全量约 16 分钟。初稿估的 2 分钟是按“单侧 2 秒、两侧串行”算的，漏掉了每个用例都要新开浏览器上下文、重新打开设计稿并等待它稳定这一截。后续若嫌慢，优化方向是按（状态、档位、主题）复用已打开的设计稿页面。
+主题维度不省：**全部状态 × 四主题**。按适用档位算约 280 次采样，每次采两侧；实测单侧约 2 秒（`V-14`：打开 0.2–0.7 秒、定格不到 0.1 秒、指纹约 1 秒、截图 0.5–0.9 秒），单 worker 约 20 分钟，4 个 worker 约 5 分钟。
 
 ### 3.6 运行时几何审计
 
@@ -616,19 +570,10 @@ export const STATES: ParityState[] = [
 ```markdown
 | 编号 | 表面 | SSOT | App | 原因 | 类别 | 批准 |
 |------|------|------|-----|------|------|------|
-| DEV-001 | 产品根 | `#canvas` 有 16px 圆角与投影（L118） | 直角、无投影 | H2：设备画框属稿架 | 稿架替身 | CP1（2026-11-28 批准计划） |
-| DEV-012 | L0 顶栏 | “Bubble 演示”按钮（L1168） | 文案改为产品动作“缩为气泡”；位置与样式不变 | “演示”二字不是产品文案（`DEC-09`） | SSOT 修订（文案待回写 SSOT） | CP1 |
-
-## 待用户决定
-
-| 编号 | 表面 | SSOT | App（当前） | 问题 | 建议 | 批准 |
-|------|------|------|------|------|------|------|
-| PROP-001 | 模型菜单 · expanded / medium | …被 `.comp-tools{overflow-x:auto}` 裁掉，可见性取样 0 / 140 | 同样不可见 | 用户永远看不到这个菜单 | 让菜单不被裁剪 | 待用户决定 |
+| DEV-001 | 全部 | `#canvas` 有 16px 圆角与投影（L118） | 直角、无投影 | H2：设备画框属稿架 | 稿架替身 | 计划批准即生效 |
 ```
 
-“批准”一栏里带“待”字的条目被读成未批准。完整内容见仓库里的 `design-proposals/m3x/X1-412-DEVIATIONS.md`。
-
-表分两节。**已批准**一节的编号可以用于豁免；**待用户决定**一节的条目不能——在用户批准之前，App 忠实复现设计稿的现状，包括已知的缺陷。类别只有三种：**稿架替身**（H 表里的东西）、**平台必需**（安全区、视口 meta 等产品运行环境要求而 SSOT 没画的）、**SSOT 修订**（SSOT 改了或待回写、App 随之不同）。对账测试里的豁免只能引用已批准的编号，由 `tests/design-parity/deviations.ts` 在 `parity.spec.ts` 加载时强制；没有编号的差异就是失败。
+类别只有三种：**稿架替身**（H 表里的东西）、**平台必需**（安全区、视口 meta 等产品运行环境要求而 SSOT 没画的）、**已批准的 SSOT 修订**（SSOT 先改、后施工）。对账测试里的豁免只能引用这里的编号，没有编号的差异就是失败。
 
 ---
 
@@ -789,7 +734,6 @@ zh-CN 文案逐字取自 SSOT；W1 的骨架比较连“文本是否逐字一致
 | 5 | SSOT 自身在 1280×818 下有 2 对节点相切 | 原样复刻，不自行修正 | `V-02` |
 | 6 | 非 claude / zcode 的 Provider 图标走 SSOT 的回退 `i-chat` | 原样 | §4.4 |
 | 7 | Esc 不再全局中止会话 | 按 SSOT | X06 |
-| 8 | 对账查出的两个设计稿缺陷：① expanded / medium 下模型菜单被工具条裁掉、不可见；② compact 下模型菜单左侧 16px 伸出屏幕 | 尚未修订，App 暂时忠实复现；建议修订 SSOT（① 让菜单不被 `.comp-tools` 裁剪，② 让菜单在 compact 下整体落在屏幕内），批准后按 §5.2 走 | `V-28` |
 
 ---
 
@@ -852,8 +796,6 @@ source ~/.devanywhere-wt-m3x/env.sh && npm run dev
 检查点 CP1 是用户批准这份计划连同 §5.3 的拍板事项；CP2–CP7 见上表。
 
 第 5、6、7 期互不依赖，可以并行。每一期都以下面这套固定动作收尾：**写子计划 → 施工 → 全部门禁 → rebase `main` → 记录到 `X1-412-GATE-RECORD.md` → 检查点**。
-
-跑门禁有一条纪律：**期间不要并行跑别的重活**。服务端测试里有时序敏感的用例，机器负载高时会假失败（`V-27`）；服务端全量要带看门狗跑，结束后再看结果。
 
 执行方式（`DEC-15`）：第 0–2 期用**单线程原生执行**，因为这三期在定义接口（切片表、对账协议、视图模型），接口还在成形，多人并行会互相踩；第 3–10 期用**子代理驱动**，因为每个表面都有硬接口（DOM 契约）和客观门禁（对账），适合并行加独立评审。
 
@@ -1278,7 +1220,7 @@ export type Size = 'compact' | 'medium' | 'expanded';
 export type ZoomLevel = 0 | 1 | 2;
 
 // 产品根。data-size / data-level 是 SSOT 全部档位与层级选择器的挂钩，不可改名。
-export function CanvasRoot({ size, level, children }: { size: Size; level: ZoomLevel; children?: ReactNode }) {
+export function CanvasRoot({ size, level, children }: { size: Size; level: ZoomLevel; children: ReactNode }) {
   return (
     <>
       <Sprite />
@@ -1299,20 +1241,15 @@ export function CanvasRoot({ size, level, children }: { size: Size; level: ZoomL
 - [ ] `DesignFixtureRoute.tsx`：
 
 ```tsx
-import { Suspense, lazy, type ReactNode } from 'react'
+import { Suspense, lazy, type ReactNode } from 'react';
 
-// 只在开发态存在。生产构建里 import.meta.env.DEV 是 false 字面量，这个三元表达式被折叠成 null，
-// 未选中的分支整体消失，动态导入也就不会留下孤儿块。
-// 不能写成 `const X = lazy(...)` 再在 if (DEV && …) 里用：变量没人用之后，那句 lazy(...) 调用会被当成
-// 有副作用的表达式语句保留下来，DesignFixturePage-*.js 照样会被打出来（执行时实测，V-22）。
-const DesignFixturePage = import.meta.env.DEV ? lazy(() => import('@/m3x/fixture/DesignFixturePage')) : null
+const DesignFixturePage = lazy(() => import('@/m3x/fixture/DesignFixturePage'));
 
-// ?__design=1 时把真实外壳换成固定装置页（§3.3）。
+// 只在开发态存在。生产构建里 import.meta.env.DEV 被折叠为 false，整段连同动态导入一起被摇掉。
 export function DesignFixture({ children }: { children: ReactNode }) {
-  if (import.meta.env.DEV && DesignFixturePage && new URLSearchParams(location.search).get('__design') === '1') {
-    return <Suspense fallback={null}><DesignFixturePage /></Suspense>
-  }
-  return <>{children}</>
+  const on = import.meta.env.DEV && new URLSearchParams(location.search).get('__design') === '1';
+  if (!on) return <>{children}</>;
+  return <Suspense fallback={null}><DesignFixturePage /></Suspense>;
 }
 ```
 
@@ -1320,41 +1257,32 @@ export function DesignFixture({ children }: { children: ReactNode }) {
 - [ ] `DesignFixturePage.tsx`。数据一律取自 `@/m3x/generated/demo-data.json`；URL 上 `state`、`size`、`theme` 之外的参数原样传给组件当 props。本期只渲染一个空的 `#l2`，任务 1.5 再往里加第一个表面：
 
 ```tsx
-import { useEffect } from 'react'
+import { useEffect } from 'react';
+import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot';
 
-import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
-
-const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
-// 任务 2.3 起改为从 src/m3x/theme.ts 引入
-const THEMES = ['spring', 'sky', 'lime', 'lilac'] as const
-
+const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded'];
 const oneOf = <T extends string>(v: string | null, all: ReadonlyArray<T>, fallback: T): T =>
-  all.includes(v as T) ? (v as T) : fallback
+  all.includes(v as T) ? (v as T) : fallback;
 
-// 固定装置页：把纯展示组件配上生成的演示数据渲染出来，不发任何网络请求（§3.3）。
-// URL 上 state / size / theme 之外的参数原样传给组件当 props。
 export default function DesignFixturePage() {
-  const q = new URLSearchParams(location.search)
-  const size = oneOf(q.get('size'), SIZES, 'expanded')
-  // 主题也要校验：非法值回退，不能原样写进 data-theme
-  const theme = oneOf(q.get('theme'), THEMES, 'spring')
-  const state = q.get('state') ?? ''
-  const level: ZoomLevel = state.startsWith('l1.') ? 1 : state.startsWith('l0.') ? 0 : 2
+  const q = new URLSearchParams(location.search);
+  const size = oneOf(q.get('size'), SIZES, 'expanded');
+  const theme = q.get('theme') ?? 'spring';
+  const state = q.get('state') ?? '';
+  const level: ZoomLevel = state.startsWith('l1.') ? 1 : state.startsWith('l0.') ? 0 : 2;
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-    // 给测试用的标记，放在 <html> 上：对账只比 #canvas 子树，不碰 DOM 契约
-    document.documentElement.setAttribute('data-design-fixture', '1')
-  }, [theme])
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   return (
     <CanvasRoot size={size} level={level}>
-      <div id='l2' />
+      <div id="l2" />
     </CanvasRoot>
-  )
+  );
 }
 ```
-- [ ] 验证：`npm run build:client` 之后，`dist/assets/*.js` 里 `__design` 出现 0 次，**并且 `ls dist/assets | grep -i fixture` 无输出**（固定装置既不留字符串，也不留孤儿块；`V-22`）。开发态行为由 `tests/design-parity/fixture.spec.ts` 把守（`__design=1` 时按 URL 设定主题 / 档位 / 层级、非法值回退、不带参数时是真实外壳）。
+- [ ] 验证：`npm run build` 的产物里 `grep -c __design dist/assets/*.js` 为 0（固定装置没进生产包）。
 - [ ] **Commit**：`feat(m3x): 新增仅开发态可见的设计固定装置路由`
 
 **任务 1.5 第一个表面：L2 顶栏（D02）**
@@ -1388,7 +1316,7 @@ export function CanvasTopBar() {
 `data-full-bleed=""` 不能写成 `="true"`：SSOT 里是无值的布尔属性，W1 会把属性值也比进去。
 
 - [ ] 固定装置在 `state=l2.topbar` 时渲染顶栏：在 `DesignFixturePage` 里 import `CanvasTopBar`，把 `<div id="l2" />` 换成 `<div id="l2">{state === 'l2.topbar' && <CanvasTopBar />}</div>`。之后每个表面都在这里加一个分支。
-- [x] **Commit**：执行时按 TDD 与任务 1.6 合为两步——先提交 harness + 自检（`4cd7545`），再让对账测试失败、移植顶栏、转绿后提交（`f8f87e9`），两步各自保持绿色。
+- [ ] **Commit**：`feat(m3x): 移植 L2 画布顶栏（D02）`
 
 **任务 1.6 对账 harness 与第一条对账测试**
 
@@ -1399,9 +1327,8 @@ export function CanvasTopBar() {
 ```ts
 // tests/design-parity/states.ts
 import type { Size } from '../../src/m3x/shell/CanvasRoot';
-import type { M3xTheme } from '../../src/m3x/theme';
 
-export type Theme = M3xTheme;                      // 与 App 共用同一个类型（src/m3x/theme.ts）
+export type Theme = 'spring' | 'sky' | 'lime' | 'lilac';     // 任务 2.3 起改为从 src/m3x/theme.ts 引入
 
 export type ParityState = {
   id: string;
@@ -1411,36 +1338,10 @@ export type ParityState = {
   interact?: string;                       // 两侧执行的同一串 DOM 操作
   root?: string;                           // 只比对的子树，缺省 '#canvas'
   exempt?: ReadonlyArray<string>;          // 偏差登记编号
-  // W3（像素）在指定档位上明确挂起，并写明原因：只允许用于“比对根背后尚未移植的内容”
-  // （顶栏是透明的，背后还没画的东西会透进裁剪区）。W1 / W2 在这些档位上照常判。
-  w3Blocked?: Partial<Record<Size, string>>;
 };
 
 export const STATES: ParityState[] = [
-  {
-    id: 'l2.topbar', sizes: ['expanded', 'medium', 'compact'], root: '#l2 .cv-top',
-    // 顶栏裁剪区的底部 4 行（y=56–59）被 412 专项层的星座图鉴顶边占据（--surf-low 底色）；
-    // 图鉴随世界渲染移植（任务 3.2）与轨道条（任务 8.1）到位后解除挂起。
-    w3Blocked: { compact: '顶栏背后是尚未移植的星座图鉴 / 轨道条（任务 3.2、8.1）' },
-  },
-  {
-    // 模型 chip + 展开的模型 / 推理力度菜单（SSOT L1311–1322）。
-    // 设计稿没有给 #modelChip 绑打开菜单的脚本，所以"展开"由两侧执行的同一段 interact 直接加 .open 来呈现——
-    // .menu.open 的样式是设计稿自己定义的。
-    id: 'l0.chat.menu-model', sizes: ['expanded', 'medium', 'compact'], root: '.comp-tools .anchor:has(#modelChip)',
-    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
-    interact: "document.querySelector('#modelMenu').classList.add('open'); document.querySelector('#modelChip').setAttribute('aria-expanded', 'true');",
-    w3Blocked: {
-      // 固定装置的工具条里目前只有这一个 chip，它落在行首（设计稿里它前面还有斜杠 / 附件 / Token / 权限四个 chip，靠右）；
-      // medium 档下向上展开的 240px 菜单因此伸出屏幕左缘，两侧裁剪区宽度不同。整条工具条随第 5 期的 composer 进来后解除。
-      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 落在行首，菜单伸出屏幕左缘',
-    },
-  },
-  {
-    // 删除确认对话框（SSOT L1671–1678）。只比 .dlg：遮罩是半透明的，它背后是尚未移植的画布内容。
-    id: 'ov.confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgConfirm .dlg',
-    designSetup: "openDlg('#dlgConfirm');",
-  },
+  { id: 'l2.topbar', sizes: ['expanded', 'medium', 'compact'], root: '#l2 .cv-top' },
 ];
 ```
 
@@ -1453,8 +1354,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { freeze } from './freeze';
 import { skeleton } from './skeleton';
-import type { ParityState, Theme } from './states';
-import type { Size } from '../../src/m3x/shell/CanvasRoot';
+import type { ParityState, Size, Theme } from './states';
 
 export const SSOT_URL = new URL('../../design-proposals/m3x/design-X1-refine-412.html', import.meta.url).href;
 export const THEMES: ReadonlyArray<Theme> = ['spring', 'sky', 'lime', 'lilac'];
@@ -1473,62 +1373,8 @@ export const LAYOUT_METRIC_PROPS: ReadonlyArray<string> = process.env.CI
 // 固定种子：两侧用同一个线性同余序列替换 Math.random
 const SEED = `(() => { let s = 42; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();`;
 
-/** 画布内容框在页面坐标里的位置：设计稿一侧要扣掉稿架的舞台与外框，App 一侧就是整个视口。 */
-export type Bounds = { x: number; y: number; width: number; height: number };
+export type Side = { page: Page; inner: { width: number; height: number }; shot: () => Promise<Buffer> };
 
-/**
- * 两侧之一：页面、内容区尺寸、画布内容框，以及"只截这个根自己画出来的像素"的截图。
- * root 为 '#canvas' 时截整个内容区（不隔离）：两侧都是不透明的整幅。
- */
-export type Side = { page: Page; inner: { width: number; height: number }; bounds: Bounds; shot: (root: string) => Promise<Buffer> };
-
-/**
- * 隔离截图前的准备。自包含（Playwright 按源码注入页面执行）。
- *
- * 只看某个组件的状态（root 不是整个 #canvas）必须隔离了再比（V-28）：
- * - 根以外的元素一律不可见（保留布局），根的祖先不再画背景 / 边框 / 阴影 / 伪元素——
- *   截图里只剩根本身与它的后代画出来的像素。背后的内容（设计稿里有转录、星座，固定装置里可能还没有）不计入；
- * - 圆角之外、阴影落处透出来的是背景，不隔离的话这些像素永远对不上。
- * - 裁剪区 = 根及其全部可见后代的并集矩形（绝对定位的菜单不在根的布局盒里），再收进画布内容框：
- *   伸到屏幕外的部分两侧一致地裁掉。
- * 配合 page.screenshot({ clip, omitBackground: true })：没画东西的地方是透明像素。
- */
-export function isolateRoot({ selector, bounds }: { selector: string; bounds: Bounds }): Bounds {
-  const root = document.querySelector(selector)!;
-  const keep = new Set<Element>([root, ...root.querySelectorAll('*')]);
-  const ancestors: Element[] = [];
-  for (let el: Element | null = root.parentElement; el; el = el.parentElement) ancestors.push(el);
-
-  for (const el of Array.from(document.body.querySelectorAll('*'))) {
-    if (!keep.has(el)) el.setAttribute('data-parity-hidden', '');
-  }
-  for (const el of ancestors) el.setAttribute('data-parity-ancestor', '');
-
-  const style = document.createElement('style');
-  style.id = 'parity-isolate';
-  style.textContent = [
-    'html,body{background:transparent!important}',
-    '[data-parity-hidden]{visibility:hidden!important}',
-    '[data-parity-ancestor]{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;outline:0!important;filter:none!important;backdrop-filter:none!important}',
-    '[data-parity-ancestor]::before,[data-parity-ancestor]::after{visibility:hidden!important}',
-  ].join('\n');
-  document.head.appendChild(style);
-
-  const boxes = [root, ...root.querySelectorAll('*')]
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.width > 0 && r.height > 0);
-  if (boxes.length === 0) throw new Error(`比对根 ${selector} 没有任何可见的盒子`);
-  const left = Math.max(bounds.x, Math.min(...boxes.map((r) => r.left)));
-  const top = Math.max(bounds.y, Math.min(...boxes.map((r) => r.top)));
-  const right = Math.min(bounds.x + bounds.width, Math.max(...boxes.map((r) => r.right)));
-  const bottom = Math.min(bounds.y + bounds.height, Math.max(...boxes.map((r) => r.bottom)));
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
-const shootRoot = async (page: Page, root: string, bounds: Bounds) => {
-  const clip = await page.evaluate(isolateRoot, { selector: root, bounds });
-  return page.screenshot({ clip, omitBackground: true });
-};
 async function seededPage(browser: Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   await ctx.addInitScript(SEED);
@@ -1570,23 +1416,17 @@ export async function openDesign(browser: Browser, size: Size, theme: Theme, sta
     return { x: r.left + parseFloat(s.borderLeftWidth), y: r.top + parseFloat(s.borderTopWidth),
              width: c.clientWidth, height: c.clientHeight };
   });
-  return { page, inner, bounds: clip, shot: (root: string) => root === '#canvas' ? page.screenshot({ clip }) : shootRoot(page, root, clip) };
+  return { page, inner, shot: () => page.screenshot({ clip }) };
 }
 
 export async function openApp(browser: Browser, design: Side, size: Size, theme: Theme, state: ParityState): Promise<Side> {
   const page = await seededPage(browser, design.inner);        // 视口 = SSOT 的内容区尺寸
   const q = new URLSearchParams({ __design: '1', state: state.id, size, theme, ...state.fixture });
   await page.goto(`/m3x.html?${q}`);
-  await page.waitForSelector('#canvas');                          // 产品根一定在：固定装置页已挂载
-  const root = state.root ?? '#canvas';
-  if ((await page.locator(root).count()) === 0) {
-    // 快速失败：表面还没移植时不至于空等到测试超时
-    throw new Error(`固定装置里找不到比对根 ${root} —— 表面还没移植到 App（state=${state.id}）`);
-  }
+  await page.waitForSelector(state.root ?? '#canvas');
   if (state.interact) await page.evaluate(state.interact);
   await page.evaluate(freeze);
-  const bounds = { x: 0, y: 0, width: design.inner.width, height: design.inner.height };
-  return { page, inner: design.inner, bounds, shot: (root: string) => root === '#canvas' ? page.screenshot() : shootRoot(page, root, bounds) };
+  return { page, inner: design.inner, shot: () => page.screenshot() };
 }
 
 export const skeletonOf = (page: Page, root: string) => page.evaluate(skeleton, root);
@@ -1650,29 +1490,17 @@ export function firstDiff(a: ReadonlyArray<string>, b: ReadonlyArray<string>): s
   return null;
 }
 
-/**
- * W3：差异像素占"实际画了东西的像素"的比例。
- * 隔离截图里两侧都没画的像素是透明的（alpha 0），不计入分母；
- * 一侧画了另一侧没画（alpha 相差大于 8）算差异；两侧都画了就比较颜色（任一通道差值大于 8）。
- * 整幅截图处处不透明，等价于"差异像素占全部像素的比例"。
- */
+/** W3：任一通道差值大于 8 的像素占比。 */
 export async function pixelDiffRatio(a: Buffer, b: Buffer): Promise<number> {
   const load = (x: Buffer) => sharp(x).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const [ra, rb] = await Promise.all([load(a), load(b)]);
   if (ra.info.width !== rb.info.width || ra.info.height !== rb.info.height) return 1;
-  let painted = 0;
   let diff = 0;
   for (let i = 0; i < ra.data.length; i += 4) {
-    const alphaA = ra.data[i + 3];
-    const alphaB = rb.data[i + 3];
-    if (alphaA === 0 && alphaB === 0) continue;
-    painted++;
-    if (Math.abs(alphaA - alphaB) > 8) { diff++; continue; }
-    if (alphaA < 32) continue;                       // 太透明的边缘像素，颜色没有比较意义
     if (Math.abs(ra.data[i] - rb.data[i]) > 8 || Math.abs(ra.data[i + 1] - rb.data[i + 1]) > 8
       || Math.abs(ra.data[i + 2] - rb.data[i + 2]) > 8) diff++;
   }
-  return painted === 0 ? 0 : diff / painted;
+  return diff / (ra.info.width * ra.info.height);
 }
 ```
 
@@ -1683,11 +1511,6 @@ export async function pixelDiffRatio(a: Buffer, b: Buffer): Promise<number> {
 import { test, expect, type Page } from '@playwright/test';
 import { THEMES, LAYOUT_METRIC_PROPS, firstDiff, fullStyleDump, openApp, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
 import { STATES } from './states';
-import { auditGeometry } from '../design-geometry/audit';
-
-const W3_GATE = 0.001; // 差异像素占比 ≤ 0.1%（计划 §2 的 W3）
-// W5 的"卡片"选择器：这些元素两两之间不该有矩形相交
-const CARDS = ['.node', '.big-node', '.toolcard', '.msg-user', '.msg-ai', '.gh-card', '.chg', '.stat-card', '.bubble'];
 
 for (const state of STATES) {
   for (const size of state.sizes) {
@@ -1711,27 +1534,8 @@ for (const state of STATES) {
           throw new Error(`W2 样式：${d[i].el} 有 ${names.length} 个属性不同：${names.join(', ')}`);
         }
 
-        // W5 几何：固定装置态与 SSOT 对账——两侧的审计报告必须相等（SSOT 自身的相切两侧都有，见 V-02）
-        const geometry = { root, compact: size === 'compact', cards: CARDS };
-        expect(await app.page.evaluate(auditGeometry, geometry), 'W5 几何').toEqual(await design.page.evaluate(auditGeometry, geometry));
-
-        // W3 像素：截到比对根为止；实测占比记进注解，方便盯住它趋近于 0
-        const [designShot, appShot] = await Promise.all([design.shot(root), app.shot(root)]);
-        const ratio = await pixelDiffRatio(designShot, appShot);
-        const measured = `${(ratio * 100).toFixed(3)}%`;
-        const blocked = state.w3Blocked?.[size];
-        if (blocked) {
-          // 明确挂起（只允许用于"比对根背后尚未移植的内容"）：仍然截图、仍然量，只是不下结论。
-          test.info().annotations.push({ type: 'fixme', description: `W3 未判：${blocked}（实测差异 ${measured}）` });
-          console.log(`[W3 未判] ${state.id} @ ${size} / ${theme}：${blocked}；实测差异 ${measured}`);
-        } else {
-          test.info().annotations.push({ type: 'w3', description: `diff ${measured}` });
-          if (ratio > W3_GATE) {
-            await test.info().attach('design', { body: designShot, contentType: 'image/png' });
-            await test.info().attach('app', { body: appShot, contentType: 'image/png' });
-          }
-          expect(ratio, `W3 像素：差异占比 ${measured} 超过 ${(W3_GATE * 100).toFixed(1)}%`).toBeLessThanOrEqual(W3_GATE);
-        }
+        // W3 像素
+        expect(await pixelDiffRatio(await design.shot(), await app.shot())).toBeLessThanOrEqual(0.001);
       });
     }
   }
@@ -1757,11 +1561,11 @@ test('基准是确定的：SSOT 加载两次，骨架、样式指纹、像素全
   const fp = (page: Page) => page.evaluate(styleFingerprints, { root, skip: [] });
   expect(await fp(a.page)).toEqual(await fp(b.page));
 
-  expect(await pixelDiffRatio(await a.shot('#canvas'), await b.shot('#canvas'))).toBe(0);
+  expect(await pixelDiffRatio(await a.shot(), await b.shot())).toBe(0);
 });
 ```
-- [x] 跑 `npm run parity`。**这一步是整份计划的技术支点**：如果顶栏这个 15 个元素的小表面都做不到三判据全绿，先停下来修管线或修计划，不要往下施工。执行结果（`V-23`）：expanded / medium 两档 × 四主题，W1、W2、W3 全部一致；compact 档 W1、W2 一致，W3 按 `w3Blocked` 挂起。转绿之前被这条测试逼出来的改动有三处——定格协议摘掉 `.theming`、截图裁到比对根、spring 令牌提前移植（任务 2.1）。
-- [x] **Commit**：`test(m3x): 设计对账 harness 与自检（设计稿与自身比对）`（`4cd7545`）、`test(m3x): 首个对账状态 l2.topbar 通过——移植 L2 画布顶栏`（`f8f87e9`）
+- [ ] 跑 `npm run parity`。**这一步是整份计划的技术支点**：如果顶栏这个 15 个元素的小表面都做不到三判据全绿，先停下来修管线或修计划，不要往下施工。
+- [ ] **Commit**：`test(m3x): 设计对账 harness 与首个状态 l2.topbar`
 
 **任务 1.7 几何审计函数**
 
@@ -1820,77 +1624,50 @@ export function auditGeometry({ root, compact, cards }: GeometryArgs): GeometryR
 const g = { root, compact: size === 'compact', cards: ['.node', '.big-node', '.toolcard', '.msg-user', '.msg-ai', '.gh-card', '.chg', '.stat-card', '.bubble'] };
 expect(await app.page.evaluate(auditGeometry, g), 'W5 几何').toEqual(await design.page.evaluate(auditGeometry, g));
 ```
-- [ ] `audit.spec.ts`：对 `l2.topbar` 人为制造问题，确认审计函数真的会报警。执行时四类发现各制造了一次（`V-24`）：给 `.cv-name` 加 2000px 字距 → `hOverflow` 含 `div.cv-name`；把 `.cv-logo` 绝对定位到 `.cv-name` 上 → `overlaps` 非空；`.cv-name` 字号 10px → `smallText` 含 `div.cv-name`；compact 档把 `.gearBtn` 压到 20×20 → `tinyTargets` 含 `button.icon-btn.gearBtn`，非 compact 档不查。撤掉注入的样式后报告回到全空。
-- [x] **Commit**：`test(m3x): 几何审计函数并入对账，四类发现各有报警测试`。结果：`audit.spec.ts` 5 / 5；`l2.topbar` 的 12 个用例在加上 W5 之后仍全部通过（两侧审计报告相等）。
-
-```ts
-// 接进 parity.spec.ts 的 W3 之前（W5：固定装置态与 SSOT 对账，两侧审计报告必须相等）
-const geometry = { root, compact: size === 'compact', cards: CARDS };
-expect(await app.page.evaluate(auditGeometry, geometry), 'W5 几何').toEqual(await design.page.evaluate(auditGeometry, geometry));
-```
+- [ ] `audit.spec.ts`：对 `l2.topbar` 人工制造一处溢出（临时给 `.cv-name` 加 2000px 的 `letter-spacing`），断言 `hOverflow` 非空；还原后为空。这证明审计函数真的会报警。
+- [ ] **Commit**：`test(m3x): 运行时几何审计并入对账`
 
 **任务 1.8 CI 接入**
 
 **Files:** `.github/workflows/ci.yml`
 
-- [x] 现有 `gate` 作业在 `npm test` 后加一步 `- run: npm run test:client`。
-- [x] 新增作业（比计划初稿多了最后两步：构建之后断言生产包里没有固定装置的块与字符串，把 `V-22` 变成常驻门禁）：
+- [ ] 现有 `gate` 作业在 `npm test` 后加一步 `- run: npm run test:client`。
+- [ ] 新增作业：
 
 ```yaml
-  # 设计对账：App 与 design-X1-refine-412.html 逐状态比对 DOM 骨架、样式指纹、像素与几何。
-  # 两侧在同机同浏览器渲染，结论与平台无关；CI 没有 .env，所以显式给 VITE_PORT。
   design-parity:
     runs-on: ubuntu-latest
-    env:
-      CI: '1'
-      VITE_PORT: '5174'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+        with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # 生成物必须与设计稿一致，且设计稿的 sha256 必须与钉住的一致（计划的 SSOT 修订协议）
       - run: npm run design:check
       - run: npm run parity
+        env: { CI: '1', VITE_PORT: '5174' }
       - run: npm run geometry
-      # 固定装置只存在于开发态：生产包里既不留字符串，也不留孤儿块
-      - run: npm run build:client
-      - name: production bundle must not contain the design fixture
-        run: |
-          test -z "$(ls dist/assets | grep -i fixture)" || { echo "fixture chunk leaked into dist/assets"; ls dist/assets | grep -i fixture; exit 1; }
-          test -z "$(grep -l -E '__design|DesignFixturePage|data-design-fixture' dist/assets/*.js)" || { echo "fixture strings leaked into dist/assets"; grep -l -E '__design|DesignFixturePage|data-design-fixture' dist/assets/*.js; exit 1; }
+        env: { CI: '1', VITE_PORT: '5174' }
 ```
 
 CI 里没有 `.env`，所以显式给 `VITE_PORT`。W2 在 CI 里排除 `LAYOUT_METRIC_PROPS`（§3.4）。
-- [x] CI 作业要推分支之后才会在 GitHub 上跑。**推不推由用户决定**（用户约定未经要求不 push）。未推送时只能在本机做部分演练（执行记录 `V-25`）：YAML 解析、引用的脚本齐全、`design:check`、构建、产物断言、以及不带 `CI=1` 的 `parity` / `geometry`（用系统 Chrome）。完全等价的 `CI=1` 演练没有做——它要求停掉正在运行的 dev 实例并额外下载一份 chromium；Linux 上用自带 chromium 的那一次真实运行，要等推送之后才有。结果记入 `X1-412-GATE-RECORD.md`。
-- [x] **Commit**：`ci: 客户端测试与设计对账进 CI，并断言生产包不含固定装置`
+- [ ] CI 作业要推分支之后才会在 GitHub 上跑。**推不推由用户决定**（用户约定未经要求不 push）；未推送时，在本机用 `CI=1` 加 `npx playwright install chromium` 跑同一组命令作等价验证。结果记入 `X1-412-GATE-RECORD.md`。
+- [ ] **Commit**：`ci: 客户端测试与设计对账进 CI`
 
 ### 7.4 第 2 期：基座
 
-**任务 2.1 spring 引擎**（已于任务 1.6 期间提前完成，提交 `2347c31`——第一条对账状态缺它无法转绿：设计稿启动时把预计算的 `--sp-*` 写进 `:root`，App 没有，`transition-timing-function` 就对不上）
+**任务 2.1 spring 引擎**
 
 **Files:** `src/m3x/motion/spring.ts`、`tests/design-parity/motion.spec.ts`
 
 - [ ] **Step 1：写失败的测试。** 在 Playwright 里打开 SSOT，`page.evaluate` 调用它的 `springLinear`，与 `import` 进来的移植版逐字节比较：
 
 ```ts
-// tests/design-parity/motion.spec.ts —— W4 动效一致（第一步）：springLinear 与设计稿逐字节一致，且 App 的根元素真的装上了这些令牌
-import { test, expect, type Page } from '@playwright/test';
-import { openDesignPage, SSOT_URL } from './harness';
+import { test, expect } from '@playwright/test';
 import { springLinear } from '../../src/m3x/motion/spring';
+import { openDesignPage } from '../design-parity/harness';
 
 const CASES: Array<[number, number, number]> = [[1600, 0.8, 240], [650, 0.82, 520], [320, 0.88, 700], [1400, 1, 300]];
-// SSOT L1845–1850 写到 :root 上的六个令牌
-const ROOT_TOKENS = ['--sp-fast', '--sp-fast-d', '--sp-def', '--sp-def-d', '--sp-slow', '--sp-slow-d',
-  '--ef-fast', '--ef-fast-d', '--ef-def', '--ef-def-d', '--ef-slow', '--ef-slow-d'];
-
-const rootTokens = (page: Page) => page.evaluate((names: string[]) => {
-  const cs = getComputedStyle(document.documentElement);
-  return Object.fromEntries(names.map((name) => [name, cs.getPropertyValue(name).trim()]));
-}, ROOT_TOKENS);
 
 for (const [k, zeta, dur] of CASES) {
   test(`springLinear(${k}, ${zeta}, ${dur}) 与 SSOT 逐字节一致`, async ({ browser }) => {
@@ -1899,15 +1676,6 @@ for (const [k, zeta, dur] of CASES) {
     expect(springLinear(k, zeta, dur)).toBe(expected);
   });
 }
-
-test('App 的根元素装上了与 SSOT 相同的 spring / effects 令牌', async ({ page, browser }) => {
-  const design = await openDesignPage(browser);
-  const expected = await rootTokens(design);
-
-  await page.goto('/m3x.html');
-  await page.waitForSelector('#app > #canvas');
-  expect(await rootTokens(page)).toEqual(expected);
-});
 ```
 
 - [ ] **Step 2：** 确认失败（模块不存在）。
@@ -1915,66 +1683,44 @@ test('App 的根元素装上了与 SSOT 相同的 spring / effects 令牌', asyn
 - [ ] **Step 4：** 测试通过。
 - [ ] **Step 5：Commit**：`feat(m3x): 移植 springLinear 动效令牌`
 
-**任务 2.2 形变 loader**（已完成，见本节末的执行记录）
-
-**Files:** `src/m3x/motion/morph.ts`、`tests/design-parity/morph.test.ts`
-
-- [x] `morph.ts` 移植 `shapePts`、`SH`、`SEQ`、`morphPath`（L1853–1864）。设计稿里是 **5 种**形状（circle、squircle、softburst、cookie9、flower6），不是计划初稿写的 6 种。
-- [x] 测试：把设计稿那段源码按标记（`function shapePts(` 到 `function morphFrame(` 之前）从 HTML 里原样取出，放进 `node:vm` 执行，再与移植版比较——SEQ 一致；5 种形状各 36 点逐点一致；相邻形状 `t ∈ {0, 0.25, 0.5, 0.75, 1}` 的路径逐字节一致。共 31 条，跑在 vitest 里（26 毫秒）。
-- 为什么不用“设计稿页面现算黄金值”（`V-26`）：那是让设计稿的函数在 Chrome 的 V8 里算、移植版在 Node 的 V8 里算。两个引擎版本不同，`Math.cos` 的末位会差 1 ulp（实测 `4.799182234681607` 对 `…606`），跨引擎比较会把引擎差异误报成移植错误。`springLinear` 那组之所以没露出来，是因为它输出前先 `toFixed(4)` 取了整。
-- `morphFrame` / `morphMount` 是 rAF 循环，放进组件，由对账的定格帧覆盖（任务 5.6）。
-- [x] **Commit**：`feat(m3x): 移植形变 loading indicator 的几何算法`
+**任务 2.2 形变 loader**
 
 同任务 2.1 的节奏：`src/m3x/motion/morph.ts` 移植 `shapePts`、`SH`、`SEQ`、`morphPath`（L1853–1864）；测试用同样的“SSOT 页面现算黄金值”手法，对 `SH` 的 6 种形状各取 36 点、对相邻形状取 `t ∈ {0, 0.25, 0.5, 0.75, 1}` 比较路径字符串。`morphFrame` / `morphMount` 是 rAF 循环，放进组件，由对账的定格帧覆盖（任务 5.6）。Commit：`feat(m3x): 移植形变 loading indicator 的几何算法`。
 
-**任务 2.3 主题引擎**（已完成，见下）
+**任务 2.3 主题引擎**
 
-**Files:** `src/m3x/theme.ts`、`src/m3x/context/M3xThemeContext.ts`（上下文与 `useM3xTheme`）、`src/m3x/context/M3xThemeProvider.tsx`（组件）、`src/m3x/main.tsx`、`tests/design-parity/states.ts`、`src/shared/userSettings.ts`、`src/m3x/tests/M3xThemeContext.test.tsx`、`tests/design-parity/theme.spec.ts`
+**Files:** `src/m3x/theme.ts`、`src/m3x/context/M3xThemeContext.tsx`、`tests/design-parity/theme.spec.ts`
 
-- [x] 类型落在 `src/m3x/theme.ts`：`M3xTheme`、`THEMES`、`normalizeTheme`、`applyThemeToDocument`；`tests/design-parity/states.ts` 的 `Theme` 改为它的别名，固定装置页的 `THEMES` 也从它引入（原来两处各写了一份字面量）。
-- [x] `setTheme` 照 L2759–2766：写 `<html data-theme>`；**换主题时** body 加 `.theming`、420ms 后移除。首帧不播过渡——这条有专门的断言，执行时它抓到过一个真实缺陷（用 state 做“首次不播”标记会在挂载后再触发一次过渡，改成只在 effect 里读写的 ref）。
-- [x] 持久化走现有的偏好存储（`writeUserPreference('theme', t)`）。读取时迁移旧值：`light` / `dark` / `system` 一律变成 `spring`（`DEC-03`）。两条边界：只有“旧值被迁移”才回写存储；从未设置过时**不写**——不是用户在本设备上做的选择，不该覆盖别的设备。
-- [x] `UserPreferences['theme']` 的类型从 `'light' | 'dark'` 扩为也含四套新主题（旧壳留下的值与新壳写入的值并存到第 10 期）。
-- [x] 测试：`M3xThemeContext.test.tsx`（vitest，假定时器）六条——归一化、合法值采用且不回写、旧值迁移并回写、从未设置不写、`setTheme` 的 `.theming` 420ms、别处写入的偏好会跟上；`theme.spec.ts`（真实入口）五条——四套主题下首帧即 `data-theme` 且根令牌 `--primary` 与 SSOT 相同、旧的 `dark` 被迁移并写回。计划初稿写的是“三档 × 四主题”，但主题与档位无关，档位维度由对账矩阵覆盖，这里不重复。
-- [x] **Commit**：`feat(m3x): 四主题引擎与旧偏好迁移`
+- [ ] 类型落在 `src/m3x/theme.ts`（`export type M3xTheme = 'spring' | 'sky' | 'lime' | 'lilac'`）；`tests/design-parity/states.ts` 里的 `Theme` 改为从它引入。`setTheme(t)` 照 L2759–2766：写 `<html data-theme>`、body 加 `.theming`、420ms 后移除。
+- [ ] 持久化走现有的偏好存储（`writeUserPreference('theme', t)`，`src/shared/userSettings.ts`）。读取时迁移旧值：`light` / `dark` / `system` 一律变成 `spring`（`DEC-03`）。
+- [ ] 测试：三档 × 四主题下 `document.documentElement.getAttribute('data-theme')` 正确；旧偏好迁移的单测。
+- [ ] **Commit**：`feat(m3x): 四主题引擎与旧偏好迁移`
 
-**任务 2.4 尺寸引擎**（已完成，见下）
+**任务 2.4 尺寸引擎**
 
-**Files:** `src/m3x/shell/useWindowSize.ts`、`src/m3x/App.tsx`、`tests/design-parity/size.spec.ts`
+**Files:** `src/m3x/shell/useWindowSize.ts`、`src/m3x/shell/CanvasRoot.tsx`
 
-- [x] 按 L2785 建 `useSyncExternalStore`（`useWindowSize`），真实外壳用它把 `data-size` 写到 `#canvas`。三条媒体查询逐条照搬，先命中者胜。SSOT 的 `userPicked`（手动切档）是稿架行为，不移植；固定装置页的档位来自 URL，不走这个 hook。
-- [x] 测试在真实浏览器里做（`matchMedia` 不用 mock）：八个宽度含全部边界值——390、599、**600** → compact；601、760、1023 → medium；1024、1440 → expanded；外加一条“窗口跨过断点时实时换档，不用刷新”。
-- **一处修正**：计划初稿的期望写的是“600 → medium”，与设计稿的可执行代码不符。L2785 是 `(max-width:600px)` → compact，600 整属于 compact；全局约束 G-Size 写的也是“compact ≤600px”。M3 的文字口径是 Compact < 600，相差这 1 像素——按 `DEC-07` 以设计稿代码为准，测试与实现都按 600 → compact。
-- [x] **Commit**：`feat(m3x): 三档窗口档位引擎`
+- [ ] 按 L2785 建 `useSyncExternalStore`，把 `data-size` 写到 `#canvas`。SSOT 的 `userPicked`（手动切档）是稿架行为，不移植。
+- [ ] 测试：视口宽 599 / 600 / 1023 / 1024 四个边界值分别落到 compact / medium / medium / expanded。
+- [ ] **Commit**：`feat(m3x): 三档窗口档位引擎`
 
-**任务 2.5 字阶、图标、按钮与菜单基元（D14）**（已完成，见下）
+**任务 2.5 字阶、图标、按钮与菜单基元（D14）**
 
-**Files:** `src/m3x/ui/{cx.ts,Icon.tsx,Btn.tsx,Menu.tsx,StatusChip.tsx}`、`src/m3x/chat/ModelMenuAnchor.tsx`、`src/m3x/overlays/ConfirmDialog.tsx`、`src/m3x/fixture/{states.tsx,DesignFixturePage.tsx}`、`tests/design-parity/states.ts`、`tests/design-parity/harness.ts`
+**Files:** `src/m3x/ui/{Icon.tsx,Btn.tsx,Menu.tsx,StatusChip.tsx}`、`tests/design-parity/states.ts`
 
-- [x] `Icon`：`<Icon id="i-search" size={18} />` → `<svg class="ic s18"><use href="#i-search"/></svg>`，与 SSOT 里的写法逐属性一致。
-- [x] `Btn`：变体 `.btn-filled / .btn-tonal / .btn-outlined / .btn-text / .btn-err`，尺寸 `.sm`（L376–386）。按压 shape morph 全在切片的 `.btn:active` 里，组件不加逻辑。
-- [x] `Menu` 一族：`Anchor`（`position:relative` 的定位容器）、`Menu`（`.menu`，`up` / `right` / `open`）、`MenuItem`（`.mi`、`.sel`、`.danger`、`.mi-sub`）、`MenuLabel`、`MenuSeparator`（L446–463）。勾选图标 `.ck` 是**可选**的 `checkable`：模型、推理力度、权限模式这类可勾选的菜单才有，动作菜单（打开节点、重命名…）的 DOM 里没有它。`StatusChip`：`.statuschip.ok / .off / .warn`。
-- [x] 两个实例，用来把基元拉进对账：`ModelMenuAnchor`（composer 上的模型 chip + 模型 / 推理力度菜单，L1311–1322，纯展示）与 `ConfirmDialog`（`#dlgConfirm`，L1671–1678）。固定装置的每个状态拆到 `src/m3x/fixture/states.tsx`。
-- [x] 对账状态扩到 `l0.chat.menu-model` 与 `ov.confirm`，三档 × 四主题各 12 个用例。结果：`ov.confirm` 12 / 12；`l0.chat.menu-model` 的 W1、W2、W5 在三档下全部一致，W3 在 expanded 与 compact 通过、在 medium 按原因挂起（见下）。
-- **这条对账逼出来的 harness 改进（`V-28`、`V-29`）**：
-  - *截图裁剪取并集矩形*：菜单是绝对定位在 chip 上方的，不在 chip 所在元素的布局盒里，只按根的矩形裁会把菜单裁掉。
-  - *隔离截图*：只看某个组件的状态，把根以外的元素设为不可见、祖先的背景设为透明，用透明底截图，只比较两侧实际画了东西的像素。不这样做的话，圆角之外、阴影落处透出来的都是背后的内容（设计稿里有转录和星座，固定装置里还没有），永远对不上——确认对话框在隔离前差 0.59%，隔离后 0。
-  - *`l0.chat.menu-model` 在 medium 的 W3 挂起*：设计稿的工具条里模型 chip 前面还有四个 chip，所以它靠右；固定装置里目前只有这一个 chip，落在行首，向上展开的 240px 菜单伸出了屏幕左缘，两侧裁剪区宽度不同（239 对 169）。整条工具条随第 5 期的 composer（任务 5.7）进来后解除。
-- [x] **Commit**：`feat(m3x): 按钮、菜单与图标基元（D14），并以模型菜单与确认对话框两个状态对账`
+- [ ] `Icon`：`<Icon id="i-search" size={18} />` → `<svg class="ic s18"><use href="#i-search"/></svg>`。
+- [ ] `Btn`：变体对应 `.btn`、`.btn-filled`、`.btn-tonal`、`.btn-outlined`、`.btn-text`、`.btn-err`，尺寸 `.sm`（L376–386）。按压 shape morph 由 CSS 负责，组件不加逻辑。
+- [ ] `Menu`：`.menu`（含 `.up` / `.right`）、`.mi`、`.mi-t`、`.mi-sub`、`.menu-label`、`.menu-sep`、`.anchor`（L446–463）。
+- [ ] 对账状态扩到 `l0.chat.menu-model`（模型菜单，L1313–1322）与 `ov.confirm`（`#dlgConfirm`，L1671–1678）——这两个状态把按钮和菜单基元一次覆盖到。
+- [ ] **Commit**：`feat(m3x): 按钮、菜单与图标基元（D14）`
 
-**这条对账还查出了设计稿的两个缺陷**（登记为待用户批准的修订提案，见 §5.3 第 8 项；App 暂时忠实复现，不擅自改）：
+**任务 2.6 偏差登记表建档**
 
-- **expanded / medium 下模型菜单不可见。** 给 `#modelMenu` 加上 `.open` 之后它是 `display:block`、矩形 240×345 也在，但可见性取样 0 / 140——被 `.comp-tools{overflow-x:auto}`（L409）整块裁掉了（菜单向上展开，完全在工具条的盒子之外）。设计稿里没人发现，是因为它没有给 `#modelChip` 绑打开菜单的脚本，这个展开态从没被真正看到过。
-- **compact 下模型菜单左侧 16px 伸出屏幕。** 412 专项层把工具条改成了 `overflow:visible`（L953），菜单可见（取样 98 / 140），但它的左边缘在 x = −16（394 的内容宽度下，chip 靠右、菜单最小宽 240、右对齐）。
+**Files:** `design-proposals/m3x/X1-412-DEVIATIONS.md`
 
-**任务 2.6 偏差登记表建档**（已完成，见下）
-
-**Files:** `design-proposals/m3x/X1-412-DEVIATIONS.md`（新建）、`tests/design-parity/deviations.ts`、`tests/design-parity/deviations.test.ts`、`tests/design-parity/parity.spec.ts`
-
-- [x] 按 §3.8 建表。首批 **12 条已批准**（DEV-001～012）：稿架替身 10 条（H1～H7 与 `DEC-08`）、平台必需 1 条（视口 meta，`DEC-12`）、SSOT 修订 1 条（“缩为气泡”的文案，`DEC-09`）；另有**待用户决定**一节（PROP-001～003：模型菜单的两个缺陷、菜单的触发方式），这一节的条目不能用于豁免。
-- [x] 对账测试只接受登记表里**已批准**的编号：`parity.spec.ts` 在模块加载时读表并校验每个状态的 `exempt`，引用了没登记的编号或还在“待…”里的编号，整个文件都跑不起来。`deviations.test.ts` 六条（已批准可豁免、未登记被拒、待批准被拒、表能读出、编号不重复、“待…”读成未批准）；另用两处变异实测过：`DEV-404` 与 `PROP-001` 都被拒且报错指明原因。
-- **一处更正**：我一度把“给模型菜单加触发脚本”记成 CP1 已批准，但计划里并没有这一条——那是执行中的裁定。已改到“待用户决定”（PROP-003），请你在 CP2 追认。
-- [x] **Commit**：`docs(m3x): 偏差登记表，并由对账测试强制`
+- [ ] 按 §3.8 建表，首批条目覆盖 H 表全部 7 项与 `DEC-08`、`DEC-09`、`DEC-12`。
+- [ ] `parity.spec.ts` 改为只接受“登记表里存在的编号”作为豁免：启动时读入登记表，`exempt` 里出现未登记的编号直接失败。
+- [ ] **Commit**：`docs(m3x): 偏差登记表，并由对账测试强制`
 
 **任务 2.7 第一批回填补稿 → 检查点 CP2**
 
@@ -2080,7 +1826,7 @@ s21 切片从第 1 期起就整体移植了，所以 412 的**样式**随各表�
 
 | 任务 | 范围与 SSOT 行号 | 代码来源 | 对账状态 | 完成判据 |
 |---|---|---|---|---|
-| 8.1 星座轨道条 | `buildRail`、`spy`（L2913–2953） | — | `l2.rail-scrolled` | 对账通过；滚动联动高亮与点击跳转测试；解除 `l2.topbar` 在 compact 的 W3 挂起（删掉 `states.ts` 里的 `w3Blocked`，实测差异应从 6.7% 降到门槛以内） |
+| 8.1 星座轨道条 | `buildRail`、`spy`（L2913–2953） | — | `l2.rail-scrolled` | 对账通过；滚动联动高亮与点击跳转测试 |
 | 8.2 全屏设置 | 分区药丸点击后滚到可见（L2964–2970） | — | compact 下的 `ov.settings.*` | 对账通过 |
 | 8.3 composer 两行与 trail 省略 | 核对 s21 的条件选择器（如 `.anchor:has(#modelChip)`）在新 DOM 下成立 | — | compact 下的 `l0.chat.*` | 对账通过 |
 | 8.4 Bubbles | `waveRingPath`、`makeBubble`、拖动、磁吸、`enterBubbles`、`exitBubbles`、`killBubble`（L2323–2418） | — | `bubble.mode` | 对账通过；拖到顶部边缘关闭、两气泡靠近成组的行为测试 |
@@ -2184,7 +1930,6 @@ ls src/modules/sidebar 2>/dev/null | wc -l
 | 11 | **worktree 里的 `.env` 污染基线与测试**（执行期踩到：3 个服务端测试假失败，`V-20`） | 隔离变量放仓库外的环境脚本（§6）；基线门禁在 worktree 没有 `.env` 的状态下跑（任务 0.4） |
 | 12 | **`npm install` 改动共享的 git 配置**（husky 的 prepare 脚本写 `core.hooksPath`，`V-21`） | worktree 内的 npm install 一律带 `HUSKY=0`（任务 0.2、1.1） |
 | 13 | **既有的偶发挂起拖住 `npm test`**：`project-clone.routes.test.ts` 的最后一个用例在全量并行下偶尔不退出，整个测试运行器会一直等（`V-20`） | 跑门禁时加看门狗：超过 4 分钟未结束，就结束卡住的子进程并把它记为失败。是否修这个测试由用户决定，不在本计划范围内擅自改 |
-| 14 | **服务端套件在本机既有的一批环境与偶发问题**（`V-27`）：zcode-runtime 的 1 个确定性失败与 1 个全量下偶发的失败；两个时序敏感的用例在机器负载高时假失败 | 服务端全量在无并行负载时带看门狗跑；干净的预期是 1126 过 / 2 败 / 1 跳过，两个失败都在 `zcode-runtime.test.js`。出现这份名单之外的失败才需要排查 |
 
 回滚：所有改动都在 `feat/m3x-x1-412-ui` 上，`main` 直到 10.7 才动。任何一期结束时分支都处于门禁全绿的状态，可以停在那里。入口互换（10.1）是单独一个提交，可以单独 revert。
 
@@ -2217,15 +1962,6 @@ V-01～V-18 的探针脚本写在 `/tmp/m3x-probe/` 下，属一次性证据，�
 | V-19 | 隔离的执行期实测（任务 0.3） | 在 worktree 里启动 dev 实例后逐项验证 | health 返回 `installMode: npm` 的实例；隔离注册表里只有 `none/npm:3012`；机器注册表里只有 `host/component:19527`，没有 dev 实例的条目；dev 实例在桌面版 host watchdog 7 次重启期间持续存活。附带发现：桌面版自 05:22 启动起处于 watchdog 重启循环（`host.log`），engine 组件 0.9.26 与回退的 0.9.25 均启动失败——与本仓库无关，但机器注册表因此会不断被桌面版自己改写 |
 | V-20 | 基线门禁（任务 0.4） | 在 worktree 内、Node v22.22.0、不带隔离变量，四条门禁分开跑 | lint 0 错误 / 162 警告（847 个文件）；typecheck 通过；客户端 122 个文件 / 803 个用例全过；服务端 1129 个用例。第一次全量运行时 worktree 里还有 `.env`，报 4 个失败，其中 3 个是 `.env` 造成的假失败；去掉 `.env` 重跑后为 1126 过 / 2 败 / 1 跳过。剩下的 2 个是既有问题：`zcode-runtime.test.js` 的 `builtinConfigEnv` 断言（本机有真实的 `~/.zcode/v2/runtime/…/zcode-builtin.json`，单跑 5/6）；`project-clone.routes.test.ts` 的最后一个用例在全量并行下偶发挂起（2 次全量运行中 1 次，单跑 4/4 通过）。托管 CI 上 `main@1ce619d` 为 success |
 | V-21 | `npm ci` 对共享 git 配置的副作用（任务 0.2） | 安装前后各读一次 `git config core.hooksPath` | 由未设置变为 `.husky/_`（husky 的 prepare 脚本所写）。已恢复为未设置；此后 worktree 内的安装一律带 `HUSKY=0` |
-| V-22 | 固定装置能否被摇出生产包（任务 1.4） | 三种写法各构建一次，检查 `dist/assets` | 计划原写法（`const X = lazy(…)` + `if (DEV && …)`）：`__design` 字符串消失，但 `DesignFixturePage-*.js` 孤儿块仍在——变量无人使用后，`lazy(…)` 调用被当成有副作用的表达式语句保留；把条件直接写进 `if` 同样留块；`import.meta.env.DEV ? lazy(…) : null`：孤儿块与字符串全部消失 |
-| V-23 | 第一次真实对账（任务 1.5、1.6、2.1） | `npm run parity`：`l2.topbar` 三档 × 四主题；逐像素定位差异 | 顶栏移植后：W1 结构立即一致；W2 报出两类差异——设计稿被冻在 `.theming` 过渡态（全部元素 `transition-*` 不同），以及 App 缺运行时写入 `:root` 的 `--sp-*` / `--ef-*`；修正后 W2 一致。W3 整幅比较差 48.6%（设计稿里有尚未移植的星座、节点），裁到比对根后 expanded 差 15 / 71,680 像素（0.021%，是顶栏背后的三小簇星点）、medium 0.045%、compact 6.7%（底部 4 行被星座图鉴顶边占据，按 `w3Blocked` 挂起）。最终 12 / 12 通过，整个 parity 项目 25 / 25 |
-| V-24 | 几何审计函数的报警能力（任务 1.7） | `npm run geometry`：在干净的设计稿顶栏上逐类注入问题再撤掉 | 四类发现都能抓到（溢出、重叠、小字、compact 档的小触控目标），撤掉后报告全空；`l2.topbar` 接上 W5 后 12 / 12 仍通过 |
-| V-25 | CI 工作流的本地演练（任务 1.8） | `ruby -ryaml` 解析 `ci.yml`；核对脚本齐全；逐条演练 `design-parity` 作业里能在本机跑的步骤 | YAML 合法，两个作业（`gate`、`design-parity`）；8 个被引用的 npm 脚本都存在；`design:check` 退出 0；`build:client` 退出 0；“无固定装置块”“无固定装置字符串”两条断言通过。未演练：Linux + 自带 chromium + `CI=1` 的真实运行（需推送后在 GitHub 上看） |
-| V-26 | W4 黄金值必须同引擎比较（任务 2.2） | `shapePts` 先用“设计稿页面现算”的方式比（Chrome 对 Node），再改成把设计稿源码放进 `node:vm` 比 | 跨引擎：5 种形状全部因末位 1 ulp 不等（如 `4.799182234681607` 对 `4.799182234681606`）；同引擎：31 / 31 逐位相等 |
-| V-27 | 服务端套件在本机的既有状况（第 1 期门禁，服务端代码零改动） | 全量带看门狗跑两次（一次有并行负载、一次干净），再对可疑文件单独重跑 | ① `zcode-runtime.test.js` 的“argv contract”用例确定性失败（本机真实的 `~/.zcode` 配置，单跑 6 / 6 次）；② 同文件“Select a model”用例只在全量下偶发（干净的一次里失败，单独运行 6 / 6 次通过）；③ `instance-registry-bootstrap` 与 `signal-shutdown` 在我并行跑 Playwright 时假失败，无负载重跑 10 / 10；④ `project-clone.routes` 偶发挂起，看门狗在第 241 秒结束了它。干净的一次：1126 过 / 2 败 / 1 跳过 |
-| V-28 | 对账查出的设计稿缺陷：模型菜单（任务 2.5） | 给设计稿的 `#modelMenu` 加 `.open` 后，在三档下量它的矩形、取 `elementFromPoint` 命中、在矩形网格上取样可见性 | expanded / medium：`display:block`、240×345，但 `.comp-tools` 是 `overflow:auto`，可见取样 0 / 140，菜单中心的命中元素是转录里的一行；compact：`overflow:visible`，可见 98 / 140，矩形左边缘 x = −16（394 的内容宽度） |
-| V-29 | 组件状态的隔离截图（任务 2.5） | 同一状态下，整幅裁剪与隔离截图各比一次 | `ov.confirm`：只按 `.dlg` 的矩形裁、不隔离 → 差 0.59%（四角圆角之外透出背后的画布）；隔离后 → 0，12 / 12 通过。`l0.chat.menu-model`：compact 隔离后 4 / 4 通过；medium 两侧裁剪区 239×384 对 169×384（菜单伸出屏幕左缘）→ 按原因挂起 |
-| V-30 | parity 的实际耗时（任务 2.5 之后） | `npm run parity -- --workers=4` | 63 个用例 3.7 分钟（4 个 worker）；平均每个用例约 14 秒 |
 
 ## 附录 B：相关文件
 
