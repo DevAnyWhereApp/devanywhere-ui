@@ -1,0 +1,222 @@
+/* ============================================================
+   X1-refine-412 · 412 专项层（只作用于 data-size="compact"）
+   目的：把“绝对定位的空间画布”翻译成手机可用的「星座纵向图鉴」
+   根因：renderWorld() 给 .constellation 写了内联 width%/height%，
+         compact 曾只重置 position → 盒过窄过矮、内容溢出、世界不滚动
+   ============================================================ */
+
+/* —— 0. 画布世界：唯一滚动容器 —— */
+#canvas[data-size="compact"] #world{
+  position:absolute; inset:56px 0 0 0; margin:0;
+  display:flex; flex-direction:column; gap:14px;
+  padding:10px 14px 128px;
+  overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* —— 1. 星座：打掉内联几何，回到文档流（根因修复） —— */
+#canvas[data-size="compact"] .constellation{
+  position:static!important;
+  left:auto!important; top:auto!important;
+  width:auto!important; height:auto!important;
+  min-height:auto; flex:none; margin:0;
+  padding:12px 12px 14px;
+  border-radius:24px;
+  border-style:dashed;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ca) 9%,var(--surface)) 0%,color-mix(in srgb,var(--ca) 4%,var(--surface)) 55%,var(--surface) 100%);
+  scroll-margin-top:64px;
+}
+#canvas[data-size="compact"] .const-head{
+  position:static; margin:0 0 10px; max-width:none;
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+#canvas[data-size="compact"] .const-label{height:44px;padding:0 14px 0 12px;font-size:13.5px}
+#canvas[data-size="compact"] .const-halo{display:none}
+
+/* —— 2. 节点：单列全宽 + 交错缩进（散落感，不重叠） —— */
+#canvas[data-size="compact"] .const-field{
+  position:static!important; inset:auto!important;
+  display:flex; flex-direction:column; gap:10px;
+}
+#canvas[data-size="compact"] .node{
+  position:relative!important; left:auto!important; top:auto!important;
+  width:auto!important; flex:none;
+  padding:12px 14px 12px 14px;
+  border-radius:18px;
+  animation:none!important;
+  transition:transform var(--sp-fast-d) var(--sp-fast),box-shadow var(--ef-fast-d) var(--ef-fast);
+}
+#canvas[data-size="compact"] .const-field .node:nth-child(2n){margin-left:14px}
+#canvas[data-size="compact"] .const-field .node:nth-child(3n){margin-left:5px}
+#canvas[data-size="compact"] .node:active{transform:scale(.985)}
+#canvas[data-size="compact"] .node .ring{inset:-2px;border-radius:20px}
+#canvas[data-size="compact"] .node-t{font-size:14px;-webkit-line-clamp:2}
+#canvas[data-size="compact"] .node-more{
+  width:44px; height:44px; top:2px; right:2px; opacity:.72;
+}
+#canvas[data-size="compact"] .node-more .ic{width:18px;height:18px}
+#canvas[data-size="compact"] .node-more:active{background:color-mix(in srgb,currentColor 12%,transparent)}
+#canvas[data-size="compact"] .unread-badge{min-width:22px;height:22px}
+#canvas[data-size="compact"] .st-dot{margin-left:0}
+
+/* —— 3. 星座轨道条（吸顶地图） —— */
+#constRail{display:none}
+#canvas[data-size="compact"] #constRail{
+  display:flex; align-items:center; gap:8px;
+  position:sticky; top:-10px; z-index:22;
+  margin:-10px -14px 2px;
+  padding:10px 14px;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--outline-var);
+  overflow-x:auto; scrollbar-width:none;
+}
+#canvas[data-size="compact"] #constRail::-webkit-scrollbar{display:none}
+.crail-chip{
+  flex:none; display:inline-flex; align-items:center; gap:7px;
+  height:44px; padding:0 14px; border-radius:var(--sh-full);
+  border:1px solid var(--outline-var); background:var(--surf-low);
+  font-size:13px; font-weight:700; color:var(--on-surface); white-space:nowrap;
+  transition:background-color var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast);
+}
+.crail-chip:active{transform:scale(.95)}
+.crail-chip .cd{width:9px;height:9px;border-radius:99px;flex:none}
+.crail-chip .cn{font-size:12px;font-weight:600;color:var(--on-surface-var)}
+.crail-chip.on{background:var(--prim-cont);border-color:transparent;color:var(--on-prim-cont)}
+.crail-chip.on .cn{color:var(--on-prim-cont);opacity:.8}
+
+
+/* —— 3b. 触控目标补强（412 最小 44px 命中区） —— */
+#canvas[data-size="compact"] .trail-chip{min-width:44px;min-height:44px}
+#canvas[data-size="compact"] .btn.sm{height:40px;min-height:40px;padding:0 14px}
+#canvas[data-size="compact"] .btn.sm:not(.tchip){min-height:40px}
+#canvas[data-size="compact"] .searchpill .sb-main{min-height:40px}
+#canvas[data-size="compact"] .searchpill .sb-arrow{width:40px;height:40px}
+#canvas[data-size="compact"] .tchip{height:40px;min-height:40px}
+#canvas[data-size="compact"] .tchip.primary{width:44px;height:44px}
+#canvas[data-size="compact"] .l0-top .trail-sep{display:none}
+/* —— 4. dock / FAB：拇指区与内容让位 —— */
+#canvas[data-size="compact"] #dock{bottom:12px;padding:6px 8px;max-width:calc(100% - 16px)}
+#canvas[data-size="compact"] .dock-btn{min-width:48px;min-height:48px;padding:4px 6px;font-size:12px}
+#canvas[data-size="compact"] .dock-fab{width:48px;height:48px}
+#canvas[data-size="compact"] .cv-fab{display:none}/* dock 已含 FAB，手机不重复 */
+#canvas[data-size="compact"] #constRail{padding-left:12px;padding-right:12px;margin-left:-14px;margin-right:-14px}
+
+/* —— 5. 设置：全屏 sheet + 横向分区药丸（根因修复） —— */
+#canvas[data-size="compact"] .dialog-layer{padding:0}
+#canvas[data-size="compact"] .dlg.wide{
+  width:100%; height:100%; max-height:100%;
+  border-radius:0; box-shadow:none;
+  flex-direction:column; overflow:hidden;
+}
+#canvas[data-size="compact"] .dlg:not(.wide){width:calc(100% - 28px);max-height:calc(100% - 40px);border-radius:var(--sh-xl)}
+#canvas[data-size="compact"] .set-nav{
+  width:100%; flex:none;
+  flex-direction:row; align-items:center; gap:6px;
+  border-right:none; border-bottom:1px solid var(--outline-var);
+  padding:10px 12px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+}
+#canvas[data-size="compact"] .set-nav::-webkit-scrollbar{display:none}
+#canvas[data-size="compact"] .set-nav .ni{
+  flex:none; height:44px; padding:0 14px; white-space:nowrap;
+  background:var(--surf-low); border:1px solid var(--outline-var);
+}
+#canvas[data-size="compact"] .set-nav .ni.on{border-color:transparent}
+#canvas[data-size="compact"] .set-main{width:100%;flex:1;min-height:0}
+#canvas[data-size="compact"] .set-head{padding:12px 14px;gap:8px}
+#canvas[data-size="compact"] .set-head h2{font-size:16px}
+#canvas[data-size="compact"] .set-head .icon-btn{width:44px;height:44px}
+#canvas[data-size="compact"] .set-body{padding:12px 14px 24px}
+#canvas[data-size="compact"] .set-sec{padding:12px 0 6px}
+#canvas[data-size="compact"] .set-row{flex-wrap:wrap;gap:8px;padding:12px}
+#canvas[data-size="compact"] .set-row .rt{flex:1 1 140px}
+#canvas[data-size="compact"] .set-row .switch,
+#canvas[data-size="compact"] .set-row .m3-select,
+#canvas[data-size="compact"] .set-row .tfield,
+#canvas[data-size="compact"] .set-row .btn{margin-left:auto}
+#canvas[data-size="compact"] .set-row .tfield{max-width:100%;flex:1 1 100%}
+#canvas[data-size="compact"] .pillbar{gap:8px;padding:2px 0 12px}
+#canvas[data-size="compact"] .ppill{height:44px;padding:0 16px}
+#canvas[data-size="compact"] .subtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#canvas[data-size="compact"] .subtabs button{flex:none;height:40px;min-width:64px}
+#canvas[data-size="compact"] .theme-cards{gap:10px}
+#canvas[data-size="compact"] .seg2 button{height:44px;padding:0 14px}
+
+/* —— 6. 会话层（L0）：为 dock 让位，触控达标 —— */
+#canvas[data-size="compact"] .l0pane{bottom:92px}
+#canvas[data-size="compact"] .composer{padding:10px 12px 12px;gap:6px}
+#canvas[data-size="compact"] .chat-inner{padding:14px 14px 18px;gap:14px}
+#canvas[data-size="compact"] .msg-user{max-width:88%}
+#canvas[data-size="compact"] .l0-top{padding:6px 10px;gap:4px;min-height:56px}
+#canvas[data-size="compact"] .trail-chip{height:44px;max-width:124px;padding:0 10px;font-size:12px}
+#canvas[data-size="compact"] .trail-cur{max-width:104px}
+#canvas[data-size="compact"] #bubbleDemoBtn{
+  width:44px;height:44px;padding:0;gap:0;justify-content:center;
+  font-size:0;letter-spacing:-99px;overflow:hidden;
+}
+#canvas[data-size="compact"] #bubbleDemoBtn .ic{width:20px;height:20px;margin:0}
+#canvas[data-size="compact"] .gearBtn{width:44px;height:44px}
+#canvas[data-size="compact"] .searchpill{height:44px;padding:0 10px 0 12px}
+#canvas[data-size="compact"] .ic-btn,
+#canvas[data-size="compact"] .icon-btn{width:44px;height:44px}
+
+/* —— 6b. L0 面包屑：可伸缩 + 省略号（不再挤成单字） —— */
+#canvas[data-size="compact"] #l0 .cv-top .trail{
+  flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:4px; flex-wrap:nowrap;
+}
+#canvas[data-size="compact"] #l0 .cv-top .trail-chip{flex:none;max-width:96px;overflow:hidden}
+#canvas[data-size="compact"] #trailProj{text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:42px}
+#canvas[data-size="compact"] #trailNode{
+  flex:1 1 auto; min-width:0; max-width:none;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block;
+}
+#canvas[data-size="compact"] #l0 .cv-top .trail-sep{display:none}
+
+/* —— 6c. composer 工具行：两行布局（工具排 / 模型+发送排） —— */
+#canvas[data-size="compact"] .composer .comp-tools{
+  flex-wrap:wrap; row-gap:6px; column-gap:4px; overflow:visible;
+}
+#canvas[data-size="compact"] .comp-tools #btnAttach{order:1}
+#canvas[data-size="compact"] .comp-tools #tokenChip{order:2}
+#canvas[data-size="compact"] .comp-tools .anchor:has(#btnSlash){order:3}
+#canvas[data-size="compact"] .comp-tools .anchor:has(#permChip),
+#canvas[data-size="compact"] .comp-tools .anchor:has([data-perm]){order:4}
+#canvas[data-size="compact"] .comp-tools .gap{order:5;flex:1 1 100%;height:0;min-height:0}
+#canvas[data-size="compact"] .comp-tools .anchor-model,
+#canvas[data-size="compact"] .comp-tools .anchor:has(#modelChip){order:6;flex:0 1 auto;min-width:0;max-width:58%}
+#canvas[data-size="compact"] .comp-tools .splitbtn{order:7;flex:none;margin-left:auto}
+#canvas[data-size="compact"] #modelChip{max-width:100%}
+#canvas[data-size="compact"] #modelChipTxt{max-width:120px}
+
+
+/* —— 6d. L1 项目层：两栏改单栏（412 横向溢出根因：grid 固定 280px 次列） —— */
+#canvas[data-size="compact"] #l1Body{
+  grid-template-columns:minmax(0,1fr) !important;
+  padding:12px 14px 110px; gap:12px;
+}
+#canvas[data-size="compact"] #l1Body .l1-col-t{font-size:12px}
+#canvas[data-size="compact"] .sess-col{gap:8px}
+#canvas[data-size="compact"] .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px}
+/* —— 7. Bubbles：气泡落在拇指可达位，避开 dock —— */
+#canvas[data-size="compact"] #bubbleLayer .bl-chrome{padding:10px 12px}
+#canvas[data-size="compact"] .bubble-hint{
+  max-width:calc(100% - 104px); font-size:12px; line-height:1.35;
+  height:auto; min-height:40px; padding:8px 12px;
+  white-space:normal; display:flex; align-items:center;
+}
+#canvas[data-size="compact"] #bubbleLayer .cv-spacer{display:none}
+#canvas[data-size="compact"] #bubbleLayer .trail-chip{padding:0 10px}
+#canvas[data-size="compact"] .bubble{width:60px;height:60px}
+
+
+/* —— 7b. 修正 wave-ring 公转伪影：path 未以 SVG 中心对称，spin 会绕圈漂移 —— */
+.bubble .wave-ring{left:-7px!important;top:-7px!important;right:auto!important;bottom:auto!important;width:calc(100% + 14px)!important;height:calc(100% + 14px)!important;}
+.bubble .wave-ring path{animation:none!important;opacity:.55}
+.bubble .wave-ring{animation:breatheRing 3.2s ease-in-out infinite;transform-origin:50% 50%}
+.bubble.run .wave-ring{animation-duration:1.8s}
+@keyframes breatheRing{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+/* —— 8. 其它窄屏修补 —— */
+#canvas[data-size="compact"] .cv-sub{display:none}
+#canvas[data-size="compact"] .hint-chip{display:none}
+#canvas[data-size="compact"] .cv-top{gap:6px;padding:8px 12px}
+#canvas[data-size="compact"] .orbit-detail{max-height:42%}

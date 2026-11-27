@@ -1,0 +1,20 @@
+/* ============ Bubbles 浮窗多任务 ============ */
+#bubbleLayer{position:absolute;inset:0;z-index:80;display:none}
+#canvas[data-bubble="1"] #bubbleLayer{display:block}
+#canvas[data-bubble="1"] #l0,#canvas[data-bubble="1"] #dock,#canvas[data-bubble="1"] #l1{display:none!important}
+#canvas[data-bubble="1"] #l2{filter:blur(7px) saturate(.85);transform:scale(1.03)}
+#bubbleLayer .bl-chrome{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px 16px;z-index:5}
+.bubble-hint{font-size:12px;font-weight:600;color:var(--on-surface-var);background:color-mix(in srgb,var(--surf-low) 88%,transparent);border:1px solid var(--outline-var);border-radius:var(--sh-full);padding:6px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70%}
+.bubble{position:absolute;width:56px;height:56px;border-radius:99px;background:var(--surface);display:grid;place-items:center;cursor:grab;touch-action:none;box-shadow:var(--elev-3);z-index:10;transition:box-shadow var(--ef-fast-d) var(--ef-fast)}
+.bubble.dragging{cursor:grabbing;transition:none}
+.bubble-ic{width:30px;height:30px;color:var(--na);z-index:2}
+.bubble .ring{position:absolute;inset:-2px;border-radius:99px;border:2.5px solid var(--na);pointer-events:none}
+.bubble .wave-ring{position:absolute;inset:-7px;pointer-events:none;overflow:visible}
+.bubble .wave-ring path{fill:none;stroke:var(--na);stroke-width:1.6;stroke-linecap:round;opacity:.65;animation:spin 14s linear infinite}
+.bubble.run .wave-ring path{animation-duration:6s}
+.b-dot{position:absolute;top:2px;right:6px;width:10px;height:10px;border-radius:99px;background:var(--outline);border:2px solid var(--surface);z-index:3}
+.bubble.run .b-dot{background:var(--tertiary);animation:pulse 2s var(--ef-def) infinite}
+.bubble.attn .b-dot{background:var(--secondary)}
+.b-unread{position:absolute;bottom:-4px;right:-4px;min-width:20px;height:20px;border-radius:var(--sh-full);background:color-mix(in srgb,var(--na) 16%,var(--surface));color:color-mix(in srgb,var(--na) 60%,#000);border:1px solid color-mix(in srgb,var(--na) 42%,transparent);font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px;z-index:4}
+.bubble.popping{animation:bpop .32s var(--ef-def) both}
+@keyframes bpop{to{transform:translateY(-46px) scale(.3);opacity:0}}

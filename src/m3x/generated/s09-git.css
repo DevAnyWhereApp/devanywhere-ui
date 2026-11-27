@@ -1,0 +1,44 @@
+/* ============ Git 四视图 ============ */
+.gitwrap{flex:1;display:flex;flex-direction:column;min-height:0;padding:12px;gap:8px}
+.git-bar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.branch-chip{height:34px;padding:0 12px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-cont);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px;max-width:220px}
+.branch-chip .ic{width:15px;height:15px;color:var(--on-surface-var)}
+.gbtn{width:34px;height:34px;border-radius:var(--sh-full);display:grid;place-items:center;color:var(--on-surface-var);border:1px solid transparent;transition:background-color var(--ef-fast-d) var(--ef-fast)}
+.gbtn:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+.bgroup{display:inline-flex;border:1px solid var(--outline);border-radius:var(--sh-full);overflow:hidden;background:var(--surf-low);flex:none;margin-left:auto}
+.bgroup button{flex:1 1 0;height:34px;font-size:12px;font-weight:700;color:var(--on-surface-var);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:0 12px;transition:flex-grow var(--sp-fast-d) var(--sp-fast),background-color var(--ef-def-d) var(--ef-def),color var(--ef-fast-d) var(--ef-fast)}
+.bgroup button+button{border-left:1px solid var(--outline)}
+.bgroup button:active{flex-grow:1.35}
+.bgroup button.on{background:var(--prim-cont);color:var(--on-prim-cont)}
+.git-main{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surf-low);border:1px solid var(--outline-var);border-radius:var(--sh-l);overflow:hidden}
+.git-scroll{flex:1;overflow:auto;padding:10px 12px 20px}
+.sec-label{font-size:12px;font-weight:700;letter-spacing:.8px;color:var(--on-surface-var);padding:12px 2px 4px;text-transform:uppercase}
+.chg{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--sh-full);font-size:12.5px;text-align:left;white-space:nowrap;overflow:hidden}
+.chg:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+.chg.sel{background:var(--prim-cont);color:var(--on-prim-cont)}
+.chg .st{width:20px;height:20px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;background:var(--surf-high);color:var(--on-surface-var)}
+.chg .st.m{background:color-mix(in srgb,var(--secondary) 22%,transparent);color:var(--on-sec-cont)}
+.chg .st.a{background:var(--tert-cont);color:var(--on-tert-cont)}
+.chg .st.d{background:var(--err-cont);color:var(--on-err-cont)}
+.chg .st.u{background:var(--surf-high);color:var(--on-surface-var)}
+.chg .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chg .nums{font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var);flex:none}
+.commit-box{flex:none;border-top:1px solid var(--outline-var);padding:10px 12px;display:none;flex-direction:column;gap:8px}
+.commit-box.show{display:flex}
+.commit-box textarea{width:100%;min-height:54px;border:1px solid var(--outline-var);border-radius:var(--sh-m);background:var(--surf-cont);padding:8px 12px;font-size:13px;resize:none;outline:none}
+.commit-foot{display:flex;align-items:center;gap:8px}
+.commit-foot .cnt2{color:var(--on-surface-var);font-size:12px}
+.ai-commit{height:32px;padding:0 12px;border-radius:var(--sh-full);border:1px dashed var(--outline);font-size:12px;font-weight:600;color:var(--on-surface-var);display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.commit-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--sh-m);font-size:12.5px}
+.commit-row .hash{font-family:var(--font-mono);font-size:12px;color:var(--primary);font-weight:700}
+.graph{display:flex;align-items:center;gap:0;padding:4px 6px}
+.graph .gl{width:2px;height:22px;background:var(--outline);position:relative}
+.graph .gd{width:9px;height:9px;border-radius:99px;background:var(--primary);border:2px solid var(--surface)}
+.wt-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--sh-m);background:var(--surf-cont);margin-bottom:6px}
+.wt-row .ic-l{width:34px;height:34px;border-radius:12px;background:var(--surf-high);display:grid;place-items:center;color:var(--on-surface-var);flex:none}
+.wt-name{font-size:13px;font-weight:700}
+.wt-path{font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var)}
+.wt-badge{font-size:12px;font-weight:700;border-radius:var(--sh-full);padding:1px 8px;background:var(--prim-cont);color:var(--on-prim-cont);flex:none}
+.wt-badge.main{background:var(--tert-cont);color:var(--on-tert-cont)}
+.wt-badge.lock{background:var(--surf-high);color:var(--on-surface-var)}
+.wt-acts{margin-left:auto;display:flex;gap:4px}

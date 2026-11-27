@@ -46,7 +46,12 @@
     "start": "npm run build && npm run server",
     "prepublishOnly": "npm run build",
     "postinstall": "node scripts/fix-node-pty.js",
-    "prepare": "husky"
+    "prepare": "husky",
+    "design:extract": "node scripts/design/extract.mjs",
+    "design:check": "node scripts/design/extract.mjs --check",
+    "parity": "playwright test --project=parity",
+    "geometry": "playwright test --project=geometry",
+    "reachability": "playwright test -c playwright.reachability.config.ts"
   },
   "keywords": [
     "claude code",
@@ -109,6 +114,7 @@
     "@codemirror/theme-one-dark": "^6.1.2",
     "@commitlint/cli": "^20.5.0",
     "@commitlint/config-conventional": "^20.5.0",
+    "@playwright/test": "^1.65.1",
     "@release-it/conventional-changelog": "^10.0.5",
     "@replit/codemirror-minimap": "^0.5.2",
     "@tailwindcss/typography": "^0.5.16",

@@ -1,0 +1,30 @@
+/* ============ Files ============ */
+.fileswrap{flex:1;display:flex;min-height:0;padding:12px;gap:12px}
+.ftree{width:300px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--surf-cont);border:1px solid var(--outline-var);border-radius:var(--sh-l);overflow:hidden}
+#canvas[data-size="compact"] .ftree{width:100%}
+.fbar{flex:none;display:flex;align-items:center;gap:2px;padding:8px 10px;border-bottom:1px solid var(--outline-var)}
+.fbar .htitle{margin-left:6px;font-size:12.5px;font-weight:700}
+.ftree-list{flex:1;overflow:auto;padding:6px}
+.trow{width:100%;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--sh-full);font-size:12.5px;text-align:left;white-space:nowrap}
+.trow:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+.trow.sel{background:var(--prim-cont);color:var(--on-prim-cont);font-weight:700}
+.trow .ic{width:16px;height:16px;flex:none;color:var(--on-surface-var)}
+.trow.sel .ic{color:var(--on-prim-cont)}
+.trow .chev{width:14px;height:14px;transition:transform var(--sp-fast-d) var(--sp-fast)}
+.kgroup .kids{padding-left:18px;display:none}
+.kgroup.open .kids{display:block}
+.kgroup.open>.trow .chev{transform:rotate(90deg)}
+.editor{flex:1;min-width:0;display:none;flex-direction:column;background:var(--surf-low);border:1px solid var(--outline-var);border-radius:var(--sh-l);overflow:hidden}
+#canvas[data-files="editor"] .ftree{display:none}
+#canvas[data-files="editor"] .editor{display:flex}
+.ed-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--outline-var)}
+.ed-file{font-size:12.5px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dirty{width:8px;height:8px;border-radius:99px;background:var(--secondary);flex:none}
+.ed-code{flex:1;overflow:auto;padding:12px 14px 24px;font-family:var(--font-mono);font-size:12px;line-height:1.75;white-space:pre;color:var(--on-surface)}
+.ed-code .ln{color:var(--on-surface-var);user-select:none;margin-right:14px}
+.ed-code .k{color:var(--secondary);font-weight:700}
+.ed-code .s{color:var(--tertiary)}
+.ed-code .c{color:var(--on-surface-var);font-style:italic}
+.ed-foot{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;border-top:1px solid var(--outline-var);font-size:12px;color:var(--on-surface-var)}
+.ed-back{display:none}
+#canvas[data-size="compact"] .ed-back{display:grid}

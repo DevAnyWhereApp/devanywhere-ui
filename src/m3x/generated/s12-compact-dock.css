@@ -1,0 +1,10 @@
+/* ============ Compact：浮动工具 dock + FAB Menu ============ */
+#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:70;display:none;align-items:center;gap:4px;background:color-mix(in srgb,var(--surf-low) 82%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--outline-var);border-radius:var(--sh-full);padding:8px 10px;box-shadow:var(--elev-3)}
+#canvas[data-size="compact"] #dock{display:flex}
+.dock-btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:46px;padding:4px 4px;border-radius:16px;color:var(--on-surface-var);font-size:12px;font-weight:600;transition:background-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+.dock-btn .ic{width:20px;height:20px}
+.dock-btn:active{transform:scale(.92)}
+.dock-btn.on{background:var(--prim-cont);color:var(--on-prim-cont)}
+.dock-fab{width:52px;height:52px;border-radius:18px;background:var(--prim-cont);color:var(--on-prim-cont);display:grid;place-items:center;margin-left:6px;box-shadow:var(--elev-2);transition:transform var(--sp-fast-d) var(--sp-fast),border-radius var(--sp-fast-d) var(--sp-fast)}
+.dock-fab:active{transform:scale(.9);border-radius:14px}
+#dock .fabmenu{bottom:calc(100% + 14px);right:auto;left:50%;transform-origin:bottom center;margin-left:-105px}

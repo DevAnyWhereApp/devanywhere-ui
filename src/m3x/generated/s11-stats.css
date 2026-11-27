@@ -1,0 +1,15 @@
+/* ============ Project Stats ============ */
+.statswrap{flex:1;overflow:auto;padding:16px 18px 28px}
+.stats-grid{display:flex;gap:12px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:150px;background:var(--surf-cont);border:1px solid var(--outline-var);border-radius:var(--sh-l);padding:16px}
+.stat-card .sv{font-size:28px;font-weight:700;margin-top:4px}
+.stat-card .sl{font-size:12px;color:var(--on-surface-var);font-weight:600}
+.hbar-row{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:12px}
+.hbar-row .hn{width:64px;font-weight:600;color:var(--on-surface-var)}
+.hbar-row .hbar{flex:1;height:12px;border-radius:var(--sh-full);background:var(--surf-high);overflow:hidden}
+.hbar-row .hfill{height:100%;border-radius:var(--sh-full);background:var(--na)}
+.hbar-row .hv{width:44px;text-align:right;font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var)}
+.list-row{display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:12.5px;border-bottom:1px solid var(--outline-var)}
+.list-row .ic{width:16px;height:16px;color:var(--on-surface-var)}
+.list-row .lr-main{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-row .lr-sub{font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var);flex:none}

@@ -1,0 +1,16 @@
+/* Compact 下画布纵向流动 + 节点全宽 */
+#canvas[data-size="compact"] #world{position:absolute;inset:60px 0 0;margin:0;overflow-y:auto;padding:14px 14px 120px;display:flex;flex-direction:column;gap:16px}
+#canvas[data-size="compact"] .constellation{position:static;min-height:0;padding:14px 12px 12px}
+#canvas[data-size="compact"] .const-head{position:static;margin:-24px 0 8px 4px}
+#canvas[data-size="compact"] .const-halo{display:none}
+#canvas[data-size="compact"] .const-field{position:static;inset:auto;display:flex;flex-wrap:wrap;gap:10px}
+#canvas[data-size="compact"] .node{position:relative;left:auto!important;top:auto!important;width:100%;animation:none}
+#canvas[data-size="compact"] .cv-fab{right:18px;bottom:96px}
+#canvas[data-size="compact"] #previewRing{display:none!important}
+#canvas[data-size="compact"] .searchpill .kbd{display:none}
+#canvas[data-size="compact"] .hint-chip{display:none}
+#canvas[data-size="compact"] .cv-sub{display:none}
+/* Compact：为底部浮动 dock 预留空间，避免与 composer/内容重叠 */
+#canvas[data-size="compact"] .l0pane{bottom:86px}
+#canvas[data-size="compact"] .composer{padding-bottom:14px}
+#canvas[data-size="compact"] .orbit-detail{max-height:38%}
