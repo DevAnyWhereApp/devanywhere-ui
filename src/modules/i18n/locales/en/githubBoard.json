@@ -1,0 +1,47 @@
+{
+  "toolbar": {
+    "owner": "Owner",
+    "repo": "Repository",
+    "load": "Load",
+    "search": "Search issues",
+    "label": "Filter by label",
+    "allLabels": "All labels",
+    "sort": "Sort by",
+    "sortUpdated": "Last updated",
+    "sortNumber": "Issue number",
+    "sortComments": "Comments",
+    "directionAsc": "Ascending",
+    "directionDesc": "Descending",
+    "refresh": "Refresh"
+  },
+  "columns": {
+    "open": "Open",
+    "closed": "Closed",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "retry": "Retry"
+  },
+  "empty": {
+    "guideTitle": "Browse GitHub issues",
+    "guideBody": "Enter an owner and repository above to browse its issues. The repository is remembered for this project.",
+    "notConfigured": "Configure a repository to see its issues here.",
+    "noOpen": "No open issues in this repository (on the loaded pages).",
+    "noClosed": "No closed issues in this repository (on the loaded pages)."
+  },
+  "banner": {
+    "tokenIssue": "The server has no GITHUB_TOKEN configured or the rate limit is exhausted — results may be incomplete."
+  },
+  "errors": {
+    "generic": "Failed to load issues from GitHub.",
+    "loadMore": "Loading the next page failed."
+  },
+  "modal": {
+    "loading": "Loading issue…",
+    "notFound": "This issue could not be found.",
+    "noBody": "This issue has no description.",
+    "comments": "Comments",
+    "noComments": "No comments yet.",
+    "assignees": "Assignees: {{assignees}}",
+    "viewOnGithub": "View on GitHub"
+  }
+}

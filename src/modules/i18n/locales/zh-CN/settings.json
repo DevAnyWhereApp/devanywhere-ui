@@ -1,0 +1,665 @@
+{
+  "title": "设置",
+  "tabs": {
+    "account": "账户",
+    "permissions": "权限",
+    "mcpServers": "MCP 服务器",
+    "skills": "技能",
+    "appearance": "外观"
+  },
+  "account": {
+    "title": "账户",
+    "language": "语言",
+    "languageLabel": "显示语言",
+    "languageDescription": "选择您偏好的界面语言",
+    "username": "用户名",
+    "email": "邮箱",
+    "profile": "个人资料",
+    "changePassword": "修改密码"
+  },
+  "mcp": {
+    "title": "MCP 服务器",
+    "addServer": "添加服务器",
+    "editServer": "编辑服务器",
+    "deleteServer": "删除服务器",
+    "serverName": "服务器名称",
+    "serverType": "服务器类型",
+    "config": "配置",
+    "testConnection": "测试连接",
+    "status": "状态",
+    "connected": "已连接",
+    "disconnected": "未连接",
+    "scope": {
+      "label": "范围",
+      "user": "用户",
+      "project": "项目"
+    }
+  },
+  "appearance": {
+    "title": "外观",
+    "theme": "主题",
+    "codeEditor": "代码编辑器",
+    "editorTheme": "编辑器主题",
+    "wordWrap": "自动换行",
+    "showMinimap": "显示缩略图",
+    "lineNumbers": "行号",
+    "fontSize": "字体大小"
+  },
+  "actions": {
+    "saveChanges": "保存更改",
+    "resetToDefaults": "重置为默认值",
+    "cancelChanges": "取消更改"
+  },
+  "quickSettings": {
+    "title": "快速设置",
+    "sections": {
+      "appearance": "外观",
+      "toolDisplay": "工具显示",
+      "inputSettings": "输入设置"
+    },
+    "darkMode": "深色模式",
+    "showRawParameters": "显示原始参数",
+    "showThinking": "显示思考过程",
+    "sendByCtrlEnter": "使用 Ctrl+Enter 发送",
+    "sendByCtrlEnterDescription": "启用后，按 Ctrl+Enter 发送消息，而不是仅按 Enter。这对于使用输入法的用户可以避免意外发送。",
+    "dragHandle": {
+      "dragging": "正在拖拽手柄",
+      "closePanel": "关闭设置面板",
+      "openPanel": "打开设置面板",
+      "draggingStatus": "正在拖拽...",
+      "toggleAndMove": "点击切换，拖拽移动"
+    }
+  },
+  "terminalShortcuts": {
+    "title": "终端快捷键",
+    "sectionKeys": "按键",
+    "sectionNavigation": "导航",
+    "escape": "Escape",
+    "tab": "Tab",
+    "shiftTab": "Shift+Tab",
+    "arrowUp": "上箭头",
+    "arrowDown": "下箭头",
+    "scrollDown": "滚动到底部",
+    "ctrl": "Ctrl：作用于下一个按键，双击可锁定",
+    "alt": "Alt：作用于下一个按键，双击可锁定",
+    "handle": {
+      "closePanel": "关闭快捷键面板",
+      "openPanel": "打开快捷键面板"
+    }
+  },
+  "mainTabs": {
+    "label": "设置",
+    "agents": "智能体",
+    "appearance": "外观",
+    "git": "Git",
+    "apiTokens": "GitHub 令牌",
+    "notifications": "通知",
+    "security": "安全",
+    "about": "关于",
+    "remoteAccess": "远程访问"
+  },
+  "notifications": {
+    "title": "通知",
+    "description": "控制你希望接收的通知事件。",
+    "desktop": {
+      "title": "通知此桌面应用",
+      "enable": "开启通知",
+      "disable": "关闭通知",
+      "enabled": "已为此桌面应用开启通知",
+      "connecting": "正在连接…",
+      "unsupported": "此系统不支持桌面通知。"
+    },
+    "webPush": {
+      "title": "通知此浏览器",
+      "enable": "启用通知",
+      "disable": "关闭通知",
+      "enabled": "此浏览器已启用通知",
+      "loading": "更新中...",
+      "unsupported": "此浏览器不支持推送通知。",
+      "denied": "推送通知已被阻止，请在浏览器设置中允许。"
+    },
+    "sound": {
+      "title": "声音",
+      "description": "聊天运行完成时播放短提示音。",
+      "enabled": "已启用",
+      "test": "测试声音"
+    },
+    "events": {
+      "title": "事件类型",
+      "actionRequired": "需要处理",
+      "stop": "运行已停止",
+      "error": "运行失败"
+    }
+  },
+  "appearanceSettings": {
+    "darkMode": {
+      "label": "深色模式",
+      "description": "切换浅色和深色主题"
+    },
+    "theme": {
+      "label": "主题",
+      "description": "选择浅色或深色外观，或跟随操作系统设置",
+      "light": "浅色",
+      "dark": "深色",
+      "system": "跟随系统外观"
+    },
+    "projectSorting": {
+      "label": "项目排序",
+      "description": "项目在侧边栏中的排列方式",
+      "alphabetical": "按字母顺序",
+      "recentActivity": "最近活动"
+    },
+    "codeEditor": {
+      "title": "代码编辑器",
+      "theme": {
+        "label": "编辑器主题",
+        "description": "代码编辑器的默认主题"
+      },
+      "wordWrap": {
+        "label": "自动换行",
+        "description": "在编辑器中默认启用自动换行"
+      },
+      "showMinimap": {
+        "label": "显示缩略图",
+        "description": "在差异视图中显示缩略图以便于导航"
+      },
+      "lineNumbers": {
+        "label": "显示行号",
+        "description": "在编辑器中显示行号"
+      },
+      "fontSize": {
+        "label": "字体大小",
+        "description": "编辑器字体大小（px）"
+      }
+    }
+  },
+  "mcpForm": {
+    "title": {
+      "add": "添加 MCP 服务器",
+      "edit": "编辑 MCP 服务器"
+    },
+    "importMode": {
+      "form": "表单输入",
+      "json": "JSON 导入"
+    },
+    "scope": {
+      "label": "范围",
+      "userGlobal": "用户（全局）",
+      "projectLocal": "项目（本地）",
+      "userDescription": "用户范围：在您机器上的所有项目中可用",
+      "projectDescription": "本地范围：仅在选定项目中可用",
+      "cannotChange": "编辑现有服务器时无法更改范围"
+    },
+    "fields": {
+      "serverName": "服务器名称",
+      "transportType": "传输类型",
+      "command": "命令",
+      "arguments": "参数（每行一个）",
+      "jsonConfig": "JSON 配置",
+      "url": "URL",
+      "envVars": "环境变量（KEY=值，每行一个）",
+      "headers": "请求头（KEY=值，每行一个）",
+      "selectProject": "选择项目..."
+    },
+    "placeholders": {
+      "serverName": "我的服务"
+    },
+    "validation": {
+      "missingType": "缺少必填字段：type",
+      "stdioRequiresCommand": "stdio 类型需要 command 字段",
+      "httpRequiresUrl": "{{type}} 类型需要 url 字段",
+      "invalidJson": "无效的 JSON 格式",
+      "jsonHelp": "粘贴您的 MCP 服务器配置（JSON 格式）。示例格式：",
+      "jsonExampleStdio": "• stdio: {\"type\":\"stdio\",\"command\":\"npx\",\"args\":[\"@upstash/context7-mcp\"]}",
+      "jsonExampleHttp": "• http/sse: {\"type\":\"http\",\"url\":\"https://api.example.com/mcp\"}"
+    },
+    "configDetails": "配置详细信息（来自 {{configFile}}）",
+    "projectPath": "路径：{{path}}",
+    "actions": {
+      "cancel": "取消",
+      "saving": "保存中...",
+      "addServer": "添加服务器",
+      "updateServer": "更新服务器"
+    },
+    "scopes": {
+      "userGlobal": "用户（全局）",
+      "userAllProviders": "用户（所有提供者）",
+      "local": "Claude 本地",
+      "project": "项目",
+      "projectAllProviders": "项目（所有提供者）",
+      "userGlobalDesc": "在您机器上的所有项目中可用",
+      "userAllProvidersDesc": "写入每个提供者的用户配置，在此机器上的所有项目中均可用",
+      "localDesc": "存储在所选项目的 Claude 用户设置中",
+      "projectDesc": "存储在所选项目的工作区中",
+      "projectAllProvidersDesc": "为每个提供者写入所选项目的工作区"
+    },
+    "unsupportedTransport": "添加 MCP 服务器在所有提供者中仅支持 stdio 和 http，不支持 {{transport}}。",
+    "addToProvider": "{{action}}到 {{provider}}",
+    "workingDirectory": "工作目录",
+    "envVarNames": "环境变量名称",
+    "bearerTokenEnvVar": "Bearer Token 环境变量"
+  },
+  "saveStatus": {
+    "success": "设置保存成功！",
+    "error": "保存设置失败",
+    "saving": "保存中..."
+  },
+  "footerActions": {
+    "save": "保存设置",
+    "cancel": "取消"
+  },
+  "git": {
+    "title": "Git 配置",
+    "description": "配置您的 git 提交身份。这些设置将通过 git config --global 全局应用",
+    "name": {
+      "label": "Git 名称",
+      "help": "您的 git 提交名称"
+    },
+    "email": {
+      "label": "Git 邮箱",
+      "help": "您的 git 提交邮箱"
+    },
+    "actions": {
+      "save": "保存配置",
+      "saving": "保存中..."
+    },
+    "status": {
+      "success": "保存成功"
+    }
+  },
+  "apiKeys": {
+    "loading": "加载中...",
+    "github": {
+      "title": "GitHub 令牌",
+      "descriptionAlt": "添加 GitHub 个人访问令牌以克隆私有仓库。您也可以直接在 API 请求中传递令牌而无需存储。",
+      "addButton": "添加令牌",
+      "form": {
+        "namePlaceholder": "令牌名称（例如：个人仓库）",
+        "tokenPlaceholder": "GitHub 个人访问令牌（ghp_...）",
+        "descriptionPlaceholder": "描述（可选）",
+        "addButton": "添加令牌",
+        "cancelButton": "取消",
+        "howToCreate": "如何创建 GitHub 个人访问令牌 →"
+      },
+      "empty": "尚未添加 GitHub 令牌。",
+      "added": "添加时间：",
+      "confirmDelete": "确定要删除此 GitHub 令牌吗？"
+    }
+  },
+  "agents": {
+    "authStatus": {
+      "checking": "检查中...",
+      "connected": "已连接",
+      "notConnected": "未连接",
+      "disconnected": "已断开",
+      "checkingAuth": "正在检查认证状态...",
+      "loggedInAs": "登录为 {{email}}",
+      "authenticatedUser": "已认证用户",
+      "sourceInjectedAvailable": "可用（来源注入）"
+    },
+    "account": {
+      "claude": {
+        "description": "Anthropic Claude AI 助手"
+      },
+      "cursor": {
+        "description": "Cursor AI 驱动的代码编辑器"
+      },
+      "codex": {
+        "description": "OpenAI Codex AI 助手"
+      },
+      "opencode": {
+        "description": "OpenCode CLI 助手"
+      },
+      "kimi": {
+        "description": "Kimi Code CLI 助手"
+      },
+      "zcode": {
+        "description": "ZCode CLI 助手"
+      }
+    },
+    "connectionStatus": "连接状态",
+    "subscriptionOverride": {
+      "title": "您的订阅登录未生效",
+      "description": "{{variable}} 设置在 {{source}} 中，因此 Claude Code 将每个请求按量计费到该密钥，而不是使用您的订阅登录。",
+      "descriptionWithEmail": "{{variable}} 设置在 {{source}} 中，因此 Claude Code 将每个请求按量计费到该密钥，而不是使用您的订阅登录（{{email}}）。",
+      "source": {
+        "process_env": "服务器环境",
+        "settings_file": "~/.claude/settings.json"
+      },
+      "fix": {
+        "process_env": "要使用订阅，请在服务器启动处（.env、shell 配置文件、服务单元）取消设置 {{variable}} 并重启服务器。",
+        "settings_file": "要使用订阅，请从 ~/.claude/settings.json 的 \"env\" 块中移除 {{variable}}。"
+      }
+    },
+    "login": {
+      "title": "登录",
+      "reAuthenticate": "重新认证",
+      "description": "登录您的 {{agent}} 账户以启用 AI 功能",
+      "reAuthDescription": "使用其他账户登录或刷新凭据",
+      "button": "登录",
+      "reLoginButton": "重新登录"
+    },
+    "error": "错误：{{error}}",
+    "modelSources": {
+      "title": "模型来源",
+      "description": "devanywhere 在聊天或终端选定模型时，向运行时注入的端点组（Anthropic / OpenAI 兼容）。",
+      "scopeNote": "配置只在 devanywhere 内生效；系统终端里的原生 CLI 不受影响。",
+      "addButton": "添加来源",
+      "empty": "还没有模型来源。",
+      "loading": "正在加载模型来源…",
+      "loadError": "模型来源加载失败。",
+      "retry": "重试",
+      "family": {
+        "anthropic": "Anthropic",
+        "openai": "OpenAI"
+      },
+      "modelsCount": "{{count}} 个模型",
+      "defaultBadge": "默认",
+      "keyMasked": "密钥 {{masked}}",
+      "edit": "编辑",
+      "delete": "删除",
+      "deleteConfirmTitle": "删除该模型来源？",
+      "deleteConfirmMessage": "将永久删除\"{{label}}\"，已存的 API 密钥无法恢复。",
+      "deleteConfirmButton": "删除来源",
+      "setDefaultAnthropic": "设为 Anthropic 默认",
+      "setDefaultOpenai": "设为 OpenAI 默认",
+      "actionError": "操作失败：{{message}}",
+      "form": {
+        "titleCreate": "添加模型来源",
+        "titleEdit": "编辑模型来源",
+        "label": "名称",
+        "labelPlaceholder": "例如：公司网关",
+        "anthropicBaseUrl": "Anthropic Base URL",
+        "openaiBaseUrl": "OpenAI Base URL",
+        "anthropicBaseUrlPlaceholder": "https://api.anthropic.com",
+        "openaiBaseUrlPlaceholder": "https://api.openai.com/v1",
+        "anthropicModels": "Anthropic 模型",
+        "openaiModels": "OpenAI 模型",
+        "anthropicModelsPlaceholder": "claude-sonnet-4-5, claude-opus-4-1",
+        "openaiModelsPlaceholder": "gpt-5, gpt-5-codex",
+        "modelsHelp": "用逗号分隔多个模型 ID。",
+        "apiKey": "API 密钥",
+        "apiKeyPlaceholderCreate": "sk-...",
+        "apiKeyPlaceholderEdit": "留空则保留已存密钥",
+        "tokenKey": "Token 环境变量（高级）",
+        "tokenKeyPlaceholder": "ANTHROPIC_AUTH_TOKEN",
+        "tokenKeyHelp": "运行时把密钥写入该环境变量；缺省 ANTHROPIC_AUTH_TOKEN。",
+        "defaultAnthropic": "Anthropic 族默认来源",
+        "defaultOpenai": "OpenAI 族默认来源",
+        "cancel": "取消",
+        "save": "保存",
+        "saving": "保存中…",
+        "labelRequired": "请填写名称。",
+        "baseUrlRequired": "至少填写一个 Base URL。",
+        "apiKeyRequired": "请填写 API 密钥。",
+        "saveError": "保存失败：{{message}}",
+        "openaiWireApi": "Wire API（高级）",
+        "openaiWireApiHelp": "OpenAI 族端点所讲的协议。codex 0.166+ 已拒绝 chat；MiniMax 等中转需要 responses。",
+        "openaiWireApiChat": "chat — 经典 chat completions",
+        "openaiWireApiResponses": "responses — OpenAI Responses API"
+      }
+    }
+  },
+  "permissions": {
+    "title": "权限设置",
+    "skipPermissions": {
+      "label": "跳过权限提示（请谨慎使用）",
+      "claudeDescription": "等同于 --dangerously-skip-permissions 标志",
+      "cursorDescription": "等同于 Cursor CLI 中的 -f 标志"
+    },
+    "allowedTools": {
+      "title": "允许的工具",
+      "description": "无需权限提示即可自动使用的工具",
+      "placeholder": "例如：\"Bash(git log:*)\" 或 \"Write\"",
+      "quickAdd": "快速添加常用工具：",
+      "empty": "未配置允许的工具"
+    },
+    "blockedTools": {
+      "title": "禁用的工具",
+      "description": "无需权限提示即可自动禁用的工具",
+      "placeholder": "例如：\"Bash(rm:*)\"",
+      "empty": "未配置禁用的工具"
+    },
+    "allowedCommands": {
+      "title": "允许的 Shell 命令",
+      "description": "无需权限提示即可自动执行的 Shell 命令",
+      "placeholder": "例如：\"Shell(ls)\" 或 \"Shell(git status)\"",
+      "quickAdd": "快速添加常用命令：",
+      "empty": "未配置允许的命令"
+    },
+    "blockedCommands": {
+      "title": "阻止的 Shell 命令",
+      "description": "自动阻止的 Shell 命令",
+      "placeholder": "例如：\"Shell(rm -rf)\" 或 \"Shell(sudo)\"",
+      "empty": "未配置阻止的命令"
+    },
+    "toolExamples": {
+      "title": "工具模式示例：",
+      "bashGitLog": "- 允许所有 git log 命令",
+      "bashGitDiff": "- 允许所有 git diff 命令",
+      "write": "- 允许所有 Write 工具使用",
+      "bashRm": "- 阻止所有 rm 命令（危险）"
+    },
+    "shellExamples": {
+      "title": "Shell 命令示例：",
+      "ls": "- 允许 ls 命令",
+      "gitStatus": "- 允许 git status",
+      "npmInstall": "- 允许 npm install",
+      "rmRf": "- 阻止递归删除"
+    },
+    "codex": {
+      "permissionMode": "权限模式",
+      "description": "控制 Codex 如何处理文件修改和命令执行",
+      "modes": {
+        "default": {
+          "title": "默认",
+          "description": "在工作区沙箱内运行命令。Codex 决定何时需要批准；此非交互式集成无法批准请求。"
+        },
+        "acceptEdits": {
+          "title": "接受编辑",
+          "description": "所有命令在工作区内自动运行。具有沙箱执行的全自动模式。"
+        },
+        "bypassPermissions": {
+          "title": "绕过权限",
+          "description": "完全系统访问，无任何限制。所有命令自动运行，具有完整的磁盘和网络访问权限。请谨慎使用。"
+        }
+      },
+      "technicalDetails": "技术详情",
+      "technicalInfo": {
+        "default": "sandboxMode=workspace-write, approvalPolicy=on-request. 在工作区沙箱内运行命令。Codex 决定何时需要批准；此非交互式集成无法批准请求。",
+        "acceptEdits": "sandboxMode=workspace-write, approvalPolicy=never。所有命令在项目目录内自动执行。",
+        "bypassPermissions": "sandboxMode=danger-full-access, approvalPolicy=never。完全系统访问权限，仅在可信环境中使用。",
+        "overrideNote": "您可以使用聊天界面中的模式按钮按会话覆盖此设置。"
+      }
+    },
+    "actions": {
+      "add": "添加"
+    }
+  },
+  "mcpServers": {
+    "title": "MCP 服务器",
+    "description": {
+      "claude": "Model Context Protocol 服务器为 Claude 提供额外的工具和数据源",
+      "cursor": "Model Context Protocol 服务器为 Cursor 提供额外的工具和数据源",
+      "codex": "Model Context Protocol 服务器为 Codex 提供额外的工具和数据源",
+      "opencode": "Model Context Protocol 服务器为 OpenCode 提供额外的工具和数据源"
+    },
+    "addButton": "添加 MCP 服务器",
+    "empty": "未配置 MCP 服务器",
+    "serverType": "类型",
+    "scope": {
+      "local": "本地",
+      "user": "用户"
+    },
+    "config": {
+      "command": "命令",
+      "url": "URL",
+      "args": "参数",
+      "environment": "环境变量"
+    },
+    "tools": {
+      "title": "工具",
+      "count": "（{{count}}）：",
+      "more": "还有 {{count}} 个"
+    },
+    "actions": {
+      "edit": "编辑服务器",
+      "delete": "删除服务器"
+    },
+    "managed": {
+      "badge": "已托管",
+      "hint": "由 DevAnyWhere 管理。"
+    },
+    "help": {
+      "title": "关于 Codex MCP",
+      "description": "Codex 支持基于 stdio 的 MCP 服务器。您可以添加服务器，通过额外的工具和资源来扩展 Codex 的功能。"
+    }
+  },
+  "skillsPage": {
+    "description": "从本地文件、完整文件夹和项目相关位置管理 {{provider}} 技能。",
+    "searchPlaceholder": "搜索技能...",
+    "searchAriaLabel": "搜索技能",
+    "clearSearch": "清除技能搜索",
+    "addSkill": "添加技能",
+    "refresh": "刷新",
+    "scanningProjectSkills": "正在扫描项目技能...",
+    "addDialogTitle": "添加 {{provider}} 技能",
+    "addDialogDescription": "上传 SKILL.md 文件或完整的技能文件夹。",
+    "closeDialog": "关闭添加技能对话框",
+    "savedSuccessfully": "技能保存成功。",
+    "footerHint": "上传文件夹会保留所选文件夹的名称；独立文件使用 `SKILL.md` 中的 `name`。",
+    "installWithCount_one": "安装 {{count}} 个技能",
+    "installWithCount_other": "安装 {{count}} 个技能",
+    "installPlain": "安装技能",
+    "loading": "正在加载 {{provider}} 技能…",
+    "emptyTitle": "尚未发现技能",
+    "emptyDescription": "在上方添加全局技能，或在工作区中创建项目专属的技能文件夹。",
+    "noMatchTitle": "没有匹配的技能",
+    "noMatchDescription": "请尝试不同的命令、名称、范围、项目或来源路径。",
+    "count_one": "{{count}} 个技能",
+    "count_other": "{{count}} 个技能",
+    "noDescription": "技能 front matter 中未提供描述。",
+    "pluginBadge": "插件：{{name}}",
+    "projectBadge": "项目：{{name}}",
+    "source": "来源",
+    "upload": {
+      "dropTitle": "拖入技能文件夹或 SKILL.md",
+      "dropHint": "文件夹可以包含脚本、参考资料和资源文件。",
+      "chooseFiles": "选择文件",
+      "chooseFolder": "选择文件夹",
+      "readyToInstall": "准备安装",
+      "filesCount_one": "{{count}} 个文件",
+      "filesCount_other": "{{count}} 个文件",
+      "markdownFile": "Markdown 文件",
+      "removeFile": "移除 {{name}}",
+      "hideInstallLocation": "隐藏安装位置",
+      "whereToInstall": "将安装到哪里？"
+    },
+    "errors": {
+      "tooManyFiles": "技能文件夹最多可包含 {{max}} 个文件。",
+      "tooLarge": "所选技能文件夹的总大小必须小于 30 MB。",
+      "noSkillMd": "所选文件夹不包含 SKILL.md 文件。",
+      "couldNotReadSkillMd": "无法从 {{folder}} 读取 SKILL.md。",
+      "readFailed": "读取技能文件夹失败",
+      "dropMarkdown": "请拖入一个或多个 Markdown 文件，或包含 SKILL.md 的文件夹。",
+      "addFirst": "请先添加一个或多个 Markdown 文件。",
+      "importFailed": "导入技能失败"
+    },
+    "scopes": {
+      "user": "用户",
+      "plugin": "插件",
+      "repo": "仓库",
+      "project": "项目",
+      "admin": "管理员",
+      "system": "系统"
+    }
+  },
+  "mcpServersAdd": {
+    "menuLabel": "添加 MCP 服务器",
+    "globalButtonLabel": "添加全局 MCP 服务器",
+    "providerButtonLabel": "添加 {{provider}} MCP 服务器",
+    "globalAddDescription": "添加全局 MCP 服务器会向 Claude、Cursor、Codex 和 OpenCode 写入一个通用的 stdio 或 HTTP 服务器。",
+    "providerAddDescription": "{{button}}仅更改 {{provider}}。",
+    "globalModalDescription": "将此 MCP 服务器添加到所有提供者：Claude、Cursor、Codex 和 OpenCode。由于同一份配置必须在所有提供者中都可用，因此仅支持 stdio 和 HTTP 传输。",
+    "refreshingScopes": "正在刷新项目范围...",
+    "loadingServers": "正在加载 MCP 服务器...",
+    "configCwd": "工作目录",
+    "configEnvVars": "环境变量"
+  },
+  "mcpServersAddErrors": {
+    "loadFailedProvider": "加载 {{provider}} MCP 服务器失败",
+    "deleteFailed": "删除 MCP 服务器失败",
+    "saveFailed": "保存 MCP 服务器失败",
+    "saveGlobalFailed": "将 MCP 服务器保存到所有提供者失败",
+    "selectProjectRequired": "请为项目范围的 MCP 服务器选择一个项目",
+    "globalScopeUnsupported": "添加 MCP 服务器在所有提供者中仅支持用户或项目范围。",
+    "globalAddFailed": "将 MCP 服务器添加到所有提供者失败。{{details}}",
+    "deleteConfirm": "确定要删除此 MCP 服务器吗？",
+    "unknownError": "未知错误"
+  },
+  "security": {
+    "requireLogin": {
+      "title": "要求账号密码登录",
+      "description": "开启后每次访问都需要登录 DevAnyWhere 账号；关闭时打开即用，无需登录。",
+      "ariaLabel": "切换是否要求登录"
+    },
+    "effectiveImmediately": "立即生效；此开关不改变网络监听范围。"
+  },
+  "remoteAccess": {
+    "retry": "重试",
+    "unavailable": "暂时不可用。",
+    "engineOutdated": "本机引擎版本过旧，无法使用本面板。请升级 p2p-net 后重试。",
+    "daemonDown": {
+      "title": "引擎未在运行",
+      "description": "请先在这台电脑上启动 DevAnyWhere 引擎（devanywhere start），再打开本页。"
+    },
+    "account": {
+      "title": "账号",
+      "emailPlaceholder": "邮箱",
+      "passwordPlaceholder": "密码",
+      "login": "登录",
+      "logout": "退出登录",
+      "planOwner": "Owner（豁免）",
+      "planPaid": "{{plan}} 档",
+      "planFree": "Free 档"
+    },
+    "pairing": {
+      "title": "配对手机",
+      "description": "用手机扫描此二维码，即可把手机连上这台电脑。",
+      "issue": "显示配对二维码",
+      "qrAlt": "配对二维码",
+      "expiresAt": "有效期至 {{time}}",
+      "done": "完成"
+    },
+    "devices": {
+      "title": "设备",
+      "empty": "该账号下还没有设备。",
+      "loginRequired": "登录后即可看到你的设备。",
+      "self": "本机",
+      "selfHint": "本机不能在这里解绑",
+      "online": "在线",
+      "offline": "离线",
+      "confirmUnbind": "确认解绑",
+      "cancel": "取消",
+      "role": {
+        "desktop": "电脑",
+        "phone": "手机"
+      }
+    },
+    "network": {
+      "title": "网络",
+      "version": "引擎版本",
+      "mode": "运行模式",
+      "signaling": "信令",
+      "signalingLegs": "relay 腿在线 {{legs}}",
+      "pathType": "数据面路径",
+      "restart": "重启引擎",
+      "confirmRestart": "确认重启",
+      "restarting": "引擎重启中…"
+    },
+    "services": {
+      "title": "共享服务",
+      "empty": "本机没有共享中的服务。"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<!-- DevAnyWhere 母题：两台设备一条线（黑线珊瑚连）。唯一母题，全端复用。电脑带颈+底座（显示器意象，区别于平板），且明显大于手机（对角线 ≈1.55 倍）。 -->
+<svg viewBox="0 0 420 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="30" y="18" width="116" height="76" rx="10" stroke="#111" stroke-width="4"/>
+  <path d="M88 94 V102" stroke="#111" stroke-width="4"/>
+  <path d="M70 104 H106" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+  <rect x="306" y="16" width="40" height="80" rx="10" stroke="#111" stroke-width="4"/>
+  <path d="M146 56 C 200 56, 226 56, 306 56" stroke="#ff6b4a" stroke-width="4" stroke-dasharray="9 9" stroke-linecap="round"/>
+  <circle cx="226" cy="56" r="8" fill="#ff6b4a"/>
+</svg>

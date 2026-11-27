@@ -1,0 +1,47 @@
+{
+  "toolbar": {
+    "owner": "Owner",
+    "repo": "仓库",
+    "load": "加载",
+    "search": "搜索 issues",
+    "label": "按 label 过滤",
+    "allLabels": "全部 label",
+    "sort": "排序",
+    "sortUpdated": "最近更新",
+    "sortNumber": "Issue 编号",
+    "sortComments": "评论数",
+    "directionAsc": "升序",
+    "directionDesc": "降序",
+    "refresh": "刷新"
+  },
+  "columns": {
+    "open": "开启",
+    "closed": "已关闭",
+    "loadMore": "加载更多",
+    "loading": "加载中…",
+    "retry": "重试"
+  },
+  "empty": {
+    "guideTitle": "浏览 GitHub Issues",
+    "guideBody": "在上方输入 owner 与仓库名即可浏览该仓库的 issues；配置会按项目记住。",
+    "notConfigured": "配置仓库后，这里会显示对应的 issues。",
+    "noOpen": "该仓库（已加载页内）没有开启中的 issue。",
+    "noClosed": "该仓库（已加载页内）没有已关闭的 issue。"
+  },
+  "banner": {
+    "tokenIssue": "服务端未配置 GITHUB_TOKEN 或已限流——结果可能不完整。"
+  },
+  "errors": {
+    "generic": "从 GitHub 加载 issues 失败。",
+    "loadMore": "加载下一页失败。"
+  },
+  "modal": {
+    "loading": "加载 issue…",
+    "notFound": "找不到该 issue。",
+    "noBody": "该 issue 没有正文。",
+    "comments": "评论",
+    "noComments": "暂无评论。",
+    "assignees": "负责人：{{assignees}}",
+    "viewOnGithub": "在 GitHub 查看"
+  }
+}

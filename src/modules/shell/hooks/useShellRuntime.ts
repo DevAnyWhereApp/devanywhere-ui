@@ -1,0 +1,199 @@
+import { useCallback, useEffect, useRef } from 'react';
+import type { MutableRefObject, RefObject } from 'react';
+import type { FitAddon } from '@xterm/addon-fit';
+import type { Terminal } from '@xterm/xterm';
+
+import { useTheme } from '@/shared/context/ThemeContext';
+import type { Project, ProjectSession } from '@/shared/types';
+import { useShellConnection } from '@/modules/shell/hooks/useShellConnection';
+import { useShellTerminal } from '@/modules/shell/hooks/useShellTerminal';
+
+type UseShellRuntimeOptions = {
+  selectedProject: Project | null | undefined;
+  selectedSession: ProjectSession | null | undefined;
+  initialCommand: string | null | undefined;
+  isPlainShell: boolean;
+  bypassPermissions: boolean;
+  minimal: boolean;
+  autoConnect: boolean;
+  isRestarting: boolean;
+  /**
+   * Interactive plain-shell launch (Terminal tab): with `isPlainShell`, the
+   * init asks the server to spawn the shell itself with no command args, and
+   * `shellId` picks which discovered shell. Undefined keeps the historical
+   * one-shot command launch byte-identical.
+   */
+  interactiveShell?: boolean;
+  shellId?: string | null;
+  /**
+   * Terminal v2 multi-tab: a stable per-tab tag handed to the server so each
+   * tab's interactive plain session gets its own PTY key. Undefined keeps the
+   * historical payload byte-identical.
+   */
+  interactiveTag?: string | null;
+  onProcessComplete?: ((exitCode: number) => void) | null;
+  onOutputRef?: MutableRefObject<(() => void) | null>;
+  inputTransformRef?: MutableRefObject<((data: string) => string) | null>;
+};
+
+type UseShellRuntimeResult = {
+  terminalContainerRef: RefObject<HTMLDivElement>;
+  terminalRef: MutableRefObject<Terminal | null>;
+  wsRef: MutableRefObject<WebSocket | null>;
+  isConnected: boolean;
+  isInitialized: boolean;
+  isConnecting: boolean;
+  // A live Claude CLI was launched in the other theme and keeps those colours
+  // until it is restarted.
+  isClaudeThemeOutdated: boolean;
+  connectToShell: (options?: { forceRestart?: boolean }) => void;
+  disconnectFromShell: (options?: { suppressAutoConnect?: boolean }) => void;
+};
+
+export function useShellRuntime({
+  selectedProject,
+  selectedSession,
+  initialCommand,
+  isPlainShell,
+  bypassPermissions,
+  minimal,
+  autoConnect,
+  isRestarting,
+  interactiveShell = false,
+  shellId = null,
+  interactiveTag = null,
+  onProcessComplete,
+  onOutputRef,
+  inputTransformRef,
+}: UseShellRuntimeOptions): UseShellRuntimeResult {
+  const { isDarkMode } = useTheme();
+  const terminalContainerRef = useRef<HTMLDivElement>(null);
+  const terminalRef = useRef<Terminal | null>(null);
+  const fitAddonRef = useRef<FitAddon | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+
+  const selectedProjectRef = useRef(selectedProject);
+  const selectedSessionRef = useRef(selectedSession);
+  const initialCommandRef = useRef(initialCommand);
+  const isPlainShellRef = useRef(isPlainShell);
+  const bypassPermissionsRef = useRef(bypassPermissions);
+  const isDarkModeRef = useRef(isDarkMode);
+  const interactiveShellRef = useRef(interactiveShell);
+  const shellIdRef = useRef(shellId);
+  const interactiveTagRef = useRef(interactiveTag);
+  const onProcessCompleteRef = useRef(onProcessComplete);
+  const lastSessionIdRef = useRef<string | null>(selectedSession?.id ?? null);
+
+  // Keep mutable values in refs so websocket handlers always read current data.
+  useEffect(() => {
+    selectedProjectRef.current = selectedProject;
+    selectedSessionRef.current = selectedSession;
+    initialCommandRef.current = initialCommand;
+    isPlainShellRef.current = isPlainShell;
+    bypassPermissionsRef.current = bypassPermissions;
+    isDarkModeRef.current = isDarkMode;
+    interactiveShellRef.current = interactiveShell;
+    shellIdRef.current = shellId;
+    interactiveTagRef.current = interactiveTag;
+    onProcessCompleteRef.current = onProcessComplete;
+  }, [selectedProject, selectedSession, initialCommand, isPlainShell, bypassPermissions, isDarkMode, interactiveShell, shellId, interactiveTag, onProcessComplete]);
+
+  const closeSocket = useCallback(() => {
+    const activeSocket = wsRef.current;
+    if (!activeSocket) {
+      return;
+    }
+
+    if (
+      activeSocket.readyState === WebSocket.OPEN ||
+      activeSocket.readyState === WebSocket.CONNECTING
+    ) {
+      activeSocket.close();
+    }
+
+    wsRef.current = null;
+  }, []);
+
+  const { isInitialized, clearTerminalScreen, disposeTerminal } = useShellTerminal({
+    terminalContainerRef,
+    terminalRef,
+    fitAddonRef,
+    wsRef,
+    selectedProject,
+    minimal,
+    isRestarting,
+    closeSocket,
+    inputTransformRef,
+  });
+
+  const {
+    isConnected,
+    isConnecting,
+    claudeLaunchColorScheme,
+    connectToShell,
+    disconnectFromShell,
+  } = useShellConnection({
+    wsRef,
+    terminalRef,
+    fitAddonRef,
+    selectedProjectRef,
+    selectedSessionRef,
+    initialCommandRef,
+    isPlainShellRef,
+    bypassPermissionsRef,
+    isDarkModeRef,
+    interactiveShellRef,
+    shellIdRef,
+    interactiveTagRef,
+    onProcessCompleteRef,
+    isInitialized,
+    autoConnect,
+    closeSocket,
+    clearTerminalScreen,
+    onOutputRef,
+  });
+
+  const isClaudeThemeOutdated =
+    isConnected &&
+    claudeLaunchColorScheme !== null &&
+    claudeLaunchColorScheme !== (isDarkMode ? 'dark' : 'light');
+
+  useEffect(() => {
+    if (!isRestarting) {
+      return;
+    }
+
+    disconnectFromShell({ suppressAutoConnect: true });
+    disposeTerminal();
+  }, [disconnectFromShell, disposeTerminal, isRestarting]);
+
+  useEffect(() => {
+    if (selectedProject) {
+      return;
+    }
+
+    disconnectFromShell();
+    disposeTerminal();
+  }, [disconnectFromShell, disposeTerminal, selectedProject]);
+
+  useEffect(() => {
+    const currentSessionId = selectedSession?.id ?? null;
+    if (lastSessionIdRef.current !== currentSessionId && isInitialized) {
+      disconnectFromShell();
+    }
+
+    lastSessionIdRef.current = currentSessionId;
+  }, [disconnectFromShell, isInitialized, selectedSession?.id]);
+
+  return {
+    terminalContainerRef,
+    terminalRef,
+    wsRef,
+    isConnected,
+    isInitialized,
+    isConnecting,
+    isClaudeThemeOutdated,
+    connectToShell,
+    disconnectFromShell,
+  };
+}

@@ -1,0 +1,14 @@
+/* DevAnyWhere 设计系统「一线」——全端唯一事实源
+ * 纪律：黑白灰为体 + 珊瑚 #FF6B4A 唯一强调色；无渐变、无阴影、无圆角；
+ * 数字一律 800 字重；装饰只允许母题与条形码纹理。 */
+:root{
+  --dva-black:#111111; --dva-white:#ffffff; --dva-gray:#666666; --dva-line:#e2e2e2;
+  --dva-accent:#ff6b4a;   /* 珊瑚：母题连线色，唯一强调色 */
+  --dva-ok:#0a8a5f; --dva-warn:#b26a00; --dva-err:#d43a2c;
+  --dva-font:"Helvetica Neue","Inter",-apple-system,"PingFang SC",sans-serif;
+  --dva-mono:"JetBrains Mono",ui-monospace,Menlo,"Sarasa Mono SC",monospace;
+  --dva-radius:0px; /* 纪律：无圆角 */
+}
+.dva-num{font-weight:800;letter-spacing:-.04em;font-family:var(--dva-font)}
+.dva-mono{font-family:var(--dva-mono)}
+.dva-barcode{height:36px;background:repeating-linear-gradient(90deg,#111 0 2px,transparent 2px 5px,#111 5px 8px,transparent 8px 10px)}

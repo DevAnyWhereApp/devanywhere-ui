@@ -1,0 +1,7 @@
+# 这些文件被逐字节文本匹配（workflow-hygiene.test.mjs 的 indexOf/split 断言、
+# bash 解释器、CI YAML 语义），eol 漂移会按平台随机破坏它们——2026-11-02 win-x64
+# 腿单测实证（CRLF checkout 让 LF 精确子串全部失配）。统一钉死 LF。
+*.yml text eol=lf
+*.yaml text eol=lf
+*.mjs text eol=lf
+*.sh text eol=lf

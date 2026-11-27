@@ -1,0 +1,21 @@
+DevAnyWhere UI
+Copyright (C) 2026 DevAnyWhereApp
+
+This project is a fork of CloudCLI UI
+(https://github.com/siteboon/claudecodeui)
+Copyright (C) Siteboon AI B.V.
+
+CloudCLI UI is licensed under the GNU Affero General Public License,
+version 3 or later (AGPL-3.0-or-later), together with Additional Terms
+pursuant to Section 7 (attribution requirement, prohibition of
+misrepresentation, limitation on publicity, no trademark rights).
+The LICENSE file in this repository reproduces the full license text,
+including those Additional Terms, which apply to this fork as a whole.
+
+All modifications and new contributions in this repository are likewise
+licensed under AGPL-3.0-or-later.
+
+This is a modified version and is not presented as, nor affiliated
+with, the original CloudCLI UI software. The names "Siteboon" and
+"CloudCLI" are used here solely to describe the origin of the work, as
+required by the Additional Terms.
