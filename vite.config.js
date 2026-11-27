@@ -63,6 +63,8 @@ export default defineConfig(({ mode }) => {
       outDir: 'dist',
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
+        // 施工期间新旧两个入口并存：index.html 是现有应用，m3x.html 是新壳（第 10 期互换后移除 m3x）
+        input: { index: 'index.html', m3x: 'm3x.html' },
         output: {
           manualChunks: {
             'vendor-react': ['react', 'react-dom', 'react-router-dom'],
