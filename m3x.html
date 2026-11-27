@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="spring">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>DevAnyWhere</title>
+    <script>
+      // 首帧前应用已保存的主题与语言，避免闪一下默认主题（偏好存储的本地镜像键见 userSettings.ts:40）
+      try {
+        var p = JSON.parse(localStorage.getItem('user-preferences') || '{}');
+        if (['spring', 'sky', 'lime', 'lilac'].indexOf(p.theme) !== -1) document.documentElement.setAttribute('data-theme', p.theme);
+        if (p.userLanguage) document.documentElement.lang = p.userLanguage;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/m3x/main.tsx"></script>
+  </body>
+</html>

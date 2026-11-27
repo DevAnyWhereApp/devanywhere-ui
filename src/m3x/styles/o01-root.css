@@ -1,0 +1,7 @@
+/* 替身 H2（计划 §1.4、§3.2）。这是手写 CSS 封闭集合里的第一个文件，每条规则都要注明它替代的是 SSOT 的哪一行。 */
+
+/* L72：去掉稿架底色 #1d1a17，其余原样 */
+body{font-family:var(--font-ui);background:var(--bg);color:var(--on-surface);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+
+/* L118：去掉 --cw 宽度上限、--frame-r 圆角、投影、宽度过渡；产品根占满视口 */
+#canvas{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--surface);color:var(--on-surface)}
