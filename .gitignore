@@ -152,3 +152,9 @@ artifacts/
 
 # Vendored plugin dist/ ships in the repo (pre-built runtime artifacts)
 !bundled-plugins/*/dist/
+
+# video-agent-kit 本地工作目录（录屏/轨迹等运行态产物，任何层级都不入库）
+.video_agent/
+
+# zcode 可视化/会话缓存目录（本机运行态，不入库）
+.v2c/
