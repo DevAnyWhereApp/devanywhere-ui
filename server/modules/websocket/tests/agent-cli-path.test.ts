@@ -45,11 +45,14 @@ test('appends existing version-manager bin dirs to PATH', async () => {
   }
 });
 
-test('appends nothing when the candidate dirs do not exist', async () => {
+test('appends nothing home-derived when the candidate dirs do not exist', async () => {
   const home = await mkdtemp(path.join(tmpdir(), 'agent-path-empty-'));
   try {
     const result = buildAgentCliPathEnv({ PATH: '/usr/bin' }, home);
-    assert.equal(result.value, '/usr/bin');
+    // 判定面是"家目录候选一个不追加"；/opt/homebrew 与 linuxbrew 是机器级候选，
+    // 在装有它们的主机（如 CI ubuntu 镜像自带 linuxbrew）上合法出现，不属于本用例判定范围
+    const appended = (result.value ?? '').split(path.delimiter).filter((entry) => entry !== '/usr/bin');
+    assert.deepEqual(appended.filter((entry) => entry.startsWith(home)), []);
   } finally {
     await rm(home, { recursive: true, force: true });
   }
