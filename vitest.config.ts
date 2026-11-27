@@ -25,7 +25,7 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     // electron/ is plain ESM with node built-ins, so those files opt into the
     // node environment with a `@vitest-environment node` docblock.
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'electron/**/*.test.js'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'electron/**/*.test.js', 'tests/**/*.test.ts'],
     restoreMocks: true,
   },
 });

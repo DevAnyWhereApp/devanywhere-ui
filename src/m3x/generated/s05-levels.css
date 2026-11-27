@@ -1,0 +1,39 @@
+/* ============ 缩放层级可见性（被上层不透明覆盖的层隐藏，避免幽灵文本被审计命中） ============ */
+#canvas[data-level="0"] #l2,#canvas[data-level="1"] #l2{visibility:hidden;transition:filter var(--sp-slow-d) var(--sp-slow),opacity var(--sp-slow-d) var(--sp-slow),transform var(--sp-slow-d) var(--sp-slow),visibility 0s linear 360ms}
+#canvas[data-level="0"] #l1{visibility:hidden;transition:transform var(--sp-slow-d) var(--sp-slow),opacity 340ms var(--ef-slow),visibility 0s linear 400ms}
+#canvas[data-bubble="1"] #l2{visibility:visible!important}
+/* ============ L1 项目层（星座聚焦） ============ */
+#l1{position:absolute;inset:0;display:none;flex-direction:column;background:var(--surface);z-index:40;transform-origin:50% 50%;transition:transform var(--sp-slow-d) var(--sp-slow),opacity 340ms var(--ef-slow)}
+#l1.show{display:flex}
+#l1.zpre{transform:scale(.58);opacity:0}
+#l0{position:absolute;inset:0;display:none;flex-direction:column;background:var(--surface);z-index:50;transform-origin:50% 50%;transition:transform var(--sp-slow-d) var(--sp-slow),opacity 340ms var(--ef-slow)}
+#l0.show{display:flex}
+#l0.zpre{transform:scale(.52);opacity:0}
+#l1Body{flex:1;min-height:0;overflow:auto;padding:16px 24px 24px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:16px;align-content:start}
+.big-node{position:relative;background:var(--surface);border:1px solid var(--outline-var);border-radius:26px;box-shadow:var(--elev-1);padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;transition:transform var(--sp-fast-d) var(--sp-fast),box-shadow var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast)}
+.big-node:hover{transform:translateY(-2px);box-shadow:var(--elev-2);border-color:color-mix(in srgb,var(--na) 55%,var(--outline-var))}
+.big-node:active{transform:scale(.98)}
+.big-node .ring{position:absolute;inset:-3px;border-radius:29px;border:2.5px solid var(--na);opacity:.85;pointer-events:none}
+.big-node.run .ring{animation:breathe 2s var(--ef-def) infinite}
+.bn-head{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.bn-ava{width:44px;height:44px;border-radius:16px;background:color-mix(in srgb,var(--na) 14%,var(--surface));color:var(--na);display:grid;place-items:center;flex:none}
+.bn-t{font-size:15px;font-weight:700;line-height:1.5;min-width:0}
+.bn-sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bn-open{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--on-surface-var);background:var(--surf-high);border-radius:var(--sh-full);padding:4px 12px;flex:none}
+.l1-col-t{font-size:12px;font-weight:700;letter-spacing:.8px;color:var(--on-surface-var);text-transform:uppercase;padding:2px 4px}
+.sess-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.tool-node{position:relative;background:var(--surface);border:1px solid var(--outline-var);border-radius:24px;box-shadow:var(--elev-1);padding:16px 14px;display:flex;flex-direction:column;gap:9px;cursor:pointer;text-align:left;transition:transform var(--sp-fast-d) var(--sp-fast),box-shadow var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast)}
+.tool-node:hover{transform:translateY(-2px);box-shadow:var(--elev-2);border-color:color-mix(in srgb,var(--na) 55%,var(--outline-var))}
+.tool-node:active{transform:scale(.97)}
+.tool-node .ring{position:absolute;inset:-3px;border-radius:27px;border:2px solid color-mix(in srgb,var(--na) 55%,transparent);opacity:.7;pointer-events:none}
+.tool-node.dashed{border-style:dashed;box-shadow:none}
+.tn-ic{width:42px;height:42px;border-radius:15px;background:color-mix(in srgb,var(--na) 13%,var(--surface));color:var(--na);display:grid;place-items:center}
+.tn-ic .ic{width:21px;height:21px}
+.tn-t{font-size:14px;font-weight:700}
+.tn-s{font-size:12px;color:var(--on-surface-var);line-height:1.55}
+/* ============ L0 沉浸层 ============ */
+.l0-panes{flex:1;min-height:0;position:relative;overflow:hidden}
+.l0pane{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}
+.l0pane.on{display:flex;animation:panein var(--sp-def-d) var(--sp-def) both}
+@keyframes panein{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}

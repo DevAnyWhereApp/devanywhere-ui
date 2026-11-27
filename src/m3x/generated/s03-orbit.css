@@ -1,0 +1,28 @@
+/* ============ Medium：轨道视图（画布的一维投影） ============ */
+#orbit{flex:1;min-height:0;display:none;flex-direction:column;padding:8px 16px 16px;gap:14px}
+#canvas[data-size="medium"] #world{display:none}
+#canvas[data-size="medium"] #orbit{display:flex}
+.orbit-track{flex:1;min-height:0;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;position:relative;cursor:grab;scrollbar-width:thin}
+.orbit-track.dragging{cursor:grabbing}
+.orbit-line{position:absolute;left:0;right:0;top:50%;height:2px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--outline) 55%,transparent) 0 10px,transparent 10px 20px);pointer-events:none}
+.orbit-row{display:flex;align-items:center;gap:18px;padding:26px 8px;position:relative;flex:none}
+.orbit-proj{display:flex;align-items:center;gap:10px;flex:none}
+.orbit-proj-label{writing-mode:vertical-rl;text-orientation:mixed;font-size:12px;font-weight:700;color:var(--on-surface-var);letter-spacing:1px;max-height:150px;overflow:hidden;text-overflow:ellipsis}
+.orb-node{flex:none;display:flex;flex-direction:column;gap:7px;background:var(--surface);border:1px solid var(--outline-var);border-radius:20px;box-shadow:var(--elev-1);padding:11px 13px;width:118px;cursor:pointer;position:relative;transition:transform var(--sp-fast-d) var(--sp-fast),box-shadow var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast)}
+.orb-node:hover{transform:translateY(-3px);box-shadow:var(--elev-2);border-color:color-mix(in srgb,var(--na) 55%,var(--outline-var))}
+.orb-node:active{transform:scale(.97)}
+.orb-node.lg{width:150px;padding:14px 15px}
+.orb-node .ring{position:absolute;inset:-3px;border-radius:23px;border:2.5px solid var(--na);opacity:.8;pointer-events:none}
+.orb-node.run .ring{animation:breathe 2s var(--ef-def) infinite}
+.orb-node .node-ava{width:28px;height:28px;border-radius:10px}
+.orb-node .node-t{font-size:12.5px;-webkit-line-clamp:2}
+.orb-tools{display:flex;gap:8px;flex:none;margin-left:6px}
+.orb-tool{width:52px;height:52px;border-radius:18px;background:color-mix(in srgb,var(--na) 13%,var(--surface));color:var(--na);display:grid;place-items:center;border:1.5px solid color-mix(in srgb,var(--na) 40%,transparent);transition:transform var(--sp-fast-d) var(--sp-fast)}
+.orb-tool:active{transform:scale(.92)}
+.orbit-detail{flex:none;min-height:150px;max-height:44%;background:var(--surf-cont);border:1px solid var(--outline-var);border-radius:26px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.orbit-detail.empty{align-items:center;justify-content:center;color:var(--on-surface-var);font-size:13px;text-align:center}
+.od-head{display:flex;align-items:center;gap:10px;min-width:0}
+.od-ava{width:38px;height:38px;border-radius:14px;background:color-mix(in srgb,var(--na) 14%,var(--surface));color:var(--na);display:grid;place-items:center;flex:none}
+.od-t{font-size:14.5px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.od-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.od-body{font-size:12.5px;color:var(--on-surface-var);line-height:1.6}

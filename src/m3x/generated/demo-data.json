@@ -1,0 +1,202 @@
+{
+  "ACC": [
+    "--a1",
+    "--a2",
+    "--a3",
+    "--a4",
+    "--a5",
+    "--a6"
+  ],
+  "PROV_IC": {
+    "claude": "i-claude",
+    "zcode": "i-zcode"
+  },
+  "PROJECTS": [
+    {
+      "id": "dui",
+      "name": "devanywhere-ui",
+      "a": 0,
+      "x": 3,
+      "y": 10,
+      "w": 52,
+      "h": 64,
+      "sessions": [
+        {
+          "id": "dui-1",
+          "t": "修复 Chat 流式 Markdown 抖动",
+          "prov": "claude",
+          "st": "run",
+          "unread": 3,
+          "msgs": 42,
+          "a": 0,
+          "nx": 5,
+          "ny": 16,
+          "sub": "settled/pending 双段缓存 · Bash 基准待批"
+        },
+        {
+          "id": "dui-2",
+          "t": "升级 Vite 到 7.0",
+          "prov": "claude",
+          "st": "idle",
+          "unread": 0,
+          "msgs": 18,
+          "a": 1,
+          "nx": 52,
+          "ny": 4,
+          "sub": "依赖升级 · 待回归验证"
+        },
+        {
+          "id": "dui-3",
+          "t": "重构 Quick Settings 抽屉",
+          "prov": "zcode",
+          "st": "attn",
+          "unread": 2,
+          "msgs": 9,
+          "a": 2,
+          "nx": 46,
+          "ny": 60,
+          "sub": "把手拖拽回归 · 需注意"
+        }
+      ]
+    },
+    {
+      "id": "p2p",
+      "name": "PeerToPeer-net",
+      "a": 1,
+      "x": 59,
+      "y": 6,
+      "w": 38,
+      "h": 44,
+      "sessions": [
+        {
+          "id": "p2p-1",
+          "t": "NAT 穿透：ICE 候选超时",
+          "prov": "claude",
+          "st": "run",
+          "unread": 1,
+          "msgs": 23,
+          "a": 3,
+          "nx": 6,
+          "ny": 18,
+          "sub": "relay 回退已生效"
+        },
+        {
+          "id": "p2p-2",
+          "t": "信令 relay 重连风暴排查",
+          "prov": "zcode",
+          "st": "idle",
+          "unread": 0,
+          "msgs": 11,
+          "a": 4,
+          "nx": 54,
+          "ny": 6,
+          "sub": "退避策略评审中"
+        },
+        {
+          "id": "p2p-3",
+          "t": "WebRTC 数据通道分片传输",
+          "prov": "claude",
+          "st": "idle",
+          "unread": 0,
+          "msgs": 7,
+          "a": 5,
+          "nx": 8,
+          "ny": 64,
+          "sub": "分片大小待定"
+        },
+        {
+          "id": "p2p-4",
+          "t": "P2P 引擎 v2.4 灰度放量",
+          "prov": "kimi",
+          "st": "idle",
+          "unread": 0,
+          "msgs": 5,
+          "a": 0,
+          "nx": 54,
+          "ny": 60,
+          "sub": "5% → 20%"
+        }
+      ]
+    },
+    {
+      "id": "eb",
+      "name": "DemoDocs 文档",
+      "a": 3,
+      "x": 58,
+      "y": 58,
+      "w": 39,
+      "h": 34,
+      "sessions": [
+        {
+          "id": "eb-1",
+          "t": "关卡循环设计文档重写",
+          "prov": "zcode",
+          "st": "idle",
+          "unread": 0,
+          "msgs": 6,
+          "a": 1,
+          "nx": 10,
+          "ny": 22,
+          "sub": "第三章草稿"
+        },
+        {
+          "id": "eb-2",
+          "t": "物理参数平衡表整理",
+          "prov": "claude",
+          "st": "idle",
+          "unread": 0,
+          "msgs": 4,
+          "a": 2,
+          "nx": 54,
+          "ny": 30,
+          "sub": "数值全部示意"
+        }
+      ]
+    }
+  ],
+  "TOOLS": [
+    {
+      "id": "term",
+      "name": "Terminal",
+      "icon": "i-sqterm",
+      "a": 1,
+      "s": "v2 · 2 个标签 · zsh/bash"
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "icon": "i-folder",
+      "a": 4,
+      "s": "树 + 编辑器 · 6 个改动文件"
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "icon": "i-branch",
+      "a": 5,
+      "s": "四视图 · feat/terminal-v2 ↑2↓1"
+    },
+    {
+      "id": "board",
+      "name": "看板",
+      "icon": "i-board",
+      "a": 2,
+      "s": "GitHub Issues · Open 5 · Closed 3"
+    },
+    {
+      "id": "stats",
+      "name": "Stats",
+      "icon": "i-stats",
+      "a": 3,
+      "s": "bundled 插件节点",
+      "dashed": true
+    }
+  ],
+  "TOOL_PANE": {
+    "term": "term",
+    "files": "files",
+    "git": "git",
+    "board": "board",
+    "stats": "stats"
+  }
+}
