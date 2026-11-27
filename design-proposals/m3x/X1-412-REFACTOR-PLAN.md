@@ -1241,15 +1241,20 @@ export function CanvasRoot({ size, level, children }: { size: Size; level: ZoomL
 - [ ] `DesignFixtureRoute.tsx`：
 
 ```tsx
-import { Suspense, lazy, type ReactNode } from 'react';
+import { Suspense, lazy, type ReactNode } from 'react'
 
-const DesignFixturePage = lazy(() => import('@/m3x/fixture/DesignFixturePage'));
+// 只在开发态存在。生产构建里 import.meta.env.DEV 是 false 字面量，这个三元表达式被折叠成 null，
+// 未选中的分支整体消失，动态导入也就不会留下孤儿块。
+// 不能写成 `const X = lazy(...)` 再在 if (DEV && …) 里用：变量没人用之后，那句 lazy(...) 调用会被当成
+// 有副作用的表达式语句保留下来，DesignFixturePage-*.js 照样会被打出来（执行时实测，V-22）。
+const DesignFixturePage = import.meta.env.DEV ? lazy(() => import('@/m3x/fixture/DesignFixturePage')) : null
 
-// 只在开发态存在。生产构建里 import.meta.env.DEV 被折叠为 false，整段连同动态导入一起被摇掉。
+// ?__design=1 时把真实外壳换成固定装置页（§3.3）。
 export function DesignFixture({ children }: { children: ReactNode }) {
-  const on = import.meta.env.DEV && new URLSearchParams(location.search).get('__design') === '1';
-  if (!on) return <>{children}</>;
-  return <Suspense fallback={null}><DesignFixturePage /></Suspense>;
+  if (import.meta.env.DEV && DesignFixturePage && new URLSearchParams(location.search).get('__design') === '1') {
+    return <Suspense fallback={null}><DesignFixturePage /></Suspense>
+  }
+  return <>{children}</>
 }
 ```
 
@@ -1257,32 +1262,41 @@ export function DesignFixture({ children }: { children: ReactNode }) {
 - [ ] `DesignFixturePage.tsx`。数据一律取自 `@/m3x/generated/demo-data.json`；URL 上 `state`、`size`、`theme` 之外的参数原样传给组件当 props。本期只渲染一个空的 `#l2`，任务 1.5 再往里加第一个表面：
 
 ```tsx
-import { useEffect } from 'react';
-import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot';
+import { useEffect } from 'react'
 
-const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded'];
+import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
+
+const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
+// 任务 2.3 起改为从 src/m3x/theme.ts 引入
+const THEMES = ['spring', 'sky', 'lime', 'lilac'] as const
+
 const oneOf = <T extends string>(v: string | null, all: ReadonlyArray<T>, fallback: T): T =>
-  all.includes(v as T) ? (v as T) : fallback;
+  all.includes(v as T) ? (v as T) : fallback
 
+// 固定装置页：把纯展示组件配上生成的演示数据渲染出来，不发任何网络请求（§3.3）。
+// URL 上 state / size / theme 之外的参数原样传给组件当 props。
 export default function DesignFixturePage() {
-  const q = new URLSearchParams(location.search);
-  const size = oneOf(q.get('size'), SIZES, 'expanded');
-  const theme = q.get('theme') ?? 'spring';
-  const state = q.get('state') ?? '';
-  const level: ZoomLevel = state.startsWith('l1.') ? 1 : state.startsWith('l0.') ? 0 : 2;
+  const q = new URLSearchParams(location.search)
+  const size = oneOf(q.get('size'), SIZES, 'expanded')
+  // 主题也要校验：非法值回退，不能原样写进 data-theme
+  const theme = oneOf(q.get('theme'), THEMES, 'spring')
+  const state = q.get('state') ?? ''
+  const level: ZoomLevel = state.startsWith('l1.') ? 1 : state.startsWith('l0.') ? 0 : 2
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
+    document.documentElement.setAttribute('data-theme', theme)
+    // 给测试用的标记，放在 <html> 上：对账只比 #canvas 子树，不碰 DOM 契约
+    document.documentElement.setAttribute('data-design-fixture', '1')
+  }, [theme])
 
   return (
     <CanvasRoot size={size} level={level}>
-      <div id="l2" />
+      <div id='l2' />
     </CanvasRoot>
-  );
+  )
 }
 ```
-- [ ] 验证：`npm run build` 的产物里 `grep -c __design dist/assets/*.js` 为 0（固定装置没进生产包）。
+- [ ] 验证：`npm run build:client` 之后，`dist/assets/*.js` 里 `__design` 出现 0 次，**并且 `ls dist/assets | grep -i fixture` 无输出**（固定装置既不留字符串，也不留孤儿块；`V-22`）。开发态行为由 `tests/design-parity/fixture.spec.ts` 把守（`__design=1` 时按 URL 设定主题 / 档位 / 层级、非法值回退、不带参数时是真实外壳）。
 - [ ] **Commit**：`feat(m3x): 新增仅开发态可见的设计固定装置路由`
 
 **任务 1.5 第一个表面：L2 顶栏（D02）**
@@ -1962,6 +1976,7 @@ V-01～V-18 的探针脚本写在 `/tmp/m3x-probe/` 下，属一次性证据，�
 | V-19 | 隔离的执行期实测（任务 0.3） | 在 worktree 里启动 dev 实例后逐项验证 | health 返回 `installMode: npm` 的实例；隔离注册表里只有 `none/npm:3012`；机器注册表里只有 `host/component:19527`，没有 dev 实例的条目；dev 实例在桌面版 host watchdog 7 次重启期间持续存活。附带发现：桌面版自 05:22 启动起处于 watchdog 重启循环（`host.log`），engine 组件 0.9.26 与回退的 0.9.25 均启动失败——与本仓库无关，但机器注册表因此会不断被桌面版自己改写 |
 | V-20 | 基线门禁（任务 0.4） | 在 worktree 内、Node v22.22.0、不带隔离变量，四条门禁分开跑 | lint 0 错误 / 162 警告（847 个文件）；typecheck 通过；客户端 122 个文件 / 803 个用例全过；服务端 1129 个用例。第一次全量运行时 worktree 里还有 `.env`，报 4 个失败，其中 3 个是 `.env` 造成的假失败；去掉 `.env` 重跑后为 1126 过 / 2 败 / 1 跳过。剩下的 2 个是既有问题：`zcode-runtime.test.js` 的 `builtinConfigEnv` 断言（本机有真实的 `~/.zcode/v2/runtime/…/zcode-builtin.json`，单跑 5/6）；`project-clone.routes.test.ts` 的最后一个用例在全量并行下偶发挂起（2 次全量运行中 1 次，单跑 4/4 通过）。托管 CI 上 `main@1ce619d` 为 success |
 | V-21 | `npm ci` 对共享 git 配置的副作用（任务 0.2） | 安装前后各读一次 `git config core.hooksPath` | 由未设置变为 `.husky/_`（husky 的 prepare 脚本所写）。已恢复为未设置；此后 worktree 内的安装一律带 `HUSKY=0` |
+| V-22 | 固定装置能否被摇出生产包（任务 1.4） | 三种写法各构建一次，检查 `dist/assets` | 计划原写法（`const X = lazy(…)` + `if (DEV && …)`）：`__design` 字符串消失，但 `DesignFixturePage-*.js` 孤儿块仍在——变量无人使用后，`lazy(…)` 调用被当成有副作用的表达式语句保留；把条件直接写进 `if` 同样留块；`import.meta.env.DEV ? lazy(…) : null`：孤儿块与字符串全部消失 |
 
 ## 附录 B：相关文件
 
