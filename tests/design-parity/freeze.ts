@@ -10,6 +10,9 @@ export async function freeze(): Promise<void> {
       else { a.pause(); a.currentTime = 0; }
     } catch {}
   }
+  // 终结瞬态：setTheme() 给 body 加的 .theming 过渡类本该在 420ms 后由定时器移除，
+  // 而上面刚清掉了所有定时器——不手动摘掉，设计稿一侧就会被定格在过渡态里（V-23）。
+  document.body.classList.remove('theming');
   // 归一化装饰性随机参数（H7）：节点的微漂、星尘的位置与闪烁节奏，两侧拉平，不参与比对
   document.querySelectorAll<HTMLElement>('#world .node').forEach((el, i) => {
     el.style.animationDuration = '9s';

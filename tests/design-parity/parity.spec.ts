@@ -1,0 +1,51 @@
+/// <reference types="node" />
+// tests/design-parity/parity.spec.ts
+import { test, expect, type Page } from '@playwright/test';
+import { THEMES, LAYOUT_METRIC_PROPS, firstDiff, fullStyleDump, openApp, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
+import { STATES } from './states';
+
+const W3_GATE = 0.001; // 差异像素占比 ≤ 0.1%（计划 §2 的 W3）
+
+for (const state of STATES) {
+  for (const size of state.sizes) {
+    for (const theme of THEMES) {
+      test(`${state.id} @ ${size} / ${theme}`, async ({ browser }) => {
+        const root = state.root ?? '#canvas';
+        const design = await openDesign(browser, size, theme, state);
+        const app = await openApp(browser, design, size, theme, state);
+
+        // W1 结构
+        expect(firstDiff(await skeletonOf(design.page, root), await skeletonOf(app.page, root))).toBeNull();
+
+        // W2 样式
+        const fingerprints = (page: Page) => page.evaluate(styleFingerprints, { root, skip: LAYOUT_METRIC_PROPS });
+        const [d, a] = await Promise.all([fingerprints(design.page), fingerprints(app.page)]);
+        const i = d.findIndex((x, k) => x.hash !== a[k]?.hash);
+        if (i !== -1) {
+          const dump = (page: Page) => page.evaluate(fullStyleDump, { root, index: i });
+          const [dd, aa] = await Promise.all([dump(design.page), dump(app.page)]);
+          const names = [...new Set([...Object.keys(dd), ...Object.keys(aa)])].filter((p) => dd[p] !== aa[p]);
+          throw new Error(`W2 样式：${d[i].el} 有 ${names.length} 个属性不同：${names.join(', ')}`);
+        }
+
+        // W3 像素：截到比对根为止；实测占比记进注解，方便盯住它趋近于 0
+        const [designShot, appShot] = await Promise.all([design.shot(root), app.shot(root)]);
+        const ratio = await pixelDiffRatio(designShot, appShot);
+        const measured = `${(ratio * 100).toFixed(3)}%`;
+        const blocked = state.w3Blocked?.[size];
+        if (blocked) {
+          // 明确挂起（只允许用于"比对根背后尚未移植的内容"）：仍然截图、仍然量，只是不下结论。
+          test.info().annotations.push({ type: 'fixme', description: `W3 未判：${blocked}（实测差异 ${measured}）` });
+          console.log(`[W3 未判] ${state.id} @ ${size} / ${theme}：${blocked}；实测差异 ${measured}`);
+        } else {
+          test.info().annotations.push({ type: 'w3', description: `diff ${measured}` });
+          if (ratio > W3_GATE) {
+            await test.info().attach('design', { body: designShot, contentType: 'image/png' });
+            await test.info().attach('app', { body: appShot, contentType: 'image/png' });
+          }
+          expect(ratio, `W3 像素：差异占比 ${measured} 超过 ${(W3_GATE * 100).toFixed(1)}%`).toBeLessThanOrEqual(W3_GATE);
+        }
+      });
+    }
+  }
+}
