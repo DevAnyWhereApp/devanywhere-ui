@@ -353,7 +353,7 @@ SSOT 与代码仓逐项对照后，所有差异归入四类。这张表就是**�
 |---|---|---|---|
 | **W1 结构一致** | 固定装置态下，App 与 SSOT 的 DOM 骨架逐元素相等：标签、id、class 集合、`data-*`、自有文本、内联样式（CSSOM 归一化后） | 对账测试（任务 1.6） | 0 处未登记差异 |
 | **W2 样式一致** | 每个对应元素在一张精选属性表（约 120 个高信号属性）、SSOT 用到的自定义属性、`::before/::after` 的内容与盒属性上相等；有差异时再拉该元素的全量属性定位 | 同上 | 0 处未登记差异（CI 里排除依赖字体度量的布局属性，见 §3.4） |
-| **W3 像素一致** | 同一个浏览器里，SSOT 的 `#canvas` 内容区截图与 App 视口截图相等 | 定格后逐像素比较（`sharp` 解码） | 差异像素 ≤ 0.1%，目标 0 |
+| **W3 像素一致** | 同一个浏览器里，SSOT 的 `#canvas` 内容区截图与 App 视口截图相等 | 定格后逐像素比较（`sharp` 解码），截到比对根为止 | 差异像素 ≤ 0.1%，目标 0（比对根背后的内容尚未移植时，在 `states.ts` 里用 `w3Blocked` 写明原因并挂起该档位，W1 / W2 照判） |
 | **W4 动效一致** | 动效元素的 `transition-*` / `animation-*` 计算值相等（W2 已覆盖）；JS 驱动的动画函数同输入同输出；层级缩放在 5 个定格帧上像素一致 | 单测黄金值取自 SSOT 页面；`document.getAnimations()` 定格 | 全部相等 |
 | **W5 几何健康** | 无横向溢出；卡片矩形不相交；compact 触控目标 ≥44×44；文本不出容器 | 运行时几何审计（任务 1.7），固定装置态与 SSOT **对账**，真实数据与压力装置态**归零** | 见左 |
 | **W6 设计审计** | design skill 的 `audit.mjs` 对 App 页面无 must-fix | `audit.mjs <url> 1280,760,394` | must-fix = 0 |
@@ -458,7 +458,8 @@ body{font-family:var(--font-ui);background:var(--bg);color:var(--on-surface);dis
 ```ts
 // tests/design-parity/freeze.ts
 export async function freeze(): Promise<void> {
-  for (let i = setTimeout(() => {}, 0); i > 0; i--) clearTimeout(i);
+  // window.setTimeout：显式取浏览器版（返回 number），避免 DOM 与 Node 类型并存时解析成 Node 的 Timeout
+  for (let i = window.setTimeout(() => {}, 0); i > 0; i--) clearTimeout(i);
   for (let i = requestAnimationFrame(() => {}); i > 0; i--) cancelAnimationFrame(i);
   for (const a of document.getAnimations()) {
     try {
@@ -466,12 +467,15 @@ export async function freeze(): Promise<void> {
       else { a.pause(); a.currentTime = 0; }
     } catch {}
   }
+  // 终结瞬态：setTheme() 给 body 加的 .theming 过渡类本该在 420ms 后由定时器移除，
+  // 而上面刚清掉了所有定时器——不手动摘掉，设计稿一侧就会被定格在过渡态里（V-23）。
+  document.body.classList.remove('theming');
   // 归一化装饰性随机参数（H7）：节点的微漂、星尘的位置与闪烁节奏，两侧拉平，不参与比对
-  document.querySelectorAll('#world .node').forEach((el, i) => {
+  document.querySelectorAll<HTMLElement>('#world .node').forEach((el, i) => {
     el.style.animationDuration = '9s';
     el.style.animationDelay = -i + 's';
   });
-  document.querySelectorAll('#l2 .star').forEach((el, i) => {
+  document.querySelectorAll<HTMLElement>('#l2 .star').forEach((el, i) => {
     el.style.left = (i * 37) % 100 + '%';
     el.style.top = (i * 53) % 100 + '%';
     el.style.animationDelay = '0s';
@@ -486,7 +490,7 @@ export async function freeze(): Promise<void> {
 ```ts
 // tests/design-parity/skeleton.ts
 export function skeleton(root: string): string[] {
-  return [...document.querySelector(root)!.querySelectorAll('*')].map((el) => {
+  return [...document.querySelector(root)!.querySelectorAll<HTMLElement | SVGElement>('*')].map((el) => {
     const isSvg = el.namespaceURI === 'http://www.w3.org/2000/svg';
     const style = Array.from(el.style).sort().map((p) => p + ':' + el.style.getPropertyValue(p)).join(';');
     const own = [...el.childNodes].filter((n) => n.nodeType === 3)
@@ -510,21 +514,43 @@ export function skeleton(root: string): string[] {
 
 两条 Playwright 的硬约束，注入页面的函数都要遵守（`V-16`）：函数必须**自包含**，不能引用模块作用域里的常量；参数只能有**一个**，多个值包成对象传。
 
+第一次真实对账（任务 1.6，`V-23`）又给协议补了三条，都已写进 harness：
+
+- **定格要终结瞬态。** `setTheme()` 给 body 加的 `.theming` 过渡类靠一个 420ms 的定时器移除，而定格会清掉所有定时器——不手动摘掉它，设计稿一侧就被冻在过渡态里，全部元素的 `transition-*` 都对不上。
+- **W3 截到比对根为止。** 部分状态（`root` 不是整个 `#canvas`）如果比整幅画布，设计稿那张里的星座、节点、星尘全算成差异。裁到根的矩形后，顶栏在 expanded 下的差异从 48.6% 降到 0.021%。
+- **比对根背后尚未移植的内容，用 `w3Blocked` 明确挂起。** 顶栏是透明的：expanded / medium 下透进来的是几颗星点（0.02%–0.05%，在门槛内）；compact 下底部 4 行被星座图鉴的顶边占据（6.7%）。这种情况不放宽门槛、不裁行，而是在 `states.ts` 里对该档位写明原因，W3 挂起并打印实测值，W1 / W2 照判，等背后的内容移植后解除。
+
 ### 3.5 状态矩阵
 
 规则：**SSOT 能摆出来的每一个状态都必须在矩阵里**，因为基准是现场生成的，多一个状态的边际成本很低。矩阵是代码（`tests/design-parity/states.ts`），下表是它的首批内容。
 
 ```ts
 // tests/design-parity/states.ts
+import type { Size } from '../../src/m3x/shell/CanvasRoot';
+
+export type Theme = 'spring' | 'sky' | 'lime' | 'lilac';     // 任务 2.3 起改为从 src/m3x/theme.ts 引入
+
 export type ParityState = {
-  id: string;                               // 'l0.chat.perm'
+  id: string;
   sizes: ReadonlyArray<Size>;
-  designSetup?: string;                     // 只在 SSOT 页面执行：调用它的状态驱动函数，如 "showPerm();"
-  fixture?: Record<string, string>;         // 固定装置的初始参数，如 { perm: '1' }
-  interact?: string;                        // 两侧执行的同一串 DOM 操作
-  root?: string;                            // 只比对的子树；缺省 '#canvas'
-  exempt?: ReadonlyArray<string>;           // 偏差登记编号（§3.8）
+  designSetup?: string;                    // 只在 SSOT 页面执行：调用它的状态驱动函数
+  fixture?: Record<string, string>;        // 固定装置的初始参数
+  interact?: string;                       // 两侧执行的同一串 DOM 操作
+  root?: string;                           // 只比对的子树，缺省 '#canvas'
+  exempt?: ReadonlyArray<string>;          // 偏差登记编号
+  // W3（像素）在指定档位上明确挂起，并写明原因：只允许用于“比对根背后尚未移植的内容”
+  // （顶栏是透明的，背后还没画的东西会透进裁剪区）。W1 / W2 在这些档位上照常判。
+  w3Blocked?: Partial<Record<Size, string>>;
 };
+
+export const STATES: ParityState[] = [
+  {
+    id: 'l2.topbar', sizes: ['expanded', 'medium', 'compact'], root: '#l2 .cv-top',
+    // 顶栏裁剪区的底部 4 行（y=56–59）被 412 专项层的星座图鉴顶边占据（--surf-low 底色）；
+    // 图鉴随世界渲染移植（任务 3.2）与轨道条（任务 8.1）到位后解除挂起。
+    w3Blocked: { compact: '顶栏背后是尚未移植的星座图鉴 / 轨道条（任务 3.2、8.1）' },
+  },
+];
 ```
 
 | 组 | 状态 | 档位 |
@@ -1330,7 +1356,7 @@ export function CanvasTopBar() {
 `data-full-bleed=""` 不能写成 `="true"`：SSOT 里是无值的布尔属性，W1 会把属性值也比进去。
 
 - [ ] 固定装置在 `state=l2.topbar` 时渲染顶栏：在 `DesignFixturePage` 里 import `CanvasTopBar`，把 `<div id="l2" />` 换成 `<div id="l2">{state === 'l2.topbar' && <CanvasTopBar />}</div>`。之后每个表面都在这里加一个分支。
-- [ ] **Commit**：`feat(m3x): 移植 L2 画布顶栏（D02）`
+- [x] **Commit**：执行时按 TDD 与任务 1.6 合为两步——先提交 harness + 自检（`4cd7545`），再让对账测试失败、移植顶栏、转绿后提交（`f8f87e9`），两步各自保持绿色。
 
 **任务 1.6 对账 harness 与第一条对账测试**
 
@@ -1352,10 +1378,18 @@ export type ParityState = {
   interact?: string;                       // 两侧执行的同一串 DOM 操作
   root?: string;                           // 只比对的子树，缺省 '#canvas'
   exempt?: ReadonlyArray<string>;          // 偏差登记编号
+  // W3（像素）在指定档位上明确挂起，并写明原因：只允许用于“比对根背后尚未移植的内容”
+  // （顶栏是透明的，背后还没画的东西会透进裁剪区）。W1 / W2 在这些档位上照常判。
+  w3Blocked?: Partial<Record<Size, string>>;
 };
 
 export const STATES: ParityState[] = [
-  { id: 'l2.topbar', sizes: ['expanded', 'medium', 'compact'], root: '#l2 .cv-top' },
+  {
+    id: 'l2.topbar', sizes: ['expanded', 'medium', 'compact'], root: '#l2 .cv-top',
+    // 顶栏裁剪区的底部 4 行（y=56–59）被 412 专项层的星座图鉴顶边占据（--surf-low 底色）；
+    // 图鉴随世界渲染移植（任务 3.2）与轨道条（任务 8.1）到位后解除挂起。
+    w3Blocked: { compact: '顶栏背后是尚未移植的星座图鉴 / 轨道条（任务 3.2、8.1）' },
+  },
 ];
 ```
 
@@ -1368,7 +1402,8 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { freeze } from './freeze';
 import { skeleton } from './skeleton';
-import type { ParityState, Size, Theme } from './states';
+import type { ParityState, Theme } from './states';
+import type { Size } from '../../src/m3x/shell/CanvasRoot';
 
 export const SSOT_URL = new URL('../../design-proposals/m3x/design-X1-refine-412.html', import.meta.url).href;
 export const THEMES: ReadonlyArray<Theme> = ['spring', 'sky', 'lime', 'lilac'];
@@ -1387,7 +1422,15 @@ export const LAYOUT_METRIC_PROPS: ReadonlyArray<string> = process.env.CI
 // 固定种子：两侧用同一个线性同余序列替换 Math.random
 const SEED = `(() => { let s = 42; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();`;
 
-export type Side = { page: Page; inner: { width: number; height: number }; shot: () => Promise<Buffer> };
+/** 两侧之一：页面、内容区尺寸、以及"截到比对根为止"的截图。root 为 '#canvas' 时截整个内容区。 */
+export type Side = { page: Page; inner: { width: number; height: number }; shot: (root: string) => Promise<Buffer> };
+
+// 截图裁到比对根的矩形。部分状态（root 不是整个 #canvas）必须这样比：
+// 否则设计稿那张里有星座、节点、星尘，而固定装置里只画了这一个表面，整幅比较毫无意义（V-23）。
+const shootRoot = (page: Page, root: string) => page.evaluate((selector: string) => {
+  const r = document.querySelector(selector)!.getBoundingClientRect();
+  return { x: r.left, y: r.top, width: r.width, height: r.height };
+}, root).then((clip) => page.screenshot({ clip }));
 
 async function seededPage(browser: Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
@@ -1430,17 +1473,22 @@ export async function openDesign(browser: Browser, size: Size, theme: Theme, sta
     return { x: r.left + parseFloat(s.borderLeftWidth), y: r.top + parseFloat(s.borderTopWidth),
              width: c.clientWidth, height: c.clientHeight };
   });
-  return { page, inner, shot: () => page.screenshot({ clip }) };
+  return { page, inner, shot: (root: string) => root === '#canvas' ? page.screenshot({ clip }) : shootRoot(page, root) };
 }
 
 export async function openApp(browser: Browser, design: Side, size: Size, theme: Theme, state: ParityState): Promise<Side> {
   const page = await seededPage(browser, design.inner);        // 视口 = SSOT 的内容区尺寸
   const q = new URLSearchParams({ __design: '1', state: state.id, size, theme, ...state.fixture });
   await page.goto(`/m3x.html?${q}`);
-  await page.waitForSelector(state.root ?? '#canvas');
+  await page.waitForSelector('#canvas');                          // 产品根一定在：固定装置页已挂载
+  const root = state.root ?? '#canvas';
+  if ((await page.locator(root).count()) === 0) {
+    // 快速失败：表面还没移植时不至于空等到测试超时
+    throw new Error(`固定装置里找不到比对根 ${root} —— 表面还没移植到 App（state=${state.id}）`);
+  }
   if (state.interact) await page.evaluate(state.interact);
   await page.evaluate(freeze);
-  return { page, inner: design.inner, shot: () => page.screenshot() };
+  return { page, inner: design.inner, shot: (root: string) => root === '#canvas' ? page.screenshot() : shootRoot(page, root) };
 }
 
 export const skeletonOf = (page: Page, root: string) => page.evaluate(skeleton, root);
@@ -1526,6 +1574,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { THEMES, LAYOUT_METRIC_PROPS, firstDiff, fullStyleDump, openApp, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
 import { STATES } from './states';
 
+const W3_GATE = 0.001; // 差异像素占比 ≤ 0.1%（计划 §2 的 W3）
+
 for (const state of STATES) {
   for (const size of state.sizes) {
     for (const theme of THEMES) {
@@ -1548,8 +1598,23 @@ for (const state of STATES) {
           throw new Error(`W2 样式：${d[i].el} 有 ${names.length} 个属性不同：${names.join(', ')}`);
         }
 
-        // W3 像素
-        expect(await pixelDiffRatio(await design.shot(), await app.shot())).toBeLessThanOrEqual(0.001);
+        // W3 像素：截到比对根为止；实测占比记进注解，方便盯住它趋近于 0
+        const [designShot, appShot] = await Promise.all([design.shot(root), app.shot(root)]);
+        const ratio = await pixelDiffRatio(designShot, appShot);
+        const measured = `${(ratio * 100).toFixed(3)}%`;
+        const blocked = state.w3Blocked?.[size];
+        if (blocked) {
+          // 明确挂起（只允许用于"比对根背后尚未移植的内容"）：仍然截图、仍然量，只是不下结论。
+          test.info().annotations.push({ type: 'fixme', description: `W3 未判：${blocked}（实测差异 ${measured}）` });
+          console.log(`[W3 未判] ${state.id} @ ${size} / ${theme}：${blocked}；实测差异 ${measured}`);
+        } else {
+          test.info().annotations.push({ type: 'w3', description: `diff ${measured}` });
+          if (ratio > W3_GATE) {
+            await test.info().attach('design', { body: designShot, contentType: 'image/png' });
+            await test.info().attach('app', { body: appShot, contentType: 'image/png' });
+          }
+          expect(ratio, `W3 像素：差异占比 ${measured} 超过 ${(W3_GATE * 100).toFixed(1)}%`).toBeLessThanOrEqual(W3_GATE);
+        }
       });
     }
   }
@@ -1575,11 +1640,11 @@ test('基准是确定的：SSOT 加载两次，骨架、样式指纹、像素全
   const fp = (page: Page) => page.evaluate(styleFingerprints, { root, skip: [] });
   expect(await fp(a.page)).toEqual(await fp(b.page));
 
-  expect(await pixelDiffRatio(await a.shot(), await b.shot())).toBe(0);
+  expect(await pixelDiffRatio(await a.shot('#canvas'), await b.shot('#canvas'))).toBe(0);
 });
 ```
-- [ ] 跑 `npm run parity`。**这一步是整份计划的技术支点**：如果顶栏这个 15 个元素的小表面都做不到三判据全绿，先停下来修管线或修计划，不要往下施工。
-- [ ] **Commit**：`test(m3x): 设计对账 harness 与首个状态 l2.topbar`
+- [x] 跑 `npm run parity`。**这一步是整份计划的技术支点**：如果顶栏这个 15 个元素的小表面都做不到三判据全绿，先停下来修管线或修计划，不要往下施工。执行结果（`V-23`）：expanded / medium 两档 × 四主题，W1、W2、W3 全部一致；compact 档 W1、W2 一致，W3 按 `w3Blocked` 挂起。转绿之前被这条测试逼出来的改动有三处——定格协议摘掉 `.theming`、截图裁到比对根、spring 令牌提前移植（任务 2.1）。
+- [x] **Commit**：`test(m3x): 设计对账 harness 与自检（设计稿与自身比对）`（`4cd7545`）、`test(m3x): 首个对账状态 l2.topbar 通过——移植 L2 画布顶栏`（`f8f87e9`）
 
 **任务 1.7 几何审计函数**
 
@@ -1670,18 +1735,27 @@ CI 里没有 `.env`，所以显式给 `VITE_PORT`。W2 在 CI 里排除 `LAYOUT_
 
 ### 7.4 第 2 期：基座
 
-**任务 2.1 spring 引擎**
+**任务 2.1 spring 引擎**（已于任务 1.6 期间提前完成，提交 `2347c31`——第一条对账状态缺它无法转绿：设计稿启动时把预计算的 `--sp-*` 写进 `:root`，App 没有，`transition-timing-function` 就对不上）
 
 **Files:** `src/m3x/motion/spring.ts`、`tests/design-parity/motion.spec.ts`
 
 - [ ] **Step 1：写失败的测试。** 在 Playwright 里打开 SSOT，`page.evaluate` 调用它的 `springLinear`，与 `import` 进来的移植版逐字节比较：
 
 ```ts
-import { test, expect } from '@playwright/test';
+// tests/design-parity/motion.spec.ts —— W4 动效一致（第一步）：springLinear 与设计稿逐字节一致，且 App 的根元素真的装上了这些令牌
+import { test, expect, type Page } from '@playwright/test';
+import { openDesignPage, SSOT_URL } from './harness';
 import { springLinear } from '../../src/m3x/motion/spring';
-import { openDesignPage } from '../design-parity/harness';
 
 const CASES: Array<[number, number, number]> = [[1600, 0.8, 240], [650, 0.82, 520], [320, 0.88, 700], [1400, 1, 300]];
+// SSOT L1845–1850 写到 :root 上的六个令牌
+const ROOT_TOKENS = ['--sp-fast', '--sp-fast-d', '--sp-def', '--sp-def-d', '--sp-slow', '--sp-slow-d',
+  '--ef-fast', '--ef-fast-d', '--ef-def', '--ef-def-d', '--ef-slow', '--ef-slow-d'];
+
+const rootTokens = (page: Page) => page.evaluate((names: string[]) => {
+  const cs = getComputedStyle(document.documentElement);
+  return Object.fromEntries(names.map((name) => [name, cs.getPropertyValue(name).trim()]));
+}, ROOT_TOKENS);
 
 for (const [k, zeta, dur] of CASES) {
   test(`springLinear(${k}, ${zeta}, ${dur}) 与 SSOT 逐字节一致`, async ({ browser }) => {
@@ -1690,6 +1764,15 @@ for (const [k, zeta, dur] of CASES) {
     expect(springLinear(k, zeta, dur)).toBe(expected);
   });
 }
+
+test('App 的根元素装上了与 SSOT 相同的 spring / effects 令牌', async ({ page, browser }) => {
+  const design = await openDesignPage(browser);
+  const expected = await rootTokens(design);
+
+  await page.goto('/m3x.html');
+  await page.waitForSelector('#app > #canvas');
+  expect(await rootTokens(page)).toEqual(expected);
+});
 ```
 
 - [ ] **Step 2：** 确认失败（模块不存在）。
@@ -1840,7 +1923,7 @@ s21 切片从第 1 期起就整体移植了，所以 412 的**样式**随各表�
 
 | 任务 | 范围与 SSOT 行号 | 代码来源 | 对账状态 | 完成判据 |
 |---|---|---|---|---|
-| 8.1 星座轨道条 | `buildRail`、`spy`（L2913–2953） | — | `l2.rail-scrolled` | 对账通过；滚动联动高亮与点击跳转测试 |
+| 8.1 星座轨道条 | `buildRail`、`spy`（L2913–2953） | — | `l2.rail-scrolled` | 对账通过；滚动联动高亮与点击跳转测试；解除 `l2.topbar` 在 compact 的 W3 挂起（删掉 `states.ts` 里的 `w3Blocked`，实测差异应从 6.7% 降到门槛以内） |
 | 8.2 全屏设置 | 分区药丸点击后滚到可见（L2964–2970） | — | compact 下的 `ov.settings.*` | 对账通过 |
 | 8.3 composer 两行与 trail 省略 | 核对 s21 的条件选择器（如 `.anchor:has(#modelChip)`）在新 DOM 下成立 | — | compact 下的 `l0.chat.*` | 对账通过 |
 | 8.4 Bubbles | `waveRingPath`、`makeBubble`、拖动、磁吸、`enterBubbles`、`exitBubbles`、`killBubble`（L2323–2418） | — | `bubble.mode` | 对账通过；拖到顶部边缘关闭、两气泡靠近成组的行为测试 |
@@ -1977,6 +2060,7 @@ V-01～V-18 的探针脚本写在 `/tmp/m3x-probe/` 下，属一次性证据，�
 | V-20 | 基线门禁（任务 0.4） | 在 worktree 内、Node v22.22.0、不带隔离变量，四条门禁分开跑 | lint 0 错误 / 162 警告（847 个文件）；typecheck 通过；客户端 122 个文件 / 803 个用例全过；服务端 1129 个用例。第一次全量运行时 worktree 里还有 `.env`，报 4 个失败，其中 3 个是 `.env` 造成的假失败；去掉 `.env` 重跑后为 1126 过 / 2 败 / 1 跳过。剩下的 2 个是既有问题：`zcode-runtime.test.js` 的 `builtinConfigEnv` 断言（本机有真实的 `~/.zcode/v2/runtime/…/zcode-builtin.json`，单跑 5/6）；`project-clone.routes.test.ts` 的最后一个用例在全量并行下偶发挂起（2 次全量运行中 1 次，单跑 4/4 通过）。托管 CI 上 `main@1ce619d` 为 success |
 | V-21 | `npm ci` 对共享 git 配置的副作用（任务 0.2） | 安装前后各读一次 `git config core.hooksPath` | 由未设置变为 `.husky/_`（husky 的 prepare 脚本所写）。已恢复为未设置；此后 worktree 内的安装一律带 `HUSKY=0` |
 | V-22 | 固定装置能否被摇出生产包（任务 1.4） | 三种写法各构建一次，检查 `dist/assets` | 计划原写法（`const X = lazy(…)` + `if (DEV && …)`）：`__design` 字符串消失，但 `DesignFixturePage-*.js` 孤儿块仍在——变量无人使用后，`lazy(…)` 调用被当成有副作用的表达式语句保留；把条件直接写进 `if` 同样留块；`import.meta.env.DEV ? lazy(…) : null`：孤儿块与字符串全部消失 |
+| V-23 | 第一次真实对账（任务 1.5、1.6、2.1） | `npm run parity`：`l2.topbar` 三档 × 四主题；逐像素定位差异 | 顶栏移植后：W1 结构立即一致；W2 报出两类差异——设计稿被冻在 `.theming` 过渡态（全部元素 `transition-*` 不同），以及 App 缺运行时写入 `:root` 的 `--sp-*` / `--ef-*`；修正后 W2 一致。W3 整幅比较差 48.6%（设计稿里有尚未移植的星座、节点），裁到比对根后 expanded 差 15 / 71,680 像素（0.021%，是顶栏背后的三小簇星点）、medium 0.045%、compact 6.7%（底部 4 行被星座图鉴顶边占据，按 `w3Blocked` 挂起）。最终 12 / 12 通过，整个 parity 项目 25 / 25 |
 
 ## 附录 B：相关文件
 
