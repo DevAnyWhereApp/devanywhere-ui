@@ -532,7 +532,8 @@ test('修复轮 1 I2：composeConstellations——深链解析的合成项目不
     sessions: [], sessionMeta: { hasMore: false, total: 0 },
   }
   // 与 L1038-1048 的解析结果同构：标题走 summary 回退
-  const session: ProjectSession = { id: 'dui-1', summary: 'settled/pending 双段缓存', __provider: 'claude', __projectId: 'dui' }
+  // 解析成功字面量同构（恒带 createdAt/lastActivity 键，见 duiOldSession 的注释）
+  const session: ProjectSession = { id: 'dui-1', summary: 'settled/pending 双段缓存', __provider: 'claude', __projectId: 'dui', createdAt: undefined, lastActivity: undefined }
   const p2pProject: Project = { projectId: 'p2p', path: '/p2p', fullPath: '/p2p', displayName: 'PeerToPeer-net', isStarred: false, sessions: [] }
   const duiProject: Project = { ...synth, sessions: [] }
   const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
@@ -561,7 +562,12 @@ const duiRaw: Project = {
   sessionMeta: { hasMore: true, total: 20 },
 }
 const p2pRaw: Project = { projectId: 'p2p', path: '/p2p', fullPath: '/p2p', displayName: 'PeerToPeer-net', isStarred: false, sessions: [] }
-const duiOldSession: ProjectSession = { id: 'dui-old', summary: '分页外的旧会话', __provider: 'claude', __projectId: 'dui' }
+const duiOldSession: ProjectSession = {
+  id: 'dui-old', summary: '分页外的旧会话', __provider: 'claude', __projectId: 'dui',
+  // 与 hook 解析成功的字面量（useProjectsState L1038–1048）同构：恒带这两个键（值可为 undefined）；
+  // 查找失败的占位（L994–999）没有它们——修复轮 3 的注入判别依据
+  createdAt: undefined, lastActivity: undefined,
+}
 
 test('修复轮 2 I2：composeConstellations 主场景——项目已加载、会话超出首屏分页：把会话补进该项目的 sessions（不造重复星座）；会话已在首屏时不重复注入', () => {
   const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
@@ -592,6 +598,52 @@ test('修复轮 2 I2：主场景端到端——解析结果（selectedProject=�
     assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('0')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+// ---------------- 修复轮 3（复审 2 新增 N1 / N2） ----------------
+
+test('修复轮 3 N1：并入基底以 projects 里对应的项目为源——selectedProject 是合成/快照条目（sessions 不全）时，星座保留原有会话 + 深链会话', () => {
+  const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
+  // 冷深链竞态：查找先于项目列表返回 → selectedProject = 合成条目（sessions: []，hook L1026–1034）；
+  // 项目列表随后到达（projects 里有首屏 dui-1）。并入路径必须以 projects[idx] 为映射源，
+  // 否则星座塌缩成只剩深链节点，且此后 ws 增量永远不显示。
+  const synth: Project = {
+    projectId: 'dui', path: '/', fullPath: '/', displayName: 'devanywhere-ui', isStarred: false,
+    sessions: [], sessionMeta: { hasMore: false, total: 0 },
+  }
+  const composed = composeConstellations([duiRaw, p2pRaw], synth, duiOldSession, opts)
+  assert.deepEqual(composed.map((c) => c.id), ['dui', 'p2p'])
+  assert.deepEqual(composed[0].sessions.map((s) => s.id), ['dui-1', 'dui-old'], '原有首屏会话不被快照条目挤掉')
+  assert.equal(composed[0].sessions[1].title, '分页外的旧会话')
+})
+
+test('修复轮 3 N2：查找失败的占位条目（hook L994–999，无 createdAt/lastActivity 键）不是会话证据——不注入，引擎维持 L2', () => {
+  const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
+  // 与 hook L994–999 同构：只有四个键，没有 createdAt / lastActivity
+  const placeholder: ProjectSession = { id: 'dui-ghost', __provider: 'claude', __projectId: 'dui', summary: '' }
+  const composed = composeConstellations([duiRaw, p2pRaw], duiRaw, placeholder, opts)
+  assert.deepEqual(composed.map((c) => c.id), ['dui', 'p2p'])
+  assert.deepEqual(composed[0].sessions.map((s) => s.id), ['dui-1'], '占位不得成为幽灵会话')
+  assert.ok(!composed.some((c) => c.sessions.some((s) => s.id === 'dui-ghost')))
+})
+
+test('修复轮 3 N2：端到端——未知会话 id 的占位到达后层级保持 L2（不落 L0 幽灵会话）', async () => {
+  vi.useFakeTimers()
+  try {
+    const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
+    const pre = composeConstellations([duiRaw, p2pRaw], null, null, opts)
+    // 先深链有效会话（selectedProject 就位）→ 再导航到不存在的 /session/:id → 查找 404 → 占位
+    const post = composeConstellations([duiRaw, p2pRaw], duiRaw, { id: 'dui-ghost', __provider: 'claude', __projectId: 'dui', summary: '' }, opts)
+    const { rerenderWith } = await mount(['/session/dui-ghost'], undefined, pre)
+    await act(async () => vi.advanceTimersByTime(720)) // 解析前按未知落 L2（fallback 挂起）
+    assertConsistent('2')
+    await rerenderWith(post)
+    assert.equal(level(), '2', '占位不是会话：维持 L2（引擎未知 id 口径）')
+    assertConsistent('2')
+    assert.ok(!post.some((c) => c.sessions.some((s) => s.id === 'dui-ghost')), 'VM 列表里没有多出来的占位会话')
   } finally {
     vi.useRealTimers()
   }
