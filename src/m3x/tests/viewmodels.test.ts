@@ -174,35 +174,81 @@ describe('nextNodePlacement（SSOT L2299 公式，n = push 后的会话数）', 
   })
 })
 
-describe('placeProject（DEC-05 三槽位 + C29 等分网格）', () => {
-  it('index 0-2 逐字段等于 SSOT 写死的三个槽位（含 a:0/a:1/a:3）', () => {
+describe('placeProject（C29 补稿 L1443/L2363 + DEC-05：total≤3 手摆槽位；total≥4 全体进等分网格）', () => {
+  // 逐字段断言（容差 0.01）：网格坐标由未取整宽高参与运算再取整而来，容差吸收浮点尾差
+  const expectSlot = (
+    label: string,
+    s: { x: number; y: number; w: number; h: number; a: number },
+    x: number, y: number, w: number, h: number, a: number,
+  ) => {
+    assert.ok(Math.abs(s.x - x) <= 0.01, `${label} x=${s.x} 期望 ${x}`)
+    assert.ok(Math.abs(s.y - y) <= 0.01, `${label} y=${s.y} 期望 ${y}`)
+    assert.ok(Math.abs(s.w - w) <= 0.01, `${label} w=${s.w} 期望 ${w}`)
+    assert.ok(Math.abs(s.h - h) <= 0.01, `${label} h=${s.h} 期望 ${h}`)
+    assert.equal(s.a, a, `${label} a=${s.a} 期望 ${a}`)
+  }
+
+  it('total≤3：index 0/1/2 逐字段等于 SSOT 写死的三个槽位（含 a:0/a:1/a:3）', () => {
     assert.deepEqual(placeProject(0, 3), { x: 3, y: 10, w: 52, h: 64, a: 0 })
     assert.deepEqual(placeProject(1, 3), { x: 59, y: 6, w: 38, h: 44, a: 1 })
     assert.deepEqual(placeProject(2, 3), { x: 58, y: 58, w: 39, h: 34, a: 3 })
-    // 槽位与 total 无关：total=5 时前三个仍是原值
-    assert.deepEqual(placeProject(0, 5), { x: 3, y: 10, w: 52, h: 64, a: 0 })
-    assert.deepEqual(placeProject(1, 5), { x: 59, y: 6, w: 38, h: 44, a: 1 })
-    assert.deepEqual(placeProject(2, 5), { x: 58, y: 58, w: 39, h: 34, a: 3 })
   })
 
-  it('total=5：cols=3，网格值与 C29 插画逐值相等（w=29.33、x 间距 32.33、y=51.5）', () => {
-    // C29 插画 sup3：left:3%; top:51.5%; width:29.33%; height:42.5%; --ca:var(--a4)
-    assert.deepEqual(placeProject(3, 5), { x: 3, y: 51.5, w: 29.33, h: 42.5, a: 3 })
-    // C29 插画 sup4：left:35.33%; top:51.5%; width:29.33%; height:42.5%; --ca:var(--a5)
-    assert.deepEqual(placeProject(4, 5), { x: 35.33, y: 51.5, w: 29.33, h: 42.5, a: 4 })
-    assert.equal(placeProject(4, 5).x - placeProject(3, 5).x, 32.33)
-    // 第三列的 x 也与 C29 插画等宽网格一致（67.67，见 total=6 的中排）
-    assert.equal(placeProject(5, 6).x, 67.67)
-    assert.equal(placeProject(5, 6).w, 29.33)
+  it('total=4：2×2，全部 index 进网格（w=45.5、h=42.5、间距 3）', () => {
+    expectSlot('t4 #0', placeProject(0, 4), 3, 6, 45.5, 42.5, 0)
+    expectSlot('t4 #1', placeProject(1, 4), 51.5, 6, 45.5, 42.5, 1)
+    expectSlot('t4 #2', placeProject(2, 4), 3, 51.5, 45.5, 42.5, 2)
+    expectSlot('t4 #3', placeProject(3, 4), 51.5, 51.5, 45.5, 42.5, 3)
   })
 
-  it('total=4：cols=2，w=(94-1×3)/2=45.5', () => {
-    const slot = placeProject(3, 4)
-    assert.equal(slot.w, 45.5)
-    assert.equal(slot.h, 42.5)
-    assert.equal(slot.x, 51.5) // 3 + 1×(45.5+3)
-    assert.equal(slot.y, 51.5) // 6 + 1×45.5
-    assert.equal(slot.a, 3)
+  it('total=5：3×2，与 C29 插画（sup-01 L1443 的 sup0-sup4）逐值相等', () => {
+    // sup0：left:3%; top:6%; width:29.33%; height:42.5%; --ca:var(--a1)
+    expectSlot('t5 #0', placeProject(0, 5), 3, 6, 29.33, 42.5, 0)
+    // sup1：left:35.33%; top:6%; …；sup2：left:67.67%; top:6%; …
+    expectSlot('t5 #1', placeProject(1, 5), 35.33, 6, 29.33, 42.5, 1)
+    expectSlot('t5 #2', placeProject(2, 5), 67.67, 6, 29.33, 42.5, 2)
+    // sup3：left:3%; top:51.5%; …；sup4：left:35.33%; top:51.5%; …
+    expectSlot('t5 #3', placeProject(3, 5), 3, 51.5, 29.33, 42.5, 3)
+    expectSlot('t5 #4', placeProject(4, 5), 35.33, 51.5, 29.33, 42.5, 4)
+  })
+
+  it('total=6：3×2 第三列补满，末位 (67.67,51.5)、a=5', () => {
+    expectSlot('t6 #0', placeProject(0, 6), 3, 6, 29.33, 42.5, 0)
+    expectSlot('t6 #5', placeProject(5, 6), 67.67, 51.5, 29.33, 42.5, 5)
+  })
+
+  it('total=7 与 9：3×3，h=27.33，y∈{6,36.33,66.67}，末行底边=94', () => {
+    const xs = [3, 35.33, 67.67]
+    const ys = [6, 36.33, 66.67]
+    for (const total of [7, 9]) {
+      for (let i = 0; i < total; i++) {
+        expectSlot(`t${total} #${i}`, placeProject(i, total), xs[i % 3], ys[Math.floor(i / 3)], 29.33, 27.33, i % 6)
+      }
+      const last = placeProject(total - 1, total)
+      assert.ok(Math.abs(last.y + last.h - 94) <= 0.01, `total=${total} 末行底边 ${last.y + last.h} ≠ 94`)
+    }
+  })
+
+  it('total=10：4 列 × 3 行，w=(94-3×3)/4=21.25', () => {
+    expectSlot('t10 #0', placeProject(0, 10), 3, 6, 21.25, 27.33, 0)
+    expectSlot('t10 #1', placeProject(1, 10), 27.25, 6, 21.25, 27.33, 1)
+    expectSlot('t10 #4', placeProject(4, 10), 3, 36.33, 21.25, 27.33, 4)
+  })
+
+  it('total=16：4×4，h=(88-3×3)/4=19.75，y∈{6,28.75,51.5,74.25}', () => {
+    const xs = [3, 27.25, 51.5, 75.75]
+    const ys = [6, 28.75, 51.5, 74.25]
+    for (const i of [0, 1, 5, 10, 15]) {
+      expectSlot(`t16 #${i}`, placeProject(i, 16), xs[i % 4], ys[Math.floor(i / 4)], 21.25, 19.75, i % 6)
+    }
+  })
+
+  it('total=30：6×5，w=13.17、h=15.2；末行底边=94，末列右边=97', () => {
+    expectSlot('t30 #0', placeProject(0, 30), 3, 6, 13.17, 15.2, 0)
+    const last = placeProject(29, 30)
+    expectSlot('t30 #29', last, 83.83, 78.8, 13.17, 15.2, 5)
+    assert.ok(Math.abs(last.y + last.h - 94) <= 0.01, `末行底边 ${last.y + last.h} ≠ 94`)
+    assert.ok(Math.abs(last.x + last.w - 97) <= 0.01, `末列右边 ${last.x + last.w} ≠ 97`)
   })
 
   it('网格 a = index % 6 循环 0-5（demo 全局连续序号取余的延续）', () => {
@@ -212,25 +258,21 @@ describe('placeProject（DEC-05 三槽位 + C29 等分网格）', () => {
     })
   })
 
-  it('所有位置都在 0-100 内；同组（固定槽位 / 网格）互不重叠', () => {
+  it('total=4..40 全体：每个矩形都在 [3,97]×[6,94] 内，且两两不相交', () => {
     const overlaps = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
       a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
-    for (const total of [4, 5, 6]) {
+    for (let total = 4; total <= 40; total++) {
       const slots = Array.from({ length: total }, (_, i) => placeProject(i, total))
       for (const s of slots) {
-        assert.ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= 100 && s.y + s.h <= 100, `total=${total} 越界: ${JSON.stringify(s)}`)
+        assert.ok(
+          s.x >= 3 - 0.01 && s.y >= 6 - 0.01 && s.x + s.w <= 97 + 0.01 && s.y + s.h <= 94 + 0.01,
+          `total=${total} 越界: ${JSON.stringify(s)}`,
+        )
       }
-      const fixed = slots.slice(0, 3)
-      for (let i = 0; i < fixed.length; i++) {
-        for (let j = i + 1; j < fixed.length; j++) {
-          assert.ok(!overlaps(fixed[i], fixed[j]), `固定槽位 ${i}/${j} 重叠`)
-        }
-      }
-      const grid = slots.slice(3)
-      for (let i = 0; i < grid.length; i++) {
-        for (let j = i + 1; j < grid.length; j++) {
-          assert.ok(!overlaps(grid[i], grid[j]), `total=${total} 网格项 ${i}/${j} 重叠`)
+      for (let i = 0; i < slots.length; i++) {
+        for (let j = i + 1; j < slots.length; j++) {
+          assert.ok(!overlaps(slots[i], slots[j]), `total=${total} #${i}/#{j} 相交: ${JSON.stringify([slots[i], slots[j]])}`)
         }
       }
     }
