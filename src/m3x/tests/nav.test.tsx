@@ -551,6 +551,52 @@ test('修复轮 1 I2：composeConstellations——深链解析的合成项目不
   assert.deepEqual(composeConstellations([p2pProject], null, null, opts).map((c) => c.id), ['p2p'])
 })
 
+// ---------------- 修复轮 2（复审 I2 主场景 + Minor 注释重复） ----------------
+
+// hook L1017–1022 的主场景形态：selectedProject 就是已加载列表里的那个项目本体，
+// 只有首屏会话（服务端每项目默认 20 条）；深链指向首屏之外的旧会话
+const duiRaw: Project = {
+  projectId: 'dui', path: '/', fullPath: '/', displayName: 'devanywhere-ui', isStarred: false,
+  sessions: [{ id: 'dui-1', title: '首屏第一条', summary: '', provider: 'claude', messageCount: 1, unread: 0 }],
+  sessionMeta: { hasMore: true, total: 20 },
+}
+const p2pRaw: Project = { projectId: 'p2p', path: '/p2p', fullPath: '/p2p', displayName: 'PeerToPeer-net', isStarred: false, sessions: [] }
+const duiOldSession: ProjectSession = { id: 'dui-old', summary: '分页外的旧会话', __provider: 'claude', __projectId: 'dui' }
+
+test('修复轮 2 I2：composeConstellations 主场景——项目已加载、会话超出首屏分页：把会话补进该项目的 sessions（不造重复星座）；会话已在首屏时不重复注入', () => {
+  const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
+  const composed = composeConstellations([duiRaw, p2pRaw], duiRaw, duiOldSession, opts)
+  assert.deepEqual(composed.map((c) => c.id), ['dui', 'p2p'], '不造重复星座')
+  assert.deepEqual(composed[0].sessions.map((s) => s.id), ['dui-1', 'dui-old'])
+  assert.equal(composed[0].sessions[1].title, '分页外的旧会话')
+  assert.equal(composed[0].sessions[0].title, '首屏第一条')
+
+  // 会话已在首屏（普通深链命中 / ws 已补）：不重复注入
+  const dup = composeConstellations([duiRaw, p2pRaw], duiRaw, { ...duiOldSession, id: 'dui-1' }, opts)
+  assert.deepEqual(dup[0].sessions.map((s) => s.id), ['dui-1'])
+})
+
+test('修复轮 2 I2：主场景端到端——解析结果（selectedProject=已加载项目 + selectedSession）到达后立刻 instant 落 L0，不等下一轮数据刷新', async () => {
+  vi.useFakeTimers()
+  try {
+    const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
+    const pre = composeConstellations([duiRaw, p2pRaw], null, null, opts)
+    const post = composeConstellations([duiRaw, p2pRaw], duiRaw, duiOldSession, opts)
+    const { rerenderWith } = await mount(['/session/dui-old'], undefined, pre)
+    await act(async () => vi.advanceTimersByTime(720)) // 解析前会话不可见：先按未知落 L2（fallback 挂起）
+    assertConsistent('2')
+    await rerenderWith(post)
+    assert.equal(level(), '0', '解析完成立刻 instant 落 L0')
+    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), '重放按 instant（无入场预备态）')
+    assert.equal(document.getElementById('trailNode')!.textContent, '分页外的旧会话')
+    assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('0')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 afterEach(() => {
   captured = null
 })
