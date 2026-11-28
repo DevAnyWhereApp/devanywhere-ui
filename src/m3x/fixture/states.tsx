@@ -61,10 +61,7 @@ export const ConfirmState = () => (
   />
 )
 
-// SSOT L1107–1116：L2 画布顶栏
-export const TopBarState = () => <CanvasTopBar />
-
-// ---------------- SSOT L2 画布（renderWorld + 星尘，SSOT L2885-2896） ----------------
+// ---------------- SSOT L2 画布（顶栏 + 星尘 + 世界，SSOT L1107-1116 / L2885-2896） ----------------
 
 // demo JSON 是 SSOT 字面量形状；真实输入是 Project/ProjectSession，这里做同构翻译（同 viewmodels.test）
 type DemoSession = {
