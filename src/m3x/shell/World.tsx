@@ -22,7 +22,7 @@ export function World({ constellations, level, rng, onOpenProject, onOpenNode, o
   void level
   return (
     <div id="world">
-      {/* 星座轨道条（412 专项 IIFE 的 buildRail）是 #world 的首位子元素（L2949） */}
+      {/* 星座轨道条（412 专项 IIFE 的 buildRail）是 #world 的首位子元素（SSOT L2941） */}
       <ConstRail constellations={constellations} />
       {constellations.map((vm) => (
         <Constellation
