@@ -67,4 +67,12 @@ export const STATES: ParityState[] = [
     root: '#l2 .cv-fab',
     interact: "document.querySelector('#cvFab').setAttribute('aria-expanded','true'); document.querySelector('#cvFabMenu').classList.add('open');",
   },
+  {
+    // L1 项目星座（renderL1 L2178-2208 + 静态骨架 L1140-1158，任务 6）。designSetup 调 SSOT 的
+    // openProject；App 一侧（补充说明 §1.6）由固定装置挂载后经任务 4 的导航引擎走到
+    // 「openProject 之后」的稳定态（#l1.show / #world.zfocus / data-level=1 / trail 项目名已填），
+    // 不手写 class 冒充。compact 单列规则已在 s21-x1r412.css 的切片里，两侧共用。
+    id: 'l1.project', sizes: ['expanded', 'medium', 'compact'], root: '#l1',
+    designSetup: 'openProject(PROJECTS[0]);',
+  },
 ];

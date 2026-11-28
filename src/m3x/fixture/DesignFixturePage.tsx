@@ -1,11 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
+import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
+import { FIXED_TOOLS } from '@/m3x/viewmodels'
 import { ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
@@ -15,6 +17,13 @@ const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 // 量到的是「渲染 + 样式 + 布局」，不含页面加载（补充说明 §3）。取在模块作用域、不经渲染期，
 // 避开 react/purity 的渲染期不纯函数禁令。
 const T0 = performance.now()
+
+// 固定装置的 URL 配置在模块求值时定格（每次页面加载只求值一次，同上面的 T0）。导航引擎的动作会
+// push 新路径（/project/:id 等，query 不随 push 保留）——若每次渲染都重读 location.search，
+// l1.project 经 openProject 进 L1 之后 state/size/theme 会塌回默认值，补充说明 §1.6 的
+// 「openProject 之后」稳定态（data-level=1、trail 项目名已填、ProjectLayer 挂着）就立不住。
+// 对既有状态零影响：它们从不导航，URL 配置本来就一字不变。
+const FIXTURE_PARAMS = new URLSearchParams(location.search)
 
 const oneOf = <T extends string>(v: string | null, all: ReadonlyArray<T>, fallback: T): T =>
   all.includes(v as T) ? (v as T) : fallback
@@ -29,7 +38,7 @@ const oneOf = <T extends string>(v: string | null, all: ReadonlyArray<T>, fallba
 // 引擎探测到 #canvas 已带 data-level 就不接管初始层级；经 __m3xNav 驱动时照常做过渡。
 // l0.chat.menu-model 自带展示用的 #l0（states.tsx 的 ModelMenuState），此时不再多渲染一个空壳。
 export default function DesignFixturePage() {
-  const q = new URLSearchParams(location.search)
+  const q = FIXTURE_PARAMS
   const size = oneOf(q.get('size'), SIZES, 'expanded')
   const theme = oneOf(q.get('theme'), THEMES, 'spring')
   const state = q.get('state') ?? ''
@@ -56,23 +65,49 @@ export default function DesignFixturePage() {
     }
   }, [nav])
 
+  // l1.project（任务 6，补充说明 §1.6）：挂载后用任务 4 的导航引擎走到「openProject 之后」的
+  // 稳定态（#l1 带 show、#world 带 zfocus、trail 里的项目名已填），不手写 class 冒充。
+  // 项目取固定装置星座列表的第一个。guard 记「已经驱动过的状态名」：引擎的动作会 push 路由，
+  // 重渲染再来一遍会无限循环；StrictMode 双挂载时 ref 保留，动作只跑一次。
+  const drivenRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (state !== 'l1.project' || drivenRef.current === state) return
+    const proj = constellations[0]
+    if (!proj) return
+    drivenRef.current = state
+    nav.openProject(proj.id)
+  }, [state, constellations, nav])
+
   const sel = trailOf(constellations, nav.route)
+  // l1.project 的内容项目（星座列表第一个）；其余状态 #l1Body 保持为空（l2./l0./ov. 不受影响）
+  const l1Project = state === 'l1.project' ? constellations[0] ?? null : null
 
   return (
     <CanvasRoot size={size} level={level}>
       {/* l2.topbar 与 l2.world 用同一个 WorldState：顶栏背后是已移植的世界（星尘 + 星座 + 轨道条），
-          compact 档顶栏背后透出的星座图鉴 / 轨道条因此两侧一致（states.ts l2.topbar 的 W3 已不再挂起）。 */}
+          compact 档顶栏背后透出的星座图鉴 / 轨道条因此两侧一致（states.ts l2.topbar 的 W3 已不再挂起）。
+          l1.project 也要世界在背后：SSOT 里 #world 永远在 DOM 里（openProject 的 zfocus / origin 基准都
+          指向它），导航引擎的 dom() 找不到 #world 会整体不动作；比对根是 #l1，隔离后这些都进不了截图。 */}
       <div id="l2">
         {/* l2.node-menu：与世界态同一份演示世界（比对根是第一个节点，任务 5）；l2.fab-menu：
             FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。 */}
-        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' ? <WorldState /> : null}
+        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' ? <WorldState /> : null}
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
       </div>
-      {/* L1 项目星座的壳：内容（#l1Body）随任务 6 进来 */}
+      {/* L1 项目星座的壳：#l1Body（会话列 + 工具格）随任务 6 进来，内容 = 星座列表第一个项目。
+          事件接在同一个导航引擎上（与产品入口同款接线；对账是静态比，不点）。 */}
       <div id="l1">
         <L1TrailTop name={sel.l1Name} />
+        {l1Project && (
+          <ProjectLayer
+            project={l1Project}
+            tools={FIXED_TOOLS}
+            onOpenNode={(sessionId) => nav.openNode(sessionId)}
+            onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
+          />
+        )}
       </div>
       {/* L0 沉浸层的壳：内容（.l0-panes）随任务 7 进来；menu-model 状态自带 #l0（ModelMenuState） */}
       {state !== 'l0.chat.menu-model' && (
