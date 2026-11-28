@@ -83,14 +83,14 @@ export function saveLayout(next: CanvasLayout): void;             // JSON 相等
 export function nextNodePlacement(sessionCount: number): { nx: number; ny: number; a: AccentIndex };  // SSOT L2299：nx=12+(n*9)%60, ny=18+(n*13)%58, a=n%6，n=push 后的会话数
 ```
 
-**落位规则（placeProject，DEC-05 + C29 补稿件，CP2 已批准）**：
-- `index 0/1/2` 用 SSOT 写死的三个槽位（SSOT L1896-1903 原值，含 accent）：`{x:3, y:10, w:52, h:64, a:0}`、`{x:59, y:6, w:38, h:44, a:1}`、`{x:58, y:58, w:39, h:34, a:3}`。
-- `index ≥ 3` 进入等分网格（C29 补稿，其 5 项目插画数值反推得通式）：`cols = ceil(sqrt(total))`；`w = (94 − (cols−1)×3) / cols`（cols=3 时 w=29.33，与插画逐值相等）；`x = 3 + col×(w+3)`；`h = 42.5`；`y = 6 + row×45.5`；`a = index % 6`（demo 全局连续序号对 6 取余的延续，DEC-06 同款）。`total = projects.length` 由调用方传入。
+**落位规则（placeProject，DEC-05 + C29 补稿件，CP2 已批准；2026-11-28 订正——初稿误读为"混合落位"，以补稿提议原文为准）**：
+- `total ≤ 3`：全部项目依次用 SSOT 写死的三个槽位（SSOT L1896-1903 原值，含 accent）：`{x:3, y:10, w:52, h:64, a:0}`、`{x:59, y:6, w:38, h:44, a:1}`、`{x:58, y:58, w:39, h:34, a:3}`。
+- `total ≥ 4`：**全部项目**改排进等分网格（补稿 L2363 提议原文「从第 4 个起，全部项目改排进等分网格」；L1443 插画五个星座全部在网格位）。通式：`cols = ceil(sqrt(total))`、`rows = ceil(total/cols)`；`w = (94 − (cols−1)×3) / cols`（cols=3 → 29.33，与插画逐值相等）；`h = (88 − (rows−1)×3) / rows`（rows=2 → 42.5，与插画逐值相等；rows≥3 时格子变矮以保住"格间距 3%、四周留边 6/94"的已批准不变量）；`x = 3 + col×(w+3)`、`y = 6 + row×(h+3)`；`a = index % 6`（插画 sup0-4 即 a1..a5）。`total = projects.length` 由调用方传入。多行格子变小、项目极多时的呈现策略（平移缩放/只显示最近与星标）是补稿 L2365 明示的待用户定事项，CP3 一并请裁定。
 
 - [ ] **Step 1 写失败测试**（`src/m3x/tests/viewmodels.test.ts`，vitest + node 环境）：
   - §4.4 每条映射规则一测：`title` 取 `title ?? name ?? summary`；`provider` 取 `provider ?? __provider`；`icon` 回退 `i-chat`（kimi 用例）；`st` 三态真值表（run > attn > idle 优先级：isRunning 优先，其次 attention）；`msgs=messageCount`；`summary` 空串兜底。
   - `nextNodePlacement` 与 SSOT L2299 公式逐值相等（n=0..7 的表格断言）。
-  - `placeProject`：index 0-2 逐字段等于 SSOT 三个槽位原值（含 a:0/a:1/a:3）；total=5 时 cols=3、网格值与 C29 插画逐值相等（w=29.33、x 间距 32.33、y=51.5）；total=4 时 cols=2；所有位置都在 0-100 内且互不重叠；`a` 循环 0-5。
+  - `placeProject`：total≤3 时逐字段等于 SSOT 三个槽位原值（含 a:0/a:1/a:3）；total=5 时全部 5 项在网格且 cols=3、逐值等于 C29 插画（w=29.33、x 间距 32.33、首行 y=6、次行 y=51.5）；total=4 时 cols=2（2×2，即 DEC-05 的表述）；total=7 时 rows=3、h=27.33、全部底边 ≤ 94 不越界；同一 total 下位置互不重叠；`a` 循环 0-5。
   - 演示数据等价：`import demo from '@/m3x/generated/demo-data.json'`，把 `PROJECTS` 经 `toConstellationVM`/`toNodeVM`（ctx 按演示语义：p2p-1 运行中、dui-3 需注意，见 demo 数据的 st 字段）、`TOOLS` 经 `toToolVM(id, s)` 映射后，与 SSOT 的字面量结构逐字段相等——这条测试把"渲染层只吃 VM"与"SSOT 数据即 VM 形状"焊死。
   - `readLayout`/`saveLayout` 往返 + 未设置时不写存储（与主题引擎同款边界）。
 - [ ] **Step 2 跑** `npx vitest run src/m3x/tests/viewmodels.test.ts` → FAIL（模块不存在）。
