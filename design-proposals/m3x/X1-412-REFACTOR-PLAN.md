@@ -353,7 +353,7 @@ SSOT 与代码仓逐项对照后，所有差异归入四类。这张表就是**�
 |---|---|---|---|
 | **W1 结构一致** | 固定装置态下，App 与 SSOT 的 DOM 骨架逐元素相等：标签、id、class 集合、`data-*`、自有文本、内联样式（CSSOM 归一化后） | 对账测试（任务 1.6） | 0 处未登记差异 |
 | **W2 样式一致** | 每个对应元素在一张精选属性表（约 120 个高信号属性）、SSOT 用到的自定义属性、`::before/::after` 的内容与盒属性上相等；有差异时再拉该元素的全量属性定位 | 同上 | 0 处未登记差异（CI 里排除依赖字体度量的布局属性，见 §3.4） |
-| **W3 像素一致** | 同一个浏览器里，SSOT 的 `#canvas` 内容区截图与 App 视口截图相等 | 定格后逐像素比较（`sharp` 解码），截到比对根为止 | 差异像素 ≤ 0.1%，目标 0（比对根背后的内容尚未移植时，在 `states.ts` 里用 `w3Blocked` 写明原因并挂起该档位，W1 / W2 照判） |
+| **W3 像素一致** | 同一个浏览器里，SSOT 的 `#canvas` 内容区截图与 App 视口截图相等 | 定格后逐像素比较（`sharp` 解码）：整幅状态比整个内容区；组件状态隔离截图后只比该组件自己画的像素 | 差异像素 ≤ 0.1%，目标 0（比对根周围尚未移植的内容影响比较时，在 `states.ts` 里用 `w3Blocked` 写明原因并挂起该档位，W1 / W2 照判） |
 | **W4 动效一致** | 动效元素的 `transition-*` / `animation-*` 计算值相等（W2 已覆盖）；JS 驱动的动画函数同输入同输出；层级缩放在 5 个定格帧上像素一致 | 黄金值取自设计稿的源码或页面，但**必须在同一个 JS 引擎里比**（`V-26`）；过渡用 `document.getAnimations()` 定格 | 全部相等 |
 | **W5 几何健康** | 无横向溢出；卡片矩形不相交；compact 触控目标 ≥44×44；文本不出容器 | 运行时几何审计（任务 1.7），固定装置态与 SSOT **对账**，真实数据与压力装置态**归零** | 见左 |
 | **W6 设计审计** | design skill 的 `audit.mjs` 对 App 页面无 must-fix | `audit.mjs <url> 1280,760,394` | must-fix = 0 |
@@ -518,6 +518,7 @@ export function skeleton(root: string): string[] {
 
 - **定格要终结瞬态。** `setTheme()` 给 body 加的 `.theming` 过渡类靠一个 420ms 的定时器移除，而定格会清掉所有定时器——不手动摘掉它，设计稿一侧就被冻在过渡态里，全部元素的 `transition-*` 都对不上。
 - **W3 截到比对根为止。** 部分状态（`root` 不是整个 `#canvas`）如果比整幅画布，设计稿那张里的星座、节点、星尘全算成差异。裁到根的矩形后，顶栏在 expanded 下的差异从 48.6% 降到 0.021%。
+- **只看某个组件的状态，截图要隔离。** 把根以外的元素设为不可见、祖先的背景设为透明，用透明底截图，只比较两侧实际画了东西的像素；裁剪区取根及其全部可见后代的并集矩形（绝对定位的菜单不在根的布局盒里），再收进画布内容框。不隔离的话，圆角之外、阴影落处透出来的都是背后的内容，永远对不上（`V-28`）。
 - **比对根背后尚未移植的内容，用 `w3Blocked` 明确挂起。** 顶栏是透明的：expanded / medium 下透进来的是几颗星点（0.02%–0.05%，在门槛内）；compact 下底部 4 行被星座图鉴的顶边占据（6.7%）。这种情况不放宽门槛、不裁行，而是在 `states.ts` 里对该档位写明原因，W3 挂起并打印实测值，W1 / W2 照判，等背后的内容移植后解除。
 
 ### 3.5 状态矩阵
@@ -527,8 +528,9 @@ export function skeleton(root: string): string[] {
 ```ts
 // tests/design-parity/states.ts
 import type { Size } from '../../src/m3x/shell/CanvasRoot';
+import type { M3xTheme } from '../../src/m3x/theme';
 
-export type Theme = 'spring' | 'sky' | 'lime' | 'lilac';     // 任务 2.3 起改为从 src/m3x/theme.ts 引入
+export type Theme = M3xTheme;                      // 与 App 共用同一个类型（src/m3x/theme.ts）
 
 export type ParityState = {
   id: string;
@@ -550,6 +552,24 @@ export const STATES: ParityState[] = [
     // 图鉴随世界渲染移植（任务 3.2）与轨道条（任务 8.1）到位后解除挂起。
     w3Blocked: { compact: '顶栏背后是尚未移植的星座图鉴 / 轨道条（任务 3.2、8.1）' },
   },
+  {
+    // 模型 chip + 展开的模型 / 推理力度菜单（SSOT L1311–1322）。
+    // 设计稿没有给 #modelChip 绑打开菜单的脚本，所以"展开"由两侧执行的同一段 interact 直接加 .open 来呈现——
+    // .menu.open 的样式是设计稿自己定义的。
+    id: 'l0.chat.menu-model', sizes: ['expanded', 'medium', 'compact'], root: '.comp-tools .anchor:has(#modelChip)',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#modelMenu').classList.add('open'); document.querySelector('#modelChip').setAttribute('aria-expanded', 'true');",
+    w3Blocked: {
+      // 固定装置的工具条里目前只有这一个 chip，它落在行首（设计稿里它前面还有斜杠 / 附件 / Token / 权限四个 chip，靠右）；
+      // medium 档下向上展开的 240px 菜单因此伸出屏幕左缘，两侧裁剪区宽度不同。整条工具条随第 5 期的 composer 进来后解除。
+      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 落在行首，菜单伸出屏幕左缘',
+    },
+  },
+  {
+    // 删除确认对话框（SSOT L1671–1678）。只比 .dlg：遮罩是半透明的，它背后是尚未移植的画布内容。
+    id: 'ov.confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgConfirm .dlg',
+    designSetup: "openDlg('#dlgConfirm');",
+  },
 ];
 ```
 
@@ -566,7 +586,7 @@ export const STATES: ParityState[] = [
 | 覆盖层 | `ov.settings.agents / appearance / git / api / notifications / remoteAccess / security / about`、`ov.confirm`、`ov.worktree`、`ov.issue`、`ov.cost`、`ov.palette`、`ov.login`、`ov.snackbar` | 三档 |
 | Bubbles | `bubble.mode` | compact |
 
-主题维度不省：**全部状态 × 四主题**。按适用档位算约 280 次采样，每次采两侧；实测单侧约 2 秒（`V-14`：打开 0.2–0.7 秒、定格不到 0.1 秒、指纹约 1 秒、截图 0.5–0.9 秒），单 worker 约 20 分钟，4 个 worker 约 5 分钟。
+主题维度不省：**全部状态 × 四主题**。按适用档位算约 280 次采样。实测（`V-30`）每个用例平均 14 秒、4 个 worker 并行，63 个用例 3.7 分钟；照此外推全量约 16 分钟。初稿估的 2 分钟是按“单侧 2 秒、两侧串行”算的，漏掉了每个用例都要新开浏览器上下文、重新打开设计稿并等待它稳定这一截。后续若嫌慢，优化方向是按（状态、档位、主题）复用已打开的设计稿页面。
 
 ### 3.6 运行时几何审计
 
@@ -760,6 +780,7 @@ zh-CN 文案逐字取自 SSOT；W1 的骨架比较连“文本是否逐字一致
 | 5 | SSOT 自身在 1280×818 下有 2 对节点相切 | 原样复刻，不自行修正 | `V-02` |
 | 6 | 非 claude / zcode 的 Provider 图标走 SSOT 的回退 `i-chat` | 原样 | §4.4 |
 | 7 | Esc 不再全局中止会话 | 按 SSOT | X06 |
+| 8 | 对账查出的两个设计稿缺陷：① expanded / medium 下模型菜单被工具条裁掉、不可见；② compact 下模型菜单左侧 16px 伸出屏幕 | 尚未修订，App 暂时忠实复现；建议修订 SSOT（① 让菜单不被 `.comp-tools` 裁剪，② 让菜单在 compact 下整体落在屏幕内），批准后按 §5.2 走 | `V-28` |
 
 ---
 
@@ -1369,8 +1390,9 @@ export function CanvasTopBar() {
 ```ts
 // tests/design-parity/states.ts
 import type { Size } from '../../src/m3x/shell/CanvasRoot';
+import type { M3xTheme } from '../../src/m3x/theme';
 
-export type Theme = 'spring' | 'sky' | 'lime' | 'lilac';     // 任务 2.3 起改为从 src/m3x/theme.ts 引入
+export type Theme = M3xTheme;                      // 与 App 共用同一个类型（src/m3x/theme.ts）
 
 export type ParityState = {
   id: string;
@@ -1391,6 +1413,24 @@ export const STATES: ParityState[] = [
     // 顶栏裁剪区的底部 4 行（y=56–59）被 412 专项层的星座图鉴顶边占据（--surf-low 底色）；
     // 图鉴随世界渲染移植（任务 3.2）与轨道条（任务 8.1）到位后解除挂起。
     w3Blocked: { compact: '顶栏背后是尚未移植的星座图鉴 / 轨道条（任务 3.2、8.1）' },
+  },
+  {
+    // 模型 chip + 展开的模型 / 推理力度菜单（SSOT L1311–1322）。
+    // 设计稿没有给 #modelChip 绑打开菜单的脚本，所以"展开"由两侧执行的同一段 interact 直接加 .open 来呈现——
+    // .menu.open 的样式是设计稿自己定义的。
+    id: 'l0.chat.menu-model', sizes: ['expanded', 'medium', 'compact'], root: '.comp-tools .anchor:has(#modelChip)',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#modelMenu').classList.add('open'); document.querySelector('#modelChip').setAttribute('aria-expanded', 'true');",
+    w3Blocked: {
+      // 固定装置的工具条里目前只有这一个 chip，它落在行首（设计稿里它前面还有斜杠 / 附件 / Token / 权限四个 chip，靠右）；
+      // medium 档下向上展开的 240px 菜单因此伸出屏幕左缘，两侧裁剪区宽度不同。整条工具条随第 5 期的 composer 进来后解除。
+      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 落在行首，菜单伸出屏幕左缘',
+    },
+  },
+  {
+    // 删除确认对话框（SSOT L1671–1678）。只比 .dlg：遮罩是半透明的，它背后是尚未移植的画布内容。
+    id: 'ov.confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgConfirm .dlg',
+    designSetup: "openDlg('#dlgConfirm');",
   },
 ];
 ```
@@ -1424,16 +1464,62 @@ export const LAYOUT_METRIC_PROPS: ReadonlyArray<string> = process.env.CI
 // 固定种子：两侧用同一个线性同余序列替换 Math.random
 const SEED = `(() => { let s = 42; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();`;
 
-/** 两侧之一：页面、内容区尺寸、以及"截到比对根为止"的截图。root 为 '#canvas' 时截整个内容区。 */
-export type Side = { page: Page; inner: { width: number; height: number }; shot: (root: string) => Promise<Buffer> };
+/** 画布内容框在页面坐标里的位置：设计稿一侧要扣掉稿架的舞台与外框，App 一侧就是整个视口。 */
+export type Bounds = { x: number; y: number; width: number; height: number };
 
-// 截图裁到比对根的矩形。部分状态（root 不是整个 #canvas）必须这样比：
-// 否则设计稿那张里有星座、节点、星尘，而固定装置里只画了这一个表面，整幅比较毫无意义（V-23）。
-const shootRoot = (page: Page, root: string) => page.evaluate((selector: string) => {
-  const r = document.querySelector(selector)!.getBoundingClientRect();
-  return { x: r.left, y: r.top, width: r.width, height: r.height };
-}, root).then((clip) => page.screenshot({ clip }));
+/**
+ * 两侧之一：页面、内容区尺寸、画布内容框，以及"只截这个根自己画出来的像素"的截图。
+ * root 为 '#canvas' 时截整个内容区（不隔离）：两侧都是不透明的整幅。
+ */
+export type Side = { page: Page; inner: { width: number; height: number }; bounds: Bounds; shot: (root: string) => Promise<Buffer> };
 
+/**
+ * 隔离截图前的准备。自包含（Playwright 按源码注入页面执行）。
+ *
+ * 只看某个组件的状态（root 不是整个 #canvas）必须隔离了再比（V-28）：
+ * - 根以外的元素一律不可见（保留布局），根的祖先不再画背景 / 边框 / 阴影 / 伪元素——
+ *   截图里只剩根本身与它的后代画出来的像素。背后的内容（设计稿里有转录、星座，固定装置里可能还没有）不计入；
+ * - 圆角之外、阴影落处透出来的是背景，不隔离的话这些像素永远对不上。
+ * - 裁剪区 = 根及其全部可见后代的并集矩形（绝对定位的菜单不在根的布局盒里），再收进画布内容框：
+ *   伸到屏幕外的部分两侧一致地裁掉。
+ * 配合 page.screenshot({ clip, omitBackground: true })：没画东西的地方是透明像素。
+ */
+export function isolateRoot({ selector, bounds }: { selector: string; bounds: Bounds }): Bounds {
+  const root = document.querySelector(selector)!;
+  const keep = new Set<Element>([root, ...root.querySelectorAll('*')]);
+  const ancestors: Element[] = [];
+  for (let el: Element | null = root.parentElement; el; el = el.parentElement) ancestors.push(el);
+
+  for (const el of Array.from(document.body.querySelectorAll('*'))) {
+    if (!keep.has(el)) el.setAttribute('data-parity-hidden', '');
+  }
+  for (const el of ancestors) el.setAttribute('data-parity-ancestor', '');
+
+  const style = document.createElement('style');
+  style.id = 'parity-isolate';
+  style.textContent = [
+    'html,body{background:transparent!important}',
+    '[data-parity-hidden]{visibility:hidden!important}',
+    '[data-parity-ancestor]{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;outline:0!important;filter:none!important;backdrop-filter:none!important}',
+    '[data-parity-ancestor]::before,[data-parity-ancestor]::after{visibility:hidden!important}',
+  ].join('\n');
+  document.head.appendChild(style);
+
+  const boxes = [root, ...root.querySelectorAll('*')]
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0);
+  if (boxes.length === 0) throw new Error(`比对根 ${selector} 没有任何可见的盒子`);
+  const left = Math.max(bounds.x, Math.min(...boxes.map((r) => r.left)));
+  const top = Math.max(bounds.y, Math.min(...boxes.map((r) => r.top)));
+  const right = Math.min(bounds.x + bounds.width, Math.max(...boxes.map((r) => r.right)));
+  const bottom = Math.min(bounds.y + bounds.height, Math.max(...boxes.map((r) => r.bottom)));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+const shootRoot = async (page: Page, root: string, bounds: Bounds) => {
+  const clip = await page.evaluate(isolateRoot, { selector: root, bounds });
+  return page.screenshot({ clip, omitBackground: true });
+};
 async function seededPage(browser: Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   await ctx.addInitScript(SEED);
@@ -1475,7 +1561,7 @@ export async function openDesign(browser: Browser, size: Size, theme: Theme, sta
     return { x: r.left + parseFloat(s.borderLeftWidth), y: r.top + parseFloat(s.borderTopWidth),
              width: c.clientWidth, height: c.clientHeight };
   });
-  return { page, inner, shot: (root: string) => root === '#canvas' ? page.screenshot({ clip }) : shootRoot(page, root) };
+  return { page, inner, bounds: clip, shot: (root: string) => root === '#canvas' ? page.screenshot({ clip }) : shootRoot(page, root, clip) };
 }
 
 export async function openApp(browser: Browser, design: Side, size: Size, theme: Theme, state: ParityState): Promise<Side> {
@@ -1490,7 +1576,8 @@ export async function openApp(browser: Browser, design: Side, size: Size, theme:
   }
   if (state.interact) await page.evaluate(state.interact);
   await page.evaluate(freeze);
-  return { page, inner: design.inner, shot: (root: string) => root === '#canvas' ? page.screenshot() : shootRoot(page, root) };
+  const bounds = { x: 0, y: 0, width: design.inner.width, height: design.inner.height };
+  return { page, inner: design.inner, bounds, shot: (root: string) => root === '#canvas' ? page.screenshot() : shootRoot(page, root, bounds) };
 }
 
 export const skeletonOf = (page: Page, root: string) => page.evaluate(skeleton, root);
@@ -1554,17 +1641,29 @@ export function firstDiff(a: ReadonlyArray<string>, b: ReadonlyArray<string>): s
   return null;
 }
 
-/** W3：任一通道差值大于 8 的像素占比。 */
+/**
+ * W3：差异像素占"实际画了东西的像素"的比例。
+ * 隔离截图里两侧都没画的像素是透明的（alpha 0），不计入分母；
+ * 一侧画了另一侧没画（alpha 相差大于 8）算差异；两侧都画了就比较颜色（任一通道差值大于 8）。
+ * 整幅截图处处不透明，等价于"差异像素占全部像素的比例"。
+ */
 export async function pixelDiffRatio(a: Buffer, b: Buffer): Promise<number> {
   const load = (x: Buffer) => sharp(x).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const [ra, rb] = await Promise.all([load(a), load(b)]);
   if (ra.info.width !== rb.info.width || ra.info.height !== rb.info.height) return 1;
+  let painted = 0;
   let diff = 0;
   for (let i = 0; i < ra.data.length; i += 4) {
+    const alphaA = ra.data[i + 3];
+    const alphaB = rb.data[i + 3];
+    if (alphaA === 0 && alphaB === 0) continue;
+    painted++;
+    if (Math.abs(alphaA - alphaB) > 8) { diff++; continue; }
+    if (alphaA < 32) continue;                       // 太透明的边缘像素，颜色没有比较意义
     if (Math.abs(ra.data[i] - rb.data[i]) > 8 || Math.abs(ra.data[i + 1] - rb.data[i + 1]) > 8
       || Math.abs(ra.data[i + 2] - rb.data[i + 2]) > 8) diff++;
   }
-  return diff / (ra.info.width * ra.info.height);
+  return painted === 0 ? 0 : diff / painted;
 }
 ```
 
@@ -1839,15 +1938,25 @@ test('App 的根元素装上了与 SSOT 相同的 spring / effects 令牌', asyn
 - **一处修正**：计划初稿的期望写的是“600 → medium”，与设计稿的可执行代码不符。L2785 是 `(max-width:600px)` → compact，600 整属于 compact；全局约束 G-Size 写的也是“compact ≤600px”。M3 的文字口径是 Compact < 600，相差这 1 像素——按 `DEC-07` 以设计稿代码为准，测试与实现都按 600 → compact。
 - [x] **Commit**：`feat(m3x): 三档窗口档位引擎`
 
-**任务 2.5 字阶、图标、按钮与菜单基元（D14）**
+**任务 2.5 字阶、图标、按钮与菜单基元（D14）**（已完成，见下）
 
-**Files:** `src/m3x/ui/{Icon.tsx,Btn.tsx,Menu.tsx,StatusChip.tsx}`、`tests/design-parity/states.ts`
+**Files:** `src/m3x/ui/{cx.ts,Icon.tsx,Btn.tsx,Menu.tsx,StatusChip.tsx}`、`src/m3x/chat/ModelMenuAnchor.tsx`、`src/m3x/overlays/ConfirmDialog.tsx`、`src/m3x/fixture/{states.tsx,DesignFixturePage.tsx}`、`tests/design-parity/states.ts`、`tests/design-parity/harness.ts`
 
-- [ ] `Icon`：`<Icon id="i-search" size={18} />` → `<svg class="ic s18"><use href="#i-search"/></svg>`。
-- [ ] `Btn`：变体对应 `.btn`、`.btn-filled`、`.btn-tonal`、`.btn-outlined`、`.btn-text`、`.btn-err`，尺寸 `.sm`（L376–386）。按压 shape morph 由 CSS 负责，组件不加逻辑。
-- [ ] `Menu`：`.menu`（含 `.up` / `.right`）、`.mi`、`.mi-t`、`.mi-sub`、`.menu-label`、`.menu-sep`、`.anchor`（L446–463）。
-- [ ] 对账状态扩到 `l0.chat.menu-model`（模型菜单，L1313–1322）与 `ov.confirm`（`#dlgConfirm`，L1671–1678）——这两个状态把按钮和菜单基元一次覆盖到。
-- [ ] **Commit**：`feat(m3x): 按钮、菜单与图标基元（D14）`
+- [x] `Icon`：`<Icon id="i-search" size={18} />` → `<svg class="ic s18"><use href="#i-search"/></svg>`，与 SSOT 里的写法逐属性一致。
+- [x] `Btn`：变体 `.btn-filled / .btn-tonal / .btn-outlined / .btn-text / .btn-err`，尺寸 `.sm`（L376–386）。按压 shape morph 全在切片的 `.btn:active` 里，组件不加逻辑。
+- [x] `Menu` 一族：`Anchor`（`position:relative` 的定位容器）、`Menu`（`.menu`，`up` / `right` / `open`）、`MenuItem`（`.mi`、`.sel`、`.danger`、`.mi-sub`）、`MenuLabel`、`MenuSeparator`（L446–463）。勾选图标 `.ck` 是**可选**的 `checkable`：模型、推理力度、权限模式这类可勾选的菜单才有，动作菜单（打开节点、重命名…）的 DOM 里没有它。`StatusChip`：`.statuschip.ok / .off / .warn`。
+- [x] 两个实例，用来把基元拉进对账：`ModelMenuAnchor`（composer 上的模型 chip + 模型 / 推理力度菜单，L1311–1322，纯展示）与 `ConfirmDialog`（`#dlgConfirm`，L1671–1678）。固定装置的每个状态拆到 `src/m3x/fixture/states.tsx`。
+- [x] 对账状态扩到 `l0.chat.menu-model` 与 `ov.confirm`，三档 × 四主题各 12 个用例。结果：`ov.confirm` 12 / 12；`l0.chat.menu-model` 的 W1、W2、W5 在三档下全部一致，W3 在 expanded 与 compact 通过、在 medium 按原因挂起（见下）。
+- **这条对账逼出来的 harness 改进（`V-28`、`V-29`）**：
+  - *截图裁剪取并集矩形*：菜单是绝对定位在 chip 上方的，不在 chip 所在元素的布局盒里，只按根的矩形裁会把菜单裁掉。
+  - *隔离截图*：只看某个组件的状态，把根以外的元素设为不可见、祖先的背景设为透明，用透明底截图，只比较两侧实际画了东西的像素。不这样做的话，圆角之外、阴影落处透出来的都是背后的内容（设计稿里有转录和星座，固定装置里还没有），永远对不上——确认对话框在隔离前差 0.59%，隔离后 0。
+  - *`l0.chat.menu-model` 在 medium 的 W3 挂起*：设计稿的工具条里模型 chip 前面还有四个 chip，所以它靠右；固定装置里目前只有这一个 chip，落在行首，向上展开的 240px 菜单伸出了屏幕左缘，两侧裁剪区宽度不同（239 对 169）。整条工具条随第 5 期的 composer（任务 5.7）进来后解除。
+- [x] **Commit**：`feat(m3x): 按钮、菜单与图标基元（D14），并以模型菜单与确认对话框两个状态对账`
+
+**这条对账还查出了设计稿的两个缺陷**（登记为待用户批准的修订提案，见 §5.3 第 8 项；App 暂时忠实复现，不擅自改）：
+
+- **expanded / medium 下模型菜单不可见。** 给 `#modelMenu` 加上 `.open` 之后它是 `display:block`、矩形 240×345 也在，但可见性取样 0 / 140——被 `.comp-tools{overflow-x:auto}`（L409）整块裁掉了（菜单向上展开，完全在工具条的盒子之外）。设计稿里没人发现，是因为它没有给 `#modelChip` 绑打开菜单的脚本，这个展开态从没被真正看到过。
+- **compact 下模型菜单左侧 16px 伸出屏幕。** 412 专项层把工具条改成了 `overflow:visible`（L953），菜单可见（取样 98 / 140），但它的左边缘在 x = −16（394 的内容宽度下，chip 靠右、菜单最小宽 240、右对齐）。
 
 **任务 2.6 偏差登记表建档**
 
@@ -2104,6 +2213,9 @@ V-01～V-18 的探针脚本写在 `/tmp/m3x-probe/` 下，属一次性证据，�
 | V-25 | CI 工作流的本地演练（任务 1.8） | `ruby -ryaml` 解析 `ci.yml`；核对脚本齐全；逐条演练 `design-parity` 作业里能在本机跑的步骤 | YAML 合法，两个作业（`gate`、`design-parity`）；8 个被引用的 npm 脚本都存在；`design:check` 退出 0；`build:client` 退出 0；“无固定装置块”“无固定装置字符串”两条断言通过。未演练：Linux + 自带 chromium + `CI=1` 的真实运行（需推送后在 GitHub 上看） |
 | V-26 | W4 黄金值必须同引擎比较（任务 2.2） | `shapePts` 先用“设计稿页面现算”的方式比（Chrome 对 Node），再改成把设计稿源码放进 `node:vm` 比 | 跨引擎：5 种形状全部因末位 1 ulp 不等（如 `4.799182234681607` 对 `4.799182234681606`）；同引擎：31 / 31 逐位相等 |
 | V-27 | 服务端套件在本机的既有状况（第 1 期门禁，服务端代码零改动） | 全量带看门狗跑两次（一次有并行负载、一次干净），再对可疑文件单独重跑 | ① `zcode-runtime.test.js` 的“argv contract”用例确定性失败（本机真实的 `~/.zcode` 配置，单跑 6 / 6 次）；② 同文件“Select a model”用例只在全量下偶发（干净的一次里失败，单独运行 6 / 6 次通过）；③ `instance-registry-bootstrap` 与 `signal-shutdown` 在我并行跑 Playwright 时假失败，无负载重跑 10 / 10；④ `project-clone.routes` 偶发挂起，看门狗在第 241 秒结束了它。干净的一次：1126 过 / 2 败 / 1 跳过 |
+| V-28 | 对账查出的设计稿缺陷：模型菜单（任务 2.5） | 给设计稿的 `#modelMenu` 加 `.open` 后，在三档下量它的矩形、取 `elementFromPoint` 命中、在矩形网格上取样可见性 | expanded / medium：`display:block`、240×345，但 `.comp-tools` 是 `overflow:auto`，可见取样 0 / 140，菜单中心的命中元素是转录里的一行；compact：`overflow:visible`，可见 98 / 140，矩形左边缘 x = −16（394 的内容宽度） |
+| V-29 | 组件状态的隔离截图（任务 2.5） | 同一状态下，整幅裁剪与隔离截图各比一次 | `ov.confirm`：只按 `.dlg` 的矩形裁、不隔离 → 差 0.59%（四角圆角之外透出背后的画布）；隔离后 → 0，12 / 12 通过。`l0.chat.menu-model`：compact 隔离后 4 / 4 通过；medium 两侧裁剪区 239×384 对 169×384（菜单伸出屏幕左缘）→ 按原因挂起 |
+| V-30 | parity 的实际耗时（任务 2.5 之后） | `npm run parity -- --workers=4` | 63 个用例 3.7 分钟（4 个 worker）；平均每个用例约 14 秒 |
 
 ## 附录 B：相关文件
 

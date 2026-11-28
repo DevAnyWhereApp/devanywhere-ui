@@ -25,4 +25,22 @@ export const STATES: ParityState[] = [
     // 图鉴随世界渲染移植（任务 3.2）与轨道条（任务 8.1）到位后解除挂起。
     w3Blocked: { compact: '顶栏背后是尚未移植的星座图鉴 / 轨道条（任务 3.2、8.1）' },
   },
+  {
+    // 模型 chip + 展开的模型 / 推理力度菜单（SSOT L1311–1322）。
+    // 设计稿没有给 #modelChip 绑打开菜单的脚本，所以"展开"由两侧执行的同一段 interact 直接加 .open 来呈现——
+    // .menu.open 的样式是设计稿自己定义的。
+    id: 'l0.chat.menu-model', sizes: ['expanded', 'medium', 'compact'], root: '.comp-tools .anchor:has(#modelChip)',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#modelMenu').classList.add('open'); document.querySelector('#modelChip').setAttribute('aria-expanded', 'true');",
+    w3Blocked: {
+      // 固定装置的工具条里目前只有这一个 chip，它落在行首（设计稿里它前面还有斜杠 / 附件 / Token / 权限四个 chip，靠右）；
+      // medium 档下向上展开的 240px 菜单因此伸出屏幕左缘，两侧裁剪区宽度不同。整条工具条随第 5 期的 composer 进来后解除。
+      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 落在行首，菜单伸出屏幕左缘',
+    },
+  },
+  {
+    // 删除确认对话框（SSOT L1671–1678）。只比 .dlg：遮罩是半透明的，它背后是尚未移植的画布内容。
+    id: 'ov.confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgConfirm .dlg',
+    designSetup: "openDlg('#dlgConfirm');",
+  },
 ];
