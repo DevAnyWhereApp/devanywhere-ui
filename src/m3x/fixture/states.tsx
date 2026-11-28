@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
+import { makeStressWorld, type StressKind } from '@/m3x/fixture/stress'
 import { toConstellationVM, type CanvasLayout } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
 import type { LLMProvider, Project } from '@/shared/types'
@@ -137,6 +138,33 @@ export const WorldState = () => {
     <>
       {/* 顶栏占住 #l2 的文档流：SSOT 里 #world 从顶栏之下开始（.cv-top flex:none 在流内，
           expanded 档 #world 的盒子因此不同）。根隔离后顶栏像素不计入对账。 */}
+      <CanvasTopBar />
+      <Stars />
+      <World constellations={constellations} level={2} />
+    </>
+  )
+}
+
+// ---------------- SSOT L2 压力装置态（l2.stress，§7.5 任务 3.8）：世界 = makeStressWorld(kind) ----------------
+
+// 不动上面的 WorldState：它是对账状态 l2.world 的载体，随机数消费顺序被单测钉死；共享文件只追加。
+// 组合与 WorldState 相同（顶栏占流 + 星尘 + 世界），星座来自压力数据工厂（useMemo 固定引用）。
+// 首帧测量（只存在于固定装置，不进产品）：起点 t0 不在渲染期取——固定装置页是懒加载的独立
+// chunk，模块开始求值就是挂载流程的起点（DesignFixturePage 模块作用域的 T0，经 prop 传入），
+// 渲染开销因此计入窗口；useLayoutEffect 里先强制一次布局（读 #world 的 offsetHeight）再记 t1，
+// 把 t1 - t0 写到 window.__m3xStressFirstFrame——量的是「渲染 + 样式 + 布局」，不含页面加载。
+// 开发态入口有 StrictMode：挂载效应跑两趟，结果只写一次（首次布局效应），第二趟直接跳过，
+// 不把重挂开销算进首帧。全局声明用匿名收窄 casts，不污染 src/ 的全局类型。
+export const StressState = ({ kind, t0 }: { kind: StressKind; t0: number }) => {
+  const constellations = useMemo(() => makeStressWorld(kind), [kind])
+  useLayoutEffect(() => {
+    const w = window as unknown as { __m3xStressFirstFrame?: number }
+    if (w.__m3xStressFirstFrame !== undefined) return
+    void (document.querySelector('#world') as HTMLElement | null)?.offsetHeight // 强制一次布局：渲染 + 样式 + 布局都算进 t1
+    w.__m3xStressFirstFrame = performance.now() - t0
+  }, [t0])
+  return (
+    <>
       <CanvasTopBar />
       <Stars />
       <World constellations={constellations} level={2} />
