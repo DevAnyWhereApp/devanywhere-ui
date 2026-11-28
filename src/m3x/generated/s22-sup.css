@@ -1,0 +1,275 @@
+
+/* ============================================================
+   回填 · 第一批（C01 C02 C10 C18 C21 C24 C28 C29）
+   状态：CP2 已确认（2026-11-28）。本段切为 s22-sup.css，随 index.css 进产品级联。
+   本页其余 CSS 是从 design-X1-refine-412.html 原样切出来的，只有下面这一段是新增。
+   规则：补稿件的元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出来。
+   ============================================================ */
+[data-sup] .sup{display:none}
+
+/* ---------- 空态通用（C24） ---------- */
+.empty{flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px;color:var(--on-surface-var);animation:fmin var(--sp-slow-d) var(--sp-slow) both}
+.empty .e-ic{width:60px;height:60px;border-radius:20px;background:color-mix(in srgb,var(--primary) 12%,var(--surface));color:var(--primary);display:grid;place-items:center;margin-bottom:8px;box-shadow:var(--elev-1)}
+.empty .e-ic .ic{width:28px;height:28px}
+.empty .e-t{font-size:18px;font-weight:700;letter-spacing:-.2px;color:var(--on-surface)}
+.empty .e-d{font-size:13.5px;line-height:1.6;max-width:380px}
+.empty .e-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.empty .e-k{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:12px}
+
+/* C24 · 画布上还没有项目：一个空星座，把人引向“新建项目” */
+.sup-empty-canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,88%);padding:40px 32px 32px;border:1.5px dashed color-mix(in srgb,var(--a1) 46%,transparent);border-radius:34px;background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--a1) 10%,transparent),transparent 72%)}
+#canvas[data-sup="c24-l2"] .sup-empty-canvas{display:flex}
+#canvas[data-sup="c24-l2"] #world>.constellation{display:none}
+
+/* C24 · 项目下还没有会话 */
+.sup-empty-sess{border:1.5px dashed var(--outline);border-radius:26px}
+#canvas[data-sup="c24-l1"] #l1 .sess-col>.big-node{display:none}
+#canvas[data-sup="c24-l1"] #l1Sess .sess-filters,#canvas[data-sup="c24-l1"] #l1Sess .l1-col-t{display:none}
+#canvas[data-sup="c24-l1"] .sup-empty-sess{display:flex}
+
+/* C24 · 会话不存在 / 转录为空：铺满聊天滚动区并居中 */
+.chat-empty{min-height:100%;padding:40px 20px}
+#canvas[data-sup="c24-chat"] #transcript,#canvas[data-sup="c24-transcript"] #transcript,#canvas[data-sup="c02-picker"] #transcript{display:none}
+#canvas[data-sup="c24-chat"] .sup-empty-chat,#canvas[data-sup="c24-transcript"] .sup-empty-transcript{display:flex}
+/* 空转录里的起手建议 */
+.sugg{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:460px}
+.sugg button{height:36px;padding:0 14px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surface);font-size:13px;font-weight:600;color:var(--on-surface-var);display:inline-flex;align-items:center;gap:6px;transition:transform var(--sp-fast-d) var(--sp-fast),border-radius var(--sp-fast-d) var(--sp-fast),border-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+.sugg button:hover{border-color:var(--outline);color:var(--on-surface)}
+.sugg button:active{border-radius:var(--sh-m)!important;transform:scale(.95)}
+.sugg .ic{width:15px;height:15px;color:var(--primary)}
+
+/* ---------- C02 · 空会话的模型 / Provider 选择器 ---------- */
+#canvas[data-sup="c02-picker"] .sup-picker{display:flex;min-height:100%;padding:32px 20px;align-items:center;justify-content:center}
+.pk{width:min(560px,100%);background:var(--surface);border:1px solid var(--outline-var);border-radius:28px;box-shadow:var(--elev-2);padding:20px;display:flex;flex-direction:column;gap:14px;animation:fmin var(--sp-slow-d) var(--sp-slow) both}
+.pk-head{display:flex;gap:12px;align-items:center;min-width:0}
+.pk-ava{width:44px;height:44px;border-radius:16px;background:color-mix(in srgb,var(--primary) 14%,var(--surface));color:var(--primary);display:grid;place-items:center;flex:none}
+.pk-ava .ic{width:22px;height:22px}
+.pk-t{font-size:17px;font-weight:700;letter-spacing:-.2px}
+.pk-d{font-size:13px;line-height:1.55;color:var(--on-surface-var)}
+.pk-provs{display:flex;gap:8px;flex-wrap:wrap}
+.pk-prov{height:40px;padding:0 14px 0 10px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-low);display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--on-surface-var);white-space:nowrap;transition:transform var(--sp-fast-d) var(--sp-fast),border-radius var(--sp-fast-d) var(--sp-fast),background-color var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+.pk-prov:hover{border-color:var(--outline);color:var(--on-surface)}
+.pk-prov:active{border-radius:var(--sh-m)!important;transform:scale(.95)}
+.pk-prov.on{background:var(--prim-cont);color:var(--on-prim-cont);border-color:transparent}
+.pk-prov .ic{width:18px;height:18px}
+/* sprite 里只有 claude / zcode 两个 Provider 图标；其余先用首字母方块占位（同 SSOT 的回退规则） */
+.pk-prov .mg{width:22px;height:22px;border-radius:8px;background:var(--surf-high);display:grid;place-items:center;font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--on-surface-var)}
+.pk-prov.on .mg{background:color-mix(in srgb,var(--on-prim-cont) 14%,transparent);color:inherit}
+.pk-models{border:1px solid var(--outline-var);border-radius:var(--sh-l);background:var(--surf-low);padding:8px 0;animation:menuin var(--sp-def-d) var(--sp-def) both}
+.pk-models .mi{cursor:pointer}
+.pk-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--on-surface-var)}
+
+/* ---------- C10 · 需要用户作答的面板（顶替 composer 的位置） ---------- */
+.qpanel{flex:none;padding:10px max(20px,calc((100% - 860px)/2)) 12px;position:relative}
+#canvas[data-sup="c10-question"] .composer,#canvas[data-sup="c10-elicitation"] .composer{display:none}
+#canvas[data-sup="c10-question"] .sup-qpanel-question,#canvas[data-sup="c10-elicitation"] .sup-qpanel-elicitation{display:block}
+.qp-card{background:var(--surf-low);border:1.5px solid color-mix(in srgb,var(--primary) 38%,var(--outline-var));border-radius:28px;box-shadow:var(--elev-2);padding:16px 18px 14px;display:flex;flex-direction:column;gap:12px;animation:popin var(--sp-def-d) var(--sp-def) both}
+.qp-head{display:flex;align-items:center;gap:10px;min-width:0}
+.qp-ic{width:36px;height:36px;border-radius:13px;background:color-mix(in srgb,var(--primary) 14%,var(--surface));color:var(--primary);display:grid;place-items:center;flex:none}
+.qp-ic .ic{width:19px;height:19px}
+.qp-ic.warn{background:var(--warn-cont);color:var(--on-warn-cont)}
+.qp-title{flex:1;min-width:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qp-step{font-size:12px;font-weight:700;color:var(--on-surface-var);background:var(--surf-high);border-radius:var(--sh-full);padding:3px 10px;white-space:nowrap}
+.qp-tag{font-size:12px;font-weight:800;letter-spacing:.6px;background:var(--sec-cont);color:var(--on-sec-cont);border-radius:var(--sh-full);padding:2px 9px}
+.qp-q{font-size:14.5px;line-height:1.6;font-weight:600;color:var(--on-surface)}
+.qp-opts{display:flex;flex-direction:column;gap:6px}
+.qp-opt{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 12px;border-radius:var(--sh-m);border:1.5px solid var(--outline-var);background:var(--surface);text-align:left;transition:transform var(--sp-fast-d) var(--sp-fast),border-color var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast)}
+.qp-opt:hover{border-color:var(--outline)}
+.qp-opt:active{transform:scale(.985)}
+.qp-opt.sel{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.qp-mark{position:relative;width:20px;height:20px;border-radius:99px;border:2px solid var(--outline);flex:none;transition:border-color var(--ef-fast-d) var(--ef-fast)}
+.qp-opt.sel .qp-mark{border-color:var(--primary)}
+.qp-opt.sel .qp-mark::after{content:"";position:absolute;inset:3px;border-radius:99px;background:var(--primary)}
+.qp-opt.multi .qp-mark,.qp-opt.multi.sel .qp-mark{border-radius:6px}
+.qp-ot{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--on-surface)}
+.qp-od{display:block;font-size:12px;line-height:1.5;font-weight:400;color:var(--on-surface-var);margin-top:1px}
+.qp-opt .kbd{flex:none}
+.qp-other{align-self:flex-start;height:34px;padding:0 12px;border-radius:var(--sh-full);display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--primary);transition:transform var(--sp-fast-d) var(--sp-fast),border-radius var(--sp-fast-d) var(--sp-fast)}
+.qp-other:active{border-radius:var(--sh-m)!important;transform:scale(.95)}
+.qp-other .ic{width:15px;height:15px}
+.qp-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qp-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.qp-fl{font-size:12px;font-weight:700;color:var(--on-surface-var)}
+.qp-seg{max-width:240px}
+.qp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;font-size:13.5px;font-weight:600;color:var(--on-surface)}
+.qp-err{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--on-err-cont);background:var(--err-cont);border-radius:var(--sh-xs);padding:7px 10px;animation:popin var(--sp-fast-d) var(--sp-fast) both}
+.qp-err .ic{width:15px;height:15px;flex:none}
+.qp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--outline-var);padding-top:10px}
+.qp-hint{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--on-surface-var)}
+.qp-acts{display:flex;gap:8px;flex:none}
+
+/* ---------- C21 · 首账户初始化：复用登录屏，换一张卡 ---------- */
+#canvas[data-sup="c21-setup"] #scrLogin{display:flex}
+#canvas[data-sup="c21-setup"] #scrLogin .login-card.sup{display:flex}
+#scrLogin .login-steps{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:var(--on-surface-var);letter-spacing:.4px}
+.login-steps .ls{display:inline-flex;align-items:center;gap:6px}
+.login-steps .ls::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--outline)}
+.login-steps .ls.on{color:var(--primary)}
+.login-steps .ls.on::before{background:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+.login-steps .ls-sep{flex:1;height:1px;background:var(--outline-var)}
+
+/* ---------- C28 · 新建项目向导 ---------- */
+#dlgWizard .dlg{width:min(580px,100%)}
+#canvas[data-sup="c28-wizard1"] #dlgWizard,#canvas[data-sup="c28-wizard2"] #dlgWizard{display:flex}
+#canvas[data-sup="c28-wizard1"] .wz-1,#canvas[data-sup="c28-wizard2"] .wz-2{display:block}
+.wz-steps{display:flex;gap:6px;align-items:center;margin:0 0 14px;font-size:12.5px;font-weight:700;color:var(--on-surface-var)}
+.wz-steps .ws{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.wz-steps .ws .n{width:22px;height:22px;border-radius:99px;background:var(--surf-high);display:grid;place-items:center;font-size:12px;font-weight:800;transition:background-color var(--ef-def-d) var(--ef-def),color var(--ef-def-d) var(--ef-def)}
+.wz-steps .ws.on{color:var(--on-surface)}
+.wz-steps .ws.on .n{background:var(--primary);color:var(--on-primary)}
+.wz-steps .ws.done .n{background:var(--prim-cont);color:var(--on-prim-cont)}
+.wz-steps .ws.done .n::before{content:"";width:9px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translateY(-1px)}
+.wz-steps .ws.done .n span{display:none}
+.wz-steps .ws-sep{flex:1;height:1px;background:var(--outline-var);min-width:8px}
+.wz-sec{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--on-surface-var);margin:14px 0 8px}
+.wz-sec:first-of-type{margin-top:2px}
+.wz-types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wz-type{position:relative;display:flex;flex-direction:column;gap:4px;padding:14px 14px 14px 52px;border:1.5px solid var(--outline-var);border-radius:var(--sh-l);background:var(--surface);text-align:left;transition:transform var(--sp-fast-d) var(--sp-fast),border-color var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast)}
+.wz-type:hover{border-color:var(--outline)}
+.wz-type:active{transform:scale(.98)}
+.wz-type.sel{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 7%,var(--surface))}
+.wz-type .wt-ic{position:absolute;left:14px;top:14px;width:28px;height:28px;border-radius:10px;background:var(--surf-high);color:var(--on-surface-var);display:grid;place-items:center;transition:background-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+.wz-type.sel .wt-ic{background:var(--prim-cont);color:var(--on-prim-cont)}
+.wz-type .wt-ic .ic{width:16px;height:16px}
+.wz-type .wt-t{font-size:14px;font-weight:700;color:var(--on-surface)}
+.wz-type .wt-d{font-size:12px;line-height:1.5;color:var(--on-surface-var)}
+.wz-type .qp-mark{position:absolute;right:12px;top:12px}
+.wz-type.sel .qp-mark{border-color:var(--primary)}
+.wz-type.sel .qp-mark::after{content:"";position:absolute;inset:3px;border-radius:99px;background:var(--primary)}
+.wz-field{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.wz-field .qp-fl{display:flex;align-items:center;gap:6px}
+.wz-field .opt{font-size:12px;font-weight:600;color:var(--on-surface-var);background:var(--surf-high);border-radius:var(--sh-full);padding:1px 7px}
+.wz-inrow{display:flex;gap:8px}
+.wz-inrow .tfield{flex:1;min-width:0}
+.wz-help{font-size:12px;line-height:1.55;color:var(--on-surface-var)}
+.wz-review{border:1px solid var(--outline-var);border-radius:var(--sh-l);overflow:hidden}
+.wz-review .set-row{padding:11px 14px;border-bottom:1px solid var(--outline-var)}
+.wz-review .set-row:last-child{border-bottom:none}
+.wz-review .rt{min-width:0;word-break:break-all}
+.wz-progress{display:flex;align-items:center;gap:10px;margin-top:4px}
+.wz-progress .bar{flex:1;height:8px;border-radius:99px;background:var(--surf-high);overflow:hidden;position:relative}
+.wz-progress .bar::after{content:"";position:absolute;inset:0;width:64%;border-radius:99px;background:linear-gradient(90deg,var(--prim-cont),var(--primary));animation:wavy var(--sp-def-d) var(--sp-def) both}
+
+/* ---------- C18 · 会话管理 ---------- */
+/* L1 会话列顶部的筛选胶囊 */
+.sess-filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 2px}
+.sess-filters::-webkit-scrollbar{display:none}
+.sess-filters .ppill{height:32px;flex:none}
+.sess-filters .ppill .cnt{font-family:var(--font-mono);font-size:12px;font-weight:600;opacity:.85}
+#canvas[data-sup="c18-l1"] .sess-filters{display:flex}
+#canvas[data-sup="c18-l1"] .big-node.sup{display:flex}
+.big-node.archived{background:var(--surf-low);box-shadow:none;border-style:dashed}
+.big-node.archived .bn-ava{opacity:.7}
+.big-node.archived .ring{display:none}
+.big-node.archived .bn-t{color:var(--on-surface-var)}
+.bn-restore{margin-left:auto;flex:none}
+/* 星座头上的星标与项目菜单：跟在星座名后面，和 .const-label 同一套外观 */
+.const-star,.const-more{width:32px;height:32px;border-radius:var(--sh-full);background:var(--surf-low);border:1px solid color-mix(in srgb,var(--ca) 45%,transparent);display:grid;place-items:center;color:var(--on-surface-var);flex:none;transition:transform var(--sp-fast-d) var(--sp-fast),border-radius var(--sp-fast-d) var(--sp-fast),color var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast)}
+.const-star:hover,.const-more:hover{border-color:var(--ca);color:var(--on-surface)}
+.const-star:active,.const-more:active{border-radius:var(--sh-xs)!important;transform:scale(.92)}
+.const-star .ic,.const-more .ic{width:15px;height:15px}
+.const-star.on{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent);background:var(--warn-cont)}
+.const-star.on .ic{fill:currentColor}
+#canvas[data-sup="c18-node-menu"] #world>.constellation:first-of-type .node:first-of-type .node-more{opacity:1}
+#canvas[data-sup="c18-node-menu"] #world>.constellation:first-of-type .node:first-of-type [data-nodemenu],#canvas[data-sup="c18-l1"] [data-constmenu]{display:block;animation:menuin 240ms var(--sp-fast) both}
+#canvas[data-sup="c18-l1"] #l1 .constellation-star-note{display:block}
+/* ⌘K 的范围切换 */
+.sv-modes{display:flex;gap:6px;flex:none;width:min(640px,calc(100% - 32px));margin:8px auto 0;overflow-x:auto;scrollbar-width:none}
+.sv-modes::-webkit-scrollbar{display:none}
+.sv-modes .ppill{height:32px;flex:none}
+#canvas[data-sup="c18-search-recent"] .sv-modes,#canvas[data-sup="c18-search-content"] .sv-modes,#canvas[data-sup="c18-search-archived"] .sv-modes{display:flex}
+#canvas[data-sup="c18-search-recent"] #svBody>.sv-sec,#canvas[data-sup="c18-search-recent"] #svBody>.sv-item,#canvas[data-sup="c18-search-content"] #svBody>.sv-sec,#canvas[data-sup="c18-search-content"] #svBody>.sv-item,#canvas[data-sup="c18-search-archived"] #svBody>.sv-sec,#canvas[data-sup="c18-search-archived"] #svBody>.sv-item{display:none}
+#canvas[data-sup="c18-search-recent"] .sup-sv-recent,#canvas[data-sup="c18-search-content"] .sup-sv-content,#canvas[data-sup="c18-search-archived"] .sup-sv-archived{display:block}
+#canvas[data-sup="c18-search-recent"] #searchview,#canvas[data-sup="c18-search-content"] #searchview,#canvas[data-sup="c18-search-archived"] #searchview{display:flex}
+.sv-sum{display:flex;align-items:center;gap:8px;padding:8px 12px 2px;font-size:12px;color:var(--on-surface-var)}
+.sv-sum .statuschip{margin-left:auto}
+.sv-hit{width:100%;display:flex;flex-direction:column;gap:3px;padding:9px 12px;border-radius:var(--sh-m);text-align:left}
+.sv-hit:hover{background:var(--prim-cont);color:var(--on-prim-cont)}
+.sv-hit .sh-t{font-size:13px;font-weight:600;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sv-hit .sub{font-size:12px;font-family:var(--font-mono);color:var(--on-surface-var)}
+.sv-hit:hover .sub{color:inherit}
+.sv-hl{background:color-mix(in srgb,var(--warn) 38%,transparent);color:inherit;border-radius:4px;padding:0 2px}
+.sv-item .sv-act{margin-left:auto;display:inline-flex;gap:4px;flex:none}
+.sv-item .sv-act+.sub,.sv-hit .sv-act+.sub{margin-left:8px}
+.sv-item .btn.sm{height:28px;padding:0 10px}
+
+/* ---------- C01 · CLI（agent 命令行）会话面 ---------- */
+.cliwrap{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:12px 16px 16px}
+.cli-bar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:var(--sh-l);background:var(--surf-low);border:1px solid var(--outline-var)}
+.cli-name{font-size:12.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cli-bypass{display:inline-flex;align-items:center;gap:8px;padding-left:10px;border-left:1px solid var(--outline-var)}
+.cli-bl{font-size:12.5px;font-weight:700;color:var(--on-surface-var);white-space:nowrap}
+.switch.warn.on{background:var(--warn)}
+.cli-body{padding-bottom:16px}
+.tl .k{color:var(--secondary);font-weight:700}
+.tl .b{color:var(--primary);font-weight:700}
+.tl .m{color:var(--tertiary);font-weight:700}
+.tl .box{border:1px solid var(--outline);border-radius:6px;padding:0 6px;color:var(--on-surface-var)}
+
+/* ---------- C29 · 新项目的星座落位 ---------- */
+#canvas[data-sup="c29-layout"] #world>.constellation:not(.sup){display:none}
+#canvas[data-sup="c29-layout"] #world>.constellation.sup{display:block}
+#canvas[data-sup="c29-layout"] .constellation.sup .node{width:180px;padding:10px 10px 8px;gap:6px}
+#canvas[data-sup="c29-layout"] .constellation.sup .node-ava{width:28px;height:28px;border-radius:10px}
+#canvas[data-sup="c29-layout"] .constellation.sup .node-t{font-size:12.5px}
+.layout-note{position:absolute;right:18px;bottom:18px;z-index:5;max-width:340px;padding:12px 14px;border-radius:var(--sh-l);background:color-mix(in srgb,var(--surf-low) 92%,transparent);border:1px solid var(--outline-var);box-shadow:var(--elev-2);font-size:12.5px;line-height:1.6;color:var(--on-surface-var)}
+.layout-note b{color:var(--on-surface)}
+#canvas[data-sup="c29-layout"] .layout-note{display:block}
+#canvas[data-sup="c29-layout"] .cv-fab{display:none}
+
+/* ---------- 三档适配 ---------- */
+#canvas[data-size="compact"] .sup-empty-canvas{position:static;transform:none;width:auto;margin:28px 4px 16px;padding:28px 18px 24px;border-radius:28px}
+#canvas[data-size="compact"][data-sup="c24-l2"] #world{justify-content:center}
+#canvas[data-size="compact"] .empty .e-d{max-width:300px}
+#canvas[data-size="compact"] .pk{padding:16px;border-radius:24px}
+#canvas[data-size="compact"] .pk-provs{display:grid;grid-template-columns:1fr 1fr}
+#canvas[data-size="compact"] .pk-prov{justify-content:flex-start;min-width:0;overflow:hidden}
+#canvas[data-size="compact"] .pk-foot{flex-direction:column;align-items:flex-start;gap:6px}
+#canvas[data-size="compact"] .qpanel{padding:8px 12px 10px}
+#canvas[data-size="compact"] .qp-card{padding:14px 12px 12px;border-radius:24px;gap:10px}
+#canvas[data-size="compact"] .qp-title{font-size:14px}
+#canvas[data-size="compact"] .qp-step{display:none}
+#canvas[data-size="compact"] .qp-form{grid-template-columns:1fr}
+#canvas[data-size="compact"] .qp-foot{flex-direction:column;align-items:stretch}
+#canvas[data-size="compact"] .qp-hint{order:2}
+#canvas[data-size="compact"] .qp-acts{justify-content:flex-end}
+#canvas[data-size="compact"] .wz-types{grid-template-columns:1fr}
+#canvas[data-size="compact"] .wz-steps .ws span:not(.n){display:none}
+#canvas[data-size="compact"] #dlgWizard .dlg{width:100%;padding:20px 16px}
+#canvas[data-size="compact"] .cliwrap{padding:10px 12px 12px}
+#canvas[data-size="compact"] .cli-bar{gap:6px}
+#canvas[data-size="compact"] .cli-bypass{flex:1 1 100%;justify-content:space-between;padding-left:0;border-left:none;padding-top:6px;border-top:1px solid var(--outline-var)}
+#canvas[data-size="compact"] .layout-note{display:none!important}
+#canvas[data-size="medium"] .constellation.sup .node{width:170px}
+#canvas[data-size="medium"] .sup-empty-canvas{width:min(480px,90%)}
+
+/* ---------- 按状态放出来的补充元素（续） ---------- */
+/* C21：隐藏原来的登录卡，只显示创建账户卡 */
+#canvas[data-sup="c21-setup"] #scrLogin .login-card:not(.sup){display:none}
+/* C28：步骤指示与底部按钮随状态变 */
+#canvas[data-sup="c28-wizard1"] .wz-steps [data-step="1"]{color:var(--on-surface)}
+#canvas[data-sup="c28-wizard1"] .wz-steps [data-step="1"] .n,#canvas[data-sup="c28-wizard2"] .wz-steps [data-step="1"] .n,#canvas[data-sup="c28-wizard2"] .wz-steps [data-step="2"] .n{background:var(--prim-cont);color:var(--on-prim-cont)}
+#canvas[data-sup="c28-wizard1"] .wz-steps [data-step="1"] .n::before,#canvas[data-sup="c28-wizard2"] .wz-steps [data-step="1"] .n::before,#canvas[data-sup="c28-wizard2"] .wz-steps [data-step="2"] .n::before{content:"";width:9px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translateY(-1px)}
+#canvas[data-sup="c28-wizard1"] .wz-steps [data-step="1"] .n span,#canvas[data-sup="c28-wizard2"] .wz-steps [data-step="1"] .n span,#canvas[data-sup="c28-wizard2"] .wz-steps [data-step="2"] .n span{display:none}
+#canvas[data-sup="c28-wizard1"] .wz-steps [data-step="2"]{color:var(--on-surface)}
+#canvas[data-sup="c28-wizard1"] .wz-steps [data-step="2"] .n,#canvas[data-sup="c28-wizard2"] .wz-steps [data-step="3"] .n{background:var(--primary);color:var(--on-primary)}
+#canvas[data-sup="c28-wizard2"] .wz-steps [data-step="3"]{color:var(--on-surface)}
+#canvas[data-sup="c28-wizard1"] .dlg-actions .wz-acts-1,#canvas[data-sup="c28-wizard2"] .dlg-actions .wz-acts-2{display:inline-flex;gap:8px}
+/* C18：星标与项目菜单平时隐身，悬停星座时出现；已星标的项目在 C18 的状态里常显；触屏上常显 */
+.const-menu-anchor{position:relative;flex:none}
+.const-star,.const-more{opacity:0}
+.constellation:hover .const-star,.constellation:hover .const-more,.const-star:focus-visible,.const-more:focus-visible{opacity:1}
+#canvas[data-sup="c18-l1"] .const-star[data-starred],#canvas[data-sup="c18-node-menu"] .constellation:first-of-type .const-star{opacity:1}
+#canvas[data-size="compact"] .const-star,#canvas[data-size="compact"] .const-more{opacity:1}
+#canvas[data-sup="c18-l1"] .const-star[data-starred]{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent);background:var(--warn-cont)}
+#canvas[data-sup="c18-l1"] .const-star[data-starred] .ic{fill:currentColor}
+#canvas[data-sup="c18-l1"] #world{transform:none;opacity:1;filter:none}
+#canvas[data-sup="c18-search-recent"] .sv-modes [data-svmode="recent"],#canvas[data-sup="c18-search-content"] .sv-modes [data-svmode="content"],#canvas[data-sup="c18-search-archived"] .sv-modes [data-svmode="archived"]{background:var(--prim-cont);border-color:transparent;color:var(--on-prim-cont)}
+/* C01：L1 多一个 CLI 工具节点；L0 切到 CLI 面；trail 的末段换成 CLI */
+#canvas[data-sup="c01-cli"] #l1Tools .tool-node.sup{display:flex}
+#canvas[data-sup="c01-cli"] #pane-cli.on{display:flex;animation:panein var(--sp-def-d) var(--sp-def) both}
+#canvas[data-sup="c01-cli"] #trailNode{display:none}
+#canvas[data-sup="c01-cli"] #trailNodeCli{display:inline-flex}
+/* C29：五个项目，等分网格 */
+#canvas[data-sup="c29-layout"] .constellation.sup .const-halo{display:none}
+

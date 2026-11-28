@@ -123,7 +123,7 @@
 .inputcard:focus-within{transform:scale(1.006);box-shadow:var(--elev-1)}
 .inputcard textarea{width:100%;border:none;background:transparent;resize:none;font-size:14.5px;line-height:1.55;height:44px;outline:none;color:var(--on-surface)}
 .inputcard textarea::placeholder{color:var(--on-surface-var)}
-.comp-tools{display:flex;align-items:center;gap:2px;padding:2px 0 0;flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
+.comp-tools{display:flex;align-items:center;gap:2px;padding:2px 0 0;flex-wrap:nowrap;min-width:0;overflow-x:visible}
 .comp-tools::-webkit-scrollbar{display:none}
 .comp-tools>*{flex-shrink:0}
 .comp-tools .gap{flex:1 1 0;min-width:0}

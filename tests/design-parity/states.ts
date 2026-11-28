@@ -9,6 +9,7 @@ export type ParityState = {
   id: string;
   sizes: ReadonlyArray<Size>;
   designSetup?: string;                    // 只在 SSOT 页面执行：调用它的状态驱动函数
+  designUrl?: string;                      // 缺省 SSOT；补稿件状态（CP2 批准）指向它，如 SUP01_URL
   fixture?: Record<string, string>;        // 固定装置的初始参数
   interact?: string;                       // 两侧执行的同一串 DOM 操作
   root?: string;                           // 只比对的子树，缺省 '#canvas'
@@ -27,15 +28,16 @@ export const STATES: ParityState[] = [
   },
   {
     // 模型 chip + 展开的模型 / 推理力度菜单（SSOT L1311–1322）。
-    // 设计稿没有给 #modelChip 绑打开菜单的脚本，所以"展开"由两侧执行的同一段 interact 直接加 .open 来呈现——
-    // .menu.open 的样式是设计稿自己定义的。
+    // "展开"由两侧执行的同一段 interact 直接加 .open 来呈现，保证两侧在同一瞬间处于同一展开态——
+    // .menu.open 的样式是设计稿自己定义的。（CP2 执行期核实：SSOT 的通用 anchor 绑定其实已能点 chip 开合，
+    // 旧注"设计稿没有绑触发脚本"是误判，登记表 PROP-003 有更正；interact 仍用直接加 .open，避免依赖点击时序。）
     id: 'l0.chat.menu-model', sizes: ['expanded', 'medium', 'compact'], root: '.comp-tools .anchor:has(#modelChip)',
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
     interact: "document.querySelector('#modelMenu').classList.add('open'); document.querySelector('#modelChip').setAttribute('aria-expanded', 'true');",
     w3Blocked: {
       // 固定装置的工具条里目前只有这一个 chip，它落在行首（设计稿里它前面还有斜杠 / 附件 / Token / 权限四个 chip，靠右）；
-      // medium 档下向上展开的 240px 菜单因此伸出屏幕左缘，两侧裁剪区宽度不同。整条工具条随第 5 期的 composer 进来后解除。
-      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 落在行首，菜单伸出屏幕左缘',
+      // medium 档下两侧的 chip 与菜单横向位置不同，裁剪区不一致。整条工具条随第 5 期的 composer 进来后解除。
+      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 两侧横向位置不同，裁剪区不一致',
     },
   },
   {

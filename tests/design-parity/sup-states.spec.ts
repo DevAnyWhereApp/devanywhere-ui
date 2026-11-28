@@ -1,0 +1,66 @@
+/// <reference types="node" />
+// tests/design-parity/sup-states.spec.ts
+// 第一批回填补稿（CP2 批准 2026-11-28）：17 个状态全部可经 openSup 驱动并渲染出各自的特征内容。
+// 这是对"批准了什么"的锁定：补稿件里任何状态坏掉，这里先于对账报警。
+// 各状态的 App 侧固定装置随其所属表面施工（3.9 空态 → C24，6.2 CLI → C01，5.4 → C10，7.4 → C21、7.6 → C28、
+// 7.8 → C18、5.2 → C02、3.1 → C29），到时在 states.ts 里登记 designUrl: SUP01_URL + 对应 designSetup。
+import { test, expect } from '@playwright/test';
+import { SUP01_URL } from './harness';
+
+// 状态 → 特征选择器（设计侧）。与补稿件的 SUPS 表一一对应；新增状态必须同时进这两处。
+const EXPECTED: Array<[string, string | null]> = [
+  ['c24-l2', '.sup-empty-canvas'],
+  ['c24-l1', '.sup-empty-sess'],
+  ['c24-chat', '.sup-empty-chat'],
+  ['c24-transcript', '.sup-empty-transcript'],
+  ['c02-picker', '.sup-picker'],
+  ['c10-question', '.sup-qpanel-question'],
+  ['c10-elicitation', '.sup-qpanel-elicitation'],
+  ['c21-setup', '#scrLogin .login-card.sup'],
+  ['c28-wizard1', '#dlgWizard .dlg'],
+  ['c28-wizard2', '#dlgWizard .dlg'],
+  ['c18-l1', '.sess-filters.sup'],
+  ['c18-node-menu', null],               // 复用 SSOT 的节点菜单标记，特征 = 打开的 [data-nodemenu]
+  ['c18-search-recent', '.sup-sv-recent'],
+  ['c18-search-content', '.sup-sv-content'],
+  ['c18-search-archived', '.sup-sv-archived'],
+  ['c01-cli', '#trailNodeCli'],
+  ['c29-layout', '.constellation.sup[data-proj="sup0"]'],
+];
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(SUP01_URL);
+  await page.waitForSelector('#tbNav .tb-btn');
+});
+
+for (const [id, sel] of EXPECTED) {
+  test(`补稿状态 ${id} 可驱动且特征内容可见`, async ({ page }) => {
+    await page.evaluate((sid) => (window as any).openSup(sid), id);
+
+    const info = await page.evaluate(([sid, selector]) => {
+      const canvas = document.getElementById('canvas')!;
+      let visible = false;
+      if (selector) {
+        const el = canvas.querySelector(selector);
+        if (el) {
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          visible = cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+        }
+      } else {
+        // c18-node-menu：状态放出的不是 .sup 元素，而是 SSOT 自己的节点菜单
+        visible = [...canvas.querySelectorAll('[data-nodemenu]')]
+          .some((m) => getComputedStyle(m).display !== 'none' && m.getBoundingClientRect().height > 0);
+      }
+      return { sup: canvas.getAttribute('data-sup'), visible };
+    }, [id, sel]);
+
+    expect(info.sup, 'openSup 没有落到请求的状态').toBe(id);
+    expect(info.visible, `状态 ${id} 的特征元素 ${sel ?? '[data-nodemenu]'} 不可见`).toBe(true);
+  });
+}
+
+test('补稿件的状态清单与锁定清单一致（多出或漏登记都报警）', async ({ page }) => {
+  const navIds = await page.$$eval('#tbNav .tb-btn', (els) => els.map((b) => b.getAttribute('data-sup')));
+  expect(new Set(navIds)).toEqual(new Set(EXPECTED.map(([id]) => id)));
+});

@@ -406,7 +406,7 @@ input,textarea,select{font-family:inherit;color:inherit}
 .inputcard:focus-within{transform:scale(1.006);box-shadow:var(--elev-1)}
 .inputcard textarea{width:100%;border:none;background:transparent;resize:none;font-size:14.5px;line-height:1.55;height:44px;outline:none;color:var(--on-surface)}
 .inputcard textarea::placeholder{color:var(--on-surface-var)}
-.comp-tools{display:flex;align-items:center;gap:2px;padding:2px 0 0;flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
+.comp-tools{display:flex;align-items:center;gap:2px;padding:2px 0 0;flex-wrap:nowrap;min-width:0;overflow-x:visible}
 .comp-tools::-webkit-scrollbar{display:none}
 .comp-tools>*{flex-shrink:0}
 .comp-tools .gap{flex:1 1 0;min-width:0}
@@ -963,6 +963,9 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-size="compact"] .comp-tools .splitbtn{order:7;flex:none;margin-left:auto}
 #canvas[data-size="compact"] #modelChip{max-width:100%}
 #canvas[data-size="compact"] #modelChipTxt{max-width:120px}
+/* 回写（PROP-002，CP2 批准 2026-11-28）：compact 下模型菜单改左对齐 chip 展开——
+   右对齐时 240px 菜单的左缘会伸出 394 内容区约 60px；chip 落在第二行左侧，左对齐后整条落在屏内。 */
+#canvas[data-size="compact"] #modelMenu{left:0;right:auto}
 
 
 /* —— 6d. L1 项目层：两栏改单栏（412 横向溢出根因：grid 固定 280px 次列） —— */
