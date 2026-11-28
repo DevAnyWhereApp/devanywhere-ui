@@ -1,0 +1,235 @@
+// src/m3x/viewmodels.ts —— 视图模型层：把 Project/ProjectSession 映射成与 SSOT 数据字面量
+// 同构的 VM（design-proposals/m3x/design-X1-refine-412.html 是唯一事实源；行号注记都指向它）。
+// 后续所有渲染任务只吃这里产出的形状。
+import type { Project, ProjectSession } from '@/shared/types'
+import {
+  readUserPreference,
+  writeUserPreference,
+  type UserPreferenceKey,
+} from '@/shared/userSettings'
+
+// ---------------- 形状（签名锁定，见子计划任务 1 的 Produces 块） ----------------
+
+export type AccentIndex = 0 | 1 | 2 | 3 | 4 | 5
+
+export type NodeVM = {
+  id: string
+  title: string
+  provider: string
+  icon: string
+  st: 'run' | 'idle' | 'attn'
+  unread: number
+  msgs: number
+  accent: AccentIndex
+  nx: number
+  ny: number
+  summary: string
+}
+
+export type ConstellationVM = {
+  id: string
+  name: string
+  accent: AccentIndex
+  x: number
+  y: number
+  w: number
+  h: number
+  sessions: NodeVM[]
+}
+
+export type ToolVM = { id: string; name: string; icon: string; accent: AccentIndex; sub: string; dashed: boolean }
+
+export type CanvasLayout = {
+  nodes: Record<string, { nx: number; ny: number; a: AccentIndex }>
+  projects: Record<string, { x: number; y: number; w: number; h: number; a: AccentIndex }>
+}
+
+// ---------------- SSOT 常量（逐字移植） ----------------
+
+// L1894-1895：PROV_IC 与 provIcon——只有 claude/zcode 有专名图标，其余走 i-chat 回退
+const PROV_IC: Record<string, string> = { claude: 'i-claude', zcode: 'i-zcode' }
+const provIcon = (p: string): string => PROV_IC[p] || 'i-chat'
+
+// L1919-1921：ACC 与 acc
+const ACC = ['--a1', '--a2', '--a3', '--a4', '--a5', '--a6']
+
+/** accent 序号 → CSS 变量（SSOT L1920 原式）。 */
+export const acc = (k: number): string => `var(${ACC[k % 6]})`
+
+// ---------------- 项目落位（DEC-05 + C29 补稿，CP2 已批准） ----------------
+
+/** SSOT L1896-1903 手摆的三个槽位，含 accent。 */
+const FIXED_SLOTS: ReadonlyArray<{ x: number; y: number; w: number; h: number; a: AccentIndex }> = [
+  { x: 3, y: 10, w: 52, h: 64, a: 0 },
+  { x: 59, y: 6, w: 38, h: 44, a: 1 },
+  { x: 58, y: 58, w: 39, h: 34, a: 3 },
+]
+
+const round2 = (v: number): number => Math.round(v * 100) / 100
+
+/**
+ * 项目星座落位：index 0/1/2 用 SSOT 写死的槽位；index ≥ 3 进入等分网格
+ * （C29 补稿：cols = ceil(sqrt(total))，w = (94−(cols−1)×3)/cols，x = 3+col×(w+3)，
+ * h = 42.5，y = 6+row×45.5，a = index%6）。total = projects.length，由调用方传入。
+ *
+ * 网格的 col/row 按全局 index 取（col = index%cols，row = floor(index/cols)）：
+ * 这样 total=5 时网格行落在 y=51.5，与 C29 插画第二行（sup3/sup4）逐值相等。
+ */
+export function placeProject(index: number, total: number): { x: number; y: number; w: number; h: number; a: AccentIndex } {
+  if (index < FIXED_SLOTS.length) {
+    return { ...FIXED_SLOTS[index] }
+  }
+
+  const cols = Math.ceil(Math.sqrt(Math.max(total, 1)))
+  const rawW = (94 - (cols - 1) * 3) / cols
+  const col = index % cols
+  const row = Math.floor(index / cols)
+  return {
+    // x 用未取整的列宽参与运算再取整：C29 插画的 67.67 = 3 + 2×(88/3 + 3)
+    x: round2(3 + col * (rawW + 3)),
+    y: round2(6 + row * 45.5),
+    w: round2(rawW),
+    h: 42.5,
+    a: (index % 6) as AccentIndex,
+  }
+}
+
+/**
+ * 新会话节点落位（SSOT L2299 原式）：nx = 12+(n×9)%60，ny = 18+(n×13)%58，a = n%6。
+ * n = push 后的会话数（含新会话本身）；拖动后的位置走 saveLayout 持久化。
+ */
+export function nextNodePlacement(sessionCount: number): { nx: number; ny: number; a: AccentIndex } {
+  const n = sessionCount
+  return {
+    nx: 12 + ((n * 9) % 60),
+    ny: 18 + ((n * 13) % 58),
+    a: (n % 6) as AccentIndex,
+  }
+}
+
+// ---------------- 节点 = 会话（§4.4 数据绑定） ----------------
+
+/**
+ * ProjectSession → NodeVM。
+ * - title：title ?? name ?? summary（§4.4），全空则空串
+ * - provider：provider ?? __provider；图标按 SSOT 规则 PROV_IC[p] || 'i-chat'
+ * - st：run ⇔ isRunning；attn ⇔ needsAttention；否则 idle（run > attn > idle）
+ * - unread：N12 的客户端派生计数，挂在 ProjectSession 的 index signature 上，缺省 0
+ * - pos 缺省 (12,18)：SSOT 里 n=0 的首个落位；调用方（toConstellationVM）总会算好传入
+ */
+export function toNodeVM(
+  s: ProjectSession,
+  ctx: { isRunning: boolean; needsAttention: boolean; accent: AccentIndex; pos?: { nx: number; ny: number } },
+): NodeVM {
+  const provider = s.provider ?? s.__provider ?? ''
+  const summary = typeof s.summary === 'string' ? s.summary : ''
+  return {
+    id: s.id,
+    title: s.title ?? s.name ?? summary,
+    provider,
+    icon: provIcon(provider),
+    st: ctx.isRunning ? 'run' : ctx.needsAttention ? 'attn' : 'idle',
+    unread: typeof s.unread === 'number' ? s.unread : 0,
+    msgs: typeof s.messageCount === 'number' ? s.messageCount : 0,
+    accent: ctx.accent,
+    nx: ctx.pos?.nx ?? 12,
+    ny: ctx.pos?.ny ?? 18,
+    summary,
+  }
+}
+
+/**
+ * Project → ConstellationVM。x/y/w/h/accent 已有项目取持久化（opts.layout），
+ * 缺省按 placeProject(index, total)——total = projects.length 由调用方传入；
+ * 不传时按「当前是第 index+1 个项目」兜底（三个固定槽位阶段不受影响）。
+ * 会话无持久化布局时：accent 按项目内创建顺序 i%6（DEC-06「已有会话按创建顺序补齐」），
+ * pos 按 nextNodePlacement(i+1)（i+1 即该会话 push 后的会话数）。
+ */
+export function toConstellationVM(
+  p: Project,
+  index: number,
+  opts: {
+    isRunning: (sessionId: string) => boolean
+    attention: ReadonlySet<string>
+    layout?: CanvasLayout
+    total?: number
+  },
+): ConstellationVM {
+  const slot = opts.layout?.projects[p.projectId] ?? placeProject(index, opts.total ?? index + 1)
+  const sessions = p.sessions ?? []
+  return {
+    id: p.projectId,
+    name: p.displayName,
+    accent: slot.a,
+    x: slot.x,
+    y: slot.y,
+    w: slot.w,
+    h: slot.h,
+    sessions: sessions.map((s: ProjectSession, i: number) => {
+      const saved = opts.layout?.nodes[s.id]
+      return toNodeVM(s, {
+        isRunning: opts.isRunning(s.id),
+        needsAttention: opts.attention.has(s.id),
+        accent: saved?.a ?? ((i % 6) as AccentIndex),
+        pos: saved ?? nextNodePlacement(i + 1),
+      })
+    }),
+  }
+}
+
+// ---------------- 工具节点（SSOT L1910-1916） ----------------
+
+/** SSOT TOOLS 的静态三件（图标/accent/dashed）；展示名单独放在 TOOL_NAMES。 */
+export const TOOL_META: Readonly<Record<string, { icon: string; accent: AccentIndex; dashed?: boolean }>> = {
+  term: { icon: 'i-sqterm', accent: 1 },
+  files: { icon: 'i-folder', accent: 4 },
+  git: { icon: 'i-branch', accent: 5 },
+  board: { icon: 'i-board', accent: 2 },
+  stats: { icon: 'i-stats', accent: 3, dashed: true },
+}
+
+// SSOT TOOLS 字面量里的展示名；TOOL_META 按签名锁定只含静态三件，名字单独放这里
+const TOOL_NAMES: Readonly<Record<string, string>> = {
+  term: 'Terminal',
+  files: 'Files',
+  git: 'Git',
+  board: '看板',
+  stats: 'Stats',
+}
+
+/**
+ * 工具节点 → ToolVM。sub 是动态副标题（git 分支状态、files 改动数等），
+ * 由调用方在后续期接入；本期固定装置直接用 demo-data 的 subs。
+ */
+export function toToolVM(id: string, sub: string): ToolVM {
+  const meta = TOOL_META[id]
+  return {
+    id,
+    name: TOOL_NAMES[id] ?? id,
+    icon: meta?.icon ?? 'i-chat',
+    accent: meta?.accent ?? 0,
+    sub,
+    dashed: meta?.dashed ?? false,
+  }
+}
+
+// ---------------- 画布布局偏好（拖动后的持久化，走 writeUserPreference 服务端同步） ----------------
+
+export const LAYOUT_KEY = 'm3xCanvasLayout'
+
+// m3xCanvasLayout 是新壳自己的偏好键，不进 shared 的 UserPreferences 声明表（本期不动共享文件），
+// 运行时路径与普通偏好完全一致：preferences 是一张普通记录表。
+const prefKey = LAYOUT_KEY as unknown as UserPreferenceKey
+
+const DEFAULT_LAYOUT: CanvasLayout = { nodes: {}, projects: {} }
+
+/** 读画布布局；从未保存过时返回空布局，不触发任何写入。返回深拷贝，调用方可随意改。 */
+export function readLayout(): CanvasLayout {
+  const stored = readUserPreference<CanvasLayout>(prefKey, DEFAULT_LAYOUT)
+  return JSON.parse(JSON.stringify(stored)) as CanvasLayout
+}
+
+/** 保存画布布局；JSON 相等即跳过（writeUserPreference 自带）。 */
+export function saveLayout(next: CanvasLayout): void {
+  writeUserPreference(prefKey, next)
+}
