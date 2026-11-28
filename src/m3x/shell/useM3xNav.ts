@@ -20,7 +20,7 @@
 // 不在本任务：renderL1（任务 6）、loadTranscript 与 .l0-panes（任务 7）、气泡模式 exitBubbles（任务 8）、
 // prShowFor/prLoop 的预览环跟随（任务 5）——这里只留安全的占位（元素不存在时 no-op）。
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 
 import { prefersReducedMotion } from '@/m3x/motion/reducedMotion'
 import { toolDisplayName, type ConstellationVM, type NodeVM } from '@/m3x/viewmodels'
@@ -106,6 +106,7 @@ type Mode = 'instant' | 'animate' | 'back' | 'trail'
 export function useM3xNav(projects: ConstellationVM[]) {
   const navigate = useNavigate()
   const location = useLocation()
+  const navigationType = useNavigationType() // POP / PUSH / REPLACE（评审 I1：区分「POP 回首条」与「外部替换」）
 
   const [route, setRoute] = useState<M3xRoute>(() => parseM3xPath(location.pathname))
   const [pane, setPaneState] = useState('chat')
@@ -311,15 +312,16 @@ export function useM3xNav(projects: ConstellationVM[]) {
   const applyRoute = useCallback((target: M3xRoute, mode: Mode) => {
     const ps = projectsRef.current
     if (target.name === 'canvas') {
-      applyCanvas(mode !== 'instant')
+      applyCanvas(mode === 'instant')
       return
     }
     if (target.name === 'project') {
       const proj = findConstellation(ps, target.projectId)
-      // 找不到：项目列表还在加载（真实数据异步进来，首帧/前进后退应用时可能为空）就挂起待重试；
-      // 列表已到仍没有 = 真未知 id，按补充说明 §2 冒烟口径落回 L2。
+      // 找不到：项目列表还在加载（真实数据异步进来，首帧/前进后退应用时可能为空）或会话深链的
+      // 查找还没回来（评审 I2：合成条目不回写 projects，由 App 的 composeConstellations 补进 VM
+      // 列表）→ 挂起待重试；永远解析不了（真未知 id）就维持 L2（补充说明 §2 冒烟口径）。
       if (!proj) {
-        fallbackRouteRef.current = ps.length === 0 ? target : null
+        fallbackRouteRef.current = target
         applyCanvas(true)
         return
       }
@@ -332,7 +334,7 @@ export function useM3xNav(projects: ConstellationVM[]) {
     if (target.name === 'session') {
       const hit = findNodeVM(ps, target.sessionId)
       if (!hit) {
-        fallbackRouteRef.current = ps.length === 0 ? target : null
+        fallbackRouteRef.current = target
         applyCanvas(true)
         return
       }
@@ -342,7 +344,7 @@ export function useM3xNav(projects: ConstellationVM[]) {
     }
     const proj = findConstellation(ps, target.projectId)
     if (!proj) {
-      fallbackRouteRef.current = ps.length === 0 ? target : null
+      fallbackRouteRef.current = target
       applyCanvas(true)
       return
     }
@@ -350,11 +352,13 @@ export function useM3xNav(projects: ConstellationVM[]) {
     applyOpenTool(ROUTE_TOOL_TO_TID[target.tool], proj, mode === 'instant')
   }, [applyCanvas, applyOpenNode, applyOpenProject, applyOpenTool, applyTrail1])
 
-  // 项目列表到达后的重试：真实数据异步进来，挂着 fallback 的路由（深链刷新、前进/后退）
-  // 在列表非空后按 instant 重放一次；列表到了仍找不到就放下（维持 L2）。
+  // fallback 的重放（评审 I2）：挂着 fallback 的路由（深链刷新、前进/后退、会话深链的查找回路）
+  // 在 VM 列表解析到位后按 instant 重放一次。挂起不因「列表非空仍找不到」而放下——会话深链的
+  // 合成条目是查找完成后才由 App 的 composeConstellations 补进列表的，中间那几帧必须熬过去；
+  // 「路由已被新导航顶掉」的清理在 location effect 里做（那里才看得到新路由）。
   useEffect(() => {
     const pending = fallbackRouteRef.current
-    if (!pending) return
+    if (!pending || pendingRef.current) return
     const resolvable =
       (pending.name === 'project' && !!findConstellation(projects, pending.projectId))
       || (pending.name === 'session' && !!findNodeVM(projects, pending.sessionId))
@@ -362,8 +366,6 @@ export function useM3xNav(projects: ConstellationVM[]) {
     if (resolvable) {
       fallbackRouteRef.current = null
       applyRoute(pending, 'instant')
-    } else if (projects.length > 0) {
-      fallbackRouteRef.current = null
     }
   }, [projects, applyRoute])
 
@@ -463,9 +465,14 @@ export function useM3xNav(projects: ConstellationVM[]) {
     const parsed = parseM3xPath(location.pathname)
     setRoute(parsed)
     routeRef.current = parsed
+    // 挂着的 fallback 属于被顶掉的旧路由时放下（如列表未到时用户导航去了别处）——不重放过期路由
+    if (fallbackRouteRef.current && !routesEqual(fallbackRouteRef.current, parsed)) {
+      fallbackRouteRef.current = null
+    }
 
     const st = location.state as { idx?: number } | null
     const idx = typeof st?.idx === 'number' ? st.idx : undefined
+    const navType = navigationType
 
     if (pendingRef.current) {
       const p = pendingRef.current
@@ -485,6 +492,16 @@ export function useM3xNav(projects: ConstellationVM[]) {
       return
     }
 
+    // POP 回到无 idx 的记录（评审 I1）：应用内 push 都带 idx，所以挂载前就存在的历史只可能是
+    // 栈底首条——方向必为后退，按退场动画处理（§4.3「后退 = 逐层退场动画」），并把 idxRef 归位
+    // 到 0，让后续前进/后退的序号比较继续成立。外部替换（REPLACE，无 idx）不是 POP，仍走
+    // instant（保持「外部替换按前进」的语义）。
+    if (navType === 'POP' && idx === undefined) {
+      idxRef.current = 0
+      applyRoute(parsed, 'back')
+      return
+    }
+
     const prev = idxRef.current
     idxRef.current = idx ?? prev
     if (idx === undefined || idx === prev) {
@@ -494,7 +511,8 @@ export function useM3xNav(projects: ConstellationVM[]) {
     }
     if (idx > prev) applyRoute(parsed, 'instant')
     else applyRoute(parsed, 'back')
-  }, [location, applyRoute])
+    // navigationType 与 location 同源于一次导航，加进依赖不会引发额外重跑（上面有 lastLocation 守卫）
+  }, [location, applyRoute, navigationType])
 
   const level: Level = route.name === 'canvas' ? 2 : route.name === 'project' ? 1 : 0
 
