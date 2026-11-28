@@ -30,9 +30,13 @@ App 与设计稿（SSOT：`design-X1-refine-412.html`）不同的每一处都必
 | PROP-001 | 模型菜单 · expanded / medium | `.comp-tools{overflow-x:auto}`（L409）把向上展开的菜单整块裁掉；可见性取样 0 / 140（CP2 执行期实测复核成立） | 随 SSOT 修订改为 `overflow-x:visible`（工具条在 expanded / medium 不再是滚动条，compact 的两行布局由 412 层自有规则接管） | 菜单完全在工具条盒子之外，用户永远看不到它；设计稿里从没被真正打开过 | 已按“工具条也用 overflow:visible”修订 SSOT（L409） | SSOT 修订 | CP2（2026-11-28） |
 | PROP-002 | 模型菜单 · compact | 菜单可见（取样 98 / 140），但右对齐使左缘伸出内容区约 60px（CP2 执行期实测：menuLeft 111 → 修订前 −6，内容左缘 63） | 随 SSOT 修订：412 层加 `#canvas[data-size="compact"] #modelMenu{left:0;right:auto}`，菜单改左对齐 chip 展开 | 菜单左侧伸出屏幕 | 已按“夹紧左边缘”修订 SSOT（412 层追加一条规则） | SSOT 修订 | CP2（2026-11-28） |
 | PROP-003 | 模型菜单 · 触发方式 | **执行期更正：原判断有误。** SSOT 的通用 anchor 绑定（L2569–2576）本来就覆盖 `#modelChip`，点 chip 即开合菜单——CP2 执行期在真实浏览器里点击实测：`aria-expanded` 翻转、`.open` 挂上 | 点 chip 开合菜单——与设计稿行为一致，无需改任何一侧 | 原登记“设计稿没绑触发脚本”是对 L2555–2563 附近的误读；SSOT 无需回写 | 已在 CP2 追认“点 chip 开合”即设计稿行为；`states.ts` 的过时注释一并更正 | SSOT 修订（核实后无需改动） | CP2（2026-11-28） |
-| PROP-004 | 星座头 · 项目名过长 | `.const-label` 无 overflow/text-overflow 处理（L160；compact L809 只改高度字号），名字是裸文本节点，超长时整串画出胶囊、compact 下画出画布右缘（V-31 实测：72 字名 expanded 档文本 x 到 1008、compact 档到 1035 > 394；截图 `.superpowers/sdd/X1-412-phase-3/evidence/shots/name-*`） | 暂忠实复现（真实项目路径会很长） | SSOT 只画了短演示名；真实数据的必然形态没画 | 建议修订 SSOT：`.const-label` 内名字加 `overflow:hidden;text-overflow:ellipsis`（与 `#modelChipTxt` 同款手法，L421） | 待用户决定 |
-| PROP-005 | 节点标题 · 超长不可断词 | `.node-t` 无断词/省略处理（L1925 的 title 属性已有，视觉层裸排），超长不可断词（长英文串）把节点标题行撑出星座 | 暂忠实复现 | 同 PROP-004：真实数据形态没画 | 建议修订 SSOT：`.node-t` 加 `overflow:hidden`（多行截断策略请用户定：单行省略 or 双行 -webkit-line-clamp） | 待用户决定 |
 
 ## 待用户决定
 
-（空——CP2 于 2026-11-28 清零。此后新条目先入本节，批准后移入上表。）
+CP2 于 2026-11-28 清零。此后新条目先入本节，批准后移入上表。下面两条来自第 3 期任务 3 派单前的压力形态探针（上位计划附录 A 的 `V-31`）：SSOT 只画了演示数据，真实数据里过长 / 不可断的文本会让它自己的样式出错。App 的样式全部来自生成切片、不得手改，所以只能如实复现，等修订 SSOT。**请在 CP3 定夺。**
+
+| 编号 | 表面 | SSOT | App | 原因 | 建议的 SSOT 修订 | 批准 |
+|------|------|------|-----|------|------|------|
+| PROP-004 | 星座头 · 项目名过长 | `.const-label{…;min-width:0;white-space:nowrap}`（L160；compact 档 L809 只改高度与字号）没有溢出处理；项目名是按钮里的裸文本节点（L1984），在 `inline-flex` 里是一个不可收缩的匿名 flex 项 | 与 SSOT 一致地溢出：项目名超出胶囊、裸露在星座的虚线边上；compact 档伸出画布右缘被裁掉 | `V-31` 实测（72 个汉字的项目名）：expanded 档胶囊盒子 x 74..681、名字文本 x 108..1008；compact 档胶囊盒子 x 27..367、名字文本 x 63..1035（画布右缘 394），`#world` 的 scrollWidth / clientWidth = 1078 / 394。截图见执行工作区 `X1-412-phase-3/evidence/shots/name-*.png` | L1984 的模板把项目名包成 `<span class="const-name">`；加 `.const-label{max-width:100%}` 与 `.const-label .const-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`（手法同 `#modelChipTxt`，L421） | 待用户决定（CP3） |
+| PROP-005 | 会话节点标题 · 含超长的不可断词 | `.node-t{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2}`（L179）没有 `overflow-wrap`；compact 档 `.node` 是纵向 flex 列（`.const-field`，L813–816）里的流内子项（L817 起），`min-width:auto` 让它被内容撑开 | 与 SSOT 一致地出错：expanded 档标题里的不可断长词被硬裁、没有省略号；compact 档节点被撑到比画布宽，同列的兄弟节点一并被拉宽，右侧连同 `.node-more` 按钮一起被裁掉 | `V-31` 实测（标题为 108 个字符的不可断长词）：expanded 档 `div.node-t` 的 scrollWidth / clientWidth = 641 / 145；compact 档 `article.node` 矩形 x 27..781（画布右缘 394）。中文长标题在两档下都正常（两行截断加省略号，是设计稿既定的行为）。截图见 `evidence/shots/longEN-*.png` | L179 加 `overflow-wrap:anywhere`；compact 档的 `.node` 规则（L817 段）加 `min-width:0` | 待用户决定（CP3） |
+
