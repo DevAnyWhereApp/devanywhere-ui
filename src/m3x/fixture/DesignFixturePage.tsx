@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
-import { ConfirmState, ModelMenuState, TopBarState, WorldState } from '@/m3x/fixture/states'
+import { ConfirmState, ModelMenuState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -26,7 +26,9 @@ export default function DesignFixturePage() {
 
   return (
     <CanvasRoot size={size} level={level}>
-      <div id="l2">{state === 'l2.topbar' ? <TopBarState /> : state === 'l2.world' ? <WorldState /> : null}</div>
+      {/* l2.topbar 与 l2.world 用同一个 WorldState：顶栏背后是已移植的世界（星尘 + 星座 + 轨道条），
+          compact 档顶栏背后透出的星座图鉴 / 轨道条因此两侧一致（states.ts l2.topbar 的 W3 已不再挂起）。 */}
+      <div id="l2">{state === 'l2.topbar' || state === 'l2.world' ? <WorldState /> : null}</div>
       {state === 'l0.chat.menu-model' && <ModelMenuState />}
       {state === 'ov.confirm' && <ConfirmState />}
     </CanvasRoot>

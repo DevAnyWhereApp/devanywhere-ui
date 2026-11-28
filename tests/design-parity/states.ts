@@ -22,9 +22,8 @@ export type ParityState = {
 export const STATES: ParityState[] = [
   {
     id: 'l2.topbar', sizes: ['expanded', 'medium', 'compact'], root: '#l2 .cv-top',
-    // 顶栏裁剪区的底部 4 行（y=56–59）被 412 专项层的星座图鉴顶边占据（--surf-low 底色）；
-    // 图鉴随世界渲染移植（任务 3.2）与轨道条（任务 8.1）到位后解除挂起。
-    w3Blocked: { compact: '顶栏背后是尚未移植的星座图鉴 / 轨道条（任务 3.2、8.1）' },
+    // 顶栏背后渲染已移植的世界（固定装置里与 l2.world 同用 WorldState = 顶栏 + 星尘 + 世界）；
+    // compact 的 W3 自任务 1 修复轮起不再挂起——修复轮实测四个主题差异均 0.000%（≤ 0.1% 门槛）。
   },
   {
     // 模型 chip + 展开的模型 / 推理力度菜单（SSOT L1311–1322）。
