@@ -8,6 +8,9 @@ import vm from 'node:vm';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SSOT_REL = 'design-proposals/m3x/design-X1-refine-412.html';
+// 补稿件（§5.2「或新增补稿件」通道）：CP2 批准后，它本身是这 17 个状态的产品样式事实源。
+// 它的底是 SSOT 渲染后的 DOM 快照，不切片；只切 <style id="sup"> 段（按标记定位，行号漂移免疫）。
+const SUP01_REL = 'design-proposals/m3x/design-X1-412-sup-01.html';
 const OUT = join(ROOT, 'src/m3x/generated');
 const PIN = join(ROOT, 'scripts/design/ssot-pin.json');
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
@@ -38,7 +41,7 @@ const SLICES = [
   ['s18-reduced-motion.css', [[755, 756]]],
   ['s19-narrow-media.css', [[758, 758]], 'productOnly'],
   ['s20-compact-v1.css', [[759, 774]]],
-  ['s21-x1r412.css', [[777, 998]]],        // <style id="x1r412"> 与 </style> 之间；把标签行切进去会让本层第一条规则的选择器被拼坏
+  ['s21-x1r412.css', [[777, 1001]]],       // <style id="x1r412"> 与 </style> 之间；把标签行切进去会让本层第一条规则的选择器被拼坏
 ];
 
 // 稿架选择器（§1.4 的 H 表）。productOnly 切片里命中的规则被剔除。
@@ -58,28 +61,52 @@ for (const [name, ranges, opt] of SLICES) {
   if (opt === 'productOnly') css = dropHarnessRules(css);
   files.set(name, css);
 }
-files.set('index.css', SLICES.map(([name]) => `@import "./${name}";`).join('\n') + '\n');
-files.set('sprite.inner.html', lines(1004, 1075));       // <symbol> 集合，原样
+
+// 补稿件切片：只取 <style id="sup"> 段（s22，级联在 s21 之后）。段内若出现稿架选择器属事故，直接失败。
+const supSource = readFileSync(join(ROOT, SUP01_REL), 'utf8');
+const supMatch = supSource.match(/<style id="sup">([\s\S]*?)<\/style>/);
+if (!supMatch) { console.error('补稿件里找不到 <style id="sup"> 段：' + SUP01_REL); process.exit(1); }
+const SUP_CSS = supMatch[1] + '\n';
+const HARNESS_LEAK = [/^#toolbar\b/, /^#stage\b/, /^#notesPanel\b/, /^\.tb-/, /^#sizebar\b/, /^#canvas$/];
+for (const m of SUP_CSS.matchAll(/(^|[\n}])\s*([^@{}\n][^{}]*?)\s*\{/g)) {
+  const sel = m[2].split(',')[0].trim().split('\n')[0].trim();
+  if (HARNESS_LEAK.some((re) => re.test(sel))) {
+    console.error(`补稿件 sup 段混入了稿架选择器「${sel}」——稿架样式不得进产品切片。`);
+    process.exit(1);
+  }
+}
+files.set('s22-sup.css', SUP_CSS);
+
+files.set('index.css', SLICES.map(([name]) => `@import "./${name}";`).join('\n') + '\n' + '@import "./s22-sup.css";\n');
+files.set('sprite.inner.html', lines(1007, 1078));       // <symbol> 集合，原样
 
 // 演示数据：在沙箱里执行 SSOT 自己的数据字面量，产物不可能与 SSOT 不一致。
 const sandbox = {};
 vm.createContext(sandbox);
-vm.runInContext(lines(1890, 1914) + '\n;globalThis.__demo = { ACC, PROV_IC, PROJECTS, TOOLS, TOOL_PANE };', sandbox);
+vm.runInContext(lines(1893, 1917) + '\n;globalThis.__demo = { ACC, PROV_IC, PROJECTS, TOOLS, TOOL_PANE };', sandbox);
 files.set('demo-data.json', JSON.stringify(sandbox.__demo, null, 2) + '\n');
 
 const manifest = {
   ssot: { path: SSOT_REL, sha256: sha256(source) },
-  slices: SLICES.map(([name, ranges]) => ({ file: name, ranges, sha256: sha256(files.get(name)) })),
+  supplements: [{ path: SUP01_REL, sha256: sha256(supSource) }],
+  slices: [
+    ...SLICES.map(([name, ranges]) => ({ file: name, ranges, sha256: sha256(files.get(name)) })),
+    { file: 's22-sup.css', source: SUP01_REL, sha256: sha256(SUP_CSS) },
+  ],
 };
 files.set('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
 
 const args = new Set(process.argv.slice(2));
-if (manifest.ssot.sha256 !== JSON.parse(readFileSync(PIN, 'utf8')).sha256) {
+const pin = JSON.parse(readFileSync(PIN, 'utf8'));
+const changed = [];
+if (manifest.ssot.sha256 !== pin.sha256) changed.push(`SSOT ${manifest.ssot.sha256}`);
+if (manifest.supplements[0].sha256 !== pin.sup01) changed.push(`补稿01 ${manifest.supplements[0].sha256}`);
+if (changed.length > 0) {
   if (!args.has('--accept-ssot')) {
-    console.error(`SSOT 的 sha256 已变为 ${manifest.ssot.sha256}。先走 §5.2 修订协议，再用 --accept-ssot。`);
+    console.error(`设计事实源的 sha256 已变（${changed.join('；')}）。先走 §5.2 修订协议，再用 --accept-ssot。`);
     process.exit(1);
   }
-  writeFileSync(PIN, JSON.stringify({ sha256: manifest.ssot.sha256 }) + '\n');
+  writeFileSync(PIN, JSON.stringify({ sha256: manifest.ssot.sha256, sup01: manifest.supplements[0].sha256 }) + '\n');
 }
 
 let stale = false;

@@ -1,8 +1,14 @@
 {
   "ssot": {
     "path": "design-proposals/m3x/design-X1-refine-412.html",
-    "sha256": "5d253a052f6672097676c1705d185344a2231b6077e098cffbf4188b49ec821a"
+    "sha256": "637bcbef73bd7ea165e3408044957f8fe48e8bbdb1f67ac221b8c0096e6638dd"
   },
+  "supplements": [
+    {
+      "path": "design-proposals/m3x/design-X1-412-sup-01.html",
+      "sha256": "9e9bd42c72c680b5c3ab7819433c6b8d0e13c554297a5dc83e25c5425c6e2ba5"
+    }
+  ],
   "slices": [
     {
       "file": "s01-tokens-base.css",
@@ -66,7 +72,7 @@
           463
         ]
       ],
-      "sha256": "8a57bfa7865930ff1ff7299170e64290a7b71b5a3afc5cc1355fc247788da47e"
+      "sha256": "0fcc0a51177e404d5c5f29966c3b4199e42a31efd9bfda3b6dd3bf0f0b8655c6"
     },
     {
       "file": "s07-terminal.css",
@@ -213,10 +219,15 @@
       "ranges": [
         [
           777,
-          998
+          1001
         ]
       ],
-      "sha256": "4a0704ac3e3fbd85b0e9ea83f48e5571da283813be1bc9a72cd5d3376edee330"
+      "sha256": "952818e11cc56f3acb51919f098fa9a24899aaeb83b2c7504279bd75b4a4bbf0"
+    },
+    {
+      "file": "s22-sup.css",
+      "source": "design-proposals/m3x/design-X1-412-sup-01.html",
+      "sha256": "f98dd625ce5157dcc07fe4ccb0f7f34cc91d3f842312b0669f48d7bd1f3916e2"
     }
   ]
 }

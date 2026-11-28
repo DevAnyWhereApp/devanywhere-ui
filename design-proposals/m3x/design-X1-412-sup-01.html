@@ -8,7 +8,8 @@
 <style>
 /* ============================================================
    X1-412 回填补稿 · 第一批：C01 C02 C10 C18 C21 C24 C28 C29
-   状态：待确认。确认后按计划 §5.2 并入 design-X1-refine-412.html。
+   状态：CP2 已确认（2026-11-28）。按 §5.2「或新增补稿件」，本页即这 17 个状态的产品事实源；
+   style#sup 段经 design:extract 切为 s22-sup.css。
    本页的底是 SSOT 渲染后的真实 DOM；CSS 里只有标注为 sup 的那一段是新增的。
    ============================================================ */
 :root{
@@ -1014,7 +1015,7 @@ input,textarea,select{font-family:inherit;color:inherit}
 <style id="sup">
 /* ============================================================
    回填 · 第一批（C01 C02 C10 C18 C21 C24 C28 C29）
-   状态：待确认。确认后按计划 §5.2 并入 SSOT；在此之前只存在于本补稿件。
+   状态：CP2 已确认（2026-11-28）。本段切为 s22-sup.css，随 index.css 进产品级联。
    本页其余 CSS 是从 design-X1-refine-412.html 原样切出来的，只有下面这一段是新增。
    规则：补稿件的元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出来。
    ============================================================ */
@@ -1285,8 +1286,9 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-sup="c01-cli"] #trailNodeCli{display:inline-flex}
 /* C29：五个项目，等分网格 */
 #canvas[data-sup="c29-layout"] .constellation.sup .const-halo{display:none}
-
-/* 工具条里的分组标签（仅稿架） */
+</style>
+<style>
+/* 稿架 chrome（非产品，不进切片）：补稿状态切换器的分组标签 */
 .tb-grp{font-size:12px;font-weight:700;color:#b6aea7;margin:0 6px 0 4px;white-space:nowrap}
 </style>
 </head>
@@ -2406,6 +2408,7 @@ function openSup(id){
   $$('#notesPanel .np-body > [data-note]').forEach(function(n){n.hidden=n.getAttribute('data-note')!=='intro'&&n.getAttribute('data-note')!==id;});
 }
 $$('#tbNav .tb-btn').forEach(function(b){b.addEventListener('click',function(){openSup(b.getAttribute('data-sup'));});});
+window.openSup=openSup;   /* 对账驱动入口（designSetup 经 (0,eval) 调用全局函数） */
 $('#tbNotes').addEventListener('click',function(){$('#notesPanel').classList.add('open');this.setAttribute('aria-expanded','true');});
 $('#notesClose').addEventListener('click',function(){$('#notesPanel').classList.remove('open');$('#tbNotes').setAttribute('aria-expanded','false');});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#notesPanel').classList.contains('open')){$('#notesPanel').classList.remove('open');$('#tbNotes').setAttribute('aria-expanded','false');}});

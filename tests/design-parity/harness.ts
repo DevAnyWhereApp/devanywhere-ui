@@ -8,6 +8,8 @@ import type { ParityState, Theme } from './states';
 import type { Size } from '../../src/m3x/shell/CanvasRoot';
 
 export const SSOT_URL = new URL('../../design-proposals/m3x/design-X1-refine-412.html', import.meta.url).href;
+// 补稿件（CP2 批准，§5.2「或新增补稿件」）：它是其 17 个状态的产品事实源，状态经全局 openSup(id) 驱动。
+export const SUP01_URL = new URL('../../design-proposals/m3x/design-X1-412-sup-01.html', import.meta.url).href;
 export const THEMES: ReadonlyArray<Theme> = ['spring', 'sky', 'lime', 'lilac'];
 export const DESIGN_VIEWPORT = {                                    // V-02
   expanded: { width: 1308, height: 900 },
@@ -96,7 +98,7 @@ export async function openDesignPage(browser: Browser): Promise<Page> {
 
 export async function openDesign(browser: Browser, size: Size, theme: Theme, state: ParityState): Promise<Side> {
   const page = await seededPage(browser, DESIGN_VIEWPORT[size]);
-  await page.goto(SSOT_URL);
+  await page.goto(state.designUrl ?? SSOT_URL);
   await page.waitForFunction(() => document.querySelectorAll('#world .node').length > 0);
   await page.evaluate(({ theme, size, setup, interact }) => {
     const w = window as any;

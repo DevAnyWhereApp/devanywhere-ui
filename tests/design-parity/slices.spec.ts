@@ -6,10 +6,13 @@ import { test, expect, type Page } from '@playwright/test';
 
 const OUT = fileURLToPath(new URL('../../src/m3x/generated/', import.meta.url));
 const SSOT_FILE = new URL('../../design-proposals/m3x/design-X1-refine-412.html', import.meta.url).href;
+const SUP01_FILE = new URL('../../design-proposals/m3x/design-X1-412-sup-01.html', import.meta.url).href;
 
 // 自包含（V-16）：把样式表里的规则拍平成序列化文本，媒体规则按子规则展开。
 // dropHarness = true 时剔除稿架规则（§1.4 的 H 表）与设备画框规则——那是刻意不移植的。
-function collectRules({ dropHarness }: { dropHarness: boolean }): string[] {
+// onlySheetId：只收某个 <style id> 的规则（补稿件里除了 sup 段还有 SSOT 的转录，
+// 转录不是事实源——SSOT 本身才是——所以对账只看 sup 段）。
+function collectRules({ dropHarness, onlySheetId }: { dropHarness: boolean; onlySheetId?: string }): string[] {
   const HARNESS = /^#toolbar\b|^\.tb-|^#sizebar\b|^#stage\b|^#notesPanel\b|^\.np-|^body$|^#canvas$|^#canvas\[data-size="(medium|compact)"\]$/;
   const skip = (sel: string | undefined) => dropHarness && sel !== undefined && HARNESS.test(sel);
   const out: string[] = [];
@@ -23,13 +26,16 @@ function collectRules({ dropHarness }: { dropHarness: boolean }): string[] {
       out.push(r.cssText);
     }
   };
-  for (const s of Array.from(document.styleSheets)) walk(s.cssRules);
+  for (const s of Array.from(document.styleSheets)) {
+    if (onlySheetId && (s.ownerNode as Element)?.id !== onlySheetId) continue;
+    walk(s.cssRules);
+  }
   return out;
 }
 
 const tally = (rules: string[]) => { const m = new Map<string, number>(); for (const r of rules) m.set(r, (m.get(r) ?? 0) + 1); return m; };
 
-test('切片无损：生成切片解析出的规则 = SSOT 的规则 − 稿架规则', async ({ browser }) => {
+test('切片无损：生成切片解析出的规则 = SSOT 的规则 + 补稿件 sup 段的规则 − 稿架规则', async ({ browser }) => {
   const bundle = readdirSync(OUT).filter((f) => /^s\d\d-.*\.css$/.test(f)).sort()
     .map((f) => readFileSync(OUT + f, 'utf8')).join('\n');
   expect(bundle).not.toMatch(/<\/?style/);
@@ -38,11 +44,17 @@ test('切片无损：生成切片解析出的规则 = SSOT 的规则 − 稿架�
   await design.goto(SSOT_FILE);
   const expected = await design.evaluate(collectRules, { dropHarness: true });
 
+  // 补稿件（CP2 批准）：它的 <style id="sup"> 段切为 s22，是这 17 个状态的事实源；其余段是 SSOT 的转录，不计入。
+  const sup: Page = await browser.newPage();
+  await sup.goto(SUP01_FILE);
+  const supRules = await sup.evaluate(collectRules, { dropHarness: true, onlySheetId: 'sup' });
+  const expectedAll = [...expected, ...supRules];
+
   const blank: Page = await browser.newPage();
   await blank.setContent(`<style>${bundle}</style>`);
   const actual = await blank.evaluate(collectRules, { dropHarness: false });
 
-  const e = tally(expected), a = tally(actual);
+  const e = tally(expectedAll), a = tally(actual);
   const diff = [...new Set([...e.keys(), ...a.keys()])].filter((r) => e.get(r) !== a.get(r));
-  expect(diff, '与 SSOT 不一致的规则').toEqual([]);
+  expect(diff, '与设计事实源不一致的规则').toEqual([]);
 });

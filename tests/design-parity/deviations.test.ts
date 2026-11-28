@@ -41,8 +41,8 @@ describe('偏差登记表本身', () => {
     const pending = deviations.filter((d) => !d.approved).map((d) => d.id);
     const approved = deviations.filter((d) => d.approved).map((d) => d.id);
     expect(approved.length).toBeGreaterThan(0);
-    // 登记表里凡是"待用户决定"的，都不能被当成已批准
-    expect(pending).toEqual(expect.arrayContaining(['PROP-001', 'PROP-002']));
-    expect(approved).not.toContain('PROP-001');
+    // CP2（2026-11-28）之后登记表应当清零"待"项；PROP-001～003 已批准（模型菜单两处修订 + 触发方式追认）
+    expect(pending).toEqual([]);
+    expect(approved).toEqual(expect.arrayContaining(['PROP-001', 'PROP-002', 'PROP-003', 'DEV-013']));
   });
 });
