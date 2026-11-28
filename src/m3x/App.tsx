@@ -9,7 +9,8 @@ import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { CanvasRoot, type Size } from '@/m3x/shell/CanvasRoot'
 import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
-import { parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
+import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
+import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { DELETE_CONFIRM_PROPS, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
 import { seededRandom } from '@/m3x/motion/seededRandom'
 import { Stars } from '@/m3x/shell/Stars'
@@ -18,7 +19,7 @@ import { useWindowSize } from '@/m3x/shell/useWindowSize'
 import { SessionProtectionProvider, useSessionProtectionActions } from '@/shared/context/SessionProtectionContext'
 import { WebSocketProvider, useWebSocket } from '@/shared/context/WebSocketContext'
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings'
-import { readLayout, saveLayout } from '@/m3x/viewmodels'
+import { readLayout, saveLayout, FIXED_TOOLS } from '@/m3x/viewmodels'
 import { composeConstellations } from '@/m3x/shell/composeConstellations'
 
 /**
@@ -111,6 +112,17 @@ function M3xWorkspace({ size }: { size: Size }) {
   const nav = useM3xNav(constellations)
   const sel = trailOf(constellations, nav.route)
 
+  // L1 项目星座的当前项目（任务 6）：L1 在 project 路由显示，session / tool 路由时 #l1 虽已让位
+  // L0 但内容保持在 DOM 里（SSOT openNode/openTool 只摘 #l1 的 .show，不清 renderL1 的产出），
+  // 所以这三种路由都挂 ProjectLayer；canvas 路由不挂（#l1 整层隐藏）。
+  const l1Project = useMemo(() => {
+    const r = nav.route
+    if (r.name === 'project') return findConstellation(constellations, r.projectId)
+    if (r.name === 'session') return findNodeVM(constellations, r.sessionId)?.proj ?? null
+    if (r.name === 'tool') return findConstellation(constellations, r.projectId)
+    return null
+  }, [constellations, nav.route])
+
   // 任务 5 的画布动作接线（节点菜单四动作 / FAB 三动作 / 新建会话 / 删除确认链）：
   // 依赖全部来自旧数据层（补充说明 §1.6：复用既有新建会话流程，不另起一套 API 调用）。
   const canvas = useCanvasActions({
@@ -145,9 +157,18 @@ function M3xWorkspace({ size }: { size: Size }) {
           onFabAction={canvas.onFabAction}
         />
       </div>
-      {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）随任务 6 进来 */}
+      {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）= 任务 6 的 ProjectLayer。
+          工具副标题本期用 SSOT 的固定值（FIXED_TOOLS，缺口记任务报告）。 */}
       <div id="l1">
         <L1TrailTop name={sel.l1Name} />
+        {l1Project && (
+          <ProjectLayer
+            project={l1Project}
+            tools={FIXED_TOOLS}
+            onOpenNode={(sessionId) => nav.openNode(sessionId)}
+            onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
+          />
+        )}
       </div>
       {/* L0 沉浸层的壳（SSOT L1161-1173）：.l0-panes（chat/term/files/git/board/stats）随任务 7 进来 */}
       <div id="l0">

@@ -227,6 +227,21 @@ export function toToolVM(id: string, sub: string): ToolVM {
   }
 }
 
+// SSOT L1910-1916 TOOLS 字面量的副标题（s 字段）。副标题是动态数据的占位（git 分支状态、
+// files 改动数等，后续期接入），本期产品入口与固定装置用同一组固定值（任务 6 补充说明裁定 2）；
+// src/m3x/tests/l1.test.tsx 把这组值与 generated/demo-data.json 的 TOOLS 逐字段钉死。
+const FIXED_TOOL_SUBS: Readonly<Record<string, string>> = {
+  term: 'v2 · 2 个标签 · zsh/bash',
+  files: '树 + 编辑器 · 6 个改动文件',
+  git: '四视图 · feat/terminal-v2 ↑2↓1',
+  board: 'GitHub Issues · Open 5 · Closed 3',
+  stats: 'bundled 插件节点',
+}
+
+/** 五个工具节点的 VM（SSOT TOOLS 的顺序：term/files/git/board/stats，经 toToolVM 组装）。 */
+export const FIXED_TOOLS: ReadonlyArray<ToolVM> =
+  Object.keys(FIXED_TOOL_SUBS).map((id) => toToolVM(id, FIXED_TOOL_SUBS[id]))
+
 // ---------------- 画布布局偏好（拖动后的持久化，走 writeUserPreference 服务端同步） ----------------
 
 export const LAYOUT_KEY = 'm3xCanvasLayout'
