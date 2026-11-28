@@ -41,8 +41,8 @@ describe('偏差登记表本身', () => {
     const pending = deviations.filter((d) => !d.approved).map((d) => d.id);
     const approved = deviations.filter((d) => d.approved).map((d) => d.id);
     expect(approved.length).toBeGreaterThan(0);
-    // CP2（2026-11-28）之后登记表应当清零"待"项；PROP-001～003 已批准（模型菜单两处修订 + 触发方式追认）
-    expect(pending).toEqual([]);
+    // CP2 批准了 PROP-001～003（模型菜单三件）；PROP-004/005（V-31 探针发现的 SSOT 长文本溢出缺陷）待用户在 CP3 决定
+    expect(pending).toEqual(expect.arrayContaining(['PROP-004', 'PROP-005']));
     expect(approved).toEqual(expect.arrayContaining(['PROP-001', 'PROP-002', 'PROP-003', 'DEV-013']));
   });
 });

@@ -30,6 +30,8 @@ App 与设计稿（SSOT：`design-X1-refine-412.html`）不同的每一处都必
 | PROP-001 | 模型菜单 · expanded / medium | `.comp-tools{overflow-x:auto}`（L409）把向上展开的菜单整块裁掉；可见性取样 0 / 140（CP2 执行期实测复核成立） | 随 SSOT 修订改为 `overflow-x:visible`（工具条在 expanded / medium 不再是滚动条，compact 的两行布局由 412 层自有规则接管） | 菜单完全在工具条盒子之外，用户永远看不到它；设计稿里从没被真正打开过 | 已按“工具条也用 overflow:visible”修订 SSOT（L409） | SSOT 修订 | CP2（2026-11-28） |
 | PROP-002 | 模型菜单 · compact | 菜单可见（取样 98 / 140），但右对齐使左缘伸出内容区约 60px（CP2 执行期实测：menuLeft 111 → 修订前 −6，内容左缘 63） | 随 SSOT 修订：412 层加 `#canvas[data-size="compact"] #modelMenu{left:0;right:auto}`，菜单改左对齐 chip 展开 | 菜单左侧伸出屏幕 | 已按“夹紧左边缘”修订 SSOT（412 层追加一条规则） | SSOT 修订 | CP2（2026-11-28） |
 | PROP-003 | 模型菜单 · 触发方式 | **执行期更正：原判断有误。** SSOT 的通用 anchor 绑定（L2569–2576）本来就覆盖 `#modelChip`，点 chip 即开合菜单——CP2 执行期在真实浏览器里点击实测：`aria-expanded` 翻转、`.open` 挂上 | 点 chip 开合菜单——与设计稿行为一致，无需改任何一侧 | 原登记“设计稿没绑触发脚本”是对 L2555–2563 附近的误读；SSOT 无需回写 | 已在 CP2 追认“点 chip 开合”即设计稿行为；`states.ts` 的过时注释一并更正 | SSOT 修订（核实后无需改动） | CP2（2026-11-28） |
+| PROP-004 | 星座头 · 项目名过长 | `.const-label` 无 overflow/text-overflow 处理（L160；compact L809 只改高度字号），名字是裸文本节点，超长时整串画出胶囊、compact 下画出画布右缘（V-31 实测：72 字名 expanded 档文本 x 到 1008、compact 档到 1035 > 394；截图 `.superpowers/sdd/X1-412-phase-3/evidence/shots/name-*`） | 暂忠实复现（真实项目路径会很长） | SSOT 只画了短演示名；真实数据的必然形态没画 | 建议修订 SSOT：`.const-label` 内名字加 `overflow:hidden;text-overflow:ellipsis`（与 `#modelChipTxt` 同款手法，L421） | 待用户决定 |
+| PROP-005 | 节点标题 · 超长不可断词 | `.node-t` 无断词/省略处理（L1925 的 title 属性已有，视觉层裸排），超长不可断词（长英文串）把节点标题行撑出星座 | 暂忠实复现 | 同 PROP-004：真实数据形态没画 | 建议修订 SSOT：`.node-t` 加 `overflow:hidden`（多行截断策略请用户定：单行省略 or 双行 -webkit-line-clamp） | 待用户决定 |
 
 ## 待用户决定
 
