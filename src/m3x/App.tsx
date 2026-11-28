@@ -1,14 +1,123 @@
-import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
-import { CanvasRoot } from '@/m3x/shell/CanvasRoot'
-import { useWindowSize } from '@/m3x/shell/useWindowSize'
+import { useMemo } from 'react'
+import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 
-// 本期真实外壳只渲染产品根；三层画布从第 3 期起挂进来。?__design=1 时换成固定装置页（它从 URL 取档位，不走这个 hook）。
+import { AuthProvider } from '@/modules/auth'
+import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
+import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
+import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
+import { CanvasRoot, type Size } from '@/m3x/shell/CanvasRoot'
+import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
+import { parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
+import { seededRandom } from '@/m3x/motion/seededRandom'
+import { Stars } from '@/m3x/shell/Stars'
+import { World } from '@/m3x/shell/World'
+import { useWindowSize } from '@/m3x/shell/useWindowSize'
+import { SessionProtectionProvider, useSessionProtectionActions } from '@/shared/context/SessionProtectionContext'
+import { WebSocketProvider, useWebSocket } from '@/shared/context/WebSocketContext'
+import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings'
+import { readLayout, toConstellationVM } from '@/m3x/viewmodels'
+
+/**
+ * 迁移期的路由 basename（补充说明 §1.2）：BASE_URL 去掉尾斜杠后与 /m3x.html 拼接，
+ * 不抢旧壳（index.html）的 /、/session/:id 等路径——开发期 /m3x.html/xxx 由 vite 的 dev
+ * 中间件改写回 /m3x.html；第 10 期入口互换时把这条改成空串，五个 §4.3 路径的定义一个字不用动。
+ */
+const M3X_BASENAME = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/m3x.html`
+
+// 本期真实外壳：Provider 只包 useM3xNav / useProjectsState 真正消费的三个（能少包就少包，补充说明 §1.8）：
+// - AuthProvider：WebSocketProvider 内部 useAuth 取连接凭据（auth token / bypass）；
+// - WebSocketProvider：useProjectsState 只用它的 subscribe（统一事件流的会话/项目增量）；
+// - SessionProtectionProvider：isSessionProcessing——运行状态 isRunning 的来源（api.runningSessions
+//   每 5s 对账 + ws status 帧），attention 用 useProjectsState 自己维护的 attentionSessionIds。
+// 不包：I18nextProvider（i18n 在 main.tsx 的模块导入里已对默认实例 init，useTranslation 可用）、
+// ThemeProvider / UiPreferencesProvider（新壳有自己的 M3xThemeProvider，已在入口挂）、
+// PluginsProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区 UI 的依赖，新壳本期不渲染它们）。
+// 不挂 ProtectedRoute：新壳本期不做自己的鉴权门（与旧壳共享会话，未登录时的接口行为由 api 层决定）。
 export function M3xApp() {
   const size = useWindowSize()
 
   return (
-    <DesignFixture>
-      <CanvasRoot size={size} level={2} />
-    </DesignFixture>
+    <BrowserRouter basename={M3X_BASENAME}>
+      {/* Provider 树包在 DesignFixture 的内层：固定装置页不发任何网络请求（计划 §3.3）——
+          Auth/WS/SessionProtection 一挂就有 auth 探测、/ws 连接与每 5s 的运行会话对账，
+          48 个对账状态每个都开一份会把这个套件压垮。只有真实数据外壳吃它们（补充说明 §1.8）。 */}
+      <DesignFixture>
+        <AuthProvider>
+          <WebSocketProvider>
+            <SessionProtectionProvider>
+              <M3xWorkspace size={size} />
+            </SessionProtectionProvider>
+          </WebSocketProvider>
+        </AuthProvider>
+      </DesignFixture>
+    </BrowserRouter>
+  )
+}
+
+// 真实数据从本任务起进产品入口（补充说明 §1.8）：旧壳的数据层（useProjectsState）取项目与会话，
+// 经 toConstellationVM 映射成画布 VM。三层的壳按 SSOT 静态骨架立起来；#l1Body（任务 6）与
+// .l0-panes（任务 7）本任务不画。世界渲染的事件回调（节点点击 / 星座打开）随任务 5 的交互接线。
+function M3xWorkspace({ size }: { size: Size }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const { isMobile } = useDeviceSettings({ trackPWA: false })
+  const { subscribe } = useWebSocket()
+  const { isSessionProcessing } = useSessionProtectionActions()
+
+  // 深链的 sessionId（/session/:id）交给旧数据层做「不在分页项目里」的后端查找
+  const sessionId = useMemo(() => {
+    const route = parseM3xPath(pathname)
+    return route.name === 'session' ? route.sessionId : undefined
+  }, [pathname])
+
+  const { projects, sidebarSharedProps } = useProjectsState({
+    sessionId,
+    navigate,
+    subscribe,
+    isMobile,
+    isSessionProcessing,
+    // 新壳的 URL 即状态（DEC-04）：'/' 就是画布，旧壳的 W-B② 位置记忆恢复（落地后重定向到
+    // 上次会话）在这里关掉——深链恢复由 URL 本身承担。
+    restoreLocation: false,
+  })
+
+  // 画布布局：拖动重排的持久化（DEC-05）；本任务只读不写（拖动随任务 5）
+  const constellations = useMemo(() => {
+    const layout = readLayout()
+    const attention = sidebarSharedProps.attentionSessionIds
+    return projects.map((p, i) =>
+      toConstellationVM(p, i, {
+        isRunning: (id) => isSessionProcessing(id),
+        attention,
+        layout,
+        total: projects.length,
+      }),
+    )
+  }, [projects, sidebarSharedProps.attentionSessionIds, isSessionProcessing])
+
+  const nav = useM3xNav(constellations)
+  const sel = trailOf(constellations, nav.route)
+
+  // 装饰随机按 DEV-009：产品运行时用按 id 播种的伪随机源（重渲染不跳变）
+  const starsRng = useMemo(() => seededRandom('m3x:stars'), [])
+  const worldRng = useMemo(() => seededRandom('m3x:world'), [])
+
+  return (
+    // CanvasRoot 受控写法：不传 level → #canvas 不带 data-level，层级由导航引擎直接写（补充说明 §1.9）
+    <CanvasRoot size={size}>
+      <div id="l2">
+        <CanvasTopBar />
+        <Stars rng={starsRng} />
+        <World constellations={constellations} rng={worldRng} />
+      </div>
+      {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）随任务 6 进来 */}
+      <div id="l1">
+        <L1TrailTop name={sel.l1Name} />
+      </div>
+      {/* L0 沉浸层的壳（SSOT L1161-1173）：.l0-panes（chat/term/files/git/board/stats）随任务 7 进来 */}
+      <div id="l0">
+        <L0TrailTop projName={sel.trailProj} nodeName={sel.trailNode} />
+      </div>
+    </CanvasRoot>
   )
 }

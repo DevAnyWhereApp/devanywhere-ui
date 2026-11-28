@@ -205,6 +205,11 @@ const TOOL_NAMES: Readonly<Record<string, string>> = {
 }
 
 /**
+ * 工具节点的展示名（SSOT TOOLS 字面量里的 name；trail 的 #trailNode 与后续任务复用）。
+ */
+export const toolDisplayName = (id: string): string => TOOL_NAMES[id] ?? id
+
+/**
  * 工具节点 → ToolVM。sub 是动态副标题（git 分支状态、files 改动数等），
  * 由调用方在后续期接入；本期固定装置直接用 demo-data 的 subs。
  */

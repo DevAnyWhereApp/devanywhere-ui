@@ -17,6 +17,15 @@ async function openWithStoredTheme(browser: Browser, stored: string | null): Pro
         localStorage.setItem('user-preferences', JSON.stringify({ theme }));
       }
     }, stored);
+    // 任务 4 起 m3x 入口挂了 AuthProvider（WebSocketProvider 的硬依赖），旧 auth 栈挂载即按服务器
+    // 事实 hydrate 偏好（userSettings.ts 的设计：服务器是事实源，localStorage 只是首帧镜像）。
+    // 在测试上下文内拦截偏好读取，让服务器与「用户已保存的主题」一致（dark 是旧壳遗留值，
+    // 服务器上是迁移后的 spring）——断言在 hydrate 前后都稳定；不改共享后端的真实状态。
+    await ctx.route('**/api/user/preferences', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, preferences: { theme: stored === 'dark' ? 'spring' : stored } }),
+      }));
   }
   const page = await ctx.newPage();
   await page.goto('/m3x.html');

@@ -23,6 +23,12 @@ type UseProjectsStateArgs = {
   subscribe: (listener: (event: ServerEvent) => void) => () => void;
   isMobile: boolean;
   isSessionProcessing: IsSessionProcessing;
+  /**
+   * W-B② 工作区位置记忆的恢复开关（任务 4 追加；缺省 true = 旧壳行为一字不动）。
+   * 新壳（src/m3x）的 URL 即状态（DEC-04）：'/' 就是画布，落地后不得再被记忆重定向到
+   * 上次的会话——所以 m3x 入口传 false 关掉这条恢复链路（深链恢复由 URL 本身承担）。
+   */
+  restoreLocation?: boolean;
 };
 
 /**
@@ -393,6 +399,7 @@ export function useProjectsState({
   subscribe,
   isMobile,
   isSessionProcessing,
+  restoreLocation = true,
 }: UseProjectsStateArgs) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -694,7 +701,7 @@ export function useProjectsState({
   // 恢复是否真正动作过：动作过则单项目自动选中全程让位（避免恢复会话途中被抢选）。
   const locationRestoredRef = useRef(false);
   useEffect(() => {
-    if (locationRestoreAttemptedRef.current || isLoadingProjects || sessionId) {
+    if (locationRestoreAttemptedRef.current || isLoadingProjects || sessionId || !restoreLocation) {
       return;
     }
     const record = readWorkspaceLocation();
@@ -719,7 +726,7 @@ export function useProjectsState({
     }
     // find 落空（列表暂缺）：不落闩、不清记忆——projects 下次变化时本 effect 重跑再试；
     // 项目真不存在时每次列表变化仅多一次 O(n) find（无副作用），用户选中后由落盘副作用自愈。
-  }, [isLoadingProjects, projects, sessionId, navigate]);
+  }, [isLoadingProjects, projects, sessionId, navigate, restoreLocation]);
 
   // Auto-select the project when there is only one, so the user lands on the new session page.
   // 启动恢复已动作时让位（W-B②）：记忆里的现场优先于「唯一项目」猜测。
