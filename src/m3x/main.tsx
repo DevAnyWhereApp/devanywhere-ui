@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 
 import { M3xApp } from '@/m3x/App'
+import { M3xThemeProvider } from '@/m3x/context/M3xThemeProvider'
 import { installSpringTokens } from '@/m3x/motion/spring'
 import '@/modules/i18n'
 // 样式的导入顺序就是 SSOT 的级联顺序（切片 → 手写覆盖层），不可调换
@@ -18,6 +19,8 @@ if (!container) throw new Error('m3x.html 缺少 #app 挂载点')
 
 ReactDOM.createRoot(container).render(
   <React.StrictMode>
-    <M3xApp />
+    <M3xThemeProvider>
+      <M3xApp />
+    </M3xThemeProvider>
   </React.StrictMode>
 )

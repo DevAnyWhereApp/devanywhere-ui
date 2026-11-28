@@ -1819,14 +1819,16 @@ test('App 的根元素装上了与 SSOT 相同的 spring / effects 令牌', asyn
 
 同任务 2.1 的节奏：`src/m3x/motion/morph.ts` 移植 `shapePts`、`SH`、`SEQ`、`morphPath`（L1853–1864）；测试用同样的“SSOT 页面现算黄金值”手法，对 `SH` 的 6 种形状各取 36 点、对相邻形状取 `t ∈ {0, 0.25, 0.5, 0.75, 1}` 比较路径字符串。`morphFrame` / `morphMount` 是 rAF 循环，放进组件，由对账的定格帧覆盖（任务 5.6）。Commit：`feat(m3x): 移植形变 loading indicator 的几何算法`。
 
-**任务 2.3 主题引擎**
+**任务 2.3 主题引擎**（已完成，见下）
 
-**Files:** `src/m3x/theme.ts`、`src/m3x/context/M3xThemeContext.tsx`、`tests/design-parity/theme.spec.ts`
+**Files:** `src/m3x/theme.ts`、`src/m3x/context/M3xThemeContext.ts`（上下文与 `useM3xTheme`）、`src/m3x/context/M3xThemeProvider.tsx`（组件）、`src/m3x/main.tsx`、`tests/design-parity/states.ts`、`src/shared/userSettings.ts`、`src/m3x/tests/M3xThemeContext.test.tsx`、`tests/design-parity/theme.spec.ts`
 
-- [ ] 类型落在 `src/m3x/theme.ts`（`export type M3xTheme = 'spring' | 'sky' | 'lime' | 'lilac'`）；`tests/design-parity/states.ts` 里的 `Theme` 改为从它引入。`setTheme(t)` 照 L2759–2766：写 `<html data-theme>`、body 加 `.theming`、420ms 后移除。
-- [ ] 持久化走现有的偏好存储（`writeUserPreference('theme', t)`，`src/shared/userSettings.ts`）。读取时迁移旧值：`light` / `dark` / `system` 一律变成 `spring`（`DEC-03`）。
-- [ ] 测试：三档 × 四主题下 `document.documentElement.getAttribute('data-theme')` 正确；旧偏好迁移的单测。
-- [ ] **Commit**：`feat(m3x): 四主题引擎与旧偏好迁移`
+- [x] 类型落在 `src/m3x/theme.ts`：`M3xTheme`、`THEMES`、`normalizeTheme`、`applyThemeToDocument`；`tests/design-parity/states.ts` 的 `Theme` 改为它的别名，固定装置页的 `THEMES` 也从它引入（原来两处各写了一份字面量）。
+- [x] `setTheme` 照 L2759–2766：写 `<html data-theme>`；**换主题时** body 加 `.theming`、420ms 后移除。首帧不播过渡——这条有专门的断言，执行时它抓到过一个真实缺陷（用 state 做“首次不播”标记会在挂载后再触发一次过渡，改成只在 effect 里读写的 ref）。
+- [x] 持久化走现有的偏好存储（`writeUserPreference('theme', t)`）。读取时迁移旧值：`light` / `dark` / `system` 一律变成 `spring`（`DEC-03`）。两条边界：只有“旧值被迁移”才回写存储；从未设置过时**不写**——不是用户在本设备上做的选择，不该覆盖别的设备。
+- [x] `UserPreferences['theme']` 的类型从 `'light' | 'dark'` 扩为也含四套新主题（旧壳留下的值与新壳写入的值并存到第 10 期）。
+- [x] 测试：`M3xThemeContext.test.tsx`（vitest，假定时器）六条——归一化、合法值采用且不回写、旧值迁移并回写、从未设置不写、`setTheme` 的 `.theming` 420ms、别处写入的偏好会跟上；`theme.spec.ts`（真实入口）五条——四套主题下首帧即 `data-theme` 且根令牌 `--primary` 与 SSOT 相同、旧的 `dark` 被迁移并写回。计划初稿写的是“三档 × 四主题”，但主题与档位无关，档位维度由对账矩阵覆盖，这里不重复。
+- [x] **Commit**：`feat(m3x): 四主题引擎与旧偏好迁移`
 
 **任务 2.4 尺寸引擎**
 

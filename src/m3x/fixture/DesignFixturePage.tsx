@@ -1,11 +1,10 @@
 import { useEffect } from 'react'
 
+import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
-// 任务 2.3 起改为从 src/m3x/theme.ts 引入
-const THEMES = ['spring', 'sky', 'lime', 'lilac'] as const
 
 const oneOf = <T extends string>(v: string | null, all: ReadonlyArray<T>, fallback: T): T =>
   all.includes(v as T) ? (v as T) : fallback
