@@ -1830,13 +1830,14 @@ test('App 的根元素装上了与 SSOT 相同的 spring / effects 令牌', asyn
 - [x] 测试：`M3xThemeContext.test.tsx`（vitest，假定时器）六条——归一化、合法值采用且不回写、旧值迁移并回写、从未设置不写、`setTheme` 的 `.theming` 420ms、别处写入的偏好会跟上；`theme.spec.ts`（真实入口）五条——四套主题下首帧即 `data-theme` 且根令牌 `--primary` 与 SSOT 相同、旧的 `dark` 被迁移并写回。计划初稿写的是“三档 × 四主题”，但主题与档位无关，档位维度由对账矩阵覆盖，这里不重复。
 - [x] **Commit**：`feat(m3x): 四主题引擎与旧偏好迁移`
 
-**任务 2.4 尺寸引擎**
+**任务 2.4 尺寸引擎**（已完成，见下）
 
-**Files:** `src/m3x/shell/useWindowSize.ts`、`src/m3x/shell/CanvasRoot.tsx`
+**Files:** `src/m3x/shell/useWindowSize.ts`、`src/m3x/App.tsx`、`tests/design-parity/size.spec.ts`
 
-- [ ] 按 L2785 建 `useSyncExternalStore`，把 `data-size` 写到 `#canvas`。SSOT 的 `userPicked`（手动切档）是稿架行为，不移植。
-- [ ] 测试：视口宽 599 / 600 / 1023 / 1024 四个边界值分别落到 compact / medium / medium / expanded。
-- [ ] **Commit**：`feat(m3x): 三档窗口档位引擎`
+- [x] 按 L2785 建 `useSyncExternalStore`（`useWindowSize`），真实外壳用它把 `data-size` 写到 `#canvas`。三条媒体查询逐条照搬，先命中者胜。SSOT 的 `userPicked`（手动切档）是稿架行为，不移植；固定装置页的档位来自 URL，不走这个 hook。
+- [x] 测试在真实浏览器里做（`matchMedia` 不用 mock）：八个宽度含全部边界值——390、599、**600** → compact；601、760、1023 → medium；1024、1440 → expanded；外加一条“窗口跨过断点时实时换档，不用刷新”。
+- **一处修正**：计划初稿的期望写的是“600 → medium”，与设计稿的可执行代码不符。L2785 是 `(max-width:600px)` → compact，600 整属于 compact；全局约束 G-Size 写的也是“compact ≤600px”。M3 的文字口径是 Compact < 600，相差这 1 像素——按 `DEC-07` 以设计稿代码为准，测试与实现都按 600 → compact。
+- [x] **Commit**：`feat(m3x): 三档窗口档位引擎`
 
 **任务 2.5 字阶、图标、按钮与菜单基元（D14）**
 
