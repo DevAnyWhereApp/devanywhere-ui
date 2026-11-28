@@ -68,28 +68,35 @@ const FIXED_SLOTS: ReadonlyArray<{ x: number; y: number; w: number; h: number; a
 const round2 = (v: number): number => Math.round(v * 100) / 100
 
 /**
- * 项目星座落位：index 0/1/2 用 SSOT 写死的槽位；index ≥ 3 进入等分网格
- * （C29 补稿：cols = ceil(sqrt(total))，w = (94−(cols−1)×3)/cols，x = 3+col×(w+3)，
- * h = 42.5，y = 6+row×45.5，a = index%6）。total = projects.length，由调用方传入。
- *
- * 网格的 col/row 按全局 index 取（col = index%cols，row = floor(index/cols)）：
- * 这样 total=5 时网格行落在 y=51.5，与 C29 插画第二行（sup3/sup4）逐值相等。
+ * 项目星座落位（出处：补稿件 design-X1-412-sup-01.html L1443 插画 / L2363 说明；X1-412-REFACTOR-PLAN
+ * DEC-05「第 4 个起改为网格」）：
+ * - total ≤ 3：index 0/1/2 用 SSOT L1896-1903 手摆的三个槽位（FIXED_SLOTS，原值不动）。
+ * - total ≥ 4：全部项目（含前三个）改排进等分网格——列数 = 项目数开平方向上取整（cols = ceil(sqrt(total))），
+ *   行数随之（rows = ceil(total/cols)）；格间距 3%（rawW = (94−(cols−1)×3)/cols，
+ *   rawH = (88−(rows−1)×3)/rows），四周留边与手摆的一致（左 3 / 上 6 / 右至 97 / 下至 94）。
+ *   col = index%cols，row = floor(index/cols)；x = round2(3 + col×(rawW+3))，
+ *   y = round2(6 + row×(rawH+3))（x/y 用未取整的 rawW/rawH 参与运算再取整）；
+ *   w = round2(rawW)，h = round2(rawH)，a = index%6。
+ *   rows ≤ 2 时与已批准的 C29 插画逐值相等（total=5 → 3×2，五个矩形即插画 sup0-sup4）。
+ * total = projects.length，由调用方传入。
  */
 export function placeProject(index: number, total: number): { x: number; y: number; w: number; h: number; a: AccentIndex } {
-  if (index < FIXED_SLOTS.length) {
+  if (total <= 3 && index < FIXED_SLOTS.length) {
     return { ...FIXED_SLOTS[index] }
   }
 
   const cols = Math.ceil(Math.sqrt(Math.max(total, 1)))
+  const rows = Math.ceil(total / cols)
   const rawW = (94 - (cols - 1) * 3) / cols
+  const rawH = (88 - (rows - 1) * 3) / rows
   const col = index % cols
   const row = Math.floor(index / cols)
   return {
-    // x 用未取整的列宽参与运算再取整：C29 插画的 67.67 = 3 + 2×(88/3 + 3)
+    // x/y 用未取整的列宽/行高参与运算再取整：C29 插画的 67.67 = 3 + 2×(88/3 + 3)
     x: round2(3 + col * (rawW + 3)),
-    y: round2(6 + row * 45.5),
+    y: round2(6 + row * (rawH + 3)),
     w: round2(rawW),
-    h: 42.5,
+    h: round2(rawH),
     a: (index % 6) as AccentIndex,
   }
 }
