@@ -10,8 +10,10 @@ import { afterEach, beforeEach, test, vi } from 'vitest'
 
 import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
+import { composeConstellations } from '@/m3x/shell/composeConstellations'
 import { World } from '@/m3x/shell/World'
 import type { ConstellationVM, NodeVM } from '@/m3x/viewmodels'
+import type { Project, ProjectSession } from '@/shared/types'
 
 // ---------------- 演示星座（与 demo-data.json 同值，跟 world.test 同一套形状） ----------------
 
@@ -53,20 +55,20 @@ type Captured = { nav: Nav; go: (delta: number) => void; search: string }
 
 let captured: Captured | null = null
 
-const Harness = () => {
-  const nav = useM3xNav(VMS)
+const Harness = ({ projects }: { projects: ConstellationVM[] }) => {
+  const nav = useM3xNav(projects)
   const go = useNavigate()
   const { search } = useLocation()
   // 把引擎句柄递给测试（oxlint react/globals 不许渲染期改外部变量，放 effect；act 会把它冲刷出来）
   useEffect(() => {
     captured = { nav, go, search }
   })
-  const sel = trailOf(VMS, nav.route)
+  const sel = trailOf(projects, nav.route)
   return (
     <div id="canvas" data-size="expanded">
       {/* 产品里 data-level 由引擎写（CanvasRoot 受控写法），测试壳同样不预置该属性 */}
       <div id="l2">
-        <World constellations={VMS} />
+        <World constellations={projects} />
       </div>
       <div id="l1">
         <L1TrailTop name={sel.l1Name} />
@@ -80,15 +82,23 @@ const Harness = () => {
 
 type Entry = string | { pathname: string; state?: { idx: number } }
 
-const mount = async (entries: Entry[], index?: number) => {
+const mount = async (entries: Entry[], index?: number, projects: ConstellationVM[] = VMS) => {
+  let rerenderWith: (vms: ConstellationVM[]) => Promise<void> = async () => {}
   await act(async () => {
-    render(
+    const r = render(
       <MemoryRouter initialEntries={entries as never} initialIndex={index}>
-        <Harness />
+        <Harness projects={projects} />
       </MemoryRouter>,
     )
+    rerenderWith = (vms) => act(async () =>
+      r.rerender(
+        <MemoryRouter initialEntries={entries as never} initialIndex={index}>
+          <Harness projects={vms} />
+        </MemoryRouter>,
+      ),
+    )
   })
-  return captured!
+  return { ...captured!, rerenderWith }
 }
 
 const nav = () => captured!.nav
@@ -465,6 +475,80 @@ test('setPane：返回的 pane 状态被驱动（.l0pane 容器随任务 7 移�
   assert.equal(nav().pane, 'files')
   await act(async () => nav().setPane('chat'))
   assert.equal(nav().pane, 'chat')
+})
+
+// ---------------- 修复轮 1（评审 I1 / I2） ----------------
+
+test('修复轮 1 I1：POP 回到首条（无 idx）历史记录按后退处理——l1 进退场预备态而不是被 instant 摘掉；idxRef 归位后前进仍 instant', async () => {
+  vi.useFakeTimers()
+  try {
+    const h = await mount(HISTORY, 2)
+    await act(async () => vi.advanceTimersByTime(720)) // 直落 flythrough 收尾
+    assertConsistent('0')
+    await act(async () => h.go(-1))
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('1')
+    // 首条记录没有 idx：只可能是后退（它在栈底）→ 必须播退场动画（§4.3）
+    await act(async () => h.go(-1))
+    assert.equal(level(), '2', '后退立即置 data-level')
+    assert.ok(l1().classList.contains('show') && l1().classList.contains('zpre'),
+      'l1 应处于退场预备态（播退场动画）；按 instant 处理会直接摘成无 show/zpre')
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('2')
+    // 无 idx 记录的 idxRef 已归位到 0：此后前进到 idx1 仍按 instant 直落
+    await act(async () => h.go(1))
+    assert.equal(level(), '1')
+    assert.ok(l1().classList.contains('show') && !l1().classList.contains('zpre'), '前进到项目按 instant 直落')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('修复轮 1 I2：会话不在已加载列表里（列表非空）→ 解析把会话补进 VM 列表后按 instant 重放进入会话', async () => {
+  vi.useFakeTimers()
+  try {
+    // 已加载分页只有 p2p（dui 不在），深链指向 dui-1：查找完成前先按未知落 L2
+    const { rerenderWith } = await mount(['/session/dui-1'], undefined, [P2P])
+    await act(async () => vi.advanceTimersByTime(720)) // flythrough 收尾
+    assertConsistent('2')
+    // 旧数据层的深链查找完成（App 的 composeConstellations 把合成条目 + 会话拼进 VM 列表）：
+    // 引擎的重放必须还挂着，且按 instant 进会话
+    await rerenderWith(VMS)
+    assert.equal(level(), '0', '解析结果到达后重放进入会话')
+    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), '重放按 instant（无入场预备态）')
+    assert.equal(document.getElementById('trailNode')!.textContent, '修复 Chat 流式 Markdown 抖动')
+    assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('0')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('修复轮 1 I2：composeConstellations——深链解析的合成项目不在分页里时注入单会话星座；已在分页里 / 无解析结果时不注入', () => {
+  // 与 useProjectsState L1026-1034 的合成条目同构：sessions 为空
+  const synth: Project = {
+    projectId: 'dui', path: '/', fullPath: '/', displayName: 'devanywhere-ui', isStarred: false,
+    sessions: [], sessionMeta: { hasMore: false, total: 0 },
+  }
+  // 与 L1038-1048 的解析结果同构：标题走 summary 回退
+  const session: ProjectSession = { id: 'dui-1', summary: 'settled/pending 双段缓存', __provider: 'claude', __projectId: 'dui' }
+  const p2pProject: Project = { projectId: 'p2p', path: '/p2p', fullPath: '/p2p', displayName: 'PeerToPeer-net', isStarred: false, sessions: [] }
+  const duiProject: Project = { ...synth, sessions: [] }
+  const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
+
+  const composed = composeConstellations([p2pProject], synth, session, opts)
+  assert.deepEqual(composed.map((c) => c.id), ['p2p', 'dui'])
+  assert.equal(composed[1].sessions.length, 1)
+  assert.equal(composed[1].sessions[0].id, 'dui-1')
+  assert.equal(composed[1].sessions[0].title, 'settled/pending 双段缓存')
+
+  // 会话的所属项目已在分页里：不注入第二条
+  const inList = composeConstellations([duiProject, p2pProject], synth, session, opts)
+  assert.deepEqual(inList.map((c) => c.id), ['dui', 'p2p'])
+
+  // 无解析结果（selectedProject/selectedSession 缺省）：原样返回
+  assert.deepEqual(composeConstellations([p2pProject], null, null, opts).map((c) => c.id), ['p2p'])
 })
 
 afterEach(() => {

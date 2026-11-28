@@ -15,7 +15,8 @@ import { useWindowSize } from '@/m3x/shell/useWindowSize'
 import { SessionProtectionProvider, useSessionProtectionActions } from '@/shared/context/SessionProtectionContext'
 import { WebSocketProvider, useWebSocket } from '@/shared/context/WebSocketContext'
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings'
-import { readLayout, toConstellationVM } from '@/m3x/viewmodels'
+import { readLayout } from '@/m3x/viewmodels'
+import { composeConstellations } from '@/m3x/shell/composeConstellations'
 
 /**
  * 迁移期的路由 basename（补充说明 §1.2）：BASE_URL 去掉尾斜杠后与 /m3x.html 拼接，
@@ -70,7 +71,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     return route.name === 'session' ? route.sessionId : undefined
   }, [pathname])
 
-  const { projects, sidebarSharedProps } = useProjectsState({
+  const { projects, selectedProject, selectedSession, sidebarSharedProps } = useProjectsState({
     sessionId,
     navigate,
     subscribe,
@@ -82,18 +83,15 @@ function M3xWorkspace({ size }: { size: Size }) {
   })
 
   // 画布布局：拖动重排的持久化（DEC-05）；本任务只读不写（拖动随任务 5）
-  const constellations = useMemo(() => {
-    const layout = readLayout()
-    const attention = sidebarSharedProps.attentionSessionIds
-    return projects.map((p, i) =>
-      toConstellationVM(p, i, {
+  const constellations = useMemo(
+    () =>
+      composeConstellations(projects, selectedProject, selectedSession, {
         isRunning: (id) => isSessionProcessing(id),
-        attention,
-        layout,
-        total: projects.length,
+        attention: sidebarSharedProps.attentionSessionIds,
+        layout: readLayout(),
       }),
-    )
-  }, [projects, sidebarSharedProps.attentionSessionIds, isSessionProcessing])
+    [projects, selectedProject, selectedSession, sidebarSharedProps.attentionSessionIds, isSessionProcessing],
+  )
 
   const nav = useM3xNav(constellations)
   const sel = trailOf(constellations, nav.route)
