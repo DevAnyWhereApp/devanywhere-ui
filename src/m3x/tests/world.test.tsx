@@ -118,6 +118,15 @@ const constRail = () =>
   '<nav id="constRail" aria-label="星座快速跳转">' + WORLD.map(railChip).join('') + '</nav>'
 
 const expectedWorldHtml = () => '<div id="world">' + constRail() + WORLD.map(constellation).join('') + '</div>'
+  // 任务 5 起 World 还挂 FAB Menu（补充说明 §1.5 裁定 5）：SSOT 里它是 #l2 的静态 DOM
+  // （L1128-1135），经 fragment 挂在 #world 的兄弟位置——这里照抄同一模板。
+  + '<div class="cv-fab anchor">'
+  + '<button class="fab" id="cvFab" aria-expanded="false" aria-label="新建"><svg class="ic"><use href="#i-add"></use></svg></button>'
+  + '<div class="fabmenu" id="cvFabMenu">'
+  + '<button class="fm-item" data-fm="session"><svg class="ic"><use href="#i-chat"></use></svg>新建会话节点</button>'
+  + '<button class="fm-item" data-fm="project"><svg class="ic"><use href="#i-folder"></use></svg>新建项目（向导）</button>'
+  + '<button class="fm-item" data-fm="terminal"><svg class="ic"><use href="#i-sqterm"></use></svg>新建终端节点</button>'
+  + '</div></div>'
 
 // 节点微漂（L1992-1994：duration=(7.5+rand*5)s、delay=-rand*8s）从实际输出剥离（连同级分隔的 ';' 一起）
 const stripAnim = (html: string) => html.replace(/;?animation-duration:[^;"]*;animation-delay:[^;"]*/g, '')

@@ -310,7 +310,7 @@ describe('acc 与 TOOL_META / toToolVM（SSOT L1910-1921）', () => {
 })
 
 describe('toConstellationVM（星座 = 项目）', () => {
-  it('无布局时：index 0-2 取 SSOT 固定槽位；会话 accent 按项目内创建顺序 i%6，pos 按 nextNodePlacement(i+1)', () => {
+  it('无布局时：index 0-2 取 SSOT 固定槽位；会话 accent 按项目内创建顺序 i%6，pos 按 nextNodePlacement(i)', () => {
     const p: Project = {
       projectId: 'dui',
       displayName: 'devanywhere-ui',
@@ -330,8 +330,32 @@ describe('toConstellationVM（星座 = 项目）', () => {
     assert.deepEqual(
       vm.sessions.map((s) => [s.id, s.accent, s.nx, s.ny]),
       [
-        ['a1', 0, 21, 31], // n=1（push 后）
-        ['a2', 1, 30, 44], // n=2
+        ['a1', 0, 12, 18], // n=0（压入前该项目有 0 个会话）
+        ['a2', 1, 21, 31], // n=1
+      ],
+    )
+  })
+
+  // 补充说明 §1.1 裁定 1：SSOT L2299-2300 的 a/nx/ny 先于 p.sessions.push 求值，
+  // n = 「新会话压入之前，这个项目里的会话数」；无持久化布局的会话缺省位置逐值对齐该口径。
+  it('无布局且含 3 个会话的项目：三个会话位置逐值等于 nextNodePlacement(0)/(1)/(2)', () => {
+    const p: Project = {
+      projectId: 'dui',
+      displayName: 'devanywhere-ui',
+      fullPath: '/demo/dui',
+      sessions: [
+        { id: 'a1', title: 'A' },
+        { id: 'a2', title: 'B' },
+        { id: 'a3', title: 'C' },
+      ],
+    }
+    const vm = toConstellationVM(p, 0, { isRunning: () => false, attention: new Set() })
+    assert.deepEqual(
+      vm.sessions.map((s) => [s.id, s.accent, s.nx, s.ny]),
+      [
+        ['a1', nextNodePlacement(0).a, nextNodePlacement(0).nx, nextNodePlacement(0).ny],
+        ['a2', nextNodePlacement(1).a, nextNodePlacement(1).nx, nextNodePlacement(1).ny],
+        ['a3', nextNodePlacement(2).a, nextNodePlacement(2).nx, nextNodePlacement(2).ny],
       ],
     )
   })
