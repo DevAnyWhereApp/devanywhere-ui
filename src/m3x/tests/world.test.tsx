@@ -108,7 +108,7 @@ const constellation = (p: ConstellationVM) =>
   + p.sessions.map((n) => nodeArticle(n, p)).join('')
   + '</div></section>'
 
-// 星座轨道条（SSOT 412 专项 IIFE 的 buildRail，L2918-2949）：#world 首位子元素。
+// 星座轨道条（SSOT 412 专项 IIFE L2909-2987 的 buildRail）：#world 首位子元素。
 // .cd 的 background 由挂载后的 layout effect 写入（getComputedStyle 读已解析的 --ca 色串），
 // renderToStaticMarkup 不跑 effect，所以这里的期望串里 .cd 没有内联背景。
 const railChip = (p: ConstellationVM, i: number) =>
@@ -281,6 +281,55 @@ test('轨道条色点：挂载后 .cd 的内联 background 等于星座 --ca 的
     await act(async () => root.unmount())
   } finally {
     container.remove()
+  }
+})
+
+test('轨道条色点语义（SSOT L2963-2964）：constellations 变化→以「当时」的计算样式重建；主题单独变化→色点不动', async () => {
+  const { act } = await import('@testing-library/react')
+  const { createRoot } = await import('react-dom/client')
+  // mock getComputedStyle：只对 .constellation 的 --ca 发「按当前主题解析后的色值」——jsdom 没有
+  // CSS 级联，主题切换只能这样模拟（等价于 SSOT 里 var(--aN) 展开后的色串）。
+  const original = window.getComputedStyle.bind(window)
+  // 色值用 CSSOM 序列化形态（rgb(...)）：style.background 回读时本来就会归一化
+  const THEME_CA: Record<string, string> = { spring: 'rgb(46, 125, 67)', sky: 'rgb(20, 147, 223)' }
+  let theme = 'spring'
+  const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
+    const decl = original(el, pseudo ?? null)
+    if (el instanceof Element && el.classList.contains('constellation')) {
+      return new Proxy(decl, {
+        get(target, prop, receiver) {
+          if (prop === 'getPropertyValue') {
+            return (name: string) => (name === '--ca' ? THEME_CA[theme] : target.getPropertyValue(name))
+          }
+          return Reflect.get(target, prop, receiver)
+        },
+      }) as unknown as CSSStyleDeclaration
+    }
+    return decl
+  })
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  try {
+    const root = createRoot(container)
+    const arr1 = [P2P, EB]
+    const dots = () => Array.from(container.querySelectorAll<HTMLElement>('.crail-chip .cd')).map((d) => d.style.background)
+    await act(async () => root.render(<World constellations={arr1} level={2} />))
+    assert.deepEqual(dots(), [THEME_CA.spring, THEME_CA.spring], '首挂按当时（spring）计算样式取色')
+
+    // 主题单独切换：重渲染发生（effect 会跑），但 constellations 未变 → 不重建，色点保持
+    theme = 'sky'
+    await act(async () => root.render(<World constellations={arr1} level={2} />))
+    assert.deepEqual(dots(), [THEME_CA.spring, THEME_CA.spring], '主题单独变化不重建')
+
+    // constellations 变化 → 以「重建那一刻」（sky）的计算样式重取全部色点
+    const arr2 = [...arr1]
+    await act(async () => root.render(<World constellations={arr2} level={2} />))
+    assert.deepEqual(dots(), [THEME_CA.sky, THEME_CA.sky], '数组变化以当时计算样式重建')
+
+    await act(async () => root.unmount())
+  } finally {
+    container.remove()
+    spy.mockRestore()
   }
 })
 
