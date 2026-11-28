@@ -4,8 +4,16 @@ import { test, expect, type Page } from '@playwright/test';
 import { THEMES, LAYOUT_METRIC_PROPS, firstDiff, fullStyleDump, openApp, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
 import { STATES } from './states';
 import { auditGeometry } from '../design-geometry/audit';
+import { assertExemptible, loadDeviations } from './deviations';
 
 const W3_GATE = 0.001; // 差异像素占比 ≤ 0.1%（计划 §2 的 W3）
+
+// state.exempt 是"这个状态允许与设计稿不同的地方"，只能引用偏差登记表里已批准的编号。
+// 在模块加载时就校验：引用了没登记或没批准的编号，整个文件都跑不起来。
+const DEVIATIONS = loadDeviations();
+for (const state of STATES) {
+  for (const id of state.exempt ?? []) assertExemptible(id, DEVIATIONS);
+}
 // W5 的"卡片"选择器：这些元素两两之间不该有矩形相交
 const CARDS = ['.node', '.big-node', '.toolcard', '.msg-user', '.msg-ai', '.gh-card', '.chg', '.stat-card', '.bubble'];
 
