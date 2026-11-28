@@ -2,7 +2,10 @@ import { useEffect } from 'react'
 
 import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
+import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
+import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
+import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { ConfirmState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
@@ -18,6 +21,13 @@ const oneOf = <T extends string>(v: string | null, all: ReadonlyArray<T>, fallba
 
 // 固定装置页：把纯展示组件配上生成的演示数据渲染出来，不发任何网络请求（计划 §3.3）。
 // 每个状态对应 tests/design-parity/states.ts 里的一个 ParityState；这里只管"画什么"，开合等瞬态由两侧同一段 interact 驱动。
+//
+// 任务 4 起：三层的壳（#l1 / #l0 + 各自顶栏）也在这里立起来（补充说明 §1.4），l1./l0. 状态的内容
+// 随任务 6 / 7 挂进对应容器；#l1 / #l0 默认无 .show，CSS 让它们整层隐藏，对既有状态零影响。
+// 导航引擎在固定装置里只作为 W4 定格帧的驱动入口（window.__m3xNav，补充说明 §1.7）：
+// 层级仍由 URL 的 state 前缀经 CanvasRoot 的 level prop 写（React 管 data-level，§1.9「固定装置维持现状」），
+// 引擎探测到 #canvas 已带 data-level 就不接管初始层级；经 __m3xNav 驱动时照常做过渡。
+// l0.chat.menu-model 自带展示用的 #l0（states.tsx 的 ModelMenuState），此时不再多渲染一个空壳。
 export default function DesignFixturePage() {
   const q = new URLSearchParams(location.search)
   const size = oneOf(q.get('size'), SIZES, 'expanded')
@@ -27,11 +37,26 @@ export default function DesignFixturePage() {
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50
   const kind = oneOf<StressKind>(q.get('kind'), STRESS_KINDS, 'sessions50')
 
+  const constellations = useFixtureConstellations()
+  const nav = useM3xNav(constellations)
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     // 给测试用的标记，放在 <html> 上：对账只比 #canvas 子树，不碰 DOM 契约
     document.documentElement.setAttribute('data-design-fixture', '1')
   }, [theme])
+
+  // W4 定格帧驱动 App 一侧的动作入口（补充说明 §1.7）：固定装置专用，产品入口不挂。
+  // 只在开发态存在：本组件本身经 DesignFixture 的 DEV 懒加载门进来，生产构建不含它。
+  useEffect(() => {
+    const w = window as unknown as { __m3xNav?: unknown }
+    w.__m3xNav = nav
+    return () => {
+      delete w.__m3xNav
+    }
+  }, [nav])
+
+  const sel = trailOf(constellations, nav.route)
 
   return (
     <CanvasRoot size={size} level={level}>
@@ -42,6 +67,16 @@ export default function DesignFixturePage() {
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
       </div>
+      {/* L1 项目星座的壳：内容（#l1Body）随任务 6 进来 */}
+      <div id="l1">
+        <L1TrailTop name={sel.l1Name} />
+      </div>
+      {/* L0 沉浸层的壳：内容（.l0-panes）随任务 7 进来；menu-model 状态自带 #l0（ModelMenuState） */}
+      {state !== 'l0.chat.menu-model' && (
+        <div id="l0">
+          <L0TrailTop projName={sel.trailProj} nodeName={sel.trailNode} />
+        </div>
+      )}
       {state === 'l0.chat.menu-model' && <ModelMenuState />}
       {state === 'ov.confirm' && <ConfirmState />}
     </CanvasRoot>

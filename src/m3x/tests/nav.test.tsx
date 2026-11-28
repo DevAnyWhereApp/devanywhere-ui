@@ -1,0 +1,472 @@
+// src/m3x/tests/nav.test.tsx —— 缩放层级状态机 + trail + URL 路由（useM3xNav，任务 4）。
+// SSOT 出处：缩放状态机 L2150–2272（zoomShow/zoomHide/openProject/openNode/openTool/toCanvas/trail 绑定/setPane）、
+// URL 表（REFACTOR-PLAN §4.3）。过渡时序用假定时器钉住；层级唯一真值是 #canvas 的 data-level（补充说明 §1.5）。
+import assert from 'node:assert/strict'
+
+import { act, render } from '@testing-library/react'
+import { useEffect } from 'react'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
+import { afterEach, beforeEach, test, vi } from 'vitest'
+
+import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
+import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
+import { World } from '@/m3x/shell/World'
+import type { ConstellationVM, NodeVM } from '@/m3x/viewmodels'
+
+// ---------------- 演示星座（与 demo-data.json 同值，跟 world.test 同一套形状） ----------------
+
+const vm = (n: Partial<NodeVM> & Pick<NodeVM, 'id' | 'title' | 'provider' | 'st'>): NodeVM => ({
+  icon: n.provider === 'claude' ? 'i-claude' : n.provider === 'zcode' ? 'i-zcode' : 'i-chat',
+  unread: 0,
+  msgs: 0,
+  accent: 0,
+  nx: 12,
+  ny: 18,
+  summary: '',
+  ...n,
+})
+
+const DUI: ConstellationVM = {
+  id: 'dui',
+  name: 'devanywhere-ui',
+  accent: 0,
+  x: 3, y: 10, w: 52, h: 64,
+  sessions: [
+    vm({ id: 'dui-1', title: '修复 Chat 流式 Markdown 抖动', provider: 'claude', st: 'run', unread: 3, msgs: 42 }),
+    vm({ id: 'dui-2', title: '升级 Vite 到 7.0', provider: 'claude', st: 'idle', msgs: 18, accent: 1 }),
+    vm({ id: 'dui-3', title: '重构 Quick Settings 抽屉', provider: 'zcode', st: 'attn', unread: 2, msgs: 9, accent: 2 }),
+  ],
+}
+const P2P: ConstellationVM = {
+  id: 'p2p',
+  name: 'PeerToPeer-net',
+  accent: 1,
+  x: 59, y: 6, w: 38, h: 44,
+  sessions: [vm({ id: 'p2p-1', title: 'NAT 穿透：ICE 候选超时', provider: 'claude', st: 'run', msgs: 23, accent: 3 })],
+}
+const VMS = [DUI, P2P]
+
+// ---------------- 测试壳：与产品入口同构的三层骨架（引擎按 id 找 DOM） ----------------
+
+type Nav = ReturnType<typeof useM3xNav>
+type Captured = { nav: Nav; go: (delta: number) => void; search: string }
+
+let captured: Captured | null = null
+
+const Harness = () => {
+  const nav = useM3xNav(VMS)
+  const go = useNavigate()
+  const { search } = useLocation()
+  // 把引擎句柄递给测试（oxlint react/globals 不许渲染期改外部变量，放 effect；act 会把它冲刷出来）
+  useEffect(() => {
+    captured = { nav, go, search }
+  })
+  const sel = trailOf(VMS, nav.route)
+  return (
+    <div id="canvas" data-size="expanded">
+      {/* 产品里 data-level 由引擎写（CanvasRoot 受控写法），测试壳同样不预置该属性 */}
+      <div id="l2">
+        <World constellations={VMS} />
+      </div>
+      <div id="l1">
+        <L1TrailTop name={sel.l1Name} />
+      </div>
+      <div id="l0">
+        <L0TrailTop projName={sel.trailProj} nodeName={sel.trailNode} />
+      </div>
+    </div>
+  )
+}
+
+type Entry = string | { pathname: string; state?: { idx: number } }
+
+const mount = async (entries: Entry[], index?: number) => {
+  await act(async () => {
+    render(
+      <MemoryRouter initialEntries={entries as never} initialIndex={index}>
+        <Harness />
+      </MemoryRouter>,
+    )
+  })
+  return captured!
+}
+
+const nav = () => captured!.nav
+const canvas = () => document.getElementById('canvas')!
+const l1 = () => document.getElementById('l1')!
+const l0 = () => document.getElementById('l0')!
+const level = () => canvas().getAttribute('data-level')
+const trail1Btn = () => document.querySelector('#l0 [data-trail="1"]') as HTMLButtonElement
+const trail2Btn = () => document.querySelector('#l1 [data-trail="2"]') as HTMLButtonElement
+
+/** 三层的 show/zpre 与 data-level 一致（补充说明 §1.5 的不变量）。 */
+const assertConsistent = (lv: '0' | '1' | '2') => {
+  assert.equal(level(), lv)
+  assert.equal(l0().classList.contains('show'), lv === '0', `l0.show @ lv${lv}`)
+  assert.equal(l0().classList.contains('zpre'), false, `l0 无残留 zpre @ lv${lv}`)
+  assert.equal(l1().classList.contains('show'), lv === '1', `l1.show @ lv${lv}`)
+  assert.equal(l1().classList.contains('zpre'), false, `l1 无残留 zpre @ lv${lv}`)
+}
+
+beforeEach(() => {
+  captured = null
+})
+
+// getBoundingClientRect 在 jsdom 里全 0；origin 用例各自把相关元素摆到给定矩形
+const mockRect = (el: Element, r: { left: number; top: number; width: number; height: number }) =>
+  vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ ...r, right: r.left + r.width, bottom: r.top + r.height, x: r.left, y: r.top, toJSON: () => '' } as DOMRect)
+
+// ---------------- §4.3 五种 URL 各一条 ----------------
+
+test('URL / → lv2：data-level=2，l0/l1 都不显示', async () => {
+  const { nav } = await mount(['/'])
+  assert.deepEqual(nav.route, { name: 'canvas' })
+  assert.equal(nav.level, 2)
+  assertConsistent('2')
+})
+
+test('URL /project/dui → lv1 且选中 dui：l1.show，#l1ProjName 文本与 title 都是项目名', async () => {
+  const { nav } = await mount(['/project/dui'])
+  assert.deepEqual(nav.route, { name: 'project', projectId: 'dui' })
+  assert.equal(nav.level, 1)
+  assertConsistent('1')
+  const name = document.getElementById('l1ProjName')!
+  assert.equal(name.textContent, 'devanywhere-ui')
+  assert.equal(name.getAttribute('title'), 'devanywhere-ui')
+})
+
+test('URL /session/dui-1 → lv0 instant：l0 直落显示（无入场预备态），l1 的隐形 flythrough 由 720ms 定时器收尾', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount([{ pathname: '/session/dui-1', state: { idx: 0 } }])
+    assert.equal(level(), '0')
+    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), 'l0 showInstant：立即显示且无 zpre')
+    assert.equal(document.getElementById('trailNode')!.textContent, '修复 Chat 流式 Markdown 抖动')
+    assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
+    // SSOT L2221-2222 原样：instant 也会让 l1 走一遍「先进后出」（被不透明的 l0 盖住，只剩收尾定时器）
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('0')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('URL /project/dui/terminal → lv0 pane=term，trailNode 是工具名', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/project/dui/terminal'])
+    assert.deepEqual(nav().route, { name: 'tool', projectId: 'dui', tool: 'terminal' })
+    assert.equal(level(), '0')
+    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), '工具直落 l0 showInstant')
+    assert.equal(nav().pane, 'term')
+    assert.equal(document.getElementById('trailNode')!.textContent, 'Terminal')
+    assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
+    // l1 的隐形 flythrough 收尾（同 /session 直落，SSOT L2221-2222 / L2238-2239 原样）
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('0')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('URL /?settings=appearance：路由落到 canvas，query 不被路由吃掉', async () => {
+  const { nav, search } = await mount(['/?settings=appearance'])
+  assert.deepEqual(nav.route, { name: 'canvas' })
+  assert.equal(search, '?settings=appearance')
+  assertConsistent('2')
+})
+
+// ---------------- 浏览器前进 / 后退（每条历史记录自带单调 idx，补充说明 §1.6） ----------------
+
+const HISTORY: Entry[] = [
+  '/',
+  { pathname: '/project/dui', state: { idx: 1 } },
+  { pathname: '/session/dui-1', state: { idx: 2 } },
+]
+
+test('后退逐层退出：lv0 →back→ lv1（trail 语义 50%/45%）→back→ lv2，全程播退场动画', async () => {
+  vi.useFakeTimers()
+  try {
+    const h = await mount(HISTORY, 2)
+    await act(async () => vi.advanceTimersByTime(720)) // 直落的 l1 flythrough 收尾
+    assertConsistent('0')
+    await act(async () => h.go(-1))
+    assert.equal(level(), '1', '后退立即置 data-level（不等动画）')
+    assert.equal(l1().style.transformOrigin, '50% 45%', '后退到 L1 等同点 trail=1（zoomShow 50/45）')
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('1')
+    assert.equal(document.getElementById('l1ProjName')!.textContent, 'devanywhere-ui')
+
+    await act(async () => h.go(-1))
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('2')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('history 空时后退不动作：第一条记录上 go(-1) 层级不变', async () => {
+  vi.useFakeTimers()
+  try {
+    const h = await mount(['/'])
+    assertConsistent('2')
+    await act(async () => h.go(-1))
+    assertConsistent('2')
+    assert.equal(vi.getTimerCount(), 0, '没有动画被排出来')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('前进 instant：后退到 lv1 再 go(1)，l0 无入场预备态地直落', async () => {
+  vi.useFakeTimers()
+  try {
+    const h = await mount(HISTORY, 2)
+    await act(async () => h.go(-1))
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('1')
+    await act(async () => h.go(1))
+    // instant 的判定特征：l0 立即有 .show 且没有 .zpre（此刻若是动画入场，必然挂着 zpre）
+    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), '前进按 instant 处理')
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('0')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+// ---------------- 应用内导航（一律 push）与 trail 点击 ----------------
+
+test('openProject：push /project/dui，动画入场，缺省 origin 50%/40%', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/'])
+    await act(async () => nav().openProject('dui'))
+    assert.deepEqual(nav().route, { name: 'project', projectId: 'dui' })
+    assert.equal(level(), '1')
+    assert.equal(l1().style.transformOrigin, '50% 40%')
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('1')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('openNode：push /session/dui-1，2→0 时 l1 先进后出（flythrough），pane 回 chat', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/'])
+    await act(async () => nav().openNode('dui-1'))
+    assert.deepEqual(nav().route, { name: 'session', sessionId: 'dui-1' })
+    assert.equal(level(), '0')
+    assert.equal(nav().pane, 'chat')
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('0')
+    assert.equal(document.getElementById('trailNode')!.textContent, '修复 Chat 流式 Markdown 抖动')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('openTool：接受 SSOT tid（term）与 URL 名（terminal）两种拼法，push /project/dui/terminal', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/'])
+    await act(async () => nav().openTool('term', 'dui'))
+    assert.deepEqual(nav().route, { name: 'tool', projectId: 'dui', tool: 'terminal' })
+    assert.equal(nav().pane, 'term')
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('0')
+    assert.equal(document.getElementById('trailNode')!.textContent, 'Terminal')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('trail=2 点击：从 lv1 push / 并播退场动画；trail=1 点击：从 lv0 push /project/dui', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(HISTORY, 2)
+    // lv0 → trail=1 → lv1
+    await act(async () => trail1Btn().click())
+    assert.deepEqual(nav().route, { name: 'project', projectId: 'dui' })
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('1')
+    // lv1 → trail=2 → lv2
+    await act(async () => trail2Btn().click())
+    assert.deepEqual(nav().route, { name: 'canvas' })
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('2')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+// ---------------- 过渡进行中再来一次导航（补充说明 §1.5，假定时器钉死） ----------------
+
+test('过渡中再导航 ①：L2→L1 后 100ms 内 →L2，定时器走完三层与 data-level 一致', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/'])
+    await act(async () => nav().openProject('dui'))
+    await act(async () => vi.advanceTimersByTime(100))
+    await act(async () => nav().toCanvas())
+    await act(async () => vi.advanceTimersByTime(1000))
+    assertConsistent('2')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('过渡中再导航 ②：L1→L0 后 100ms 内 →L1（trail=1），l1 的退场预备态被恢复成显示', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/'])
+    await act(async () => nav().openProject('dui'))
+    await act(async () => nav().openNode('dui-1'))
+    // 此刻 l1 处于「已 show + zpre、待 720ms 摘除」的退场预备态
+    assert.ok(l1().classList.contains('show') && l1().classList.contains('zpre'))
+    await act(async () => vi.advanceTimersByTime(100))
+    await act(async () => trail1Btn().click())
+    await act(async () => vi.advanceTimersByTime(1000))
+    assertConsistent('1')
+    assert.equal(l0().style.transformOrigin, '50% 50%', 'l0 退场按 SSOT 缺省 origin')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('过渡中再导航 ③：L2→L1→L0 各间隔 100ms，终态 lv0、l1 无残留 show', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/'])
+    await act(async () => nav().openProject('dui'))
+    await act(async () => vi.advanceTimersByTime(100))
+    await act(async () => nav().openNode('dui-1'))
+    await act(async () => vi.advanceTimersByTime(1000))
+    assertConsistent('0')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('过渡中再导航 ④：L0→L1→L2 各间隔 100ms，终态 lv2、两层无残留 show/zpre', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(HISTORY, 2)
+    await act(async () => vi.advanceTimersByTime(100))
+    await act(async () => trail1Btn().click())
+    await act(async () => vi.advanceTimersByTime(100))
+    // 中间态只钉 data-level 与 l1 的稳定显示（l0 的退场定时器还没走完，show 还挂着——终态才要求一致；
+    // l1 的「退场预备态恢复」在 ② 里钉）
+    assert.equal(level(), '1')
+    assert.ok(l1().classList.contains('show') && !l1().classList.contains('zpre'), 'l1 从退场预备态恢复为稳定显示')
+    await act(async () => nav().toCanvas())
+    await act(async () => vi.advanceTimersByTime(1000))
+    assertConsistent('2')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+// ---------------- origin 的计算与钳制（8–92） ----------------
+
+test('origin：openProject 无 originEl 缺省 50%/40%；有 originEl 按其中心相对 world 计算并钳到 8–92', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/'])
+    const world = document.getElementById('world')!
+    mockRect(world, { left: 0, top: 0, width: 1000, height: 500 })
+    const originEl = document.querySelector('[data-proj="p2p"]')!
+
+    // 中心 (900, 450)：ox=90、oy=90，无需钳制（每次先 instant 回 L2，让 l1 重新入场）
+    mockRect(originEl, { left: 860, top: 430, width: 80, height: 40 })
+    await act(async () => nav().openProject('dui', originEl))
+    assert.equal(l1().style.transformOrigin, '90% 90%')
+
+    // 中心 (1500, 1000)：ox=150、oy=200 → 钳到 92/92
+    await act(async () => nav().toCanvas({ instant: true }))
+    mockRect(originEl, { left: 1460, top: 980, width: 80, height: 40 })
+    await act(async () => nav().openProject('dui', originEl))
+    assert.equal(l1().style.transformOrigin, '92% 92%')
+
+    // 中心 (-200, -100)：都钳到下限 8
+    await act(async () => nav().toCanvas({ instant: true }))
+    mockRect(originEl, { left: -240, top: -120, width: 80, height: 40 })
+    await act(async () => nav().openProject('dui', originEl))
+    assert.equal(l1().style.transformOrigin, '8% 8%')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('origin：openNode 相对 canvas（不是 world）计算节点中心并钳制', async () => {
+  vi.useFakeTimers()
+  try {
+    await mount(['/'])
+    const canvasEl = document.getElementById('canvas')!
+    mockRect(canvasEl, { left: 0, top: 0, width: 1280, height: 800 })
+    const node = document.querySelector('[data-node="dui-1"]')!
+    // 中心 (640, 100)：ox=50、oy=12.5
+    mockRect(node, { left: 560, top: 80, width: 160, height: 40 })
+    await act(async () => nav().openNode('dui-1'))
+    assert.equal(l0().style.transformOrigin, '50% 12.5%')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+// ---------------- RM 分支（30ms） ----------------
+
+test('RM：zoomHide 的摘除定时器在 30ms 触发；非 RM 在 720ms', async () => {
+  const original = window.matchMedia
+  try {
+    vi.useFakeTimers()
+    await mount(['/'])
+
+    // RM = reduce
+    window.matchMedia = ((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia
+    await act(async () => nav().openProject('dui'))
+    await act(async () => nav().toCanvas())
+    await act(async () => vi.advanceTimersByTime(29))
+    assert.ok(l1().classList.contains('show'), '29ms 时还在退场预备态')
+    await act(async () => vi.advanceTimersByTime(1))
+    assertConsistent('2')
+
+    // 非 RM：30ms 不摘，720ms 摘
+    window.matchMedia = original
+    await act(async () => nav().openProject('dui'))
+    await act(async () => nav().toCanvas())
+    await act(async () => vi.advanceTimersByTime(30))
+    assert.ok(l1().classList.contains('show'), '非 RM 30ms 不摘除')
+    await act(async () => vi.advanceTimersByTime(690))
+    assertConsistent('2')
+  } finally {
+    window.matchMedia = original
+    vi.useRealTimers()
+  }
+})
+
+// ---------------- setPane ----------------
+
+test('setPane：返回的 pane 状态被驱动（.l0pane 容器随任务 7 移植，这里不依赖它）', async () => {
+  await mount(['/project/dui/terminal'])
+  assert.equal(nav().pane, 'term')
+  await act(async () => nav().setPane('files'))
+  assert.equal(nav().pane, 'files')
+  await act(async () => nav().setPane('chat'))
+  assert.equal(nav().pane, 'chat')
+})
+
+afterEach(() => {
+  captured = null
+})

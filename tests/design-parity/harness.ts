@@ -23,8 +23,8 @@ export const LAYOUT_METRIC_PROPS: ReadonlyArray<string> = process.env.CI
   ? ['width', 'height', 'top', 'right', 'bottom', 'left', 'line-height', 'transform-origin']
   : [];
 
-// 固定种子：两侧用同一个线性同余序列替换 Math.random
-const SEED = `(() => { let s = 42; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();`;
+// 固定种子：两侧用同一个线性同余序列替换 Math.random（W4 定格帧骨架也用它，任务 4 追加 export）
+export const SEED = `(() => { let s = 42; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();`;
 
 /** 画布内容框在页面坐标里的位置：设计稿一侧要扣掉稿架的舞台与外框，App 一侧就是整个视口。 */
 export type Bounds = { x: number; y: number; width: number; height: number };

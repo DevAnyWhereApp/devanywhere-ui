@@ -9,6 +9,28 @@ import { getConnectableHost } from './shared/networkHosts.js'
 // injecting it keeps the frontend free of imports that reach outside src/.
 const pkg = createRequire(import.meta.url)('./package.json')
 
+// 迁移期（第 3 期任务 4，补充说明 §1.2）：新壳 BrowserRouter 的 basename 是 /m3x.html，
+// §4.3 的五个路径以 /m3x.html/ 为前缀。dev 服务器把这样的 GET 改写回 /m3x.html（保留 query），
+// 让 history 深链真正落到 m3x.html。不改写 / 与 /session/:id——旧 App（index.html）在迁移期
+// 仍然使用这些路径（通知点击打开的 /session/:id 现在落到旧壳）。
+// 仅 dev：configureServer 不参与 build，npm run build 产物不变；第 10 期入口互换后整体移除。
+function m3xHtmlHistoryFallback() {
+  return {
+    name: 'm3x-html-history-fallback',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const url = req.url || ''
+        const q = url.indexOf('?')
+        const path = q === -1 ? url : url.slice(0, q)
+        if (req.method === 'GET' && path.startsWith('/m3x.html/')) {
+          req.url = '/m3x.html' + (q === -1 ? '' : url.slice(q))
+        }
+        next()
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // Load env file based on `mode` in the current working directory.
   const env = loadEnv(mode, process.cwd(), '')
@@ -31,7 +53,7 @@ export default defineConfig(({ mode }) => {
   const serverPort = env.SERVER_PORT || env.PORT || 3001
 
   return {
-    plugins: [react()],
+    plugins: [react(), m3xHtmlHistoryFallback()],
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version)
     },
