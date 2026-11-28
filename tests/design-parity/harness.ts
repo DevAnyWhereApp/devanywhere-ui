@@ -24,16 +24,62 @@ export const LAYOUT_METRIC_PROPS: ReadonlyArray<string> = process.env.CI
 // 固定种子：两侧用同一个线性同余序列替换 Math.random
 const SEED = `(() => { let s = 42; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();`;
 
-/** 两侧之一：页面、内容区尺寸、以及"截到比对根为止"的截图。root 为 '#canvas' 时截整个内容区。 */
-export type Side = { page: Page; inner: { width: number; height: number }; shot: (root: string) => Promise<Buffer> };
+/** 画布内容框在页面坐标里的位置：设计稿一侧要扣掉稿架的舞台与外框，App 一侧就是整个视口。 */
+export type Bounds = { x: number; y: number; width: number; height: number };
 
-// 截图裁到比对根的矩形。部分状态（root 不是整个 #canvas）必须这样比：
-// 否则设计稿那张里有星座、节点、星尘，而固定装置里只画了这一个表面，整幅比较毫无意义（V-23）。
-const shootRoot = (page: Page, root: string) => page.evaluate((selector: string) => {
-  const r = document.querySelector(selector)!.getBoundingClientRect();
-  return { x: r.left, y: r.top, width: r.width, height: r.height };
-}, root).then((clip) => page.screenshot({ clip }));
+/**
+ * 两侧之一：页面、内容区尺寸、画布内容框，以及"只截这个根自己画出来的像素"的截图。
+ * root 为 '#canvas' 时截整个内容区（不隔离）：两侧都是不透明的整幅。
+ */
+export type Side = { page: Page; inner: { width: number; height: number }; bounds: Bounds; shot: (root: string) => Promise<Buffer> };
 
+/**
+ * 隔离截图前的准备。自包含（Playwright 按源码注入页面执行）。
+ *
+ * 只看某个组件的状态（root 不是整个 #canvas）必须隔离了再比（V-28）：
+ * - 根以外的元素一律不可见（保留布局），根的祖先不再画背景 / 边框 / 阴影 / 伪元素——
+ *   截图里只剩根本身与它的后代画出来的像素。背后的内容（设计稿里有转录、星座，固定装置里可能还没有）不计入；
+ * - 圆角之外、阴影落处透出来的是背景，不隔离的话这些像素永远对不上。
+ * - 裁剪区 = 根及其全部可见后代的并集矩形（绝对定位的菜单不在根的布局盒里），再收进画布内容框：
+ *   伸到屏幕外的部分两侧一致地裁掉。
+ * 配合 page.screenshot({ clip, omitBackground: true })：没画东西的地方是透明像素。
+ */
+export function isolateRoot({ selector, bounds }: { selector: string; bounds: Bounds }): Bounds {
+  const root = document.querySelector(selector)!;
+  const keep = new Set<Element>([root, ...root.querySelectorAll('*')]);
+  const ancestors: Element[] = [];
+  for (let el: Element | null = root.parentElement; el; el = el.parentElement) ancestors.push(el);
+
+  for (const el of Array.from(document.body.querySelectorAll('*'))) {
+    if (!keep.has(el)) el.setAttribute('data-parity-hidden', '');
+  }
+  for (const el of ancestors) el.setAttribute('data-parity-ancestor', '');
+
+  const style = document.createElement('style');
+  style.id = 'parity-isolate';
+  style.textContent = [
+    'html,body{background:transparent!important}',
+    '[data-parity-hidden]{visibility:hidden!important}',
+    '[data-parity-ancestor]{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;outline:0!important;filter:none!important;backdrop-filter:none!important}',
+    '[data-parity-ancestor]::before,[data-parity-ancestor]::after{visibility:hidden!important}',
+  ].join('\n');
+  document.head.appendChild(style);
+
+  const boxes = [root, ...root.querySelectorAll('*')]
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0);
+  if (boxes.length === 0) throw new Error(`比对根 ${selector} 没有任何可见的盒子`);
+  const left = Math.max(bounds.x, Math.min(...boxes.map((r) => r.left)));
+  const top = Math.max(bounds.y, Math.min(...boxes.map((r) => r.top)));
+  const right = Math.min(bounds.x + bounds.width, Math.max(...boxes.map((r) => r.right)));
+  const bottom = Math.min(bounds.y + bounds.height, Math.max(...boxes.map((r) => r.bottom)));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+const shootRoot = async (page: Page, root: string, bounds: Bounds) => {
+  const clip = await page.evaluate(isolateRoot, { selector: root, bounds });
+  return page.screenshot({ clip, omitBackground: true });
+};
 async function seededPage(browser: Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   await ctx.addInitScript(SEED);
@@ -75,7 +121,7 @@ export async function openDesign(browser: Browser, size: Size, theme: Theme, sta
     return { x: r.left + parseFloat(s.borderLeftWidth), y: r.top + parseFloat(s.borderTopWidth),
              width: c.clientWidth, height: c.clientHeight };
   });
-  return { page, inner, shot: (root: string) => root === '#canvas' ? page.screenshot({ clip }) : shootRoot(page, root) };
+  return { page, inner, bounds: clip, shot: (root: string) => root === '#canvas' ? page.screenshot({ clip }) : shootRoot(page, root, clip) };
 }
 
 export async function openApp(browser: Browser, design: Side, size: Size, theme: Theme, state: ParityState): Promise<Side> {
@@ -90,7 +136,8 @@ export async function openApp(browser: Browser, design: Side, size: Size, theme:
   }
   if (state.interact) await page.evaluate(state.interact);
   await page.evaluate(freeze);
-  return { page, inner: design.inner, shot: (root: string) => root === '#canvas' ? page.screenshot() : shootRoot(page, root) };
+  const bounds = { x: 0, y: 0, width: design.inner.width, height: design.inner.height };
+  return { page, inner: design.inner, bounds, shot: (root: string) => root === '#canvas' ? page.screenshot() : shootRoot(page, root, bounds) };
 }
 
 export const skeletonOf = (page: Page, root: string) => page.evaluate(skeleton, root);
@@ -154,15 +201,27 @@ export function firstDiff(a: ReadonlyArray<string>, b: ReadonlyArray<string>): s
   return null;
 }
 
-/** W3：任一通道差值大于 8 的像素占比。 */
+/**
+ * W3：差异像素占"实际画了东西的像素"的比例。
+ * 隔离截图里两侧都没画的像素是透明的（alpha 0），不计入分母；
+ * 一侧画了另一侧没画（alpha 相差大于 8）算差异；两侧都画了就比较颜色（任一通道差值大于 8）。
+ * 整幅截图处处不透明，等价于"差异像素占全部像素的比例"。
+ */
 export async function pixelDiffRatio(a: Buffer, b: Buffer): Promise<number> {
   const load = (x: Buffer) => sharp(x).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const [ra, rb] = await Promise.all([load(a), load(b)]);
   if (ra.info.width !== rb.info.width || ra.info.height !== rb.info.height) return 1;
+  let painted = 0;
   let diff = 0;
   for (let i = 0; i < ra.data.length; i += 4) {
+    const alphaA = ra.data[i + 3];
+    const alphaB = rb.data[i + 3];
+    if (alphaA === 0 && alphaB === 0) continue;
+    painted++;
+    if (Math.abs(alphaA - alphaB) > 8) { diff++; continue; }
+    if (alphaA < 32) continue;                       // 太透明的边缘像素，颜色没有比较意义
     if (Math.abs(ra.data[i] - rb.data[i]) > 8 || Math.abs(ra.data[i + 1] - rb.data[i + 1]) > 8
       || Math.abs(ra.data[i + 2] - rb.data[i + 2]) > 8) diff++;
   }
-  return diff / (ra.info.width * ra.info.height);
+  return painted === 0 ? 0 : diff / painted;
 }

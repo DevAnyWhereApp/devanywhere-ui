@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
-import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
+import { ConfirmState, ModelMenuState, TopBarState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -10,7 +10,7 @@ const oneOf = <T extends string>(v: string | null, all: ReadonlyArray<T>, fallba
   all.includes(v as T) ? (v as T) : fallback
 
 // 固定装置页：把纯展示组件配上生成的演示数据渲染出来，不发任何网络请求（计划 §3.3）。
-// URL 上 state / size / theme 之外的参数原样传给组件当 props。
+// 每个状态对应 tests/design-parity/states.ts 里的一个 ParityState；这里只管"画什么"，开合等瞬态由两侧同一段 interact 驱动。
 export default function DesignFixturePage() {
   const q = new URLSearchParams(location.search)
   const size = oneOf(q.get('size'), SIZES, 'expanded')
@@ -26,7 +26,9 @@ export default function DesignFixturePage() {
 
   return (
     <CanvasRoot size={size} level={level}>
-      <div id="l2">{state === 'l2.topbar' && <CanvasTopBar />}</div>
+      <div id="l2">{state === 'l2.topbar' && <TopBarState />}</div>
+      {state === 'l0.chat.menu-model' && <ModelMenuState />}
+      {state === 'ov.confirm' && <ConfirmState />}
     </CanvasRoot>
   )
 }
