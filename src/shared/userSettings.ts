@@ -17,7 +17,8 @@ import { CODE_EDITOR_STORAGE_KEYS } from '@/shared/constants';
 
 /** Every setting the server stores for a user. */
 export type UserPreferences = {
-  theme: 'light' | 'dark';
+  // 新壳（src/m3x）写入四套浅色主题；light / dark 是旧壳留下的值，新壳读到会迁到 spring
+  theme: 'light' | 'dark' | 'spring' | 'sky' | 'lime' | 'lilac';
   userLanguage: string;
   projectSortOrder: 'name' | 'date';
   claudePermissions: unknown;

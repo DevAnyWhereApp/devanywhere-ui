@@ -1,8 +1,9 @@
 /// <reference types="node" />
 // tests/design-parity/states.ts
 import type { Size } from '../../src/m3x/shell/CanvasRoot';
+import type { M3xTheme } from '../../src/m3x/theme';
 
-export type Theme = 'spring' | 'sky' | 'lime' | 'lilac';     // 任务 2.3 起改为从 src/m3x/theme.ts 引入
+export type Theme = M3xTheme;                      // 与 App 共用同一个类型（src/m3x/theme.ts）
 
 export type ParityState = {
   id: string;
