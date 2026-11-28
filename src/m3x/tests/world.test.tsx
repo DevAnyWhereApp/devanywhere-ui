@@ -1,0 +1,294 @@
+// src/m3x/tests/world.test.tsx —— 世界渲染 + 星尘（SSOT renderWorld L1979-2011 / nodeHTML L1922-1937 /
+// 星尘 IIFE L2885-2894）。期望 HTML 串是从 SSOT 模板逐字符手抄的（React 序列化形态：<use> 带闭合标签）；
+// 节点微漂的随机时长/delay 用确定性 rng（逐调用 0.5）钉值，全骨架比对时剥离。
+import assert from 'node:assert/strict'
+
+import { afterEach, beforeEach, test, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { seededRandom } from '@/m3x/motion/seededRandom'
+import { Stars } from '@/m3x/shell/Stars'
+import { World } from '@/m3x/shell/World'
+import type { ConstellationVM, NodeVM } from '@/m3x/viewmodels'
+
+// ---------------- 演示 VM（与 SSOT PROJECTS 数据字面量同值，见 demo-data.json） ----------------
+
+const vm = (n: Partial<NodeVM> & Pick<NodeVM, 'id' | 'title' | 'provider' | 'st'>): NodeVM => ({
+  icon: n.provider === 'claude' ? 'i-claude' : n.provider === 'zcode' ? 'i-zcode' : 'i-chat',
+  unread: 0,
+  msgs: 0,
+  accent: 0,
+  nx: 12,
+  ny: 18,
+  summary: '',
+  ...n,
+})
+
+const DUI: ConstellationVM = {
+  id: 'dui',
+  name: 'devanywhere-ui',
+  accent: 0,
+  x: 3,
+  y: 10,
+  w: 52,
+  h: 64,
+  sessions: [
+    vm({ id: 'dui-1', title: '修复 Chat 流式 Markdown 抖动', provider: 'claude', st: 'run', unread: 3, msgs: 42, accent: 0, nx: 5, ny: 16 }),
+    vm({ id: 'dui-2', title: '升级 Vite 到 7.0', provider: 'claude', st: 'idle', msgs: 18, accent: 1, nx: 52, ny: 4 }),
+    vm({ id: 'dui-3', title: '重构 Quick Settings 抽屉', provider: 'zcode', st: 'attn', unread: 2, msgs: 9, accent: 2, nx: 46, ny: 60 }),
+  ],
+}
+const P2P: ConstellationVM = {
+  id: 'p2p',
+  name: 'PeerToPeer-net',
+  accent: 1,
+  x: 59,
+  y: 6,
+  w: 38,
+  h: 44,
+  sessions: [
+    vm({ id: 'p2p-1', title: 'NAT 穿透：ICE 候选超时', provider: 'claude', st: 'run', unread: 1, msgs: 23, accent: 3, nx: 6, ny: 18 }),
+    vm({ id: 'p2p-2', title: '信令 relay 重连风暴排查', provider: 'zcode', st: 'idle', msgs: 11, accent: 4, nx: 54, ny: 6 }),
+    vm({ id: 'p2p-3', title: 'WebRTC 数据通道分片传输', provider: 'claude', st: 'idle', msgs: 7, accent: 5, nx: 8, ny: 64 }),
+    vm({ id: 'p2p-4', title: 'P2P 引擎 v2.4 灰度放量', provider: 'kimi', st: 'idle', msgs: 5, accent: 0, nx: 54, ny: 60 }),
+  ],
+}
+const EB: ConstellationVM = {
+  id: 'eb',
+  name: 'DemoDocs 文档',
+  accent: 3,
+  x: 58,
+  y: 58,
+  w: 39,
+  h: 34,
+  sessions: [
+    vm({ id: 'eb-1', title: '关卡循环设计文档重写', provider: 'zcode', st: 'idle', msgs: 6, accent: 1, nx: 10, ny: 22 }),
+    vm({ id: 'eb-2', title: '物理参数平衡表整理', provider: 'claude', st: 'idle', msgs: 4, accent: 2, nx: 54, ny: 30 }),
+  ],
+}
+const WORLD = [DUI, P2P, EB]
+
+// ---------------- SSOT 模板手抄区（design-proposals/m3x/design-X1-refine-412.html） ----------------
+// nodeHTML（L1922-1937）与节点外层 article / renderWorld 骨架（L1981-1990）。
+// 随机微漂两行（L1992-1994）不进期望串：全骨架比对前从实际输出里剥离。
+
+const nodeMenu = () =>
+  '<div class="menu right" data-nodemenu="" style="top:30px;min-width:180px">'
+  + '<button class="mi" data-nact="open"><svg class="ic"><use href="#i-maximize"></use></svg><span class="mi-t">打开节点</span></button>'
+  + '<button class="mi" data-nact="rename"><svg class="ic"><use href="#i-edit"></use></svg><span class="mi-t">重命名</span></button>'
+  + '<button class="mi" data-nact="bubble"><svg class="ic"><use href="#i-bubble"></use></svg><span class="mi-t">拖出为气泡</span></button>'
+  + '<div class="menu-sep"></div>'
+  + '<button class="mi danger" data-nact="delete"><svg class="ic"><use href="#i-delete"></use></svg><span class="mi-t">删除…</span></button>'
+  + '</div>'
+
+const nodeHTML = (n: NodeVM) =>
+  '<span class="ring"></span>'
+  + '<div class="node-head"><span class="node-ava"><svg class="ic s18"><use href="#' + n.icon + '"></use></svg></span>'
+  + '<div class="node-t" title="' + n.title + '">' + n.title + '</div></div>'
+  + '<div class="node-meta"><span class="prov-chip">' + n.provider + '</span><span class="node-msgs">' + n.msgs + ' 条</span>'
+  + (n.unread ? '<span class="unread-badge">' + n.unread + '</span>' : '')
+  + '<span class="st-dot" title="' + (n.st === 'run' ? '运行中' : n.st === 'attn' ? '需注意' : '空闲') + '"></span></div>'
+  + '<button class="node-more" aria-label="节点菜单" aria-expanded="false"><svg class="ic"><use href="#i-vdots"></use></svg></button>'
+  + nodeMenu()
+
+const nodeArticle = (n: NodeVM, p: ConstellationVM) =>
+  '<article class="node ' + n.st + '" tabindex="0" data-node="' + n.id + '" data-proj="' + p.id + '"'
+  + ' style="left:' + n.nx + '%;top:' + n.ny + '%;--na:var(--a' + (n.accent + 1) + ')"'
+  + ' title="' + n.title + '（' + p.name + '）">'
+  + nodeHTML(n)
+  + '</article>'
+
+const constellation = (p: ConstellationVM) =>
+  '<section class="constellation" data-proj="' + p.id + '"'
+  + ' style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;height:' + p.h + '%;--ca:var(--a' + (p.accent + 1) + ')">'
+  + '<header class="const-head">'
+  + '<button class="const-label" data-open-proj="' + p.id + '" title="' + p.name + '"><svg class="ic"><use href="#i-folder-open"></use></svg>' + p.name + '<span class="const-n">' + p.sessions.length + ' 会话</span></button>'
+  + '<span class="const-halo">星座</span></header>'
+  + '<div class="const-field">'
+  + p.sessions.map((n) => nodeArticle(n, p)).join('')
+  + '</div></section>'
+
+// 星座轨道条（SSOT 412 专项 IIFE 的 buildRail，L2918-2949）：#world 首位子元素。
+// .cd 的 background 由挂载后的 layout effect 写入（getComputedStyle 读已解析的 --ca 色串），
+// renderToStaticMarkup 不跑 effect，所以这里的期望串里 .cd 没有内联背景。
+const railChip = (p: ConstellationVM, i: number) =>
+  '<button type="button" class="crail-chip" data-rail="' + i + '"><span class="cd"></span><span>' + p.name + '</span><span class="cn">' + p.sessions.length + '</span></button>'
+
+const constRail = () =>
+  '<nav id="constRail" aria-label="星座快速跳转">' + WORLD.map(railChip).join('') + '</nav>'
+
+const expectedWorldHtml = () => '<div id="world">' + constRail() + WORLD.map(constellation).join('') + '</div>'
+
+// 节点微漂（L1992-1994：duration=(7.5+rand*5)s、delay=-rand*8s）从实际输出剥离（连同级分隔的 ';' 一起）
+const stripAnim = (html: string) => html.replace(/;?animation-duration:[^;"]*;animation-delay:[^;"]*/g, '')
+
+// ---------------- reduced-motion 开关 ----------------
+
+let originalMatchMedia: typeof window.matchMedia
+const stubReduce = (reduce: boolean) => {
+  window.matchMedia = ((query: string) => ({
+    matches: reduce && query === '(prefers-reduced-motion: reduce)',
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia
+}
+
+beforeEach(() => {
+  originalMatchMedia = window.matchMedia
+  // ConstRail 的 useLayoutEffect 在 renderToStaticMarkup（SSR 形态渲染器）下必然告警；
+  // 本应用无 SSR，静音这一条，其余 console.error 照常透传。
+  const origError = console.error.bind(console)
+  vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+    if (String(args[0]).includes('useLayoutEffect does nothing on the server')) return
+    origError(...args)
+  })
+})
+afterEach(() => {
+  window.matchMedia = originalMatchMedia
+})
+
+// ---------------- 测试 ----------------
+
+test('World：三星座九节点的骨架逐字符等于 SSOT renderWorld 模板（剥离随机微漂后）', () => {
+  const actual = stripAnim(renderToStaticMarkup(<World constellations={WORLD} level={2} />))
+  assert.equal(actual, expectedWorldHtml())
+})
+
+test('星座定位 4 值 + --ca 内联样式逐字符等于 VM（含小数宽度）', () => {
+  const html = renderToStaticMarkup(
+    <World
+      constellations={[
+        DUI,
+        { ...P2P, x: 35.33, y: 51.5, w: 29.33, h: 42.5, accent: 4 },
+      ]}
+      level={2}
+    />,
+  )
+  assert.ok(html.includes('<section class="constellation" data-proj="dui" style="left:3%;top:10%;width:52%;height:64%;--ca:var(--a1)">'))
+  assert.ok(html.includes('<section class="constellation" data-proj="p2p" style="left:35.33%;top:51.5%;width:29.33%;height:42.5%;--ca:var(--a5)">'))
+})
+
+test('st class 三态映射 run/idle/attn；st-dot title 三态；unread-badge 非零才渲染', () => {
+  const one = (n: Partial<NodeVM>) =>
+    renderToStaticMarkup(<World constellations={[{ ...DUI, sessions: [vm({ id: 'x', title: 't', provider: 'claude', st: 'idle', ...n })] }]} level={2} />)
+
+  const run = one({ st: 'run', unread: 3 })
+  assert.ok(run.includes('class="node run"'), 'run class')
+  assert.ok(run.includes('<span class="st-dot" title="运行中"></span>'))
+  assert.ok(run.includes('<span class="unread-badge">3</span>'))
+
+  const attn = one({ st: 'attn', unread: 2 })
+  assert.ok(attn.includes('class="node attn"'), 'attn class')
+  assert.ok(attn.includes('<span class="st-dot" title="需注意"></span>'))
+
+  const idle = one({ st: 'idle' })
+  assert.ok(idle.includes('class="node idle"'), 'idle class')
+  assert.ok(idle.includes('<span class="st-dot" title="空闲"></span>'))
+  assert.ok(!idle.includes('unread-badge'), 'unread=0 不渲染 unread-badge')
+})
+
+test('节点微漂：animation-duration=(7.5+r*5)s、animation-delay=-r*8s，按 [duration, delay] 顺序取数', () => {
+  const seq = [0.1, 0.2]
+  let i = 0
+  const html = renderToStaticMarkup(
+    <World constellations={[{ ...DUI, sessions: [DUI.sessions[0]] }]} level={2} rng={() => seq[i++] ?? 0.5} />,
+  )
+  // (7.5+0.1*5).toFixed(1)='8.0'；(-0.2*8).toFixed(1)='-1.6'；duration 在 delay 之前（SSOT 取数顺序）
+  assert.ok(html.includes('style="left:5%;top:16%;--na:var(--a1);animation-duration:8.0s;animation-delay:-1.6s"'), html.slice(0, 400))
+})
+
+test('随机数消费：Stars 恰 136 次（每星 [left,top,delay,duration]）、World 恰每节点 2 次、先星后节点', () => {
+  // 星尘字段顺序：left → top → delay → duration（SSOT L2889 的一行四取）
+  const starSeq = [0.1, 0.2, 0.3, 0.4]
+  let si = 0
+  const stars = renderToStaticMarkup(<Stars rng={() => starSeq[si++] ?? 0.5} />)
+  assert.ok(
+    stars.includes('<span class="star" style="left:10.0%;top:20.0%;animation-delay:1.5s;animation-duration:5.6s"></span>'),
+    stars,
+  )
+
+  let calls = 0
+  const counting = () => {
+    calls++
+    return 0.5
+  }
+  renderToStaticMarkup(<Stars rng={counting} />)
+  assert.equal(calls, 34 * 4, 'Stars 恰取 34×4 次')
+
+  calls = 0
+  renderToStaticMarkup(<World constellations={WORLD} level={2} rng={counting} />)
+  assert.equal(calls, 9 * 2, 'World 恰每节点取 2 次')
+
+  // 顺序钉：预算 136 恰好用完时节点才取数 → 星尘先于节点
+  let budget = 136
+  const budgeted = () => {
+    if (budget <= 0) throw new Error('节点先于星尘取随机数')
+    budget--
+    return 0.5
+  }
+  assert.throws(
+    () => renderToStaticMarkup(<><Stars rng={budgeted} /><World constellations={WORLD} level={2} rng={budgeted} /></>),
+    /节点先于星尘/,
+  )
+  assert.equal(budget, 0, '星尘恰好用满 136 的预算')
+})
+
+test('seededRandom：同 id 两次调用序列逐值相等；不同 id 序列不同；值域 [0,1)', () => {
+  const a = seededRandom('dui-1')
+  const b = seededRandom('dui-1')
+  const seqA = [a(), a(), a(), a()]
+  const seqB = [b(), b(), b(), b()]
+  assert.deepEqual(seqA, seqB)
+
+  const c = seededRandom('dui-2')
+  const seqC = [c(), c(), c(), c()]
+  assert.notDeepEqual(seqA, seqC)
+
+  for (const v of [...seqA, ...seqC]) {
+    assert.ok(v >= 0 && v < 1, `值域 [0,1): ${v}`)
+  }
+})
+
+test('星座轨道条：nav#constRail 是 #world 首位子元素，chip 序号/星座名/节点数逐字符等于 SSOT buildRail', () => {
+  const html = renderToStaticMarkup(<World constellations={WORLD} level={2} />)
+  assert.ok(html.startsWith('<div id="world"><nav id="constRail" aria-label="星座快速跳转">'), '轨道条是 #world 的首位子元素')
+  for (let i = 0; i < WORLD.length; i++) {
+    assert.ok(html.includes(railChip(WORLD[i], i)), `chip ${i}`)
+  }
+})
+
+test('轨道条色点：挂载后 .cd 的内联 background 等于星座 --ca 的已解析值（SSOT buildRail 同款取法）', async () => {
+  const { act } = await import('@testing-library/react')
+  const { createRoot } = await import('react-dom/client')
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  try {
+    const root = createRoot(container)
+    await act(async () => root.render(<World constellations={WORLD} level={2} />))
+    const world = container.querySelector('#world')!
+    const bands = world.querySelectorAll('.constellation')
+    const dots = world.querySelectorAll<HTMLElement>('.crail-chip .cd')
+    assert.equal(dots.length, WORLD.length)
+    dots.forEach((cd, i) => {
+      const expected = getComputedStyle(bands[i]).getPropertyValue('--ca').trim()
+      assert.equal(cd.style.background, expected, `chip ${i} 的色点取同一计算属性`)
+    })
+    await act(async () => root.unmount())
+  } finally {
+    container.remove()
+  }
+})
+
+test('reduced-motion：matchMedia=reduce 时 Stars 返回 null，World 节点不带微漂内联样式', () => {
+  stubReduce(true)
+  assert.equal(renderToStaticMarkup(<Stars />), '')
+  const html = renderToStaticMarkup(<World constellations={WORLD} level={2} />)
+  assert.ok(!html.includes('animation-duration'), 'RM 下不写 animation-duration')
+  assert.ok(!html.includes('animation-delay'), 'RM 下不写 animation-delay')
+  assert.ok(html.includes('<div id="world">'), '世界本体照常渲染')
+})
