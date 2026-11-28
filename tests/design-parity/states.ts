@@ -45,4 +45,12 @@ export const STATES: ParityState[] = [
     id: 'ov.confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgConfirm .dlg',
     designSetup: "openDlg('#dlgConfirm');",
   },
+  {
+    // 星座世界（renderWorld 的移植）。init() 启动即 renderWorld（SSOT L2895-2896），harness 的
+    // setSize 后两侧都停在 L2，无需 setup/interact；顶栏与星尘在根隔离后不计入（前者只为占住
+    // #l2 的文档流，expanded 档 #world 的盒子从顶栏之下开始）。
+    // medium 档 #world 本就 display:none（SSOT L206，让位轨道视图，两侧一致）：isolateRoot 对
+    // 全隐藏的根回退整幅内容框，两侧都是全透明截图，W3 记 0。
+    id: 'l2.world', sizes: ['expanded', 'medium', 'compact'], root: '#world',
+  },
 ];

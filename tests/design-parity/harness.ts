@@ -70,7 +70,13 @@ export function isolateRoot({ selector, bounds }: { selector: string; bounds: Bo
   const boxes = [root, ...root.querySelectorAll('*')]
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.height > 0);
-  if (boxes.length === 0) throw new Error(`比对根 ${selector} 没有任何可见的盒子`);
+  if (boxes.length === 0) {
+    // 比对根整体不可见：根与它的全部后代一个像素都画不出来（如 l2.world @ medium —— #world 让位
+    // 轨道视图，SSOT L206 `#canvas[data-size="medium"] #world{display:none}`，两侧一致）。
+    // 这不是"表面还没移植"（那个快速失败在 openApp 的 locator count），而是该档位的既定形态：
+    // 回退整幅内容框，隔离后两侧都是全透明截图，W3 记 0。
+    return bounds;
+  }
   const left = Math.max(bounds.x, Math.min(...boxes.map((r) => r.left)));
   const top = Math.max(bounds.y, Math.min(...boxes.map((r) => r.top)));
   const right = Math.min(bounds.x + bounds.width, Math.max(...boxes.map((r) => r.right)));

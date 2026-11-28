@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
-import { ConfirmState, ModelMenuState, TopBarState } from '@/m3x/fixture/states'
+import { ConfirmState, ModelMenuState, TopBarState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -26,7 +26,7 @@ export default function DesignFixturePage() {
 
   return (
     <CanvasRoot size={size} level={level}>
-      <div id="l2">{state === 'l2.topbar' && <TopBarState />}</div>
+      <div id="l2">{state === 'l2.topbar' ? <TopBarState /> : state === 'l2.world' ? <WorldState /> : null}</div>
       {state === 'l0.chat.menu-model' && <ModelMenuState />}
       {state === 'ov.confirm' && <ConfirmState />}
     </CanvasRoot>
