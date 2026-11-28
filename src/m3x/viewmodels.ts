@@ -103,7 +103,9 @@ export function placeProject(index: number, total: number): { x: number; y: numb
 
 /**
  * 新会话节点落位（SSOT L2299 原式）：nx = 12+(n×9)%60，ny = 18+(n×13)%58，a = n%6。
- * n = push 后的会话数（含新会话本身）；拖动后的位置走 saveLayout 持久化。
+ * n = 新会话压入之前项目里的会话数——SSOT L2299-2300 里对象字面量的 a/nx/ny 先于
+ * p.sessions.push(n) 求值（任务 5 补充说明裁定 1 的口径改正，原「push 后的会话数」差一位）；
+ * 拖动后的位置走 saveLayout 持久化。
  */
 export function nextNodePlacement(sessionCount: number): { nx: number; ny: number; a: AccentIndex } {
   const n = sessionCount
@@ -150,7 +152,7 @@ export function toNodeVM(
  * 缺省按 placeProject(index, total)——total = projects.length 由调用方传入；
  * 不传时按「当前是第 index+1 个项目」兜底（三个固定槽位阶段不受影响）。
  * 会话无持久化布局时：accent 按项目内创建顺序 i%6（DEC-06「已有会话按创建顺序补齐」），
- * pos 按 nextNodePlacement(i+1)（i+1 即该会话 push 后的会话数）。
+ * pos 按 nextNodePlacement(i)——n = 压入前项目里的会话数（SSOT L2299-2300 求值顺序，裁定 1）。
  */
 export function toConstellationVM(
   p: Project,
@@ -178,7 +180,7 @@ export function toConstellationVM(
         isRunning: opts.isRunning(s.id),
         needsAttention: opts.attention.has(s.id),
         accent: saved?.a ?? ((i % 6) as AccentIndex),
-        pos: saved ?? nextNodePlacement(i + 1),
+        pos: saved ?? nextNodePlacement(i),
       })
     }),
   }

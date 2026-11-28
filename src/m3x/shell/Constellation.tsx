@@ -11,11 +11,12 @@ export type ConstellationProps = {
   rng?: () => number
   onOpenProject?: (projectId: string) => void
   onOpenNode?: (nodeId: string, projectId: string) => void
+  onRenameRequest?: (nodeId: string, projectId: string) => void
   onNodeMenuAction?: (action: NodeMenuAction, nodeId: string, projectId: string) => void
   onBubbleRequest?: (nodeId: string, projectId: string) => void
 }
 
-export function Constellation({ vm, rng, onOpenProject, onOpenNode, onNodeMenuAction, onBubbleRequest }: ConstellationProps) {
+export function Constellation({ vm, rng, onOpenProject, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest }: ConstellationProps) {
   // const-label / 星座双击的打开动作任务 4 接线（openProject + zfocus）
   void onOpenProject
   return (
@@ -41,6 +42,7 @@ export function Constellation({ vm, rng, onOpenProject, onOpenNode, onNodeMenuAc
             projectName={vm.name}
             rng={rng}
             onOpenNode={onOpenNode}
+            onRenameRequest={onRenameRequest}
             onNodeMenuAction={onNodeMenuAction}
             onBubbleRequest={onBubbleRequest}
           />

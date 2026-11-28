@@ -6,7 +6,7 @@ import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
-import { ConfirmState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -63,7 +63,10 @@ export default function DesignFixturePage() {
       {/* l2.topbar 与 l2.world 用同一个 WorldState：顶栏背后是已移植的世界（星尘 + 星座 + 轨道条），
           compact 档顶栏背后透出的星座图鉴 / 轨道条因此两侧一致（states.ts l2.topbar 的 W3 已不再挂起）。 */}
       <div id="l2">
-        {state === 'l2.topbar' || state === 'l2.world' ? <WorldState /> : null}
+        {/* l2.node-menu：与世界态同一份演示世界（比对根是第一个节点，任务 5）；l2.fab-menu：
+            FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。 */}
+        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' ? <WorldState /> : null}
+        {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
       </div>

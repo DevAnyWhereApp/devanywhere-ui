@@ -52,4 +52,19 @@ export const STATES: ParityState[] = [
     // 全隐藏的根回退整幅内容框，两侧都是全透明截图，W3 记 0。
     id: 'l2.world', sizes: ['expanded', 'medium', 'compact'], root: '#world',
   },
+  {
+    // 第一个节点的展开菜单（SSOT bindNode L1938-1966，任务 5）。SSOT 无打开菜单的全局函数，
+    // 两侧用同一段 interact 呈现展开态（与 l0.chat.menu-model 同款写法，states.ts 既有注释）。
+    id: 'l2.node-menu', sizes: ['expanded', 'medium', 'compact'],
+    root: '#world .node:first-of-type',   // 第一个节点的菜单
+    interact: "const n=document.querySelector('#world .node'); n.querySelector('.node-more').setAttribute('aria-expanded','true'); n.querySelector('[data-nodemenu]').classList.add('open');",
+  },
+  {
+    // FAB Menu 展开（SSOT L1128-1135 + bindFab L2283-2292，任务 5）。同上：interact 直接开。
+    // compact 档 .cv-fab 本就 display:none（s21-x1r412.css：dock 已含 FAB，手机不重复），
+    // 与 l2.world @ medium 同款——isolateRoot 回退整幅内容框，两侧全透明截图，W3 记 0。
+    id: 'l2.fab-menu', sizes: ['expanded', 'medium', 'compact'],
+    root: '#l2 .cv-fab',
+    interact: "document.querySelector('#cvFab').setAttribute('aria-expanded','true'); document.querySelector('#cvFabMenu').classList.add('open');",
+  },
 ];

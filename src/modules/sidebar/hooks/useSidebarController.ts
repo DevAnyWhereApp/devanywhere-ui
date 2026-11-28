@@ -16,6 +16,107 @@ import {
   readProjectSortOrder,
 } from '@/modules/sidebar/utils/sidebarStoredPreferences';
 
+// ---------------- 会话重命名 / 删除的纯函数（§7.5 任务 3.4 抽取） ----------------
+//
+// 逻辑分支逐行来自下方 hook 原实现（updateSessionSummary / removeSession），React 状态更新
+// 与刷新动作经回调注入，api 用现有 api.renameSession / api.deleteSession（测试传假 api）。
+// m3x 新壳的节点菜单删除链也调用 deleteSessionPure（useCanvasActions）。
+
+type SessionMutationApi = {
+  renameSession: (sessionId: string, summary: string) => Promise<Response>;
+  deleteSession: (sessionId: string, hardDelete: boolean) => Promise<Response>;
+};
+
+export type RenameSessionResult =
+  | { kind: 'renamed'; summary: string }
+  | { kind: 'empty-draft' }
+  | { kind: 'failed'; status: number }
+  | { kind: 'error' };
+
+export async function renameSessionPure(
+  api: Pick<SessionMutationApi, 'renameSession'>,
+  args: {
+    sessionId: string;
+    summary: string;
+    t: TFunction;
+    /** 空草稿：不调 api，直接收尾（原 hook：setActiveRename(null) 后 return，不走 finally）。 */
+    onEmptyDraft: () => void;
+    /** response.ok：recents 原地补丁 + await onRefresh()（抛错会进 catch 分支）。 */
+    onSuccess: (trimmedSummary: string) => Promise<void> | void;
+    /** finally：setActiveRename(null)（空草稿分支不触发）。 */
+    onSettled: () => void;
+  },
+): Promise<RenameSessionResult> {
+  const trimmed = args.summary.trim();
+  if (!trimmed) {
+    args.onEmptyDraft();
+    return { kind: 'empty-draft' };
+  }
+  try {
+    const response = await api.renameSession(args.sessionId, trimmed);
+    if (response.ok) {
+      await args.onSuccess(trimmed);
+      return { kind: 'renamed', summary: trimmed };
+    }
+    console.error('[Sidebar] Failed to rename session:', response.status);
+    alert(args.t('messages.renameSessionFailed'));
+    return { kind: 'failed', status: response.status };
+  } catch (error) {
+    console.error('[Sidebar] Error renaming session:', error);
+    alert(args.t('messages.renameSessionError'));
+    return { kind: 'error' };
+  } finally {
+    args.onSettled();
+  }
+}
+
+export type DeleteSessionResult =
+  | { kind: 'deleted' }
+  | { kind: 'failed'; status: number }
+  | { kind: 'error' };
+
+export async function deleteSessionPure(
+  api: Pick<SessionMutationApi, 'deleteSession'>,
+  args: {
+    sessionId: string;
+    hardDelete: boolean;
+    t: TFunction;
+    /** response.ok 的第一个动作（原 hook：onSessionDelete?.(sessionId)）。 */
+    onSessionDeleted: (sessionId: string) => void;
+    /** recents 原地过滤 + total 递减（原 hook 的 setRecentConversations 补丁）。 */
+    onRemoved: () => void;
+    /** await fetchArchivedSessions()。 */
+    reloadArchived: () => Promise<void> | void;
+  },
+): Promise<DeleteSessionResult> {
+  const { sessionId, hardDelete, t } = args;
+  try {
+    const response = await api.deleteSession(sessionId, hardDelete);
+
+    if (response.ok) {
+      args.onSessionDeleted(sessionId);
+      args.onRemoved();
+      await args.reloadArchived();
+      return { kind: 'deleted' };
+    }
+    const errorText = await response.text();
+    console.error(`[Sidebar] Failed to ${hardDelete ? 'delete' : 'archive'} session:`, {
+      status: response.status,
+      error: errorText,
+    });
+    alert(hardDelete
+      ? t('messages.deleteSessionFailed')
+      : t('messages.archiveSessionFailed', 'Failed to archive session. Please try again.'));
+    return { kind: 'failed', status: response.status };
+  } catch (error) {
+    console.error(`[Sidebar] Error ${hardDelete ? 'deleting' : 'archiving'} session:`, error);
+    alert(hardDelete
+      ? t('messages.deleteSessionError')
+      : t('messages.archiveSessionError', 'Error archiving session. Please try again.'));
+    return { kind: 'error' };
+  }
+}
+
 
 type ArchivedSessionsApiPayload = {
   success?: boolean;
@@ -799,15 +900,17 @@ export function useSidebarController({
 
   // Shared by archive and permanent delete: the server takes the same route for
   // both, and either way the session leaves the active lists.
+  // 逻辑分支抽到 deleteSessionPure（任务 3.4）；这里只注入本 hook 的状态更新与刷新。
   const removeSession = useCallback(async (sessionId: string, hardDelete: boolean) => {
-    try {
-      const response = await api.deleteSession(sessionId, hardDelete);
-
-      if (response.ok) {
-        onSessionDelete?.(sessionId);
-        // Same gap as rename: nothing refetched the recents feed, so the row the
-        // user just archived stayed in the list. Archiving keeps the session, so
-        // only the non-archived total moves.
+    await deleteSessionPure(api, {
+      sessionId,
+      hardDelete,
+      t,
+      onSessionDeleted: (deletedId) => onSessionDelete?.(deletedId),
+      // Same gap as rename: nothing refetched the recents feed, so the row the
+      // user just archived stayed in the list. Archiving keeps the session, so
+      // only the non-archived total moves.
+      onRemoved: () => {
         setRecentConversations((previous) => {
           const remaining = previous.filter((conversation) => conversation.sessionId !== sessionId);
           if (remaining.length !== previous.length) {
@@ -815,23 +918,9 @@ export function useSidebarController({
           }
           return remaining;
         });
-        await fetchArchivedSessions();
-      } else {
-        const errorText = await response.text();
-        console.error(`[Sidebar] Failed to ${hardDelete ? 'delete' : 'archive'} session:`, {
-          status: response.status,
-          error: errorText,
-        });
-        alert(hardDelete
-          ? t('messages.deleteSessionFailed')
-          : t('messages.archiveSessionFailed', 'Failed to archive session. Please try again.'));
-      }
-    } catch (error) {
-      console.error(`[Sidebar] Error ${hardDelete ? 'deleting' : 'archiving'} session:`, error);
-      alert(hardDelete
-        ? t('messages.deleteSessionError')
-        : t('messages.archiveSessionError', 'Error archiving session. Please try again.'));
-    }
+      },
+      reloadArchived: () => fetchArchivedSessions(),
+    });
   }, [fetchArchivedSessions, onSessionDelete, t]);
 
   // Archiving is reversible from the archive list, so it skips the confirmation
@@ -993,15 +1082,14 @@ export function useSidebarController({
   const updateSessionSummary = useCallback(
     // `_projectId` and `_provider` are preserved for compatibility with
     // existing sidebar callback signatures; backend rename only needs sessionId.
+    // 逻辑分支抽到 renameSessionPure（任务 3.4）；这里只注入本 hook 的状态更新与刷新。
     async (_projectId: string, sessionId: string, summary: string, _provider: LLMProvider) => {
-      const trimmed = summary.trim();
-      if (!trimmed) {
-        setActiveRename(null);
-        return;
-      }
-      try {
-        const response = await api.renameSession(sessionId, trimmed);
-        if (response.ok) {
+      await renameSessionPure(api, {
+        sessionId,
+        summary,
+        t,
+        onEmptyDraft: () => setActiveRename(null),
+        onSuccess: (trimmed) => {
           // onRefresh reloads projects, not the recents feed, so a row renamed
           // from the Conversations list kept its old title until the next fetch.
           // Patching in place also preserves the pages already loaded past the
@@ -1011,17 +1099,10 @@ export function useSidebarController({
               ? { ...conversation, sessionTitle: trimmed }
               : conversation
           )));
-          await onRefresh();
-        } else {
-          console.error('[Sidebar] Failed to rename session:', response.status);
-          alert(t('messages.renameSessionFailed'));
-        }
-      } catch (error) {
-        console.error('[Sidebar] Error renaming session:', error);
-        alert(t('messages.renameSessionError'));
-      } finally {
-        setActiveRename(null);
-      }
+          return onRefresh();
+        },
+        onSettled: () => setActiveRename(null),
+      });
     },
     [onRefresh, t],
   );

@@ -1,12 +1,14 @@
-import { useLayoutEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
+import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasActions'
 import { makeStressWorld, type StressKind } from '@/m3x/fixture/stress'
-import { toConstellationVM, type CanvasLayout } from '@/m3x/viewmodels'
+import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
+import { nextNodePlacement, toConstellationVM, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
 import type { LLMProvider, Project } from '@/shared/types'
 
@@ -171,3 +173,74 @@ export const StressState = ({ kind, t0 }: { kind: StressKind; t0: number }) => {
     </>
   )
 }
+
+// ---------------- SSOT L2 FAB 菜单（l2.fab-menu，§7.5 任务 3.4） ----------------
+
+// 固定装置不连真实数据（任务 5 补充说明裁定 7）：新建会话只改本组件自己的内存副本——
+// useCanvasActions 的数据层依赖全部传假实现（不发任何网络请求）；落位/标题/settle 与产品
+// 走同一 hook（SSOT L2294-2312 的产品化），删除确认对话框同样接在演示副本上。
+export const FabMenuState = () => {
+  const base = useFixtureConstellations()
+  const [constellations, setConstellations] = useState(base)
+  const layoutRef = useRef<CanvasLayout>({ nodes: {}, projects: {} })
+
+  const canvas = useCanvasActions({
+    constellations,
+    route: { name: 'canvas' },
+    projects: PROJECTS.map(demoProject),
+    api: { deleteSession: async () => new Response('{}', { status: 200 }) },
+    createSession: async () => ({ ok: true, sessionId: `demo-new-${layoutSeq++}` }),
+    registerSession: ({ sessionId, summary, project }) => {
+      setConstellations((prev) => prev.map((c) => {
+        if (c.id !== project.projectId) return c
+        // 落位读布局副本里刚写进的坐标（useCanvasActions 先 saveLayout 再 registerSession）；
+        // SSOT L2300 是 push（追加在尾），与旧数据层的 upsert 前插互不相干——这里是演示副本。
+        const pos = layoutRef.current.nodes[sessionId] ?? nextNodePlacement(c.sessions.length)
+        const node: NodeVM = {
+          id: sessionId,
+          title: summary ?? '',
+          provider: 'claude',
+          icon: 'i-claude',
+          st: 'idle',
+          unread: 0,
+          msgs: 0,
+          accent: pos.a,
+          nx: pos.nx,
+          ny: pos.ny,
+          summary: '',
+        }
+        return { ...c, sessions: [...c.sessions, node] }
+      }))
+    },
+    onSessionDeleted: (sessionId) => {
+      setConstellations((prev) => prev.map((c) => ({ ...c, sessions: c.sessions.filter((s) => s.id !== sessionId) })))
+    },
+    loadLayout: () => layoutRef.current,
+    saveLayout: (next) => { layoutRef.current = next },
+  })
+
+  return (
+    <>
+      <CanvasTopBar />
+      <Stars />
+      <World
+        constellations={constellations}
+        level={2}
+        onRenameRequest={canvas.onRenameRequest}
+        onNodeMenuAction={canvas.onNodeMenuAction}
+        onBubbleRequest={canvas.onBubbleRequest}
+        onFabAction={canvas.onFabAction}
+      />
+      <ConfirmDialog
+        id="dlgConfirm"
+        open={canvas.confirmOpen}
+        {...DELETE_CONFIRM_PROPS}
+        onCancel={canvas.cancelDelete}
+        onConfirm={() => void canvas.confirmDelete()}
+      />
+    </>
+  )
+}
+
+// 演示副本的会话 id 序号（模块级内存计数，SSOT L2296 的 var newSeq=1 同款；仅固定装置用）。
+let layoutSeq = 1

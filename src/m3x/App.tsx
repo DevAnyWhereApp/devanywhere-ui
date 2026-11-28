@@ -3,11 +3,14 @@ import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 
 import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
+import { api } from '@/shared/api'
+import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { CanvasRoot, type Size } from '@/m3x/shell/CanvasRoot'
 import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
+import { DELETE_CONFIRM_PROPS, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
 import { seededRandom } from '@/m3x/motion/seededRandom'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
@@ -15,7 +18,7 @@ import { useWindowSize } from '@/m3x/shell/useWindowSize'
 import { SessionProtectionProvider, useSessionProtectionActions } from '@/shared/context/SessionProtectionContext'
 import { WebSocketProvider, useWebSocket } from '@/shared/context/WebSocketContext'
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings'
-import { readLayout } from '@/m3x/viewmodels'
+import { readLayout, saveLayout } from '@/m3x/viewmodels'
 import { composeConstellations } from '@/m3x/shell/composeConstellations'
 
 /**
@@ -24,6 +27,18 @@ import { composeConstellations } from '@/m3x/shell/composeConstellations'
  * 中间件改写回 /m3x.html；第 10 期入口互换时把这条改成空串，五个 §4.3 路径的定义一个字不用动。
  */
 const M3X_BASENAME = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/m3x.html`
+
+// 新建会话流程第一步的适配（任务 5）：与旧壳 composer 同一端点（POST /api/providers/sessions，
+// initialMessage 缺省不传——画布上的新会话节点不带首条消息），返回值收窄成 useCanvasActions 的形状。
+// 第二步（registerOptimisticSession）与删除（sidebarSharedProps.onSessionDelete）直接复用 useProjectsState。
+const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs): Promise<CreateSessionOutcome> => {
+  const response = await api.providers.createSession({ provider, projectPath })
+  if (!response.ok) {
+    return { ok: false, sessionId: null, status: response.status }
+  }
+  const body = (await response.json().catch(() => null)) as { data?: { sessionId?: string } } | null
+  return { ok: true, sessionId: body?.data?.sessionId || null }
+}
 
 // 本期真实外壳：Provider 只包 useM3xNav / useProjectsState 真正消费的三个（能少包就少包，补充说明 §1.8）：
 // - AuthProvider：WebSocketProvider 内部 useAuth 取连接凭据（auth token / bypass）；
@@ -71,7 +86,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     return route.name === 'session' ? route.sessionId : undefined
   }, [pathname])
 
-  const { projects, selectedProject, selectedSession, sidebarSharedProps } = useProjectsState({
+  const { projects, selectedProject, selectedSession, sidebarSharedProps, registerOptimisticSession } = useProjectsState({
     sessionId,
     navigate,
     subscribe,
@@ -96,6 +111,20 @@ function M3xWorkspace({ size }: { size: Size }) {
   const nav = useM3xNav(constellations)
   const sel = trailOf(constellations, nav.route)
 
+  // 任务 5 的画布动作接线（节点菜单四动作 / FAB 三动作 / 新建会话 / 删除确认链）：
+  // 依赖全部来自旧数据层（补充说明 §1.6：复用既有新建会话流程，不另起一套 API 调用）。
+  const canvas = useCanvasActions({
+    constellations,
+    route: nav.route,
+    projects,
+    api,
+    createSession: createSessionViaApi,
+    registerSession: registerOptimisticSession,
+    onSessionDeleted: sidebarSharedProps.onSessionDelete,
+    loadLayout: readLayout,
+    saveLayout,
+  })
+
   // 装饰随机按 DEV-009：产品运行时用按 id 播种的伪随机源（重渲染不跳变）
   const starsRng = useMemo(() => seededRandom('m3x:stars'), [])
   const worldRng = useMemo(() => seededRandom('m3x:world'), [])
@@ -106,7 +135,15 @@ function M3xWorkspace({ size }: { size: Size }) {
       <div id="l2">
         <CanvasTopBar />
         <Stars rng={starsRng} />
-        <World constellations={constellations} rng={worldRng} />
+        <World
+          constellations={constellations}
+          rng={worldRng}
+          onOpenNode={(nodeId) => nav.openNode(nodeId)}
+          onRenameRequest={canvas.onRenameRequest}
+          onNodeMenuAction={canvas.onNodeMenuAction}
+          onBubbleRequest={canvas.onBubbleRequest}
+          onFabAction={canvas.onFabAction}
+        />
       </div>
       {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）随任务 6 进来 */}
       <div id="l1">
@@ -116,6 +153,15 @@ function M3xWorkspace({ size }: { size: Size }) {
       <div id="l0">
         <L0TrailTop projName={sel.trailProj} nodeName={sel.trailNode} />
       </div>
+      {/* 删除会话节点的确认对话框（SSOT L1671-1678：#dlgConfirm 在 #canvas 之内；
+          属性与文案复用 ov.confirm 对账通过的那套）。焦点陷阱与 Esc 随第 7 期。 */}
+      <ConfirmDialog
+        id="dlgConfirm"
+        open={canvas.confirmOpen}
+        {...DELETE_CONFIRM_PROPS}
+        onCancel={canvas.cancelDelete}
+        onConfirm={() => void canvas.confirmDelete()}
+      />
     </CanvasRoot>
   )
 }
