@@ -14,6 +14,10 @@ export type KeyboardHandlers = {
   toCanvas: (opts?: { instant?: boolean }) => void
   /** Esc 链层级 0 且 #l1 带着时：等同点 [data-trail="1"]（useM3xNav.trailTo1，退场动画回 L1）。 */
   backToL1: () => void
+  /** Esc 链第④条：.dialog-layer.open 的关闭动作。已由 React 状态持有的对话框（#dlgConfirm ←
+   *  useCanvasActions 的 pendingDelete）必须经状态关闭——摘类会让 DOM 与状态失配（重挂载即复活、
+   *  再次触发时 vdom 不变而不落类）。尚未移植的通用对话框层（第 7 期体系）届时接同一个回调。 */
+  onDialogClose: () => void
 }
 
 export function installKeyboard(handlers: KeyboardHandlers): () => void {
@@ -53,10 +57,12 @@ export function installKeyboard(handlers: KeyboardHandlers): () => void {
       sv.classList.remove('open')
       return
     }
-    // ④ .dialog-layer.open（对话框层，第 7 期）
+    // ④ .dialog-layer.open（对话框层）：检测仍用 DOM 查询（SSOT 的做法），动作委托给 onDialogClose——
+    // #dlgConfirm 已由 React 状态持有（修复轮 1 I1），摘类会让 DOM 与状态失配；第 7 期的通用对话框层
+    // 接入时走同一个回调。
     const dl = document.querySelector('.dialog-layer.open')
     if (dl) {
-      dl.classList.remove('open')
+      handlers.onDialogClose()
       return
     }
     // ⑤ #tmSearch.show（终端内搜索，第 6 期；tmSearchHide 的 aria 收尾随其移植，先做等价的摘类）

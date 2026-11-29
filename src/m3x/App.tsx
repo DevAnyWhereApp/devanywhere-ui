@@ -184,13 +184,16 @@ function M3xWorkspace({ size }: { size: Size }) {
   }
 
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
-  // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」。
+  // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onDialogClose = Esc 链
+  // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框（#dlgConfirm ← canvas.confirmOpen）
+  // 必须经状态关闭，摘类会在重渲染/重挂载时复活。
   const kbRef = useRef<KeyboardHandlers>({
     onPalette: onPalettePlaceholder,
     onTermNew: onTermNewPlaceholder,
     onTermSearch: onTermSearchPlaceholder,
     toCanvas: () => {},
     backToL1: () => {},
+    onDialogClose: () => {},
   })
   useEffect(() => {
     kbRef.current = {
@@ -199,6 +202,7 @@ function M3xWorkspace({ size }: { size: Size }) {
       onTermSearch: onTermSearchPlaceholder,
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
+      onDialogClose: () => canvas.cancelDelete(),
     }
   })
   useEffect(() => installKeyboard({
@@ -207,6 +211,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     onTermSearch: () => kbRef.current.onTermSearch(),
     toCanvas: (opts) => kbRef.current.toCanvas(opts),
     backToL1: () => kbRef.current.backToL1(),
+    onDialogClose: () => kbRef.current.onDialogClose(),
   }), [])
 
   return (
