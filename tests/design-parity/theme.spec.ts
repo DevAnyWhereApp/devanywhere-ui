@@ -1,16 +1,19 @@
 /// <reference types="node" />
 // tests/design-parity/theme.spec.ts —— 主题引擎在真实入口上的行为：持久化的主题首帧生效、根令牌与 SSOT 一致、旧壳的偏好被迁移
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { THEMES, openDesignPage } from './harness';
+import { THEMES, closeDesignContexts, openDesignPage, trackContext } from './harness';
 
 const rootPrimary = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim());
 const storedTheme = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('user-preferences') || '{}').theme ?? null);
 
+// 手工 context 不回收会滞留在 worker 常驻浏览器里（2026-11-30 事故）。
+test.afterEach(closeDesignContexts);
+
 /** 带着一份已保存的主题偏好打开真实入口（不经固定装置）。 */
 async function openWithStoredTheme(browser: Browser, stored: string | null): Promise<Page> {
-  const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const ctx = trackContext(await browser.newContext({ baseURL: test.info().project.use.baseURL }));
   if (stored !== null) {
     await ctx.addInitScript((theme: string) => {
       if (!localStorage.getItem('user-preferences')) {

@@ -20,6 +20,9 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run client',           // 只起 Vite：固定装置不发网络请求
+    // vite.config.js 读 VITE_PORT 决定绑定端口（默认 5173），不透传就跟上面探测的端口错位，
+    // 60s 必超时（2026-11-30 serial23 事故：vite 起在 5173、探测 5174）。
+    env: { ...process.env, VITE_PORT: String(VITE_PORT) },
     // 用根路径探测就绪：m3x.html 到任务 1.3 才存在，而 404 会让 Playwright 误以为端口空闲、另起一个 Vite。
     url: `${BASE}/`,
     reuseExistingServer: !process.env.CI,

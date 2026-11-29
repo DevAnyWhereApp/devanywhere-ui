@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // tests/design-parity/harness.ts
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { freeze } from './freeze';
 import { skeleton } from './skeleton';
@@ -88,8 +88,37 @@ const shootRoot = async (page: Page, root: string, bounds: Bounds) => {
   const clip = await page.evaluate(isolateRoot, { selector: root, bounds });
   return page.screenshot({ clip, omitBackground: true });
 };
+
+// 手工 newContext/newPage 不走 Playwright 的 page 固定装置，测试结束不会自动回收。parity
+// 套件每用例开 1–2 页、从不关闭，全部滞留在 worker 常驻的浏览器里：2026-11-30 实测单浏览器
+// 滚到 ~99 个 renderer（104 进程 / ~6GB），3–4 个 worker 叠出 276+ 进程 / 16.5–19GB，把
+// 16GB 整机压进交换颠簸（连带拖垮其他会话的门禁）。登记全部 harness/用例侧创建的 context，
+// 各 spec 的 afterEach 调 closeDesignContexts 统一回收。
+const liveContexts = new Set<BrowserContext>();
+
+/** 登记一个手工创建的 context（已 close 的不重复登记），供 afterEach 统一回收。 */
+export function trackContext(ctx: BrowserContext): BrowserContext {
+  liveContexts.add(ctx);
+  ctx.on('close', () => liveContexts.delete(ctx));
+  return ctx;
+}
+
+/** browser.newPage() 的登记版：隐式 context 一并登记。 */
+export async function trackPage(browser: Browser): Promise<Page> {
+  const page = await browser.newPage();
+  trackContext(page.context());
+  return page;
+}
+
+/** afterEach 回收：关掉本用例创建、尚未关闭的全部 context（不动 Playwright 固定装置持有的页面）。 */
+export const closeDesignContexts = async (): Promise<void> => {
+  const pending = [...liveContexts];
+  liveContexts.clear();
+  await Promise.allSettled(pending.map((ctx) => ctx.close()));
+};
+
 async function seededPage(browser: Browser, viewport: { width: number; height: number }) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+  const ctx = trackContext(await browser.newContext({ viewport, deviceScaleFactor: 1 }));
   await ctx.addInitScript(SEED);
   return ctx.newPage();
 }

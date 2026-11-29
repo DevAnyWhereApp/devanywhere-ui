@@ -1,8 +1,11 @@
 /// <reference types="node" />
 // tests/design-parity/selfcheck.spec.ts
 import { test, expect, type Page } from '@playwright/test';
-import { firstDiff, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
+import { closeDesignContexts, firstDiff, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
 import { STATES } from './states';
+
+// openDesign 的手工 context 不回收会滞留在 worker 常驻浏览器里（2026-11-30 事故）。
+test.afterEach(closeDesignContexts);
 
 test('基准是确定的：SSOT 加载两次，骨架、样式指纹、像素全部一致', async ({ browser }) => {
   const state = STATES[0];
