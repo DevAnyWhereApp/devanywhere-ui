@@ -20,28 +20,31 @@ const L = source.split('\n');
 const lines = (a, b) => L.slice(a - 1, b).join('\n') + '\n';
 
 // [文件, 行区间, 选项]。数组顺序就是级联顺序，不可调换（§3.2）。
+// CP3（2026-11-29）PROP-004/005 SSOT 修订：+1 行插在旧 L161（.const-label .const-name）、
+// +1 行插在旧 L821（compact .node 的 min-width）。旧 L161 之后的区间 +1；旧 L821 之后的区间再 +1
+// （s21 的区间尾跨两个插入点 +2、起点只跨一个 +1；sprite/demo 在两个插入点之后 +2）。
 const SLICES = [
   ['s01-tokens-base.css', [[18, 71], [73, 97]]],
-  ['s02-canvas-l2.css', [[121, 203]]],
-  ['s03-orbit.css', [[204, 231]]],
-  ['s04-preview-ring.css', [[232, 242]]],    // L243/L244 是 </style><style>，不能切进来
-  ['s05-levels.css', [[245, 283]]],
-  ['s06-chat.css', [[284, 463]]],
-  ['s07-terminal.css', [[464, 497]]],
-  ['s08-files.css', [[498, 527]]],
-  ['s09-git.css', [[528, 571]]],
-  ['s10-board.css', [[572, 596]]],
-  ['s11-stats.css', [[597, 611]]],
-  ['s12-compact-dock.css', [[612, 621]]],
-  ['s13-bubbles.css', [[622, 641]]],
-  ['s14-search.css', [[642, 655]]],
-  ['s15-dialogs.css', [[656, 719]]],
-  ['s16-login.css', [[720, 736]]],
-  ['s17-snackbar.css', [[737, 741]]],
-  ['s18-reduced-motion.css', [[755, 756]]],
-  ['s19-narrow-media.css', [[758, 758]], 'productOnly'],
-  ['s20-compact-v1.css', [[759, 774]]],
-  ['s21-x1r412.css', [[777, 1001]]],       // <style id="x1r412"> 与 </style> 之间；把标签行切进去会让本层第一条规则的选择器被拼坏
+  ['s02-canvas-l2.css', [[121, 204]]],
+  ['s03-orbit.css', [[205, 232]]],
+  ['s04-preview-ring.css', [[233, 243]]],    // L244/L245 是 </style><style>，不能切进来
+  ['s05-levels.css', [[246, 284]]],
+  ['s06-chat.css', [[285, 464]]],
+  ['s07-terminal.css', [[465, 498]]],
+  ['s08-files.css', [[499, 528]]],
+  ['s09-git.css', [[529, 572]]],
+  ['s10-board.css', [[573, 597]]],
+  ['s11-stats.css', [[598, 612]]],
+  ['s12-compact-dock.css', [[613, 622]]],
+  ['s13-bubbles.css', [[623, 642]]],
+  ['s14-search.css', [[643, 656]]],
+  ['s15-dialogs.css', [[657, 720]]],
+  ['s16-login.css', [[721, 737]]],
+  ['s17-snackbar.css', [[738, 742]]],
+  ['s18-reduced-motion.css', [[756, 757]]],
+  ['s19-narrow-media.css', [[759, 759]], 'productOnly'],
+  ['s20-compact-v1.css', [[760, 775]]],
+  ['s21-x1r412.css', [[778, 1003]]],       // <style id="x1r412"> 与 </style> 之间；把标签行切进去会让本层第一条规则的选择器被拼坏
 ];
 
 // 稿架选择器（§1.4 的 H 表）。productOnly 切片里命中的规则被剔除。
@@ -82,7 +85,7 @@ files.set('index.css', SLICES.map(([name]) => `@import "./${name}";`).join('\n')
 // 图标（任务 8 的 C24 空态引用了 i-archive，SSOT L1007-1078 里没有）。把 sup 的 defs 里 SSOT 没有
 // 的 symbol 逐字追加进来（追加-only：SSOT 已有的不重复、不动），保证补稿状态引用的图标在产品
 // sprite 里都存在。任务 8 裁定，报告「sprite 增量」一节。
-files.set('sprite.inner.html', lines(1007, 1078));
+files.set('sprite.inner.html', lines(1009, 1080));   // CP3 修订后 +2
 {
   const supSymbols = supSource.match(/<symbol id="i-[\w-]+"[\s\S]*?<\/symbol>/g) ?? [];
   const ssotIds = new Set((files.get('sprite.inner.html').match(/<symbol id="i-[\w-]+"/g) ?? [])
@@ -102,7 +105,7 @@ files.set('sprite.inner.html', lines(1007, 1078));
 // 演示数据：在沙箱里执行 SSOT 自己的数据字面量，产物不可能与 SSOT 不一致。
 const sandbox = {};
 vm.createContext(sandbox);
-vm.runInContext(lines(1893, 1917) + '\n;globalThis.__demo = { ACC, PROV_IC, PROJECTS, TOOLS, TOOL_PANE };', sandbox);
+vm.runInContext(lines(1895, 1919) + '\n;globalThis.__demo = { ACC, PROV_IC, PROJECTS, TOOLS, TOOL_PANE };', sandbox);
 files.set('demo-data.json', JSON.stringify(sandbox.__demo, null, 2) + '\n');
 
 const manifest = {
