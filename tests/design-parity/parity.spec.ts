@@ -1,7 +1,7 @@
 /// <reference types="node" />
 // tests/design-parity/parity.spec.ts
 import { test, expect, type Page } from '@playwright/test';
-import { THEMES, LAYOUT_METRIC_PROPS, firstDiff, fullStyleDump, openApp, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
+import { THEMES, LAYOUT_METRIC_PROPS, closeDesignContexts, firstDiff, fullStyleDump, openApp, openDesign, pixelDiffRatio, skeletonOf, styleFingerprints } from './harness';
 import { STATES } from './states';
 import { auditGeometry } from '../design-geometry/audit';
 import { assertExemptible, loadDeviations } from './deviations';
@@ -16,6 +16,9 @@ for (const state of STATES) {
 }
 // W5 的"卡片"选择器：这些元素两两之间不该有矩形相交
 const CARDS = ['.node', '.big-node', '.toolcard', '.msg-user', '.msg-ai', '.gh-card', '.chg', '.stat-card', '.bubble'];
+
+// 每用例 openDesign+openApp 各开一页，不回收就会在 worker 常驻浏览器里堆 renderer（2026-11-30 事故）。
+test.afterEach(closeDesignContexts);
 
 for (const state of STATES) {
   for (const size of state.sizes) {

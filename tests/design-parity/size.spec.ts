@@ -1,6 +1,7 @@
 /// <reference types="node" />
 // tests/design-parity/size.spec.ts —— 尺寸引擎（SSOT L2785）：窗口宽度落到三档之一，写进 #canvas[data-size]，并随窗口变化实时更新
 import { test, expect, type Page } from '@playwright/test';
+import { closeDesignContexts, trackContext } from './harness';
 import type { Size } from '../../src/m3x/shell/CanvasRoot';
 
 // SSOT 的 matchMedia 表：(max-width:600px) compact、(max-width:1023px) medium、(min-width:1024px) expanded，先命中者胜。
@@ -18,9 +19,12 @@ const CASES: Array<[width: number, expected: Size]> = [
 
 const canvasSize = (page: Page) => page.locator('#app > #canvas').getAttribute('data-size');
 
+// 手工 context 不回收会滞留在 worker 常驻浏览器里（2026-11-30 事故）。
+test.afterEach(closeDesignContexts);
+
 for (const [width, expected] of CASES) {
   test(`视口宽 ${width} → ${expected}`, async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width, height: 800 }, baseURL: test.info().project.use.baseURL });
+    const ctx = trackContext(await browser.newContext({ viewport: { width, height: 800 }, baseURL: test.info().project.use.baseURL }));
     const page = await ctx.newPage();
     await page.goto('/m3x.html');
     await page.waitForSelector('#app > #canvas');

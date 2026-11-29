@@ -3,10 +3,14 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
+import { closeDesignContexts, trackPage } from './harness';
 
 const OUT = fileURLToPath(new URL('../../src/m3x/generated/', import.meta.url));
 const SSOT_FILE = new URL('../../design-proposals/m3x/design-X1-refine-412.html', import.meta.url).href;
 const SUP01_FILE = new URL('../../design-proposals/m3x/design-X1-412-sup-01.html', import.meta.url).href;
+
+// 手工 page 不回收会滞留在 worker 常驻浏览器里（2026-11-30 事故）。
+test.afterEach(closeDesignContexts);
 
 // 自包含（V-16）：把样式表里的规则拍平成序列化文本，媒体规则按子规则展开。
 // dropHarness = true 时剔除稿架规则（§1.4 的 H 表）与设备画框规则——那是刻意不移植的。
@@ -40,17 +44,17 @@ test('切片无损：生成切片解析出的规则 = SSOT 的规则 + 补稿件
     .map((f) => readFileSync(OUT + f, 'utf8')).join('\n');
   expect(bundle).not.toMatch(/<\/?style/);
 
-  const design: Page = await browser.newPage();
+  const design: Page = await trackPage(browser);
   await design.goto(SSOT_FILE);
   const expected = await design.evaluate(collectRules, { dropHarness: true });
 
   // 补稿件（CP2 批准）：它的 <style id="sup"> 段切为 s22，是这 17 个状态的事实源；其余段是 SSOT 的转录，不计入。
-  const sup: Page = await browser.newPage();
+  const sup: Page = await trackPage(browser);
   await sup.goto(SUP01_FILE);
   const supRules = await sup.evaluate(collectRules, { dropHarness: true, onlySheetId: 'sup' });
   const expectedAll = [...expected, ...supRules];
 
-  const blank: Page = await browser.newPage();
+  const blank: Page = await trackPage(browser);
   await blank.setContent(`<style>${bundle}</style>`);
   const actual = await blank.evaluate(collectRules, { dropHarness: false });
 

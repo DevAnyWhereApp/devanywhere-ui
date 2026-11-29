@@ -11,13 +11,16 @@
 // rng 对齐：两侧都在动画开始前注入同一 SEED 的 Math.random（harness 的 SEED）。
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
-import { DESIGN_VIEWPORT, pixelDiffRatio, SEED, SSOT_URL } from './harness';
+import { DESIGN_VIEWPORT, closeDesignContexts, pixelDiffRatio, SEED, SSOT_URL, trackContext } from './harness';
 
 const W3_GATE = 0.001; // 差异像素占比 ≤ 0.1%（同 parity.spec 的 W3 门槛）
 const FRAMES = [0, 180, 360, 540, 720] as const;
 // 过渡的 CSS 时长是 --sp-slow-d（SSOT L250/#l1）；退场摘除定时器 720ms（RM 时 30ms）。
 // 序列的中间步等 900ms：让上一步的过渡与定时器走完，保证从稳定态触发下一步。
 const SETTLE_MS = 900;
+
+// 手工 context 不回收会滞留在 worker 常驻浏览器里（2026-11-30 事故）。
+test.afterEach(closeDesignContexts);
 
 type Step = (page: Page) => Promise<void>;
 
@@ -30,7 +33,7 @@ const firstFrame = (page: Page) =>
 // ---------------- SSOT 一侧（直接调全局函数） ----------------
 
 const openDesignSide = async (browser: Browser): Promise<Page> => {
-  const page = await (await browser.newContext({ viewport: DESIGN_VIEWPORT.expanded, deviceScaleFactor: 1 })).newPage();
+  const page = await trackContext(await browser.newContext({ viewport: DESIGN_VIEWPORT.expanded, deviceScaleFactor: 1 })).newPage();
   await page.addInitScript(SEED);
   await page.goto(SSOT_URL);
   await page.waitForFunction(() => document.querySelectorAll('#world .node').length > 0);
@@ -71,7 +74,7 @@ const openAppSide = async (browser: Browser, inner: { width: number; height: num
   // 视口 = 设计侧 #canvas 的内容区尺寸（harness.openApp 的同款做法）：稿架有工具栏与舞台内边距，
   // #canvas 的内容盒比 DESIGN_VIEWPORT 小；两侧的截图都裁 #canvas 内容框，视口不同则像素阵
   // 列尺寸不同，pixelDiffRatio 直接按 1 判（骨架期两侧都 fixme 没暴露这一点，任务 8 转正时修复）。
-  const ctx = await browser.newContext({ viewport: { width: inner.width, height: inner.height }, deviceScaleFactor: 1 });
+  const ctx = trackContext(await browser.newContext({ viewport: { width: inner.width, height: inner.height }, deviceScaleFactor: 1 }));
   await ctx.addInitScript(SEED);
   const page = await ctx.newPage();
   // state=l2.world：固定装置画出 L2（顶栏 + 星尘 + 世界，演示数据）；__design=1 才有 __m3xNav
