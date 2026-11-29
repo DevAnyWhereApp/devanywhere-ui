@@ -10,7 +10,9 @@ export function CanvasTopBar() {
         </div>
       </div>
       <span className="cv-spacer" />
-      <span className="hint-chip" title="拖动节点重排 · 点击节点进入 · 双击星座聚焦">拖动节点重排 · 点击节点进入 · 双击星座聚焦</span>
+      {/* SSOT L1116：hint-chip 的 title 是完整长句（「缩放进入」「项目星座」），可见文本才是短句——
+          第 1 期照计划模板抄成了短句（审计 P2-1 指正），现按 G-SSOT 对齐设计稿。 */}
+      <span className="hint-chip" title="拖动节点重排 · 点击节点缩放进入 · 双击项目星座聚焦">拖动节点重排 · 点击节点进入 · 双击星座聚焦</span>
       <button className="searchpill" id="btnSearch" title="⌘K 空间搜索">
         <svg className="ic s18"><use href="#i-search" /></svg><span>空间搜索</span><span className="kbd">⌘K</span>
       </button>

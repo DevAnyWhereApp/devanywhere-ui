@@ -108,9 +108,48 @@ export async function openDesign(browser: Browser, size: Size, theme: Theme, sta
   await page.waitForFunction(() => document.querySelectorAll('#world .node').length > 0);
   await page.evaluate(({ theme, size, setup, interact }) => {
     const w = window as any;
-    w.userPicked = true;                 // 关掉稿架的自动选档（L2783）
-    w.setTheme(theme);
-    w.setSize(size);
+    if (typeof w.setTheme === 'function' && typeof w.setSize === 'function') {
+      w.userPicked = true;               // 关掉稿架的自动选档（L2783）
+      w.setTheme(theme);
+      w.setSize(size);
+    } else {
+      // 补稿件（sup-01）的驱动脚本是 IIFE，只把 openSup 挂上 window——setTheme/setSize 不存在。
+      // 直接写同一目标属性（setTheme → html[data-theme]；setSize → #canvas[data-size]）；
+      // 稿架的 body.theming 过渡类这里根本不加，freeze 里也不需要摘。autoSize 已按视口
+      // 选过同档位，这里的显式写入是幂等的。
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('canvas')!.setAttribute('data-size', size);
+      // SSOT 的运行时 spring 预计算（refine-412 L1835-1851，产品侧 = src/m3x/motion/spring.ts）：
+      // SSOT 自己的脚本在加载时把曲线写到 :root 的内联样式，覆盖 CSS fallback；sup-01 的驱动脚本
+      // 没有带这段 IIFE，它的 easing 停留在 CSS fallback（cubic-bezier）。产品永远装着 spring
+      // tokens（main.tsx 首帧之前 installSpringTokens），对账两侧必须同一机制——这里逐字符照
+      // SSOT 的实现补上（任务 8 裁定，报告「spring tokens」一节）。
+      const springLinear = (k: number, zeta: number, dur: number): string => {
+        const w0 = Math.sqrt(k), wd = w0 * Math.sqrt(1 - zeta * zeta), T = dur / 1000, N = 56, steps: string[] = [];
+        for (let i = 0; i <= N; i++) {
+          const t = (i / N) * T;
+          let x: number;
+          if (zeta < 1) x = 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + (zeta * w0 / wd) * Math.sin(wd * t));
+          else x = 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+          x = Math.max(0, Math.min(1.001, x));
+          steps.push(x.toFixed(4));
+        }
+        return 'linear(' + steps.join(',') + ')';
+      };
+      const r = document.documentElement.style;
+      r.setProperty('--sp-fast', springLinear(1600, 0.80, 240)); r.setProperty('--sp-fast-d', '240ms');
+      r.setProperty('--sp-def', springLinear(650, 0.82, 520)); r.setProperty('--sp-def-d', '520ms');
+      r.setProperty('--sp-slow', springLinear(320, 0.88, 700)); r.setProperty('--sp-slow-d', '700ms');
+      r.setProperty('--ef-fast', 'cubic-bezier(0,0,0,1)'); r.setProperty('--ef-fast-d', '110ms');
+      r.setProperty('--ef-def', 'cubic-bezier(0,0,0,1)'); r.setProperty('--ef-def-d', '180ms');
+      r.setProperty('--ef-slow', 'cubic-bezier(0,0,0,1)'); r.setProperty('--ef-slow-d', '300ms');
+      // SSOT L2976-2986 的「触控/无障碍补丁」同款（产品侧 = Dock.tsx 的 useEffect）：compact 档把
+      // dock-btn 的最小触控高度写进内联样式。sup-01 的驱动脚本没带这段，而 SSOT 设计侧在跑——
+      // W1 比内联样式，c24-l1/c24-l2 compact 档的 #dock 就差这一条。
+      if (size === 'compact') {
+        document.querySelectorAll<HTMLElement>('#dock .dock-btn').forEach((b) => { b.style.minHeight = '48px' });
+      }
+    }
     if (setup) (0, eval)(setup);         // 状态驱动：调用 SSOT 的全局函数
     if (interact) (0, eval)(interact);
   }, { theme, size, setup: state.designSetup, interact: state.interact });
@@ -148,13 +187,13 @@ export async function openApp(browser: Browser, design: Side, size: Size, theme:
   return { page, inner: design.inner, bounds, shot: (root: string) => root === '#canvas' ? page.screenshot() : shootRoot(page, root, bounds) };
 }
 
-export const skeletonOf = (page: Page, root: string) => page.evaluate(skeleton, root);
+export const skeletonOf = (page: Page, root: string, visibleOnly?: boolean) => page.evaluate(skeleton, { root, visibleOnly: visibleOnly ?? false });
 
 /**
  * W2：每个元素一条指纹。Playwright 按源码把函数注入页面，所以它必须自包含，属性表写死在函数体内、顺序固定。
  * 不要改成遍历 getComputedStyle 的全部属性：实测要 8–36 秒，而且自定义属性的枚举顺序在两次加载之间不稳定（V-15）。
  */
-export function styleFingerprints({ root, skip }: { root: string; skip: ReadonlyArray<string> }): Array<{ el: string; hash: string }> {
+export function styleFingerprints({ root, skip, visibleOnly }: { root: string; skip: ReadonlyArray<string>; visibleOnly?: boolean }): Array<{ el: string; hash: string }> {
   const props = ['display', 'position', 'top', 'right', 'bottom', 'left', 'z-index', 'box-sizing', 'width', 'height',
     'min-width', 'min-height', 'max-width', 'max-height', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
     'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border-top-width', 'border-top-style', 'border-top-color',
@@ -180,7 +219,17 @@ export function styleFingerprints({ root, skip }: { root: string; skip: Readonly
   const pseudoProps = ['content', 'display', 'position', 'width', 'height', 'background-color', 'border-top-width', 'border-radius'];
   const fnv = (s: string) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
   const skipped = new Set(skip);
-  return [...document.querySelector(root)!.querySelectorAll('*')].map((el) => {
+  // visibleOnly（任务 8）：与 skeleton.ts 同一口径——只给实际渲染出来的元素取指纹。
+  const isRendered = (el: Element): boolean => {
+    if (!visibleOnly) return true;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      if (getComputedStyle(e).display === 'none') return false;
+    }
+    return true;
+  };
+  return [...document.querySelector(root)!.querySelectorAll('*')].filter(isRendered).map((el) => {
     const cs = getComputedStyle(el);
     const parts: string[] = [];
     for (const p of props) if (!skipped.has(p)) parts.push(p + ':' + cs.getPropertyValue(p));
@@ -193,9 +242,19 @@ export function styleFingerprints({ root, skip }: { root: string; skip: Readonly
   });
 }
 
-/** W2 失败时的定位工具：把第 index 个元素的全部计算属性拉出来。属性名先排序——枚举顺序不稳定（V-15）。 */
-export function fullStyleDump({ root, index }: { root: string; index: number }): Record<string, string> {
-  const el = document.querySelector(root)!.querySelectorAll('*')[index];
+/** W2 失败时的定位工具：把第 index 个元素的全部计算属性拉出来。属性名先排序——枚举顺序不稳定（V-15）。
+ *  visibleOnly 必须与 styleFingerprints 的过滤一致：index 是过滤后数组里的下标，不过滤就会指到别的元素。 */
+export function fullStyleDump({ root, index, visibleOnly }: { root: string; index: number; visibleOnly?: boolean }): Record<string, string> {
+  const isRendered = (el: Element): boolean => {
+    if (!visibleOnly) return true;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      if (getComputedStyle(e).display === 'none') return false;
+    }
+    return true;
+  };
+  const el = [...document.querySelector(root)!.querySelectorAll('*')].filter(isRendered)[index];
   const cs = getComputedStyle(el);
   const out: Record<string, string> = {};
   for (const p of Array.from(cs).sort()) out[p] = cs.getPropertyValue(p);

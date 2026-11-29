@@ -9,6 +9,7 @@
 // 没有字段的钩子是空转，随第 7 期任务 7.8（C18 归档/恢复）一起加字段与样式。
 import type { CSSProperties } from 'react'
 
+import { EmptySessions } from '@/m3x/shell/EmptyStates'
 import { Icon } from '@/m3x/ui/Icon'
 import { StatusChip } from '@/m3x/ui/StatusChip'
 import { acc, type ConstellationVM, type ToolVM } from '@/m3x/viewmodels'
@@ -20,6 +21,8 @@ export type ProjectLayerProps = {
   onOpenNode: (sessionId: string) => void
   /** SSOT L2205-2207：click → openTool(data-tool, state.proj)；产品入口接 nav.openTool。 */
   onOpenTool: (toolId: string) => void
+  /** C24 空态（任务 8）：0 会话时「新建会话」接任务 5 的新建会话流程（sup-01 L1488-1496）。 */
+  onNewSession?: () => void
 }
 
 // L2189：三态 statuschip——run → ok 运行中、attn → warn 需注意、其余 → off 空闲
@@ -30,7 +33,7 @@ const STATUSCHIP_TEXT: Record<ConstellationVM['sessions'][number]['st'], string>
   idle: '空闲',
 }
 
-export function ProjectLayer({ project, tools, onOpenNode, onOpenTool }: ProjectLayerProps) {
+export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSession }: ProjectLayerProps) {
   return (
     <div id="l1Body">
       <div className="sess-col" id="l1Sess">
@@ -61,6 +64,9 @@ export function ProjectLayer({ project, tools, onOpenNode, onOpenTool }: Project
             <span className="od-body">{n.summary || ''}</span>
           </button>
         ))}
+        {/* C24 空态（sup-01 L1488-1496）：0 会话时 #l1Sess 的末位。显示与否由
+            #canvas[data-sup="c24-l1"] 的切片规则决定（supState.ts）；0 会话时它就是全部内容。 */}
+        {project.sessions.length === 0 && <EmptySessions onNewSession={onNewSession} />}
       </div>
       <div>
         <div className="l1-col-t">工具节点 · 本项目</div>

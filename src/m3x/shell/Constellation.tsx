@@ -9,7 +9,7 @@ import { acc, type ConstellationVM } from '@/m3x/viewmodels'
 export type ConstellationProps = {
   vm: ConstellationVM
   rng?: () => number
-  onOpenProject?: (projectId: string) => void
+  onOpenProject?: (projectId: string, originEl?: Element | null) => void
   onOpenNode?: (nodeId: string, projectId: string) => void
   onRenameRequest?: (nodeId: string, projectId: string) => void
   onNodeMenuAction?: (action: NodeMenuAction, nodeId: string, projectId: string) => void
@@ -17,16 +17,28 @@ export type ConstellationProps = {
 }
 
 export function Constellation({ vm, rng, onOpenProject, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest }: ConstellationProps) {
-  // const-label / 星座双击的打开动作任务 4 接线（openProject + zfocus）
-  void onOpenProject
   return (
     <section
       className="constellation"
       data-proj={vm.id}
       style={{ left: `${vm.x}%`, top: `${vm.y}%`, width: `${vm.w}%`, height: `${vm.h}%`, '--ca': acc(vm.accent) } as CSSProperties}
+      // SSOT L2004-2010：星座空白处双击 → openProject(p)（无 originEl，走 50/40 缺省）；
+      // 点在节点上不触发（节点的单击已被 openNode 用）。
+      onDoubleClick={(e) => {
+        if ((e.target as Element).closest('.node')) return
+        onOpenProject?.(vm.id)
+      }}
     >
       <header className="const-head">
-        <button className="const-label" data-open-proj={vm.id} title={vm.name}>
+        {/* SSOT L1997-2003：const-label 单击 → openProject(p, b.closest('.constellation'))，
+            originEl 取星座本体 → zoomShow 从星座位置起手。任务 8 接线（此前 onOpenProject 空转，
+            产品壳里 L1 鼠标不可达——审计发现）。 */}
+        <button
+          className="const-label"
+          data-open-proj={vm.id}
+          title={vm.name}
+          onClick={(e) => onOpenProject?.(vm.id, e.currentTarget.closest('.constellation'))}
+        >
           <Icon id="i-folder-open" />
           {vm.name}
           <span className="const-n">{vm.sessions.length} 会话</span>

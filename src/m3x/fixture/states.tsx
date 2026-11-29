@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
+import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasActions'
@@ -243,3 +244,118 @@ export const FabMenuState = () => {
 
 // 演示副本的会话 id 序号（模块级内存计数，SSOT L2296 的 var newSeq=1 同款；仅固定装置用）。
 let layoutSeq = 1
+
+// ---------------- 补稿件 C24 四空态（任务 8，补充说明 §1.2/§1.3） ----------------
+
+// sup-01 L1677-1757 的 composer 静态标记逐字移植（只存在于固定装置）：c24-chat / c24-transcript
+// 的整画布比对里，设计侧 #pane-chat 的 composer（inputcard：textarea + 发送钮 + 斜杠/附件/Token/
+// 模型/权限 chip）是「看得见」的内容，App 侧必须有一份同形 DOM 才能过四类判据。composer 的产品化
+// 随第 5 期的 ChatComposer 进来，产品入口不渲染这一段。模型 chip 用 ModelMenuAnchor（menu-model
+// 状态已对账过它的 DOM）；隐藏的菜单（schedMenu/slashMenu/permMenu）逐字保留——visibleOnly 的
+// W1/W2 口径下它们不参与比对，但保留让固定装置与补稿件的 DOM 尽量一致。
+export const C24DemoComposer = () => (
+  <div className="composer" id="composer">
+    <div className="comp-top" id="compTop">
+      <div className="steer-slot" id="steerArea" />
+      <div className="qcard" id="qcard">
+        <svg className="ic s18" style={{ color: 'var(--on-surface-var)' }}><use href="#i-clock" /></svg>
+        <span className="qc-t"><span className="qc-msg" id="qMsg">排队中 · 修复 Chat 流式 Markdown 抖动（续）</span></span>
+        <button className="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg className="ic s16"><use href="#i-bolt" /></svg></button>
+      </div>
+      <div className="permcard" id="permPending" style={{ display: 'none' }}>
+        <div className="perm-head">
+          <span className="perm-ic"><svg className="ic"><use href="#i-shield-alert" /></svg></span>
+          <span style={{ flex: 1, minWidth: 0 }}><span className="perm-t">Bash 命令请求权限</span><span className="perm-d">npm run bench -- --save <span className="rulechip">规则：Bash(npm run *)</span></span></span>
+          <button className="perm-x" data-perm-toggle="" aria-expanded="false">查看工具输入<svg className="ic s16"><use href="#i-down" /></svg></button>
+        </div>
+        <div className="perm-input" id="permInput">{'{"command":"npm run bench -- --save","cwd":"…/devanywhere-ui","timeout":120000}'}</div>
+        <div className="perm-actions">
+          <button className="btn btn-text" data-perm="deny">Deny</button>
+          <button className="btn btn-outlined sm" data-perm="once">Allow once</button>
+          <button className="btn btn-filled sm" data-perm="remember">Allow &amp; remember</button>
+        </div>
+      </div>
+      <div className="att-row" id="attRow" style={{ display: 'none' }}>
+        <span className="chip x">src/fixture/stream.json<button className="cx" aria-label="移除附件"><svg className="ic s14"><use href="#i-close" /></svg></button></span>
+      </div>
+    </div>
+    <div className="inputcard">
+      <textarea id="ta" name="chatInput" placeholder="继续这个会话…（空输入点发送 = 演示回合）" aria-label="消息输入" />
+      <div className="comp-tools">
+        <div className="splitbtn">
+          <button className="sb-main" id="sendBtn" aria-label="发送（空输入触发演示回合）"><svg className="ic"><use href="#i-send" /></svg></button>
+          <div className="anchor" style={{ display: 'flex' }}>
+            <button className="sb-arrow" id="sbArrow" aria-expanded="false" aria-label="定时发送"><svg className="ic"><use href="#i-down" /></svg></button>
+            <div className="menu up right" id="schedMenu" style={{ minWidth: '190px' }}>
+              <div className="menu-label">定时发送</div>
+              <button className="mi" data-sched="10 秒后发送"><svg className="ic"><use href="#i-clock" /></svg><span className="mi-t">10 秒后</span></button>
+              <button className="mi" data-sched="30 秒后发送"><svg className="ic"><use href="#i-clock" /></svg><span className="mi-t">30 秒后</span></button>
+              <button className="mi" data-sched="1 分钟后发送"><svg className="ic"><use href="#i-clock" /></svg><span className="mi-t">1 分钟后</span></button>
+              <button className="mi" data-sched="自定义时间"><svg className="ic"><use href="#i-edit" /></svg><span className="mi-t">自定义时间…</span></button>
+            </div>
+          </div>
+        </div>
+        <div className="anchor">
+          <button className="tchip" id="btnSlash" aria-expanded="false" aria-label="斜杠命令"><svg className="ic"><use href="#i-slash" /></svg><span className="nbadge">12</span></button>
+          <div className="menu up" id="slashMenu">
+            <div className="menu-label">斜杠命令 · 12</div>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/compact<span className="mi-sub">压缩上下文</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/model<span className="mi-sub">切换模型</span></span></button>
+            <button className="mi" data-cost=""><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/cost<span className="mi-sub">本会话用量与费用</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/status<span className="mi-sub">连接与版本</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/help<span className="mi-sub">全部命令</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/init<span className="mi-sub">初始化项目记忆</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/review<span className="mi-sub">评审当前变更</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/memory<span className="mi-sub">项目记忆</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/mcp<span className="mi-sub">MCP 服务器</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/agents<span className="mi-sub">子智能体</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/hooks<span className="mi-sub">生命周期钩子</span></span></button>
+            <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/pr-comments<span className="mi-sub">拉取 PR 评论</span></span></button>
+          </div>
+        </div>
+        <button className="tchip" id="btnAttach" aria-label="添加附件"><svg className="ic"><use href="#i-clip" /></svg></button>
+        <button className="tchip" id="tokenChip" title="已用量 12.4k · 点击打开 /cost"><svg className="ic"><use href="#i-token" /></svg><span>12.4k</span></button>
+        <ModelMenuAnchor
+          providerLabel="Claude"
+          providerIcon="i-claude"
+          models={[
+            { id: 'sonnet-4-5', label: 'claude-sonnet-4-5' },
+            { id: 'opus-4-1', label: 'claude-opus-4-1' },
+            { id: 'haiku-4-5', label: 'claude-haiku-4-5' },
+          ]}
+          selectedModel="sonnet-4-5"
+          efforts={[
+            { id: 'medium', label: 'medium' },
+            { id: 'high', label: 'high' },
+          ]}
+          selectedEffort="medium"
+        />
+        <div className="anchor">
+          <button className="tchip" id="permChip" aria-expanded="false" title="权限模式（按 Provider 下发）"><svg className="ic s16"><use href="#i-shield" /></svg><span id="permChipTxt">default</span><svg className="ic s14"><use href="#i-down" /></svg></button>
+          <div className="menu up right" id="permMenu">
+            <div className="menu-label">权限模式 · Claude 5 项</div>
+            <button className="mi sel" data-mode="default"><span className="mi-t">default<svg className="ic ck"><use href="#i-check" /></svg></span></button>
+            <button className="mi" data-mode="acceptEdits"><span className="mi-t">acceptEdits<svg className="ic ck"><use href="#i-check" /></svg></span></button>
+            <button className="mi" data-mode="plan"><span className="mi-t">plan<svg className="ic ck"><use href="#i-check" /></svg></span></button>
+            <button className="mi" data-mode="bypassPermissions"><span className="mi-t">bypassPermissions<svg className="ic ck"><use href="#i-check" /></svg></span></button>
+          </div>
+        </div>
+        <span className="gap" />
+      </div>
+    </div>
+  </div>
+)
+
+// c24-chat / c24-transcript 的 #pane-chat 内容（补充说明 §1.2：转录区本身属于第 5 期，这里只放
+// 两个空态组件本身；chat-scroll 容器与 composer 是设计侧「看得见」的对账载体）。两个空态块按
+// sup-01 的 DOM 顺序并存，显示哪一块由 #canvas[data-sup] 的切片规则决定（c24-chat →
+// sup-empty-chat；c24-transcript → sup-empty-transcript）。
+export const C24EmptyChatPane = ({ onBackToCanvas }: { onBackToCanvas?: () => void }) => (
+  <>
+    <div className="chat-scroll" id="chatScroll">
+      <EmptySessionMissing onBackToCanvas={onBackToCanvas} />
+      <EmptyTranscript />
+    </div>
+    <C24DemoComposer />
+  </>
+)

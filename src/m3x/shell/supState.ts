@@ -1,0 +1,64 @@
+// src/m3x/shell/supState.ts —— 补稿件状态属性 data-sup（任务 8，补充说明 §1.1 裁定 1）。
+// 补稿件的切片（s22-sup.css）以 #canvas[data-sup="<状态 id>"] 为作用域放出各状态的元素
+// （如 L21 / L28 / L33），App 在「某个补稿件定义的状态成立」时如实设置这个属性、不成立时摘掉；
+// CSS 一字不改，对账两侧用同一机制。登记表 PROP-007：属性名沿用补稿件的叫法，改名待用户决定。
+//
+// 成立条件（补充说明 §1.1，逐条）：
+//   c24-l2         ⟺ 项目数为 0 且在画布层（路由 canvas）；
+//   c24-l1         ⟺ 当前项目（路由 project 指向的星座）会话数为 0；
+//   c24-chat       ⟺ /session/:id 指向的会话不存在或已归档——已归档条目不在 VM 列表里，
+//                     所以「VM 查不到」同时覆盖两种情形（C18 的归档字段随第 7 期进来后仍成立）；
+//   c24-transcript ⟺ 当前会话存在且消息数为 0 且 pane 为 chat。
+// 四个条件按路由互斥（canvas / project / session 各判各的），「同一时刻只会有一个补稿件状态成立」
+// 由构造保证；若未来出现两个都成立的情形，以层级更深的为准并在报告里说明（§1.1）。
+//
+// 与导航引擎的关系：引擎对「会话不存在」的深链维持 L2（修复轮 3 N2 的既定口径，nav.test.tsx
+// 钉死；数据层「查找完成且为空」的信号不存在且禁止改旧数据层）——所以产品里 c24-chat 目前只在
+// 属性上成立（L2 的 #l0 隐藏，空态看不见），可见呈现随第 5 期 5.9「会话 404」接线。固定装置的
+// c24-chat 演示经 override 走 URL 声明的状态名（报告「裁定」一节）。
+import { useEffect } from 'react'
+
+import { findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
+import type { ConstellationVM } from '@/m3x/viewmodels'
+
+export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript'
+
+export const supStateFor = (
+  projects: ReadonlyArray<ConstellationVM>,
+  route: M3xRoute,
+  pane: string,
+): SupStateId | null => {
+  if (route.name === 'canvas') {
+    return projects.length === 0 ? 'c24-l2' : null
+  }
+  if (route.name === 'project') {
+    const proj = projects.find((p) => p.id === route.projectId)
+    return proj && proj.sessions.length === 0 ? 'c24-l1' : null
+  }
+  if (route.name === 'session') {
+    const hit = findNodeVM(projects as ConstellationVM[], route.sessionId)
+    if (!hit) return 'c24-chat'
+    return hit.node.msgs === 0 && pane === 'chat' ? 'c24-transcript' : null
+  }
+  return null // tool 路由：没有补稿件空态
+}
+
+/**
+ * 把当前成立的补稿件状态如实写到 #canvas[data-sup]。override 仅固定装置用：c24-chat 的演示
+ * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
+ * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
+ */
+export const useSupState = ({ projects, route, pane, override }: {
+  projects: ReadonlyArray<ConstellationVM>
+  route: M3xRoute
+  pane: string
+  override?: SupStateId
+}): void => {
+  useEffect(() => {
+    const canvas = document.getElementById('canvas')
+    if (!canvas) return
+    const id = override ?? supStateFor(projects, route, pane)
+    if (id) canvas.setAttribute('data-sup', id)
+    else canvas.removeAttribute('data-sup')
+  }, [projects, route, pane, override])
+}

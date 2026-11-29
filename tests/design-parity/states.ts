@@ -2,6 +2,7 @@
 // tests/design-parity/states.ts
 import type { Size } from '../../src/m3x/shell/CanvasRoot';
 import type { M3xTheme } from '../../src/m3x/theme';
+import { SUP01_URL } from './harness';
 
 export type Theme = M3xTheme;                      // 与 App 共用同一个类型（src/m3x/theme.ts）
 
@@ -17,6 +18,12 @@ export type ParityState = {
   // W3（像素）在指定档位上明确挂起，并写明原因：只允许用于“比对根背后尚未移植的内容”
   // （顶栏是透明的，背后还没画的东西会透进裁剪区）。W1 / W2 在这些档位上照常判。
   w3Blocked?: Partial<Record<Size, string>>;
+  // W1（骨架）/ W2（样式指纹）只遍历「实际渲染出来的元素」（display:none 与 visibility:hidden
+  // 的子树、以及被它们罩住的后代跳过）。只给补稿件状态用：补稿件的 #canvas 静态后台带着全部
+  // 演示 DOM（对话框 / 登录 / 向导 / 六面板 / 稿内 sprite，实测 3134 个元素），它们不渲染、
+  // 不该参与比对——与 W3（只比画出来的像素）/ W5（只审可见元素）同口径。既有状态不传，
+  // 逐元素比对的语义一个字不变。任务 8 裁定，报告「对账口径」一节有完整论证。
+  visibleOnly?: boolean;
 };
 
 export const STATES: ParityState[] = [
@@ -94,5 +101,54 @@ export const STATES: ParityState[] = [
     // SSOT 静态骨架里 term 钮的 .on 是作者快照，JS 一跑即被 updateDock 覆盖，不参与比对。
     id: 'l0.dock', sizes: ['compact'], root: '#dock',
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+  },
+  // ---------------- 补稿件 C24 四空态（任务 8；事实源 = design-X1-412-sup-01，CP2 批准） ----------------
+  // 整画布比对（root '#canvas'）：这四个状态里两侧实际显示的内容都只有空态卡片所在的层——设计侧
+  // 由 data-sup 的 CSS 规则隐藏其余内容，App 侧由成立条件（0 项目 / 0 会话 / 缺失会话 / 0 条消息）
+  // 自然为空。W1/W2 用 visibleOnly：设计侧 #canvas 的静态演示后台（对话框/登录/向导/六面板/稿内
+  // sprite，不渲染）不参与比对，与 W3/W5 的「只比实际显示」同口径（报告「对账口径」一节）。
+  // App 一侧由固定装置用导航引擎走到对应层级并让成立条件为真（补充说明 §1.3），data-sup 由
+  // App 的 useSupState 如实设置（补充说明 §1.1 裁定 1，登记表 PROP-007）。
+  {
+    // c24-l2 的两处归一（两侧执行同一段 interact，App 侧同为 no-op / 同值——与 l0.shell 的
+    // bubbleDemoBtn 文案归一同一既有做法）：
+    // ① 轨道条 chip 与轨道视图的演示行：sup-01 的轨道内容（3 枚 crail-chip + #orbitRow 里 3 个
+    //    .orbit-proj 演示行）是页面加载时的演示快照，c24-l2 的 CSS 只隐藏了 #world>.constellation，
+    //    没清轨道——与「0 项目」自相矛盾（与补稿状态自己在 c24-l1 修掉的数量筛选条同类）。
+    //    产品 0 项目 = 0 chip、0 行；interact 在两侧把轨道归一到空（不改补稿件，登记进报告）。
+    // ② spring tokens 与 dock 触控补丁由 harness 的 sup 分支补装（SSOT 运行时同源），不在这里。
+    id: 'c24-l2', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c24-l2');", visibleOnly: true,
+    interact: "document.querySelectorAll('#constRail .crail-chip,#orbitRow .orbit-proj').forEach(function(el){el.remove();});",
+  },
+  {
+    // c24-l1 的一处归一：sup-01 静态标记给 #l1 留着手摆的 transform-origin（8% 27.7359%），
+    // openSup 只切类不动它；产品的 openProject 走引擎的 zoomShow(50,40)。过渡结束后 transform
+    // 已归零，origin 只进骨架 / 指纹。interact 在设计侧把它归一到产品的 50% 40%，App 侧同值 no-op。
+    id: 'c24-l1', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c24-l1');", visibleOnly: true,
+    interact: "document.getElementById('l1').style.transformOrigin='50% 40%';",
+  },
+  {
+    // c24-chat 的演示：固定装置的星座列表带演示会话（trail 三个名字与设计侧一致），data-sup 由
+    // URL 声明的状态名设置（引擎对「会话不存在」的既定口径是维持 L2——报告「裁定」一节）。
+    // interact 归一三处（两侧同段执行，App 侧同值/同目标为 no-op 或终值）：① bubbleDemoBtn 文案
+    // （DEV-012，同 l0.shell）；② #l0 的 transform-origin——产品的 openNode 按节点位置算 origin
+    // （zoomShow），sup-01 的 #l0 静态标记没有内联 origin（CSS 默认 50% 50%），过渡结束后
+    // transform 已归零、origin 只进骨架/指纹，两侧归一到 50% 50%；③ .comp-tools 的基线漂移——
+    // sup-01 把这条 SSOT 基线规则改成了 overflow-x:auto;scrollbar-width:none（它的注释自称
+    // 「其余 CSS 从 SSOT 原样切出」，这条是例外，未经 §5.2 协议），产品切片走 SSOT。两侧注入
+    // SSOT 的规则值归一（产品侧注入同值 = no-op），不改补稿件、不改切片。
+    id: 'c24-chat', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c24-chat');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    exempt: ['DEV-012'],
+  },
+  {
+    // 同 c24-chat：bubbleDemoBtn 文案（DEV-012）、#l0 transform-origin、.comp-tools 基线漂移归一。
+    id: 'c24-transcript', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c24-transcript');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    exempt: ['DEV-012'],
   },
 ];
