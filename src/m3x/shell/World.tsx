@@ -4,11 +4,14 @@
 // '#world'）与世界渲染单测的 renderWorld 模板契约都保持原样，产品入口里它的落点与 SSOT 相同
 // （#l2 的文档流尾部，absolute 定位）。档位差异（medium 轨道视图隐藏世界、compact 星座图鉴改排）
 // 全部由 data-size 上的 CSS 承担，DOM 与档位无关，所以 level 只进类型签名。
+import { useMemo, useRef } from 'react'
+
 import { FabMenu, type FabAction } from '@/m3x/shell/FabMenu'
 import { EmptyCanvas } from '@/m3x/shell/EmptyStates'
 import { Constellation } from '@/m3x/shell/Constellation'
 import { ConstRail } from '@/m3x/shell/ConstRail'
 import { OrbitView } from '@/m3x/shell/OrbitView'
+import { PreviewRing, type PreviewRingController } from '@/m3x/shell/PreviewRing'
 import type { ZoomLevel } from '@/m3x/shell/CanvasRoot'
 import type { NodeMenuAction } from '@/m3x/shell/Node'
 import type { ConstellationVM } from '@/m3x/viewmodels'
@@ -34,6 +37,14 @@ export type WorldProps = {
 
 export function World({ constellations, level, rng, onOpenProject, onOpenNode, onOpenTool, onRenameRequest, onNodeMenuAction, onBubbleRequest, onFabAction, onNewProject, onAddWorkspace }: WorldProps) {
   void level
+  // 预览环控制器（第 4 期任务 4.2）：World 内部闭环，不出 World——方法经 ref 委托到 PreviewRing
+  // 的 imperative handle，对象身份跨渲染稳定（Constellation/Node 的监听器闭包不重挂）。
+  const previewHandleRef = useRef<PreviewRingController | null>(null)
+  const preview = useMemo<PreviewRingController>(() => ({
+    show: (el, nodeId) => previewHandleRef.current?.show(el, nodeId),
+    hideSoon: () => previewHandleRef.current?.hideSoon(),
+    hide: () => previewHandleRef.current?.hide(),
+  }), [])
   return (
     <>
       <div id="world">
@@ -44,6 +55,7 @@ export function World({ constellations, level, rng, onOpenProject, onOpenNode, o
             key={vm.id}
             vm={vm}
             rng={rng}
+            preview={preview}
             onOpenProject={onOpenProject}
             onOpenNode={onOpenNode}
             onRenameRequest={onRenameRequest}
@@ -64,6 +76,9 @@ export function World({ constellations, level, rng, onOpenProject, onOpenNode, o
       <OrbitView constellations={constellations} onOpenNode={onOpenNode} onOpenTool={onOpenTool} />
       {/* SSOT L1128-1135：.cv-fab.anchor 是 #world 的兄弟（#l2 尾部）；动作随任务 5 接线 */}
       <FabMenu anchor="cv" onAction={onFabAction} />
+      {/* SSOT L1138：#previewRing 在 #l2 尾部、.cv-fab.anchor 之后（第 4 期任务 4.2 的内容化）。
+          控制器经 ref 组装内部闭环（见上），两钮回调走 World 既有的 onOpenNode/onOpenProject。 */}
+      <PreviewRing ref={previewHandleRef} projects={constellations} onOpenNode={onOpenNode} onOpenProject={onOpenProject} />
     </>
   )
 }

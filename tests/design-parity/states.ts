@@ -161,4 +161,14 @@ export const STATES: ParityState[] = [
     id: 'l2.orbit-detail', sizes: ['medium'], root: '#orbit',
     interact: "document.querySelector('#orbitRow [data-orb]').click();",
   },
+  {
+    // Expanded 预览环（prShowFor/prLoop/prMove/prHide L2064-2101，任务 4.2）。仅 expanded：
+    // prShowFor 档位守卫（L2066），compact 另有 s20 切片 display:none!important 兜底。
+    // interact 两侧同段执行（Review Focus 1）：mouseenter 呈现 show 态 + mousemove 定目标 +
+    // left/top 同值归一 + 就地取消 pending rAF——prLoop 冻不住（getAnimations 只冻 CSS 过渡），
+    // 两侧帧数不同落点必不同；与 c24-l2 轨道行归一同一既有做法，App 侧同值写入为等值写。
+    // CSS 过渡（scale/opacity）由 freeze 的 getAnimations().finish() 推到终态。
+    id: 'l2.preview-ring', sizes: ['expanded'], root: '#previewRing',
+    interact: "const n=document.querySelector('#world .node'); const l2=document.getElementById('l2'); n.dispatchEvent(new MouseEvent('mouseenter')); l2.dispatchEvent(new MouseEvent('mousemove',{clientX:l2.getBoundingClientRect().left+300,clientY:l2.getBoundingClientRect().top+200})); const pr=document.getElementById('previewRing'); pr.style.left='300px'; pr.style.top='200px'; for(let i=requestAnimationFrame(function(){});i>0;i--)cancelAnimationFrame(i);",
+  },
 ];

@@ -3,12 +3,15 @@
 import type { CSSProperties } from 'react'
 
 import { Node, type NodeMenuAction } from '@/m3x/shell/Node'
+import type { PreviewRingController } from '@/m3x/shell/PreviewRing'
 import { Icon } from '@/m3x/ui/Icon'
 import { acc, type ConstellationVM } from '@/m3x/viewmodels'
 
 export type ConstellationProps = {
   vm: ConstellationVM
   rng?: () => number
+  /** Expanded 预览环控制器（第 4 期任务 4.2；World 内部闭环，不出 World），透传给 Node 的 hover 层。 */
+  preview?: PreviewRingController
   onOpenProject?: (projectId: string, originEl?: Element | null) => void
   onOpenNode?: (nodeId: string, projectId: string) => void
   onRenameRequest?: (nodeId: string, projectId: string) => void
@@ -16,7 +19,7 @@ export type ConstellationProps = {
   onBubbleRequest?: (nodeId: string, projectId: string) => void
 }
 
-export function Constellation({ vm, rng, onOpenProject, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest }: ConstellationProps) {
+export function Constellation({ vm, rng, preview, onOpenProject, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest }: ConstellationProps) {
   return (
     <section
       className="constellation"
@@ -54,6 +57,7 @@ export function Constellation({ vm, rng, onOpenProject, onOpenNode, onRenameRequ
             projectId={vm.id}
             projectName={vm.name}
             rng={rng}
+            preview={preview}
             onOpenNode={onOpenNode}
             onRenameRequest={onRenameRequest}
             onNodeMenuAction={onNodeMenuAction}

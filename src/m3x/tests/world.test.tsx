@@ -156,6 +156,9 @@ const expectedWorldHtml = () => '<div id="world">' + constRail() + WORLD.map(con
   + '<button class="fm-item" data-fm="project"><svg class="ic"><use href="#i-folder"></use></svg>新建项目（向导）</button>'
   + '<button class="fm-item" data-fm="terminal"><svg class="ic"><use href="#i-sqterm"></use></svg>新建终端节点</button>'
   + '</div></div>'
+  // 第 4 期任务 4.2 起 World 还挂预览环容器（SSOT L1138：#l2 尾部 .cv-fab.anchor 之后），
+  // 内容随 hover 由控制器写入——骨架期容器为空（改断言不改纪律，任务 1 的 #orbit 换装同款）。
+  + '<div id="previewRing" aria-hidden="true"></div>'
 
 // 节点微漂（L1992-1994：duration=(7.5+rand*5)s、delay=-rand*8s）从实际输出剥离（连同级分隔的 ';' 一起）
 const stripAnim = (html: string) => html.replace(/;?animation-duration:[^;"]*;animation-delay:[^;"]*/g, '')

@@ -8,6 +8,7 @@
 import { Fragment, useEffect, useRef, type CSSProperties } from 'react'
 
 import { prefersReducedMotion } from '@/m3x/motion/reducedMotion'
+import type { PreviewRingController } from '@/m3x/shell/PreviewRing'
 import { Icon } from '@/m3x/ui/Icon'
 import { acc, type NodeVM } from '@/m3x/viewmodels'
 
@@ -28,6 +29,8 @@ export type NodeProps = {
   onNodeMenuAction?: (action: NodeMenuAction, nodeId: string, projectId: string) => void
   /** bubble 动作与 compact 双击（Bubbles 第 8 期，回调占位）。 */
   onBubbleRequest?: (nodeId: string, projectId: string) => void
+  /** Expanded 预览环控制器（第 4 期任务 4.2；World 内部闭环，不出 World）：hover 层消费。 */
+  preview?: PreviewRingController
 }
 
 // L1928：title 运行中 / 需注意 / 空闲
@@ -46,12 +49,12 @@ type MovableArticle = HTMLElement & { _moved?: boolean }
 // SSOT L1946 的 size()：读 #canvas[data-size]
 const isCompact = (): boolean => document.getElementById('canvas')?.getAttribute('data-size') === 'compact'
 
-export function Node({ node: n, projectId, projectName, rng = Math.random, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest }: NodeProps) {
+export function Node({ node: n, projectId, projectName, rng = Math.random, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, preview }: NodeProps) {
   const rootRef = useRef<HTMLElement | null>(null)
   // 回调 ref（oxlint react/refs 禁渲染期写 ref）：监听器闭包只读最新值，不随重渲染重挂
-  const cbRef = useRef({ onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest })
+  const cbRef = useRef({ onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, preview })
   useEffect(() => {
-    cbRef.current = { onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest }
+    cbRef.current = { onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, preview }
   })
 
   // bindNode（L1938-1966）
@@ -111,6 +114,23 @@ export function Node({ node: n, projectId, projectName, rng = Math.random, onOpe
       menu.removeEventListener('click', onMenuClick)
     }
   }, [n.id, projectId])
+
+  // 预览环 hover 层（SSOT L1966-1967，第 4 期任务 4.2）：mouseenter → prShowFor、
+  // mouseleave → prHideSoon。与 bindNode 分开绑（菜单元素缺失不影响 hover 层）；监听器
+  // 经 cbRef 闭包读最新 preview（不随重渲染重挂）。
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const id = n.id
+    const onMouseEnter = () => cbRef.current.preview?.show(el, id)
+    const onMouseLeave = () => cbRef.current.preview?.hideSoon()
+    el.addEventListener('mouseenter', onMouseEnter)
+    el.addEventListener('mouseleave', onMouseLeave)
+    return () => {
+      el.removeEventListener('mouseenter', onMouseEnter)
+      el.removeEventListener('mouseleave', onMouseLeave)
+    }
+  }, [n.id])
 
   const drift: CSSProperties = prefersReducedMotion()
     ? {}
