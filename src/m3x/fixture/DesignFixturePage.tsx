@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
@@ -13,7 +13,7 @@ import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/u
 import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
-import { FIXED_TOOLS } from '@/m3x/viewmodels'
+import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
 import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
@@ -147,15 +147,18 @@ export default function DesignFixturePage() {
   })
 
   const sel = trailOf(constellations, nav.route)
-  // L1 的内容项目（任务 6 是 state==='l1.project' 的特例；任务 8 起按路由派生，与产品入口同款
-  // 接线——W4 定格帧从 l2.world 经 __m3xNav 走进 L1/L0 时 #l1Body 也要有内容，否则两侧逐帧必不等）。
-  const l1Project = useMemo(() => {
+  // L1 的内容项目：与产品入口同款 sticky（App.tsx 同注，含 React Compiler 规避的说明）——
+  // SSOT renderL1 的产出路由离开后不清，trail2 退场过渡里会话列要随 #l1 一起淡出。
+  const [l1Sticky, setL1Sticky] = useState<ConstellationVM | null>(null)
+  const l1Desired = useMemo(() => {
     const r = nav.route
     if (r.name === 'project') return findConstellation(constellations, r.projectId)
     if (r.name === 'session') return findNodeVM(constellations, r.sessionId)?.proj ?? null
     if (r.name === 'tool') return findConstellation(constellations, r.projectId)
     return null
   }, [constellations, nav.route])
+  if (l1Desired && l1Desired !== l1Sticky) setL1Sticky(l1Desired)
+  const l1Project = l1Desired ?? l1Sticky
 
   return (
     <CanvasRoot size={size} level={level}>
@@ -184,7 +187,9 @@ export default function DesignFixturePage() {
       {/* L1 项目星座的壳：#l1Body（会话列 + 工具格）随任务 6 进来，内容 = 星座列表第一个项目。
           事件接在同一个导航引擎上（与产品入口同款接线；对账是静态比，不点）。 */}
       <div id="l1">
-        <L1TrailTop name={sel.l1Name} />
+        {/* 与产品入口同款：L1 trail 名字取 sticky 的 l1Project（SSOT #l1ProjName 不随 toCanvas 清空，
+            W4 trail2 @0 实测——按 route 清空则两侧帧必不等） */}
+        <L1TrailTop name={l1Project?.name ?? ''} />
         {l1Project && (
           <ProjectLayer
             project={l1Project}

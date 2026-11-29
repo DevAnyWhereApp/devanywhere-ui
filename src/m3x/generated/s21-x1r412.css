@@ -41,6 +41,7 @@
 #canvas[data-size="compact"] .node{
   position:relative!important; left:auto!important; top:auto!important;
   width:auto!important; flex:none;
+  min-width:0;
   padding:12px 14px 12px 14px;
   border-radius:18px;
   animation:none!important;

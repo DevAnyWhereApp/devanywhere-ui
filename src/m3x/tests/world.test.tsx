@@ -102,7 +102,7 @@ const constellation = (p: ConstellationVM) =>
   '<section class="constellation" data-proj="' + p.id + '"'
   + ' style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;height:' + p.h + '%;--ca:var(--a' + (p.accent + 1) + ')">'
   + '<header class="const-head">'
-  + '<button class="const-label" data-open-proj="' + p.id + '" title="' + p.name + '"><svg class="ic"><use href="#i-folder-open"></use></svg>' + p.name + '<span class="const-n">' + p.sessions.length + ' 会话</span></button>'
+  + '<button class="const-label" data-open-proj="' + p.id + '" title="' + p.name + '"><svg class="ic"><use href="#i-folder-open"></use></svg><span class="const-name">' + p.name + '</span><span class="const-n">' + p.sessions.length + ' 会话</span></button>'
   + '<span class="const-halo">星座</span></header>'
   + '<div class="const-field">'
   + p.sessions.map((n) => nodeArticle(n, p)).join('')

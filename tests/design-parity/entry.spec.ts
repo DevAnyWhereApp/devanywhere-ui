@@ -27,8 +27,10 @@ test('m3x.html 渲染产品根 #app > #canvas，并带上 SSOT 的令牌与 spri
   }));
   expect(tokens).toEqual({ theme: 'spring', primary: '#2e7d43', bodyBg: 'rgb(224, 234, 216)' });
 
-  // sprite：SSOT L1004–1075 的 72 个 <symbol>
-  await expect(page.locator('svg[aria-hidden="true"] symbol')).toHaveCount(72);
+  // sprite：SSOT 的 72 个 <symbol>（L1009–1080，CP3 修订后行号）+ 补稿件增量的 1 个（i-archive，
+  // DEV-013 通道：任务 8 经 extract 的追加-only sprite 增量进产品 sprite，登记表 DEV-014 同源）= 73。
+  // 本断言在第 8 期漏更新（当时全量跑的 tail 管道掩蔽了退出码），CP3 收尾复跑时暴露并修正。
+  await expect(page.locator('svg[aria-hidden="true"] symbol')).toHaveCount(73);
   await expect(page.locator('symbol#i-logo')).toHaveCount(1);
 
   expect(errors).toEqual([]);

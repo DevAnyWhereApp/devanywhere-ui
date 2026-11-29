@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 
 import { AuthProvider } from '@/modules/auth'
@@ -24,7 +24,7 @@ import { useWindowSize } from '@/m3x/shell/useWindowSize'
 import { SessionProtectionProvider, useSessionProtectionActions } from '@/shared/context/SessionProtectionContext'
 import { WebSocketProvider, useWebSocket } from '@/shared/context/WebSocketContext'
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings'
-import { readLayout, saveLayout, FIXED_TOOLS } from '@/m3x/viewmodels'
+import { readLayout, saveLayout, FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
 import { composeConstellations } from '@/m3x/shell/composeConstellations'
 
 /**
@@ -135,16 +135,25 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 可见呈现随第 5 期 5.9「会话 404」。
   useSupState({ projects: constellations, route: nav.route, pane: nav.pane })
 
-  // L1 项目星座的当前项目（任务 6）：L1 在 project 路由显示，session / tool 路由时 #l1 虽已让位
-  // L0 但内容保持在 DOM 里（SSOT openNode/openTool 只摘 #l1 的 .show，不清 renderL1 的产出），
-  // 所以这三种路由都挂 ProjectLayer；canvas 路由不挂（#l1 整层隐藏）。
-  const l1Project = useMemo(() => {
+  // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
+  // 的产出在路由离开后仍留在 DOM——openProject/openTool 只摘 #l1 的 .show，从不清内容；W4 trail2
+  // 定格帧实测（2026-11-29）：退场过渡 0-340ms 里 #l1 仍不透明地盖在画布上，设计侧会话列还在，
+  // 按 route 当场清空则两侧帧必不等（6.5% 像素差）。所以：按路由算「想要的项目」，非空时固化；
+  // 路由回 canvas 后 sticky 继续喂给 ProjectLayer，内容随 #l1 一起淡出，而不是瞬间消失。
+  // sticky 只在「有过打开」后非空——从未打开时 #l1Body 为空（设计稿同）。
+  // 固化用 React 官方的「从上一次渲染存储信息」模式（You Might Not Need an Effect → Adjusting
+  // state when a prop changes）：渲染期受守卫的 setState，React 立即重渲染并丢弃第一次输出，
+  // 不经 effect——避开 set-state-in-effect 与 refs 两条 React Compiler 提示（lint 基线 162 不增长）。
+  const [l1Sticky, setL1Sticky] = useState<ConstellationVM | null>(null)
+  const l1Desired = useMemo(() => {
     const r = nav.route
     if (r.name === 'project') return findConstellation(constellations, r.projectId)
     if (r.name === 'session') return findNodeVM(constellations, r.sessionId)?.proj ?? null
     if (r.name === 'tool') return findConstellation(constellations, r.projectId)
     return null
   }, [constellations, nav.route])
+  if (l1Desired && l1Desired !== l1Sticky) setL1Sticky(l1Desired)
+  const l1Project = l1Desired ?? l1Sticky
 
   // 任务 5 的画布动作接线（节点菜单四动作 / FAB 三动作 / 新建会话 / 删除确认链）：
   // 依赖全部来自旧数据层（补充说明 §1.6：复用既有新建会话流程，不另起一套 API 调用）。
@@ -242,7 +251,10 @@ function M3xWorkspace({ size }: { size: Size }) {
       {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）= 任务 6 的 ProjectLayer。
           工具副标题本期用 SSOT 的固定值（FIXED_TOOLS，缺口记任务报告）。 */}
       <div id="l1">
-        <L1TrailTop name={sel.l1Name} />
+        {/* SSOT 的 #l1ProjName（L1147/L2169）在 toCanvas 后不清——trail2 退场帧里名字还在（W4 实测）。
+            与 l1Project 同一 sticky 语义，名字取 sticky 项目而不是按 route 清空（trailOf 的 canvas 分支
+            返回空串，那只该管 L0 的 trail——L0 的挂起序列随第 5 期转录进来时一并裁定）。 */}
+        <L1TrailTop name={l1Project?.name ?? ''} />
         {l1Project && (
           <ProjectLayer
             project={l1Project}

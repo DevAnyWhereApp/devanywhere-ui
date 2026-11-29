@@ -329,6 +329,7 @@ SSOT 与代码仓逐项对照后，所有差异归入四类。这张表就是**�
 | C27 | Project Stats 的数据源：第三方插件，只有 `dist/` | `bundled-plugins/project-stats` | SSOT 画了确定的样式（D21） | 见 `DEC-10` |
 | C28 | 新建项目向导 | `ProjectCreationWizard.tsx:135` | FAB 动作只是一句提示，指向“真实向导见 project-creation-wizard 模块”（L2314） | `.dlg` |
 | C29 | 新项目的星座落位 | — | 3 个演示星座的矩形是写死的（L1894、L1898、L1903） | 见 `DEC-05` |
+| C30 | 会话重命名的输入界面（CP3 登记；**用户已裁定补稿**，2026-11-29） | `useSidebarController.ts` 的 `renameSessionPure`（第 3 期任务 5 抽出）已被节点菜单「重命名」调用到回调，但输入界面设计稿没画 | 节点菜单五项里「重命名」点击后无反应（`L1935-1963` 的 bindNode 也只派发动作） | 补稿件：CP3 批准起草（第 4 期墙钟内起草、随 CP4 呈确认；确认前动作保持回调占位） |
 
 **X — 移除**（SSOT 明确废除；删除前逐条经用户确认，见 §5.3）
 

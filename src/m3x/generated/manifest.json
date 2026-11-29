@@ -1,7 +1,7 @@
 {
   "ssot": {
     "path": "design-proposals/m3x/design-X1-refine-412.html",
-    "sha256": "637bcbef73bd7ea165e3408044957f8fe48e8bbdb1f67ac221b8c0096e6638dd"
+    "sha256": "b003c7082d827a554d581a6af97f4065348c2dfd4a29fa5926a9e8b54738b421"
   },
   "supplements": [
     {
@@ -29,17 +29,17 @@
       "ranges": [
         [
           121,
-          203
+          204
         ]
       ],
-      "sha256": "7dc633c3f87288994de28d470b4e7f55e6607979bea78d60e2d93fd99ef2980f"
+      "sha256": "894b18017c40e4f0c1df00ab369cf50120f0108460a9e71b1cd2578b1bb400b6"
     },
     {
       "file": "s03-orbit.css",
       "ranges": [
         [
-          204,
-          231
+          205,
+          232
         ]
       ],
       "sha256": "442a79bfca61f18e06d36cb00ed9bc98e6b9141e01da0637ba86a86584a29fe7"
@@ -48,8 +48,8 @@
       "file": "s04-preview-ring.css",
       "ranges": [
         [
-          232,
-          242
+          233,
+          243
         ]
       ],
       "sha256": "24d3473528f07dfeac677521aa712caa3fe4c75f7b23b1353609b72bbabdde91"
@@ -58,8 +58,8 @@
       "file": "s05-levels.css",
       "ranges": [
         [
-          245,
-          283
+          246,
+          284
         ]
       ],
       "sha256": "6d09f81bcc23350561c26a25f1e0846a3dcab12b316aabc5958bd9830a39865a"
@@ -68,8 +68,8 @@
       "file": "s06-chat.css",
       "ranges": [
         [
-          284,
-          463
+          285,
+          464
         ]
       ],
       "sha256": "0fcc0a51177e404d5c5f29966c3b4199e42a31efd9bfda3b6dd3bf0f0b8655c6"
@@ -78,8 +78,8 @@
       "file": "s07-terminal.css",
       "ranges": [
         [
-          464,
-          497
+          465,
+          498
         ]
       ],
       "sha256": "44672d70a36fd2c098a243fa109d7d7462d1d14928f930917160d9c90deb5bcb"
@@ -88,8 +88,8 @@
       "file": "s08-files.css",
       "ranges": [
         [
-          498,
-          527
+          499,
+          528
         ]
       ],
       "sha256": "7da9d6c5776a265dd98ebf196162dcd6c10a698f5206b9bb0e1c61832cff5db6"
@@ -98,8 +98,8 @@
       "file": "s09-git.css",
       "ranges": [
         [
-          528,
-          571
+          529,
+          572
         ]
       ],
       "sha256": "9d63479e3a042137da1a966e6f1cf8e4d53afdc976200afcb5bbd2a2eb65b155"
@@ -108,8 +108,8 @@
       "file": "s10-board.css",
       "ranges": [
         [
-          572,
-          596
+          573,
+          597
         ]
       ],
       "sha256": "af7a9425bc715461ce249015d748a763ee236af1e3c9fbc648403714940a4198"
@@ -118,8 +118,8 @@
       "file": "s11-stats.css",
       "ranges": [
         [
-          597,
-          611
+          598,
+          612
         ]
       ],
       "sha256": "298851cea9c6058eaa6b0dc1a0c1394913c2d6fbc11dc47cb791f959c0fcb30d"
@@ -128,8 +128,8 @@
       "file": "s12-compact-dock.css",
       "ranges": [
         [
-          612,
-          621
+          613,
+          622
         ]
       ],
       "sha256": "6a95abbaa50d2b359683951a2621b2b327e4c4423ce4b87a7aacbd59b9a34970"
@@ -138,8 +138,8 @@
       "file": "s13-bubbles.css",
       "ranges": [
         [
-          622,
-          641
+          623,
+          642
         ]
       ],
       "sha256": "0b00d3f303d2f104b875d8f289c93be62d45fc495479f8ccdfb226ed5d48d91e"
@@ -148,8 +148,8 @@
       "file": "s14-search.css",
       "ranges": [
         [
-          642,
-          655
+          643,
+          656
         ]
       ],
       "sha256": "c5fda3f0ac05b3434b3a1ea5492d0524039b9252fbcacfc51e2e4cd2f83ff83d"
@@ -158,8 +158,8 @@
       "file": "s15-dialogs.css",
       "ranges": [
         [
-          656,
-          719
+          657,
+          720
         ]
       ],
       "sha256": "84031b114e9f275be94f4ed705731191f149006401df1a49fb3edeec376e55a0"
@@ -168,8 +168,8 @@
       "file": "s16-login.css",
       "ranges": [
         [
-          720,
-          736
+          721,
+          737
         ]
       ],
       "sha256": "df76bb621aa30f38ea318294e73342a764ab7184030a9c21397201ddfed865cd"
@@ -178,8 +178,8 @@
       "file": "s17-snackbar.css",
       "ranges": [
         [
-          737,
-          741
+          738,
+          742
         ]
       ],
       "sha256": "c5af496902eb59894ea9cedcdb07417788dd5b7647835928dcb27f2fb0adf2c5"
@@ -188,8 +188,8 @@
       "file": "s18-reduced-motion.css",
       "ranges": [
         [
-          755,
-          756
+          756,
+          757
         ]
       ],
       "sha256": "419fed8c83b24fea7aca6c2809de13895142748f9df719a7c8e4070195bcab07"
@@ -198,8 +198,8 @@
       "file": "s19-narrow-media.css",
       "ranges": [
         [
-          758,
-          758
+          759,
+          759
         ]
       ],
       "sha256": "d17602941f3d9f171bdc32874d7ff69e6806eb484bab20ec179221ba52856d1b"
@@ -208,8 +208,8 @@
       "file": "s20-compact-v1.css",
       "ranges": [
         [
-          759,
-          774
+          760,
+          775
         ]
       ],
       "sha256": "56abcbc24dc2d23dcaf13d39b43e0ed4339505c0b71cb938430c23cc37934435"
@@ -218,11 +218,11 @@
       "file": "s21-x1r412.css",
       "ranges": [
         [
-          777,
-          1001
+          778,
+          1003
         ]
       ],
-      "sha256": "952818e11cc56f3acb51919f098fa9a24899aaeb83b2c7504279bd75b4a4bbf0"
+      "sha256": "6d798e0b358650ee2e98b98082ad25327d7655b766be1b5f54489deadbc60c18"
     },
     {
       "file": "s22-sup.css",

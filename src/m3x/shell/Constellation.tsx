@@ -40,7 +40,8 @@ export function Constellation({ vm, rng, onOpenProject, onOpenNode, onRenameRequ
           onClick={(e) => onOpenProject?.(vm.id, e.currentTarget.closest('.constellation'))}
         >
           <Icon id="i-folder-open" />
-          {vm.name}
+          {/* SSOT L1985（PROP-004 修订后）：项目名包进 .const-name，长名单行省略（truncate 由切片 CSS 承担） */}
+          <span className="const-name">{vm.name}</span>
           <span className="const-n">{vm.sessions.length} 会话</span>
         </button>
         <span className="const-halo">星座</span>
