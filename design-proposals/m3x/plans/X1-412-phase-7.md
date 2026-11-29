@@ -12,22 +12,22 @@
 
 ## 事实核对记录（2026-11-29，grep 实测）
 
-上位计划引用的 SSOT 行号有漂移，本计划一律用**今日 grep 实测行号**（后续施工时若再漂移，以 grep 为准重新定位，不盲抄）：
+上位计划引用的 SSOT 行号有漂移，本计划一律用 **2026-11-30 重勘实测行号**（第 2 期 + CP3 两段式位移已机械重勘并抽查；后续施工时若再漂移，以 grep 为准重新定位，不盲抄）：
 
 | 锚点 | 实测行号 | 内容 |
 |---|---|---|
-| `.dialog-layer` / `.dlg` / `.dlg-scrim` / `.dlg-actions` | L657–665（compact 变体 L882–888） | 对话框层样式 |
-| 设置样式 `.set-nav` / `.set-main` / `.set-sec` / `.set-row` | L667–684（compact L889–913；`.tfield` L718–719） | 设置 8 节样式 |
-| `#scrLogin` / `.snackbar` 样式 | L720–736 / L737–741 | 登录屏、反馈条 |
-| 设置 DOM | L1565–1672（`#setNav` L1568–1577；`.set-head` / `.set-body` 与八个 `data-pane` L1578–1671） | `ov.settings.*` 的转录源 |
-| `#dlgConfirm` / `#dlgWorktree` / `#dlgIssue` / `#dlgCost` DOM | L1674–1681 / L1683–1698 / L1700–1711 / L1713–1726 | 任务 1/3 |
-| `#searchview` DOM | L1555–1561（`#svInput` L1558、`#svBody` L1561） | ⌘K 面板 |
-| `#scrLogin` DOM / snackbar DOM | L1729–1739 / L1741 | 任务 4/5 |
-| `snack()` / `openDlg` / `[data-demo]` 通用 | L1884–1890（`snack` L1887，2600ms 自动消失） | 反馈原语 |
-| 设置行为脚本 | L2727–2759（`SEC_T` L2728、nav 切换 L2729–2733、provPills L2734–2737、provSub L2738–2742、`flashSave` L2743、switch/`authSwitch` L2744–2750、seg L2751–2755、tfield L2756、theme-card L2757、`openSettings` L2758、gearBtn L2759） | 任务 2 行为对照 |
-| ⌘K 脚本 | L2791–2849（`buildPalette` L2794–2826、`paletteGo` L2827–2831、`paletteFilter` L2832–2838、`togglePalette` L2839–2844、input/Enter L2845–2848、btnSearch L2849） | 任务 7 逐函数移植 |
-| Esc 链 | L2864–2881（第③ `#searchview` L2866、第④ `.dialog-layer.open` L2867、第⑧ `#scrLogin` L2877） | 任务 1/4/7 接线 |
-| `setTheme` | L2762–2768 | 外观主题卡 |
+| `.dialog-layer` / `.dlg` / `.dlg-scrim` / `.dlg-actions` | L658–665（compact 变体 L884–888） | 对话框层样式 |
+| 设置样式 `.set-nav` / `.set-main` / `.set-sec` / `.set-row` | L668–684（compact L891–913；`.tfield` L719–719） | 设置 8 节样式 |
+| `#scrLogin` / `.snackbar` 样式 | L721–736 / L738–741 | 登录屏、反馈条 |
+| 设置 DOM | L1567–1672（`#setNav` L1570–1577；`.set-head` / `.set-body` 与八个 `data-pane` L1580–1671） | `ov.settings.*` 的转录源 |
+| `#dlgConfirm` / `#dlgWorktree` / `#dlgIssue` / `#dlgCost` DOM | L1676–1681 / L1685–1698 / L1702–1711 / L1715–1726 | 任务 1/3 |
+| `#searchview` DOM | L1557–1561（`#svInput` L1560、`#svBody` L1563） | ⌘K 面板 |
+| `#scrLogin` DOM / snackbar DOM | L1731–1739 / L1743 | 任务 4/5 |
+| `snack()` / `openDlg` / `[data-demo]` 通用 | L1886–1890（`snack` L1889，2600ms 自动消失） | 反馈原语 |
+| 设置行为脚本 | L2729–2759（`SEC_T` L2730、nav 切换 L2731–2733、provPills L2736–2737、provSub L2740–2742、`flashSave` L2745、switch/`authSwitch` L2746–2750、seg L2753–2755、tfield L2758、theme-card L2759、`openSettings` L2760、gearBtn L2761） | 任务 2 行为对照 |
+| ⌘K 脚本 | L2793–2849（`buildPalette` L2796–2826、`paletteGo` L2829–2831、`paletteFilter` L2834–2838、`togglePalette` L2841–2844、input/Enter L2847–2848、btnSearch L2851） | 任务 7 逐函数移植 |
+| Esc 链 | L2866–2881（第③ `#searchview` L2868、第④ `.dialog-layer.open` L2869、第⑧ `#scrLogin` L2879） | 任务 1/4/7 接线 |
+| `setTheme` | L2764–2768 | 外观主题卡 |
 
 **§1.6 三份分区清单与 `VALID_TABS` 的实测现状**（计划 D25 行点名，任务 2 修正对象；简报里猜的 `SettingsSidebar.tsx:20-27` / `types.ts:121` 实际无恙——`SettingsSidebar.tsx:19-28` 的 8 项与 SSOT 一致、`types.ts:1301` 的 `SettingsMainTab` 8 值是正确基准，均不动）：
 
@@ -53,7 +53,7 @@
 ## Review Focus
 
 1. **对话框三件套的原样移植纪律**：焦点陷阱 / Esc / 滚动锁从 `src/shared/ui/Dialog.tsx:101,122-174` 原样移植进 m3x 容器（同一条 `FOCUSABLE_SELECTOR`、capture 阶段 `stopPropagation`、Tab 首尾循环、`body.style.overflow` 还原、关闭还焦）；`ov.confirm` 既有 12 例必须原样保持绿。Esc 有两条通道（DialogLayer 的 capture 先行并拦截，keyboard 链的 bubble 兜底），同一对话框只能关一次——单测钉住。
-2. **状态持有层 × 键盘链（第 3 期台账 L180 裁定的落地）**：凡被 React 状态持有的层，Esc 必须经状态回调关闭、不许摘类。任务 7 把 ③（`#searchview`）改回调、任务 4 把 ⑧（`#scrLogin`）改回调、任务 1 把 ④ 改成「关最上层开着的对话框」；每接入一个状态持有层都要接回调，**终审时逐条再核一遍**（写进任务 10 清单）。
+2. **状态持有层 × 键盘链（第 3 期台账 L181 裁定的落地）**：凡被 React 状态持有的层，Esc 必须经状态回调关闭、不许摘类。任务 7 把 ③（`#searchview`）改回调、任务 4 把 ⑧（`#scrLogin`）改回调、任务 1 把 ④ 改成「关最上层开着的对话框」；每接入一个状态持有层都要接回调，**终审时逐条再核一遍**（写进任务 10 清单）。
 3. **清单修正的口径**：统一到 `SettingsMainTab` 的 8 值（`types.ts:1301`）；SSOT 的 `data-sec` id（`appear`/`notif`/`remote`）与 `SettingsMainTab` 值（`appearance`/`notifications`/`remoteAccess`）不同——m3x DOM 用 SSOT id（W1 比 `data-*`），控制器用类型值，映射表进单测；`?settings=plugins` 深链回退 `agents`（旧行为变化，单测钉住）；`VALID_TABS` 对齐 `AppTab`，`localStorage.activeTab` 里的旧死值（`tasks`/`browser`）走既有回退分支。
 4. **`window.confirm` 归零的两壳并存**：替换不能让旧壳在迁移期（至第 10 期）丢失确认——丢弃未保存更改的 confirm 变 no-op 是数据丢失。裁定（见裁定③）：统一反馈服务放 `src/m3x/overlays/feedback.tsx`（store + `<FeedbackHost/>`），新旧两个入口各挂一个 host；`grep -rn "window.confirm" src` 归零是任务 5 的验收命令，原文写进 Step。
 5. **补稿状态的产品化与 DEV 行**：7.8 给既有 DOM 增补元素（节点菜单加归档项、星座头加星标/项目菜单、⌘K 加模式行），会打破 `l2.node-menu`、`l1.project`、`ov.palette` 的既有 W1——三条 DEV 行随计划预登记，不许静默漂移（第 3 期任务 7 M4 教训：每一处差异都必须有一行）。
@@ -72,8 +72,8 @@
 | `CanvasTopBar.tsx:19` `gearBtn` 无 onClick | 死按钮 | 任务 2 → `dialogs.openDialog('settings')` |
 | `CanvasTopBar.tsx:16` `btnSearch` 无 onClick | 死按钮 | 任务 7 → `togglePalette(true)` |
 | `EmptyStates.tsx:58` `onViewArchived` | 回调占位（C24） | 任务 8 → 打开 ⌘K「已归档」模式 |
-| `useCanvasActions.ts` L2312 注记：新建会话的 snack 属第 7 期 | 不弹 | 任务 5 → 成功后 `snack('已新建「<标题>」')`（文案照 SSOT newSessionNode 的 snack 语义） |
-| `#dlgCost` 的触发源（`#tokenChip`、`data-cost` 菜单项，SSOT L2551/L2555） | 在 composer（第 5 期） | 任务 3 交 `dialogs.openDialog('cost')`；触发接线登记给 5.8——5 未落地前产品入口无触发（固定装置可开） |
+| `useCanvasActions.ts` L2314 注记：新建会话的 snack 属第 7 期 | 不弹 | 任务 5 → 成功后 `snack('已新建「<标题>」')`（文案照 SSOT newSessionNode 的 snack 语义） |
+| `#dlgCost` 的触发源（`#tokenChip`、`data-cost` 菜单项，SSOT L2553/L2557） | 在 composer（第 5 期） | 任务 3 交 `dialogs.openDialog('cost')`；触发接线登记给 5.8——5 未落地前产品入口无触发（固定装置可开） |
 | Git / 文件 / 提交 / 分支的 palette 条目数据源 | 第 6 期面板 | 任务 7 用 provider 注册表占结构，6.x 落地后注册真源；在此之前这些分区的产品入口不渲染（固定装置喂演示数据做对账） |
 | `SidebarRecentConversations` / SSE 会话搜索 / 归档列表 | 旧壳侧栏 | 任务 8 抽纯函数 /薄 hook 接入 ⌘K 三模式 |
 
@@ -111,7 +111,7 @@
 - Produces:
 
 ```ts
-// DialogLayer.tsx —— .dialog-layer/.dlg-scrim/.dlg（SSOT L657-665 DOM，含 compact 变体类，切片已带 CSS）
+// DialogLayer.tsx —— .dialog-layer/.dlg-scrim/.dlg（SSOT L658-665 DOM，含 compact 变体类，切片已带 CSS）
 export type DialogLayerProps = {
   id: string                       // .dialog-layer 的 id（dlgSettingsLayer/dlgConfirm/…）
   open: boolean
@@ -158,9 +158,9 @@ export function useDialogs(): {
 - Modify: `useSettingsController.ts:57`、`src/shared/constants.ts:54-61`、`useProjectsState.ts:15-17,332`（四处清单小改）、`src/m3x/App.tsx`（挂 SettingsDialog + gearBtn 接线）、`src/m3x/shell/CanvasTopBar.tsx`（gearBtn onClick prop）、`tests/design-parity/states.ts`（追加 `ov.settings.*` 八个）、`src/m3x/fixture/states.tsx`（追加八个 fixture）、新建各清单的单测文件（跟在被改模块的 tests 目录约定处）
 
 **Interfaces:**
-- Consumes: `useSettingsController({isOpen, initialTab})` 原样（含 `providerAuthStatus`/`projectSortOrder`/`codeEditorSettings`/`notificationPreferences` 等）；各 tab 的 hooks 原样（`useGitSettings`、`useCredentialsSettings`、`useDesktopNotifications`、`useWebPush`）；任务 1 `DialogLayer variant="wide"` + `useDialogs`；m3x 主题引擎（主题卡 → `data-theme-pick`，对应 SSOT `setTheme` L2762–2768）；`i18n.language`（语言 seg2）
+- Consumes: `useSettingsController({isOpen, initialTab})` 原样（含 `providerAuthStatus`/`projectSortOrder`/`codeEditorSettings`/`notificationPreferences` 等）；各 tab 的 hooks 原样（`useGitSettings`、`useCredentialsSettings`、`useDesktopNotifications`、`useWebPush`）；任务 1 `DialogLayer variant="wide"` + `useDialogs`；m3x 主题引擎（主题卡 → `data-theme-pick`，对应 SSOT `setTheme` L2764–2768）；`i18n.language`（语言 seg2）
 - Produces:
-  - `<SettingsDialog open initialTab onClose />` —— `#dlgSettingsLayer`（DOM 对照 SSOT L1565–1672）：`.set-nav` 八个 `ni[data-sec]`（顺序 = SSOT：agents/appear/git/api/notif/remote/security/about）+ `.set-head`（`#setTitle` 语义的 h2、`.saves` 保存指示、关闭钮）+ `.set-body` 八个 `data-pane`。分区块级切换、`SEC_T` 标题、`.saves` 的 `show`（由 `saveStatus` 映射，1600ms 退场——`flashSave` L2743 语义）各一条单测。
+  - `<SettingsDialog open initialTab onClose />` —— `#dlgSettingsLayer`（DOM 对照 SSOT L1567–1672）：`.set-nav` 八个 `ni[data-sec]`（顺序 = SSOT：agents/appear/git/api/notif/remote/security/about）+ `.set-head`（`#setTitle` 语义的 h2、`.saves` 保存指示、关闭钮）+ `.set-body` 八个 `data-pane`。分区块级切换、`SEC_T` 标题、`.saves` 的 `show`（由 `saveStatus` 映射，1600ms 退场——`flashSave` L2745 语义）各一条单测。
   - 分区 id ↔ `SettingsMainTab` 映射表（`appear↔appearance`、`notif↔notifications`、`remote↔remoteAccess`，其余同名）导出常量，单测遍历两侧集合相等。
   - 各分区的控制绑定（逻辑用旧 hooks，DOM 用 SSOT 行词汇 `.set-row/.switch/.m3-select/.tfield/.pillbar/.seg2/.theme-cards`）：agents（provPills 绑 `providerAuthStatus`、provSub 四子页签）、appear（主题卡/语言/项目排序/编辑器四行）、git（user.name/email）、api（令牌列表 + 删除 → 任务 5 的 `requestConfirm`）、notif（通道 + 事件类型 + 提示音测试）、remote（RemoteAccessTab 数据，展示层重画）、security（`authRequired` 开关 → SecuritySettingsTab 的 api，行为接任务 4）、about（版本行）。SSOT 里 `data-demo` 占位按钮一律换成真实动作或留给任务 9 的 C22（逐行登记到任务报告）。
 - [ ] **Step 1 写失败测试**：四个清单修正的单测（KNOWN_MAIN_TABS=8 且含 security/remoteAccess；SETTINGS_MAIN_TABS=8；KNOWN_SETTINGS_TABS=8 且不含 plugins、`?settings=plugins` 归一为 agents；VALID_TABS 接受 terminal/github-board、拒绝 tasks/browser、`plugin:` 前缀照常）+ nav 切换/pill/subtab/saves 映射/分区绑定冒烟。
@@ -171,7 +171,7 @@ export function useDialogs(): {
 
 ```ts
 { id: 'ov.settings.agents', sizes: ['expanded','medium','compact'], root: '#dlgSettingsLayer .dlg',
-  designSetup: "openSettings();" },   // 缺省节即 agents（SSOT L1578 初始态）
+  designSetup: "openSettings();" },   // 缺省节即 agents（SSOT L1580 初始态）
 { id: 'ov.settings.appear', …, designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"appear\"]').click();" },
 // git / api / notif / remote / security / about 同款，换 data-sec 值
 ```
@@ -189,11 +189,11 @@ fixture 每个状态渲染 SettingsDialog 并喂与 SSOT 字面量同值的演�
 - Modify: `src/modules/git-panel/modals/NewWorktreeModal.tsx`（`sanitizeBranchForFolder` 加 `export`，逻辑不动）、`tests/design-parity/states.ts`（追加 `ov.issue`、`ov.cost`）、`src/m3x/fixture/states.tsx`、`src/m3x/App.tsx`（三个对话框挂载 + `useDialogs` 已有状态）
 
 **Interfaces:**
-- Consumes: 任务 1 `DialogLayer`；`NewWorktreeModal` 的分支名 → 文件夹名预览逻辑（导入导出的 `sanitizeBranchForFolder`）；`GithubIssueDetailModal` 的数据形状（`{issue, owner, repo, onClose}`，展示层按 SSOT 重画：`gh-num`/`statuschip`/`lpill`/评论 `.set-row`）；`#dlgCost` DOM 转录（SSOT L1713–1726）；`DELETE_CONFIRM_PROPS`（#dlgConfirm 既有，复审即可）
+- Consumes: 任务 1 `DialogLayer`；`NewWorktreeModal` 的分支名 → 文件夹名预览逻辑（导入导出的 `sanitizeBranchForFolder`）；`GithubIssueDetailModal` 的数据形状（`{issue, owner, repo, onClose}`，展示层按 SSOT 重画：`gh-num`/`statuschip`/`lpill`/评论 `.set-row`）；`#dlgCost` DOM 转录（SSOT L1715–1726）；`DELETE_CONFIRM_PROPS`（#dlgConfirm 既有，复审即可）
 - Produces:
-  - `<WorktreeDialog open branch basebranches repositoryRoot onClose onCreate />` —— `#dlgWorktree`（DOM 对照 L1683–1698）：分支名 `tfield`、基于 `m3-select`、目标文件夹 `rulechip` 预览（真 `sanitizeBranchForFolder`）、「创建后打开」`switch`、动作条；`onCreate(branch, base, openAfter)` 由 App 注入 git 侧创建流程（与旧 `NewWorktreeModal.onCreate` 同一服务端端点；git 面板属第 6 期，未落地前产品入口不触发，登记表已载）。
-  - `<IssueDialog open issue onClose />` —— `#dlgIssue`（L1700–1711）；「在 GitHub 查看」外链（`window.open`，与旧模态一致）。
-  - `<CostDialog open onClose usage />` —— `#dlgCost`（L1713–1726）；触发源接线归 5.8（登记表）。
+  - `<WorktreeDialog open branch basebranches repositoryRoot onClose onCreate />` —— `#dlgWorktree`（DOM 对照 L1685–1698）：分支名 `tfield`、基于 `m3-select`、目标文件夹 `rulechip` 预览（真 `sanitizeBranchForFolder`）、「创建后打开」`switch`、动作条；`onCreate(branch, base, openAfter)` 由 App 注入 git 侧创建流程（与旧 `NewWorktreeModal.onCreate` 同一服务端端点；git 面板属第 6 期，未落地前产品入口不触发，登记表已载）。
+  - `<IssueDialog open issue onClose />` —— `#dlgIssue`（L1702–1711）；「在 GitHub 查看」外链（`window.open`，与旧模态一致）。
+  - `<CostDialog open onClose usage />` —— `#dlgCost`（L1715–1726）；触发源接线归 5.8（登记表）。
 - [ ] **Step 1 写失败测试**：worktree 预览逐字符等于 sanitize 结果（含 `feat/expressive-ui → feat-expressive-ui`）；三个对话框 Esc/scrim/`data-dlg-close` → `onClose`；Issue 外链参数正确；cost 关闭即 `closeDialog('cost')`。
 - [ ] **Step 2/3/4** FAIL → 实现 → PASS；`ov.confirm` 与既有 `githubBoardPanel` 测试回归绿。
 - [ ] **Step 5 对账状态**：
@@ -218,7 +218,7 @@ fixture 喂 SSOT 同值演示数据（#214 / Open / refactor / 两评论；12.4k
 - Modify: `FileTree.tsx:38-53`（toast → `showSnackbar`）、5 处 `window.confirm` 所在文件、`src/App.tsx`（旧壳挂 `<FeedbackHost/>`，两行）、`useCanvasActions.ts`（新建会话成功 snack，登记表行）、`tests/design-parity/states.ts`（追加 `ov.snackbar`）、`src/m3x/fixture/states.tsx`
 
 **Interfaces:**
-- Consumes: snackbar DOM / 行为（SSOT L737–741、L1741、`snack()` L1887：2600ms 自动退场、`知道了` 立即关）；`ConfirmDialog`（确认语义复用）
+- Consumes: snackbar DOM / 行为（SSOT L738–741、L1743、`snack()` L1889：2600ms 自动退场、`知道了` 立即关）；`ConfirmDialog`（确认语义复用）
 - Produces:
 
 ```ts
@@ -257,9 +257,9 @@ export function FeedbackHost(): JSX.Element                // 挂在 #canvas 内
 **Interfaces:**
 - Consumes: `AuthContext`（`user`/`isLoading`/`needsSetup`/`login`/`logout`，`AuthContext.tsx:143,337`）；`SetupForm` 的首账户初始化流程逻辑；任务 4 `showSnackbar`（登录失败反馈——SSOT 登录卡无错误槽位，用统一反馈原语）；`ProtectedRoute.tsx:14-31` 的门序（loading → setup → login）
 - Produces:
-  - `<AuthGate>{children}</AuthGate>` —— 门序同 ProtectedRoute：`isLoading` → 现成 `AuthLoadingScreen`（过渡件，无对账状态）；`needsSetup` → `#scrLogin.open` + C21 初始化卡（DOM 对照 sup-01 L2210–2216：`.login-card.sup` + `.login-steps`「创建账户→进入画布」），并在 `#canvas` 上设 `data-sup="c21-setup"`（PROP-007 裁定沿用）；`!user` → `#scrLogin.open` + 登录卡（DOM 对照 SSOT L1729–1739：brand / `t-headline` 欢迎回来 / 两个浮动标签 `.field` / 眼睛切换 / 登录钮 / `.login-foot` 与版本号）；文案逐字取 SSOT。
+  - `<AuthGate>{children}</AuthGate>` —— 门序同 ProtectedRoute：`isLoading` → 现成 `AuthLoadingScreen`（过渡件，无对账状态）；`needsSetup` → `#scrLogin.open` + C21 初始化卡（DOM 对照 sup-01 L2212–2216：`.login-card.sup` + `.login-steps`「创建账户→进入画布」），并在 `#canvas` 上设 `data-sup="c21-setup"`（PROP-007 裁定沿用）；`!user` → `#scrLogin.open` + 登录卡（DOM 对照 SSOT L1731–1739：brand / `t-headline` 欢迎回来 / 两个浮动标签 `.field` / 眼睛切换 / 登录钮 / `.login-foot` 与版本号）；文案逐字取 SSOT。
   - keyboard ⑧ 改回调 `onScrLoginEsc(): void`——产品实现为 no-op（裁定④：真实鉴权门不可 Esc 退出；SSOT 的 `openScr('workspace')` 是演示稿架语义）。链结构不变（命中即 return）。
-- [ ] **Step 1 写失败测试**：门序三态矩阵；登录卡 DOM 与 SSOT L1729–1739 逐元素相等（去动态值）；提交 → `auth.login` 调用、失败 → `showSnackbar`、成功 → children 呈现；初始化卡 DOM 对照 sup-01；Esc 在登录屏时只命中 ⑧ 的回调且不解除门。
+- [ ] **Step 1 写失败测试**：门序三态矩阵；登录卡 DOM 与 SSOT L1731–1739 逐元素相等（去动态值）；提交 → `auth.login` 调用、失败 → `showSnackbar`、成功 → children 呈现；初始化卡 DOM 对照 sup-01；Esc 在登录屏时只命中 ⑧ 的回调且不解除门。
 - [ ] **Step 2/3/4** FAIL → 实现 → PASS（`AuthContext` 既有测试不动）。
 - [ ] **Step 5 对账状态**：
 
@@ -284,7 +284,7 @@ export function FeedbackHost(): JSX.Element                // 挂在 #canvas 内
 
 **Interfaces:**
 - Consumes: `ProjectCreationWizard` 的步骤机与全部 hooks/utils（`initialFormState`：workspacePath/githubUrl/tokenMode/令牌，`ProjectCreationWizard.tsx:15-29`；`FolderBrowserModal`、`GithubAuthenticationCard` 的数据流原样复用）；`{onClose, onProjectCreated}` 同签名；任务 1 `DialogLayer variant`（#dlgWizard 宽 min(580px,100%)，切片已带）
-- Produces: `<WizardDialog open onClose onProjectCreated />` —— `#dlgWizard`（DOM 对照 sup-01 L2223–2252）：`.wz-steps` 三步（类型/配置/确认）、`.wz-1` 类型卡（`wz-types` radiogroup：现有工作区/新建工作区）+ 配置字段（路径 + 浏览 + GitHub URL + 身份验证下拉）、`.wz-2` 配置回看（`wz-review` 的 `.set-row`）、创建中 `.wz-progress`、动作条两组（`wz-acts-1/2`）。步骤 1 时 `#canvas` 设 `data-sup="c28-wizard1"`、步骤 2/3 设 `c28-wizard2`（步骤指示的 done 样式由 `.ws.done` 类自管，CSS 零改动）。「添加现有工作区」（EmptyCanvas 次按钮）= 同一向导预选「现有工作区」类型（C24 补稿说明里「并入向导第一步」的待定项维持待定，不在本期另作裁定）。
+- Produces: `<WizardDialog open onClose onProjectCreated />` —— `#dlgWizard`（DOM 对照 sup-01 L2225–2252）：`.wz-steps` 三步（类型/配置/确认）、`.wz-1` 类型卡（`wz-types` radiogroup：现有工作区/新建工作区）+ 配置字段（路径 + 浏览 + GitHub URL + 身份验证下拉）、`.wz-2` 配置回看（`wz-review` 的 `.set-row`）、创建中 `.wz-progress`、动作条两组（`wz-acts-1/2`）。步骤 1 时 `#canvas` 设 `data-sup="c28-wizard1"`、步骤 2/3 设 `c28-wizard2`（步骤指示的 done 样式由 `.ws.done` 类自管，CSS 零改动）。「添加现有工作区」（EmptyCanvas 次按钮）= 同一向导预选「现有工作区」类型（C24 补稿说明里「并入向导第一步」的待定项维持待定，不在本期另作裁定）。
 - [ ] **Step 1 写失败测试**：三步推进（类型选择 → 配置校验 → 回看 → 创建）；类型卡 radiogroup 语义（sel/aria-checked）；预选现有工作区入口；创建成功 → `onProjectCreated` → 关闭；取消/`data-dlg-close` → 关闭；`data-sup` 随步骤切换。
 - [ ] **Step 2/3/4** FAIL → 实现 → PASS（wizard 模块既有测试不动）。
 - [ ] **Step 5 对账状态**：
@@ -308,7 +308,7 @@ export function FeedbackHost(): JSX.Element                // 挂在 #canvas 内
 - Modify: `src/m3x/shell/keyboard.ts`（③ → `handlers.onPaletteClose`）、`src/m3x/shell/CanvasTopBar.tsx`（btnSearch 接 `togglePalette(true)`）、`src/m3x/App.tsx`（挂 Palette、`onPalettePlaceholder` 退役）、`tests/design-parity/states.ts`（追加 `ov.palette`）、`src/m3x/fixture/states.tsx`
 
 **Interfaces:**
-- Consumes: `buildPalette`/`paletteFilter`/`togglePalette`（SSOT L2794–2849 逐函数移植）；`#searchview` DOM（L1555–1561）；VM 层（`constellations` 的项目/会话、`FIXED_TOOLS`）；任务 1 `useDialogs`（打开设置）、任务 4 `showSnackbar`（Git 动作的反馈文案照 SSOT）、`useM3xNav`（`openProject`/`openNode`/`openTool`）、m3x 主题引擎（切换主题）
+- Consumes: `buildPalette`/`paletteFilter`/`togglePalette`（SSOT L2796–2849 逐函数移植）；`#searchview` DOM（L1557–1561）；VM 层（`constellations` 的项目/会话、`FIXED_TOOLS`）；任务 1 `useDialogs`（打开设置）、任务 4 `showSnackbar`（Git 动作的反馈文案照 SSOT）、`useM3xNav`（`openProject`/`openNode`/`openTool`）、m3x 主题引擎（切换主题）
 - Produces:
 
 ```ts
@@ -321,10 +321,10 @@ export type PaletteProviders = {
   git?(): PaletteItem[]; files?(): PaletteItem[]; commits?(): PaletteItem[]   // 第 6 期落地后注册
 }
 export function togglePalette(force?: boolean): void   // open 状态在 App；开时清空输入、聚焦 #svInput
-// paletteFilter(q)：子串（toLowerCase includes）过滤 .sv-item；Enter 触发第一个可见项（L2846-2848）
+// paletteFilter(q)：子串（toLowerCase includes）过滤 .sv-item；Enter 触发第一个可见项（L2848-2848）
 ```
 
-- [ ] **Step 1 写失败测试**：`buildPaletteItems` 分区顺序与 SSOT L2794–2818 逐区一致（操作 5 项 / 星座 / 会话 / 工具 / Git / 文件 / 提交·分支）；过滤子串命中与清空；Enter 直达第一个可见；open 时 `#svInput` 聚焦；Esc ③ 经回调关闭且键盘链不再下探；每个 `go` 派发正确回调（Bubble 演示无会话时 snack 文案照 SSOT L2801）。
+- [ ] **Step 1 写失败测试**：`buildPaletteItems` 分区顺序与 SSOT L2796–2818 逐区一致（操作 5 项 / 星座 / 会话 / 工具 / Git / 文件 / 提交·分支）；过滤子串命中与清空；Enter 直达第一个可见；open 时 `#svInput` 聚焦；Esc ③ 经回调关闭且键盘链不再下探；每个 `go` 派发正确回调（Bubble 演示无会话时 snack 文案照 SSOT L2803）。
 - [ ] **Step 2/3/4** FAIL → 实现 → PASS；`keyboard.test` 既有 26 例随 ③ 回调化更新（先 RED 后 GREEN）。
 - [ ] **Step 5 对账状态**：
 
@@ -346,7 +346,7 @@ fixture 喂全部分区演示数据（含 Git/文件/提交，产品入口在这
 - Modify: `useSidebarController.ts`（追加导出 `archiveSessionPure`/`restoreSessionPure`/`toggleStarProjectPure`，逻辑从 `:645`/`:928`/`:1046` 分支抽取，原 hook 改调纯函数——第 3 期 rename/delete 先例）、`src/m3x/shell/Node.tsx`（菜单加 `data-nact="archive"` 项）、`src/m3x/shell/ProjectLayer.tsx`（const-star/const-more 项目菜单、`sess-filters`、`.big-node.archived` 变体 + `bn-restore`）、`src/m3x/shell/useCanvasActions.ts`（`NodeMenuAction` 扩 `'archive'`）、`src/m3x/overlays/Palette.tsx`（`.sv-modes` 四模式：画布节点/最近对话/对话内容/已归档 + 三个模式列表）、`src/m3x/App.tsx`（`EmptySessionMissing.onViewArchived` → ⌘K 已归档模式）、`X1-412-DEVIATIONS.md`（追加 DEV-013/014/015）、`tests/design-parity/states.ts`（追加五个 c18 状态 + 三个既有状态挂 exempt）、`src/m3x/fixture/states.tsx`
 
 **Interfaces:**
-- Consumes: 补稿 c18 标记（const-star/menu sup-01 L1407–1427、sess-filters L1476–1481、archived 卡 L1482 起、`sup-sv-*` L2008–2033、c18-node-menu 说明 L2331——归档项在「拖出为气泡」后、分隔线之上）；`api.archiveSession`/`api.restoreSession`/星标 api（经抽取的纯函数）；最近对话分页与 SSE 内容搜索（`useSidebarController.ts:472-545` 的请求/去重逻辑抽薄函数复用，200ms 防抖输入即搜——CP2 已按补稿画法批准）
+- Consumes: 补稿 c18 标记（const-star/menu sup-01 L1409–1427、sess-filters L1478–1481、archived 卡 L1484 起、`sup-sv-*` L2010–2033、c18-node-menu 说明 L2333——归档项在「拖出为气泡」后、分隔线之上）；`api.archiveSession`/`api.restoreSession`/星标 api（经抽取的纯函数）；最近对话分页与 SSE 内容搜索（`useSidebarController.ts:472-545` 的请求/去重逻辑抽薄函数复用，200ms 防抖输入即搜——CP2 已按补稿画法批准）
 - Produces:
   - 节点菜单五动作：`archive` → `archiveSessionPure` → 会话出 VM（数据层事件）+ 归档计数入筛选胶囊；项目菜单（`.const-more`）三项照补稿：重命名项目（回调占位同节点重命名裁定）/ 切换星标（`toggleStarProjectPure`）/ 归档项目（api）。
   - L1：`sess-filters` 四胶囊（全部/运行中/需注意/已归档，带 `.cnt` 计数，role=tablist）+ 归档会话以 `.big-node.archived` 渲染、`bn-restore` → `restoreSessionPure`。渲染规则：项目无归档会话时不渲染筛选条与归档卡（演示数据因此不触发 `l1.project` 的结构差——差异只在 const-star/const-more，见 DEV-013）。
