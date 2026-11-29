@@ -151,4 +151,14 @@ export const STATES: ParityState[] = [
     interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
     exempt: ['DEV-012'],
   },
+  {
+    // Medium 轨道视图 + 详情面板（renderOrbit L2103-2132 / orbitDetail L2133-2145，任务 4.1）。
+    // #orbit 仅 medium 显示（s03 切片），expanded/compact 两侧一致 display:none → isolateRoot
+    // 全透明回退、W3 记 0（l2.world@medium 同款口径），只登记 medium 避免整幅透明的无效用例。
+    // renderOrbit 在 SSOT init() 已跑（L2898），#orbitRow 两侧同源；详情态由两侧同一段 interact
+    // 点第一个 orb-node 呈现——App 侧走真实 click → OrbitView 内部 state，不手写 class 冒充
+    // （l1.project「走引擎」同一纪律）；panein 过渡由 freeze 的 getAnimations().finish() 推到终态。
+    id: 'l2.orbit-detail', sizes: ['medium'], root: '#orbit',
+    interact: "document.querySelector('#orbitRow [data-orb]').click();",
+  },
 ];

@@ -183,6 +183,19 @@ export default function DesignFixturePage() {
             <World constellations={constellations} level={2} onOpenProject={nav.openProject} />
           </>
         ) : null}
+        {/* Medium 轨道视图 + 详情面板 / Expanded 预览环（第 4 期任务 4.1/4.2，与 c24 状态同款写法）：
+            顶栏 + 星尘 + 全接线的世界；详情态由 parity interact 的同一段真实 click 驱动 OrbitView
+            内部 state（l1.project「走引擎」同一纪律，不手写 class 冒充）。l2.preview-ring 分支随
+            任务 4.2 一起在 states.ts 登记（snippet 已含，先接线不登记即不跑用例）。 */}
+        {(state === 'l2.orbit-detail' || state === 'l2.preview-ring') && (
+          <>
+            <CanvasTopBar />
+            <Stars />
+            <World constellations={constellations} level={2}
+              onOpenProject={nav.openProject} onOpenNode={(id) => nav.openNode(id)}
+              onOpenTool={(t, p) => nav.openTool(t, p)} />
+          </>
+        )}
       </div>
       {/* L1 项目星座的壳：#l1Body（会话列 + 工具格）随任务 6 进来，内容 = 星座列表第一个项目。
           事件接在同一个导航引擎上（与产品入口同款接线；对账是静态比，不点）。 */}
