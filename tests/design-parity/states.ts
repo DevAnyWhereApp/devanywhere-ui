@@ -75,4 +75,24 @@ export const STATES: ParityState[] = [
     id: 'l1.project', sizes: ['expanded', 'medium', 'compact'], root: '#l1',
     designSetup: 'openProject(PROJECTS[0]);',
   },
+  {
+    // L0 壳的顶栏（SSOT L1161-1173，任务 7）。只比顶栏这一条：.l0-panes 里的转录与工具面还没移植
+    // （第 5 / 6 期），整画布比对两侧内容必然不等——dock 单独一个状态（见下）。
+    // App 一侧（补充说明 §1.5）由固定装置挂载后经导航引擎走到「openNode(…, instant) 之后」的稳定态
+    // （#l0.show / data-level="0" / trail 三个名字已填），不手写 class 冒充；dock 仅 compact 可见。
+    // DEV-012（已批准的 SSOT 修订，文案待回写 SSOT）：#bubbleDemoBtn 在产品里是「缩为气泡」。
+    // interact 在两侧把该按钮的文本节点归一到产品文案再比对（同 l2.node-menu 用 interact 呈现展开态
+    // 的既有做法）——替换的是 SSOT 侧的文本，App 侧同值替换为 no-op。
+    id: 'l0.shell', sizes: ['compact'], root: '#l0 .cv-top.l0-top',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡';",
+    exempt: ['DEV-012'],
+  },
+  {
+    // Compact 浮动工具 dock（SSOT L1538-1552，任务 7）：五钮 + .anchor（#dockFab + #dockFabMenu）。
+    // 高亮由 updateDock（L2266-2272）驱动——openNode instant 之后 lv0 / pane=chat，五钮全灭，两侧一致；
+    // SSOT 静态骨架里 term 钮的 .on 是作者快照，JS 一跑即被 updateDock 覆盖，不参与比对。
+    id: 'l0.dock', sizes: ['compact'], root: '#dock',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+  },
 ];

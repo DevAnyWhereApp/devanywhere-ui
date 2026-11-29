@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 
 import { AuthProvider } from '@/modules/auth'
@@ -8,10 +8,14 @@ import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { CanvasRoot, type Size } from '@/m3x/shell/CanvasRoot'
-import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
+import { L1TrailTop } from '@/m3x/shell/ZoomTrail'
+import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
+import { Dock, type DockKey } from '@/m3x/shell/Dock'
+import { installKeyboard, type KeyboardHandlers } from '@/m3x/shell/keyboard'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { DELETE_CONFIRM_PROPS, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
+import type { FabAction } from '@/m3x/shell/FabMenu'
 import { seededRandom } from '@/m3x/motion/seededRandom'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
@@ -50,6 +54,18 @@ const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs)
 // ThemeProvider / UiPreferencesProvider（新壳有自己的 M3xThemeProvider，已在入口挂）、
 // PluginsProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区 UI 的依赖，新壳本期不渲染它们）。
 // 不挂 ProtectedRoute：新壳本期不做自己的鉴权门（与旧壳共享会话，未登录时的接口行为由 api 层决定）。
+// dock FAB 菜单的两个占位回调（SSOT fabAction L2314-2324 的 dock 分支，补充说明 §1.2「这里只到回调」）：
+// project → 新建项目向导（第 7 期 C28）；terminal → 新建终端标签（第 6 期 TM.tabs；openTool+setPane
+// 已在 onDockFabAction 里按 SSOT 接好）。
+const onNewProjectRequest = () => {}
+const onNewTerminalRequest = () => {}
+
+// 键盘的三个占位回调（补充说明 §1.3「占位回调」）：⌘K 面板第 7 期、Ctrl+Shift+` 的终端标签与
+// Ctrl+Shift+F 的终端内搜索都随第 6 期进来；preventDefault 在 installKeyboard 里照做。
+const onPalettePlaceholder = () => {}
+const onTermNewPlaceholder = () => {}
+const onTermSearchPlaceholder = () => {}
+
 export function M3xApp() {
   const size = useWindowSize()
 
@@ -141,6 +157,58 @@ function M3xWorkspace({ size }: { size: Size }) {
   const starsRng = useMemo(() => seededRandom('m3x:stars'), [])
   const worldRng = useMemo(() => seededRandom('m3x:world'), [])
 
+  // dock 的五钮点击（SSOT L2273-2279）：canvas → toCanvas(false)；其余 → openTool(k) + setPane(k)
+  // （引擎的 openTool 内部已带 setPane 语义，这里照 SSOT 再显式调一次 setPane，幂等）。
+  const onDock = (k: DockKey) => {
+    if (k === 'canvas') {
+      nav.toCanvas({ instant: false })
+      return
+    }
+    nav.openTool(k)
+    nav.setPane(k)
+  }
+
+  // dock FAB 菜单（fabAction L2314-2324）：session 同画布 FAB 的新建会话；project/terminal 见上面的占位
+  const onDockFabAction = (k: FabAction) => {
+    if (k === 'session') {
+      void canvas.newSessionNode()
+      return
+    }
+    if (k === 'project') {
+      onNewProjectRequest()
+      return
+    }
+    nav.openTool('term')
+    nav.setPane('term')
+    onNewTerminalRequest()
+  }
+
+  // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
+  // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」。
+  const kbRef = useRef<KeyboardHandlers>({
+    onPalette: onPalettePlaceholder,
+    onTermNew: onTermNewPlaceholder,
+    onTermSearch: onTermSearchPlaceholder,
+    toCanvas: () => {},
+    backToL1: () => {},
+  })
+  useEffect(() => {
+    kbRef.current = {
+      onPalette: onPalettePlaceholder,
+      onTermNew: onTermNewPlaceholder,
+      onTermSearch: onTermSearchPlaceholder,
+      toCanvas: nav.toCanvas,
+      backToL1: nav.trailTo1,
+    }
+  })
+  useEffect(() => installKeyboard({
+    onPalette: () => kbRef.current.onPalette(),
+    onTermNew: () => kbRef.current.onTermNew(),
+    onTermSearch: () => kbRef.current.onTermSearch(),
+    toCanvas: (opts) => kbRef.current.toCanvas(opts),
+    backToL1: () => kbRef.current.backToL1(),
+  }), [])
+
   return (
     // CanvasRoot 受控写法：不传 level → #canvas 不带 data-level，层级由导航引擎直接写（补充说明 §1.9）
     <CanvasRoot size={size}>
@@ -170,10 +238,12 @@ function M3xWorkspace({ size }: { size: Size }) {
           />
         )}
       </div>
-      {/* L0 沉浸层的壳（SSOT L1161-1173）：.l0-panes（chat/term/files/git/board/stats）随任务 7 进来 */}
-      <div id="l0">
-        <L0TrailTop projName={sel.trailProj} nodeName={sel.trailNode} />
-      </div>
+      {/* L0 沉浸层的壳（SSOT L1159-1174）：顶栏 trail + .l0-panes 六个面板容器（chat/term/files/git/board/stats）。
+          chat 的内容由第 5 期（composer / 转录）填进 #pane-chat；.on 由导航引擎的 setPane 驱动（L2261-2265）。 */}
+      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode} />
+      {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
+          updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
+      <Dock onDock={onDock} onFabAction={onDockFabAction} />
       {/* 删除会话节点的确认对话框（SSOT L1671-1678：#dlgConfirm 在 #canvas 之内；
           属性与文案复用 ov.confirm 对账通过的那套）。焦点陷阱与 Esc 随第 7 期。 */}
       <ConfirmDialog

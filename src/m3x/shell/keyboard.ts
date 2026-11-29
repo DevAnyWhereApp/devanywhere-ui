@@ -1,0 +1,98 @@
+// src/m3x/shell/keyboard.ts —— 键盘快捷键与 Esc 链（SSOT L2857-2881 逐条移植；每条命中即 return，
+// 十条顺序不可换）。判定一律用 DOM 查询 + data-level / data-bubble 属性（补充说明 §1.3），这样
+// 第 5–8 期把那些层补进来时键盘链不用改——还没移植的层（searchview、dialog-layer、tmSearch、
+// indicator、scrLogin）现在查不到就是「未命中」。
+// ⌘K 面板（第 7 期）、终端新建标签（第 6 期）与终端内搜索（第 6 期）只到约定的占位回调。
+export type KeyboardHandlers = {
+  /** ⌘K / Ctrl+K（SSOT togglePalette）：⌘K 面板第 7 期，占位回调。 */
+  onPalette: () => void
+  /** Ctrl+Shift+`（SSOT openTool('term')+setPane('term')+newTmTab）：终端标签第 6 期，占位回调。 */
+  onTermNew: () => void
+  /** Ctrl+Shift+F（仅 #pane-term.on 时，SSOT tmSearchShow）：终端内搜索第 6 期，占位回调。 */
+  onTermSearch: () => void
+  /** Esc 链的气泡分支（SSOT exitBubbles(); toCanvas(true)）与层级 1 分支 / 层级 0 的无 l1 兜底。 */
+  toCanvas: (opts?: { instant?: boolean }) => void
+  /** Esc 链层级 0 且 #l1 带着时：等同点 [data-trail="1"]（useM3xNav.trailTo1，退场动画回 L1）。 */
+  backToL1: () => void
+}
+
+export function installKeyboard(handlers: KeyboardHandlers): () => void {
+  const onKeyDown = (e: KeyboardEvent) => {
+    // SSOT L2858：三个快捷键顺序判定、不互斥不短路；Esc 分支里才逐条 return
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault()
+      handlers.onPalette()
+    }
+    if (e.ctrlKey && e.shiftKey && (e.key === '`' || e.code === 'Backquote')) {
+      e.preventDefault()
+      handlers.onTermNew()
+    }
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') {
+      if (document.getElementById('pane-term')?.classList.contains('on')) {
+        e.preventDefault()
+        handlers.onTermSearch()
+      }
+    }
+    if (e.key !== 'Escape') return
+    // —— Esc 链十条（SSOT L2866-2881），顺序不可换，每条命中即 return ——
+    // ① .menu.open：关最后一个（模型菜单等第 5 期的 .menu 已经在用这个约定）
+    const openMenus = document.querySelectorAll('.menu.open')
+    if (openMenus.length) {
+      openMenus[openMenus.length - 1].classList.remove('open')
+      return
+    }
+    // ② .fabmenu.open：全关（画布 FAB 与 dock FAB 的菜单）
+    const openFabmenus = document.querySelectorAll('.fabmenu.open')
+    if (openFabmenus.length) {
+      openFabmenus.forEach((m) => m.classList.remove('open'))
+      return
+    }
+    // ③ #searchview.open（⌘K 空间搜索，第 7 期）
+    const sv = document.getElementById('searchview')
+    if (sv?.classList.contains('open')) {
+      sv.classList.remove('open')
+      return
+    }
+    // ④ .dialog-layer.open（对话框层，第 7 期）
+    const dl = document.querySelector('.dialog-layer.open')
+    if (dl) {
+      dl.classList.remove('open')
+      return
+    }
+    // ⑤ #tmSearch.show（终端内搜索，第 6 期；tmSearchHide 的 aria 收尾随其移植，先做等价的摘类）
+    const tms = document.getElementById('tmSearch')
+    if (tms?.classList.contains('show')) {
+      tms.classList.remove('show')
+      return
+    }
+    // ⑥ #indicator.show（运行指示器，第 7 期反馈层；indStop + snack('已停止（Esc）') 随其移植）
+    const indicator = document.getElementById('indicator')
+    if (indicator?.classList.contains('show')) {
+      indicator.classList.remove('show')
+      return
+    }
+    // ⑦ 气泡模式（SSOT bubbleMode()=data-bubble="1" → exitBubbles(); toCanvas(true)；exitBubbles 随任务 8）
+    if (document.getElementById('canvas')?.getAttribute('data-bubble') === '1') {
+      handlers.toCanvas({ instant: true })
+      return
+    }
+    // ⑧ #scrLogin.open（登录屏，第 7 期；openScr('workspace') 随其移植）
+    const scrLogin = document.getElementById('scrLogin')
+    if (scrLogin?.classList.contains('open')) {
+      scrLogin.classList.remove('open')
+      return
+    }
+    // ⑨ 层级 0：#l1 带着就回 L1（等同点 [data-trail="1"]：退场动画），否则回画布（SSOT L2876-2879）
+    if (document.getElementById('canvas')?.getAttribute('data-level') === '0') {
+      if (document.getElementById('l1')?.classList.contains('show')) handlers.backToL1()
+      else handlers.toCanvas({ instant: false })
+      return
+    }
+    // ⑩ 层级 1：回画布（SSOT L2880）
+    if (document.getElementById('canvas')?.getAttribute('data-level') === '1') {
+      handlers.toCanvas({ instant: false })
+    }
+  }
+  document.addEventListener('keydown', onKeyDown)
+  return () => document.removeEventListener('keydown', onKeyDown)
+}

@@ -110,6 +110,11 @@ export function useM3xNav(projects: ConstellationVM[]) {
 
   const [route, setRoute] = useState<M3xRoute>(() => parseM3xPath(location.pathname))
   const [pane, setPaneState] = useState('chat')
+  // pane 的同步镜像：updateDock（L2266-2272）在动作里同步调用，而 setPaneState 的提交要等渲染——
+  // SSOT 的 setPane 是 state.pane=id 之后再 updateDock，读到的已是新值；闭包里的 pane 是旧值。
+  // setPaneDom 的每个调用点（applyOpenNode / applyOpenTool / setPane）都伴一次 setPaneState，
+  // 所以镜像在那里同步更新（任务 7：dock 高亮随 pane 即时正确，不差一拍）。
+  const paneRef = useRef('chat')
 
   const idxRef = useRef(0)                        // 当前历史记录的 idx（location.state）
   const firstRunRef = useRef(true)                // 首次 location effect：直接落地按 instant
@@ -194,17 +199,19 @@ export function useM3xNav(projects: ConstellationVM[]) {
   }, [])
 
   const updateDock = useCallback(() => {
-    // L2266-2272 原样；#dock 随任务 7 的 L0 壳进来，元素不存在时循环体不执行
+    // L2266-2272 原样（state.pane → paneRef，见其注释）；#dock 随任务 7 的 L0 壳进来，元素不存在时循环体不执行
     document.querySelectorAll('#dock .dock-btn').forEach((b) => {
       const k = b.getAttribute('data-dock')
       const lv = currentLevel()
-      const on = (k === 'canvas' && lv === 2) || (k !== 'canvas' && lv !== 2 && pane === ({ term: 'term', files: 'files', git: 'git', board: 'board' }[k ?? ''] ?? k))
+      const on = (k === 'canvas' && lv === 2) || (k !== 'canvas' && lv !== 2 && paneRef.current === ({ term: 'term', files: 'files', git: 'git', board: 'board' }[k ?? ''] ?? k))
       b.classList.toggle('on', on)
     })
-  }, [currentLevel, pane])
+  }, [currentLevel])
 
-  // L2261-2265 setPane 的 DOM 段；.l0pane 容器随任务 7 进来，不存在时循环体不执行
+  // L2261-2265 setPane 的 DOM 段；.l0pane 容器随任务 7 进来，不存在时循环体不执行。
+  // 同时同步 paneRef（见其注释）：每个调用点都伴一次 setPaneState(id)，镜像在这里保持一致。
   const setPaneDom = useCallback((id: string) => {
+    paneRef.current = id
     document.querySelectorAll('.l0pane').forEach((p) => p.classList.toggle('on', p.id === `pane-${id}`))
   }, [])
 
@@ -516,5 +523,6 @@ export function useM3xNav(projects: ConstellationVM[]) {
 
   const level: Level = route.name === 'canvas' ? 2 : route.name === 'project' ? 1 : 0
 
-  return { route, level, openProject, openNode, openTool, toCanvas, setPane, pane }
+  // trailTo1 随任务 7 暴露：键盘 Esc 链的层级 0 分支「等同点 [data-trail="1"]」（补充说明 §1.3）
+  return { route, level, openProject, openNode, openTool, toCanvas, setPane, pane, trailTo1 }
 }

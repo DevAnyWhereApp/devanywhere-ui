@@ -3,7 +3,9 @@ import { useEffect, useRef } from 'react'
 import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
-import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
+import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
+import { Dock, type DockKey } from '@/m3x/shell/Dock'
+import { L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
@@ -65,17 +67,28 @@ export default function DesignFixturePage() {
     }
   }, [nav])
 
-  // l1.project（任务 6，补充说明 §1.6）：挂载后用任务 4 的导航引擎走到「openProject 之后」的
-  // 稳定态（#l1 带 show、#world 带 zfocus、trail 里的项目名已填），不手写 class 冒充。
-  // 项目取固定装置星座列表的第一个。guard 记「已经驱动过的状态名」：引擎的动作会 push 路由，
-  // 重渲染再来一遍会无限循环；StrictMode 双挂载时 ref 保留，动作只跑一次。
+  // l1.project（任务 6，补充说明 §1.6）与 l0.*（任务 7，补充说明 §1.5）：挂载后用任务 4 的导航引擎
+  // 走到各自动作之后的稳定态（l1.project：openProject 之后，#l1 带 show、trail 项目名已填；
+  // l0.*：openNode(…, instant) 之后，#l0 带 show、#l1 不带 show、data-level="0"、trail 三个名字已填、
+  // dock 高亮随层级与面板），不手写 class 冒充。项目 / 会话取固定装置星座列表的第一个。
+  // guard 记「已经驱动过的状态名」：引擎的动作会 push 路由，重渲染再来一遍会无限循环；
+  // StrictMode 双挂载时 ref 保留，动作只跑一次。
   const drivenRef = useRef<string | null>(null)
   useEffect(() => {
-    if (state !== 'l1.project' || drivenRef.current === state) return
-    const proj = constellations[0]
-    if (!proj) return
-    drivenRef.current = state
-    nav.openProject(proj.id)
+    if (drivenRef.current === state) return
+    if (state === 'l1.project') {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openProject(proj.id)
+      return
+    }
+    if (state.startsWith('l0.')) {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+    }
   }, [state, constellations, nav])
 
   const sel = trailOf(constellations, nav.route)
@@ -86,12 +99,13 @@ export default function DesignFixturePage() {
     <CanvasRoot size={size} level={level}>
       {/* l2.topbar 与 l2.world 用同一个 WorldState：顶栏背后是已移植的世界（星尘 + 星座 + 轨道条），
           compact 档顶栏背后透出的星座图鉴 / 轨道条因此两侧一致（states.ts l2.topbar 的 W3 已不再挂起）。
-          l1.project 也要世界在背后：SSOT 里 #world 永远在 DOM 里（openProject 的 zfocus / origin 基准都
-          指向它），导航引擎的 dom() 找不到 #world 会整体不动作；比对根是 #l1，隔离后这些都进不了截图。 */}
+          l1.project / l0.* 也要世界在背后：SSOT 里 #world 永远在 DOM 里（openProject / openNode 的
+          zfocus / origin 基准都指向它），导航引擎的 dom() 找不到 #world 会整体不动作；
+          比对根隔离后这些都进不了截图。 */}
       <div id="l2">
         {/* l2.node-menu：与世界态同一份演示世界（比对根是第一个节点，任务 5）；l2.fab-menu：
             FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。 */}
-        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' ? <WorldState /> : null}
+        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state.startsWith('l0.') ? <WorldState /> : null}
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
@@ -109,13 +123,25 @@ export default function DesignFixturePage() {
           />
         )}
       </div>
-      {/* L0 沉浸层的壳：内容（.l0-panes）随任务 7 进来；menu-model 状态自带 #l0（ModelMenuState） */}
-      {state !== 'l0.chat.menu-model' && (
-        <div id="l0">
-          <L0TrailTop projName={sel.trailProj} nodeName={sel.trailNode} />
-        </div>
-      )}
-      {state === 'l0.chat.menu-model' && <ModelMenuState />}
+      {/* L0 沉浸层的壳（任务 7，SSOT L1159-1174）：ImmersiveLayer = 顶栏 trail + .l0-panes 六个容器，
+          pane 显隐由引擎的 setPane 驱动；menu-model 状态的 composer 那一段放进真实的 #pane-chat
+          （补充说明 §1.4，不再自带手写的 #l0）。 */}
+      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode}>
+        {state === 'l0.chat.menu-model' && <ModelMenuState />}
+      </ImmersiveLayer>
+      {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
+          引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
+      <Dock
+        onDock={(k: DockKey) => {
+          if (k === 'canvas') {
+            nav.toCanvas({ instant: false })
+            return
+          }
+          nav.openTool(k)
+          nav.setPane(k)
+        }}
+        onFabAction={() => {}}
+      />
       {state === 'ov.confirm' && <ConfirmState />}
     </CanvasRoot>
   )
