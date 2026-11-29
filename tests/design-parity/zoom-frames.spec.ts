@@ -99,8 +99,48 @@ const appTrail2: Step = (page) =>
 
 // ---------------- 定格与截图 ----------------
 
+// CP4 裁定①（2026-11-30）：定格协议接管墙钟定时器。zoomHide 的 720ms 摘除定时器走墙钟，
+// 触发→定格的墙钟间隔一超过它，一侧（或两侧）的层已被摘掉，freezeAt 拍不到 t 时刻——
+// 2026-11-30 终验 trail2 @0/180 差 98.6%、串行复跑翻转为另一序列，跨轮翻转即墙钟竞态签名。
+// 修法：触发前两侧把 window.setTimeout 换成登记式桩（返回 2^31-1 延迟的真实 id，永不自响、
+// clearTimeout 仍可撤销登记），freezeAt(t) 里先补触发「delay ≤ t」的到期回调、其余保持挂起——
+// 定时器与 CSS 过渡在同一动画时钟上推进，机器快慢不再影响帧内容。回调只可能是类移除
+// （两侧 zoomHide 的 cb 全部为空，grep 证实），先触发再定格即得 t ≥ 720 的真实终态。
+const takeOverTimers = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as {
+      setTimeout: typeof setTimeout;
+      clearTimeout: typeof clearTimeout;
+      __timers?: Map<number, { fn: () => void; delay: number }>;
+    };
+    if (w.__timers) return; // StrictMode 双挂载等重复进入时幂等
+    const timers = new Map<number, { fn: () => void; delay: number }>();
+    w.__timers = timers;
+    const origST = w.setTimeout.bind(w);
+    const origCT = w.clearTimeout.bind(w);
+    w.setTimeout = ((fn: () => void, delay?: number) => {
+      const id = origST(() => {}, 2 ** 31 - 1) as unknown as number;
+      timers.set(id, { fn, delay: delay ?? 0 });
+      return id;
+    }) as typeof setTimeout;
+    w.clearTimeout = ((id: number) => {
+      timers.delete(id);
+      origCT(id);
+    }) as typeof clearTimeout;
+  });
+
 const freezeAt = (page: Page, ms: number) =>
   page.evaluate((t) => {
+    // 到期定时器先补触发（类移除会终结对应过渡），再定格剩余动画
+    const w = window as unknown as { __timers?: Map<number, { fn: () => void; delay: number }> };
+    if (w.__timers) {
+      for (const [id, entry] of [...w.__timers]) {
+        if (entry.delay <= t) {
+          w.__timers!.delete(id);
+          entry.fn();
+        }
+      }
+    }
     document.getAnimations().forEach((a) => {
       a.pause();
       a.currentTime = t;
@@ -209,6 +249,9 @@ for (const seq of SEQUENCES) {
         await settle(app);
       }
 
+      // 接管定时器必须在触发之前装（挂起列表要接住触发排下的 zoomHide 定时器）；两侧都装
+      await takeOverTimers(design);
+      await takeOverTimers(app);
       await seq.trigger.design(design);
       await seq.trigger.app(app);
 
