@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { seededRandom } from '@/m3x/motion/seededRandom'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
-import type { ConstellationVM, NodeVM } from '@/m3x/viewmodels'
+import { FIXED_TOOLS, type ConstellationVM, type NodeVM, type ToolVM } from '@/m3x/viewmodels'
 
 // ---------------- 演示 VM（与 SSOT PROJECTS 数据字面量同值，见 demo-data.json） ----------------
 
@@ -117,16 +117,36 @@ const railChip = (p: ConstellationVM, i: number) =>
 const constRail = () =>
   '<nav id="constRail" aria-label="星座快速跳转">' + WORLD.map(railChip).join('') + '</nav>'
 
-const expectedWorldHtml = () => '<div id="world">' + constRail() + WORLD.map(constellation).join('') + '</div>'
-  // 任务 8 起 World 还挂 medium 档轨道视图的静态容器（SSOT L1121-1127）：#orbit 在 #world 与
-  // FAB 之间的兄弟位置，行/详情内容为空壳（轨道行随第 4 期 4.1 移植）——照抄同一模板。
-  + '<div id="orbit">'
+// 轨道视图（第 4 期任务 4.1 起 World 挂 OrbitView，renderOrbit L2103-2132）：#orbit 在 #world 与
+// FAB 之间的兄弟位置，行内容随星座数据来；四个 id（#orbit/#orbitTrack/#orbitRow/#orbitDetail）
+// 与空态文案逐字不变（改断言不改纪律）。
+const orbNode = (n: NodeVM) =>
+  '<button class="orb-node ' + n.st + (n.st === 'run' ? ' lg' : '') + '" data-orb="' + n.id + '" style="--na:var(--a' + (n.accent + 1) + ')" title="' + n.title + '">'
+  + '<span class="ring"></span>'
+  + '<span class="node-ava"><svg class="ic s16"><use href="#' + n.icon + '"></use></svg></span>'
+  + '<span class="node-t" title="' + n.title + '">' + n.title + '</span>'
+  + '<span class="node-meta"><span class="prov-chip">' + n.provider + '</span>' + (n.unread ? '<span class="unread-badge">' + n.unread + '</span>' : '') + '</span>'
+  + '</button>'
+
+const orbTool = (t: ToolVM) =>
+  '<button class="orb-tool" data-orbtool="' + t.id + '" style="--na:var(--a' + (t.accent + 1) + ')" title="' + t.name + ' · ' + t.sub + '"><svg class="ic s20"><use href="#' + t.icon + '"></use></svg></button>'
+
+const orbitProj = (p: ConstellationVM) =>
+  '<div class="orbit-proj"><span class="orbit-proj-label" title="' + p.name + '">' + p.name + '</span>'
+  + p.sessions.map(orbNode).join('')
+  + '<div class="orb-tools">' + FIXED_TOOLS.map(orbTool).join('') + '</div></div>'
+
+const orbitHtml = () =>
+  '<div id="orbit">'
   + '<div class="orbit-track" id="orbitTrack">'
   + '<div class="orbit-line"></div>'
-  + '<div class="orbit-row" id="orbitRow"></div>'
+  + '<div class="orbit-row" id="orbitRow">' + WORLD.map(orbitProj).join('') + '</div>'
   + '</div>'
   + '<div class="orbit-detail empty" id="orbitDetail">轨道视图 = 空间画布的一维投影 · 点上方节点在此展开预览</div>'
   + '</div>'
+
+const expectedWorldHtml = () => '<div id="world">' + constRail() + WORLD.map(constellation).join('') + '</div>'
+  + orbitHtml()
   // 任务 5 起 World 还挂 FAB Menu（补充说明 §1.5 裁定 5）：SSOT 里它是 #l2 的静态 DOM
   // （L1128-1135），经 fragment 挂在 #world 的兄弟位置——这里照抄同一模板。
   + '<div class="cv-fab anchor">'

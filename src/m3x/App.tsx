@@ -241,6 +241,7 @@ function M3xWorkspace({ size }: { size: Size }) {
           rng={worldRng}
           onOpenProject={nav.openProject}
           onOpenNode={(nodeId) => nav.openNode(nodeId)}
+          onOpenTool={(toolId, projectId) => nav.openTool(toolId, projectId)}
           onRenameRequest={canvas.onRenameRequest}
           onNodeMenuAction={canvas.onNodeMenuAction}
           onBubbleRequest={canvas.onBubbleRequest}

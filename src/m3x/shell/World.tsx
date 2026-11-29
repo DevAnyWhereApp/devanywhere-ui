@@ -8,6 +8,7 @@ import { FabMenu, type FabAction } from '@/m3x/shell/FabMenu'
 import { EmptyCanvas } from '@/m3x/shell/EmptyStates'
 import { Constellation } from '@/m3x/shell/Constellation'
 import { ConstRail } from '@/m3x/shell/ConstRail'
+import { OrbitView } from '@/m3x/shell/OrbitView'
 import type { ZoomLevel } from '@/m3x/shell/CanvasRoot'
 import type { NodeMenuAction } from '@/m3x/shell/Node'
 import type { ConstellationVM } from '@/m3x/viewmodels'
@@ -19,6 +20,8 @@ export type WorldProps = {
   rng?: () => number
   onOpenProject?: (projectId: string, originEl?: Element | null) => void
   onOpenNode?: (nodeId: string, projectId: string) => void
+  /** 轨道视图的工具节点 click（任务 4.1）；产品入口接 nav.openTool。 */
+  onOpenTool?: (toolId: string, projectId: string) => void
   onRenameRequest?: (nodeId: string, projectId: string) => void
   onNodeMenuAction?: (action: NodeMenuAction, nodeId: string, projectId: string) => void
   onBubbleRequest?: (nodeId: string, projectId: string) => void
@@ -29,7 +32,7 @@ export type WorldProps = {
   onAddWorkspace?: () => void
 }
 
-export function World({ constellations, level, rng, onOpenProject, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, onFabAction, onNewProject, onAddWorkspace }: WorldProps) {
+export function World({ constellations, level, rng, onOpenProject, onOpenNode, onOpenTool, onRenameRequest, onNodeMenuAction, onBubbleRequest, onFabAction, onNewProject, onAddWorkspace }: WorldProps) {
   void level
   return (
     <>
@@ -54,18 +57,11 @@ export function World({ constellations, level, rng, onOpenProject, onOpenNode, o
           <EmptyCanvas onNewProject={onNewProject} onAddWorkspace={onAddWorkspace} />
         )}
       </div>
-      {/* Medium 档轨道视图的静态容器（SSOT L1121-1127）：#orbit 只在 medium 显示（s03 切片
-          `#canvas[data-size="medium"] #orbit{display:flex}`，同时 #world 让位隐藏）。c24-l2@medium
-          的整画布对账暴露了这个缺口：此前产品在 medium 档什么都没有。任务 8 只立骨架——
-          .orbit-proj 行（各项目的一维投影）与 orbit-detail 的预览内容都还没移植（0 项目时本来就
-          空）；设计侧的演示行由 states.ts 的 interact 归一（与轨道条 chip 同款处理）。 */}
-      <div id="orbit">
-        <div className="orbit-track" id="orbitTrack">
-          <div className="orbit-line" />
-          <div className="orbit-row" id="orbitRow" />
-        </div>
-        <div className="orbit-detail empty" id="orbitDetail">轨道视图 = 空间画布的一维投影 · 点上方节点在此展开预览</div>
-      </div>
+      {/* Medium 档轨道视图（SSOT renderOrbit L2103-2132 / orbitDetail L2133-2145 / 轨道拖动
+          L2146-2150，第 4 期任务 4.1 的内容化）：#orbit 只在 medium 显示（s03 切片
+          `#canvas[data-size="medium"] #orbit{display:flex}`，同时 #world 让位隐藏）。任务 8 立的
+          静态骨架随本任务换成 OrbitView——容器 id 与空态文案迁入组件，DOM 契约不变。 */}
+      <OrbitView constellations={constellations} onOpenNode={onOpenNode} onOpenTool={onOpenTool} />
       {/* SSOT L1128-1135：.cv-fab.anchor 是 #world 的兄弟（#l2 尾部）；动作随任务 5 接线 */}
       <FabMenu anchor="cv" onAction={onFabAction} />
     </>
