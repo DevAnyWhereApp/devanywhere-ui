@@ -6,11 +6,12 @@
 import assert from 'node:assert/strict'
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, test, vi } from 'vitest'
 
+import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { Dock } from '@/m3x/shell/Dock'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { L0TrailTop } from '@/m3x/shell/ZoomTrail'
@@ -26,6 +27,7 @@ type EscSpies = KeyboardHandlers & {
   onTermSearch: ReturnType<typeof vi.fn>
   toCanvas: ReturnType<typeof vi.fn>
   backToL1: ReturnType<typeof vi.fn>
+  onDialogClose: ReturnType<typeof vi.fn>
 }
 
 const makeSpies = (): EscSpies => ({
@@ -34,6 +36,7 @@ const makeSpies = (): EscSpies => ({
   onTermSearch: vi.fn(),
   toCanvas: vi.fn(),
   backToL1: vi.fn(),
+  onDialogClose: vi.fn(),
 })
 
 let uninstall: (() => void) | null = null
@@ -184,15 +187,72 @@ test('Esc 链 ③：#searchview.open → 关（⌘K 面板第 7 期，现在查�
   assert.equal(spies.toCanvas.mock.calls.length, 0)
 })
 
-test('Esc 链 ④：.dialog-layer.open → 关', () => {
+test('Esc 链 ④：.dialog-layer.open → 交给 onDialogClose（状态持有的对话框经状态关闭，键盘不再摘类）', () => {
   const spies = makeSpies()
   installWith(spies)
   mountChain('0')
   closeOnly(CHAIN_BEFORE['④'])
   pressEsc()
-  assert.equal(document.querySelector('#dlgA')!.classList.contains('open'), false)
-  expectUntouched([...CHAIN_BEFORE['④'], '#dlgA'])
+  assert.equal(spies.onDialogClose.mock.calls.length, 1, '第④条派发给状态关闭回调')
+  // 类不由键盘摘：持有它的 React 状态在重渲染时落到 DOM（App 里 = cancelDelete → open=false）
+  assert.equal(document.querySelector('#dlgA')!.classList.contains('open'), true)
+  expectUntouched([...CHAIN_BEFORE['④']])
   assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+// 与真实壳同形的对话框持有者：状态在持有者组件里（App 里是 useCanvasActions 的 pendingDelete →
+// confirmOpen，位于 M3xWorkspace——对话框的祖先，不随对话框重挂载），ConfirmDialog 只是叶子；
+// dialogKey 变化可以单独重挂载对话框子树。键盘的 onDialogClose 接到状态关闭（App 里是
+// canvas.cancelDelete）。
+const StateHeldConfirm = ({ onDialogClose, dialogKey }: { onDialogClose: () => void; dialogKey: string }) => {
+  const [open, setOpen] = useState(true)
+  useEffect(() => {
+    uninstall?.()
+    uninstall = installKeyboard({
+      onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop,
+      onDialogClose: () => { onDialogClose(); setOpen(false) },
+    })
+    return () => { uninstall?.(); uninstall = null }
+  }, [onDialogClose])
+  return (
+    <ConfirmDialog
+      key={dialogKey}
+      id="dlgConfirm"
+      open={open}
+      ariaLabel="删除确认"
+      titleId="confirmTitle"
+      title="永久删除此会话节点？"
+      body="会话及其历史将从画布移除，此操作不可撤销。"
+      cancelLabel="取消"
+      confirmLabel="永久删除"
+      onCancel={() => setOpen(false)}
+      onConfirm={() => {}}
+    />
+  )
+}
+
+test('Esc 链 ④（React 持有的 #dlgConfirm）：经状态关闭——onDialogClose 被调，重渲染/重挂载都不复活', async () => {
+  const onDialogClose = vi.fn()
+  const h = render(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="a" />)
+  assert.equal(document.querySelector('#dlgConfirm')!.classList.contains('open'), true, '前置：对话框开着')
+
+  // keydown 是原生监听（不走 React 合成事件），setOpen 的提交用 act 冲刷
+  await act(async () => { pressEsc() })
+  // 修复轮 1 I1（RED）：修复前键盘直接摘类，状态回调一次没被调——状态仍是「打开」
+  assert.equal(onDialogClose.mock.calls.length, 1, 'Esc 必须经状态关闭（onDialogClose）')
+  assert.equal(document.querySelector('#dlgConfirm')!.classList.contains('open'), false, '对话框关闭')
+
+  // 强制重渲染（真实壳里 WS 每 5s 的运行会话对账、任何导航/改档都会触发）：状态已关，不复活
+  await act(async () => { h.rerender(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="a" />) })
+  assert.equal(document.querySelector('#dlgConfirm')!.classList.contains('open'), false, '重渲染后不复活')
+
+  // 重挂载对话框子树（key 变化 = React 按自己的状态重建 DOM 的极端情形）：持有它的状态已关，不复活
+  await act(async () => { h.rerender(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="b" />) })
+  assert.equal(document.querySelector('#dlgConfirm')!.classList.contains('open'), false, '重挂载后不复活')
+
+  // 已关之后 Esc 落空：链上没有可关的层，不重复派发
+  await act(async () => { pressEsc() })
+  assert.equal(onDialogClose.mock.calls.length, 1)
 })
 
 test('Esc 链 ⑤：#tmSearch.show → 摘 show（tmSearchHide 的等价类操作，aria 收尾随第 6 期）', () => {
