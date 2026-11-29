@@ -10,20 +10,20 @@
 
 **Spec:** 上位计划 `design-proposals/m3x/X1-412-REFACTOR-PLAN.md` §7.5 第 5 期表（范围/来源/判据，本子计划不得改动这三样）；SSOT = `design-proposals/m3x/design-X1-refine-412.html`；补稿 = `design-X1-412-sup-01.html`（C02、C10、C24 状态已在，CP2 批准；C03–C09、C11–C16 本期按 §5.2 补稿通道新增，先评审后施工）。
 
-**SSOT 行号核实记录（2026-11-29，第 2 期修订后有漂移，本计划全部用 grep 实测值；执行者开工前照此再核一遍）：**
+**SSOT 行号核实记录（2026-11-30 重勘：第 2 期修订 + CP3 修订的两段式位移已机械重勘——draft ≤160 不动、161–820 +1、≥821 +2，锚点抽查过；执行者开工前照此再核一遍）：**
 
 | 区域 | 上位计划引用 | 实测现行行号 |
 |---|---|---|
-| `#pane-chat` / `#transcript` | — | L1177 / L1179（转录区止于 L1253） |
-| 转录行 5.1/5.2 | L1184–1250、L1175–1252 | `#btnLoadEarlier` L1180；msg-user L1181–1186（u-actions L1182–1185：fork L1183、编辑并重发 L1184）；msg-ai L1187–1245（md L1190、msg-actions L1191–1194、toolcard 实例 L1195 起）；`#msgStream` L1246–1251 |
-| 工具卡 5.3 | L306–360 | CSS `.toolcard` L306–321、diff L325–337、Checklist+wavy L338–351、`.plan-card` L356–358（**未漂移**） |
-| permcard 5.4 | L361–374、L1258–1270 | CSS L361–374（未漂移）；标记 `#permPending` **L1261–1273** |
-| 排队/转向/附件 5.5 | L1275–1335 | qcard CSS L432–435、steer-card CSS L436；标记 comp-top **L1258–1277**（steerArea L1259、qcard L1260、attRow L1274–1276） |
-| 思考指示器 5.6 | L387–394、L2472–2479 | CSS L387–394、标记 L1256（**未漂移**）；JS `indStart`/`indStop` **L2476–2483**；Esc 第⑥条 L2871 |
-| Composer 5.7 | L1275–1335 | 全区 **L1257–1340**：comp-top L1258、inputcard L1278、`#ta` L1279、comp-tools L1280、splitbtn L1281–1293（schedMenu L1285–1291）、btnSlash+slashMenu L1294–1311、btnAttach L1312、tokenChip L1313、modelChip+modelMenu L1314–1326、permChip+permMenu L1327–1336 |
-| msg-actions / cost 5.8 | — | CSS L300–304；copy JS L2428–2432；`#dlgCost` **L1713–1726** |
-| 杂项 | L1171 附近 | `#bubbleDemoBtn` L1171（未漂移）；compact comp-tools 两行 order L952–963；代码令牌 `.ed-code .ln/.k/.s/.c` L521–524；键盘监听 L2858、Esc 分支 L2864–2884 |
-| sup-01（data-sup 实测） | — | `c02-picker` 标记 L1542；`c10-question` L1636；`c10-elicitation` L1657；`sup-empty-chat` L1523；`sup-empty-transcript` L1532。**C15（WS 断线）不在 sup-01**——本期新画 |
+| `#pane-chat` / `#transcript` | — | L1179 / L1181（转录区止于 L1255） |
+| 转录行 5.1/5.2 | L1186–1250、L1177–1252 | `#btnLoadEarlier` L1182；msg-user L1183–1186（u-actions L1184–1185：fork L1185、编辑并重发 L1186）；msg-ai L1189–1245（md L1192、msg-actions L1193–1194、toolcard 实例 L1197 起）；`#msgStream` L1248–1251 |
+| 工具卡 5.3 | L307–360 | CSS `.toolcard` L307–321、diff L326–337、Checklist+wavy L339–351、`.plan-card` L357–358（**未漂移**） |
+| permcard 5.4 | L362–374、L1260–1270 | CSS L362–374（未漂移）；标记 `#permPending` **L1263–1273** |
+| 排队/转向/附件 5.5 | L1277–1335 | qcard CSS L433–435、steer-card CSS L437；标记 comp-top **L1260–1277**（steerArea L1261、qcard L1262、attRow L1276–1276） |
+| 思考指示器 5.6 | L388–394、L2474–2479 | CSS L388–394、标记 L1258（**未漂移**）；JS `indStart`/`indStop` **L2478–2483**；Esc 第⑥条 L2873 |
+| Composer 5.7 | L1277–1335 | 全区 **L1259–1340**：comp-top L1260、inputcard L1280、`#ta` L1281、comp-tools L1282、splitbtn L1283–1293（schedMenu L1287–1291）、btnSlash+slashMenu L1296–1311、btnAttach L1314、tokenChip L1315、modelChip+modelMenu L1316–1326、permChip+permMenu L1329–1336 |
+| msg-actions / cost 5.8 | — | CSS L301–304；copy JS L2430–2432；`#dlgCost` **L1715–1726** |
+| 杂项 | L1173 附近 | `#bubbleDemoBtn` L1173（未漂移）；compact comp-tools 两行 order L954–963；代码令牌 `.ed-code .ln/.k/.s/.c` L522–524；键盘监听 L2860、Esc 分支 L2866–2884 |
+| sup-01（data-sup 实测） | — | `c02-picker` 标记 L1544；`c10-question` L1638；`c10-elicitation` L1659；`sup-empty-chat` L1525；`sup-empty-transcript` L1534。**C15（WS 断线）不在 sup-01**——本期新画 |
 
 ## Global Constraints
 
@@ -44,7 +44,7 @@
 1. **流式与定格的相互作用**：`StreamingMarkdown` 的 settled/pending 分段在 W4 定格帧与对账截图期间必须处于静止稳定态（无 pending 段、无计时器）；L0 序列解除沿用第 3 期定格协议——`firstFrame` 两帧 rAF 先行（zoom-frames.spec.ts L40）、装饰归一放在 `getAnimations` 定格**之后**（第 3 期任务 8 实测：先归一会被触发重渲染覆盖）。
 2. **键盘规则原样保留 + 层语义变化**：`useChatComposerState.ts:1453-1508` 的 handleKeyDown（Tab 循环权限模式、Ctrl/Cmd+Enter、Shift+Enter、输入法守卫）经新 composer DOM 原样接出；转录/composer 接入后 Esc 链 ①⑥④ 的层语义复审（任务 9），状态持有层接回调。
 3. **真实数据形态**：500+ 条转录、超长不可断词、大 diff、超长权限输入 JSON、图片/大附件、en 长文案（394 宽 composer 溢出判据）→ 压力装置 + W5 归零（沿用 V-31 审计排除规则：SSOT 有意形态不报）。
-4. **三档 composer 布局**：compact 两行 order 规则（L952–963）与 `.anchor:has(#modelChip)` 等条件选择器在新 DOM 下成立；菜单向上展开（`.menu.up`）在 expanded/medium 的可见性依赖 `overflow-x:visible`（PROP-001 已修订 SSOT，别回退）。
+4. **三档 composer 布局**：compact 两行 order 规则（L954–963）与 `.anchor:has(#modelChip)` 等条件选择器在新 DOM 下成立；菜单向上展开（`.menu.up`）在 expanded/medium 的可见性依赖 `overflow-x:visible`（PROP-001 已修订 SSOT，别回退）。
 5. **对账口径**：hover/copied 这类瞬态两侧用同一段 interact 定格（`.u-actions`/`.msg-actions` opacity 强制 1；同 l2.node-menu 既有做法）；补稿件状态 visibleOnly + 整画布 + DEV-012 归一集（同 c24-chat 既有口径）。
 
 ---
@@ -89,7 +89,7 @@
 - Create: `src/m3x/tests/chatSyntaxTheme.test.ts`
 
 **Interfaces:**
-- Consumes: `buildSyntaxTheme`（syntaxHighlightTheme.ts:25）；SSOT 代码令牌色板 = `.ed-code` 家族规则（L521–524：`.ln` = `--on-surface-var`、`.k` = `--secondary` 700、`.s` = `--tertiary`、`.c` = `--on-surface-var` italic）与 `.md code`（L296）
+- Consumes: `buildSyntaxTheme`（syntaxHighlightTheme.ts:25）；SSOT 代码令牌色板 = `.ed-code` 家族规则（L522–524：`.ln` = `--on-surface-var`、`.k` = `--secondary` 700、`.s` = `--tertiary`、`.c` = `--on-surface-var` italic）与 `.md code`（L297）
 - Produces: Prism token → SSOT 令牌的映射表（导出常量，测试可直接断言）；注入机制不变（`Markdown.tsx:215` 的 `cc-syntax-theme` 元素 id 保留）
 
 - [ ] **Step 1 写失败测试**（`chatSyntaxTheme.test.ts`）：映射表逐条等于 SSOT 令牌（keyword→secondary、string→tertiary、comment→on-surface-var italic、line-number→on-surface-var）；明暗两套经 `buildSyntaxTheme` 产出且注入 CSS 含 `--` 变量引用（不硬编码色值）。
@@ -107,16 +107,16 @@
 - Modify: `src/m3x/fixture/states.tsx`（追加 `ChatState`）、`tests/design-parity/states.ts`（追加 `l0.chat` 等）、`src/m3x/App.tsx`（ImmersiveLayer children 接 ChatPane——**登记的接线点**，scoped 一处）
 
 **Interfaces:**
-- Consumes: `StreamingMarkdown`/`Markdown`（原样复用，任务 1 主题）；`MessageComponent` 的逻辑分支（抽只读分支复用或按 props 重建 DOM 层——逻辑不在本任务重写）；`useChatSessionState` 的滚动与分页（滚动所有权不变，`transcriptScrollOwnership.test.tsx` 全绿）；SSOT 转录 DOM L1179–1253
+- Consumes: `StreamingMarkdown`/`Markdown`（原样复用，任务 1 主题）；`MessageComponent` 的逻辑分支（抽只读分支复用或按 props 重建 DOM 层——逻辑不在本任务重写）；`useChatSessionState` 的滚动与分页（滚动所有权不变，`transcriptScrollOwnership.test.tsx` 全绿）；SSOT 转录 DOM L1181–1253
 - Produces:
-  - `<Transcript messages onLoadEarlier …>` —— `.chat-inner#transcript`；`#btnLoadEarlier`（L1180）；msg-user（u-actions：fork L1183、编辑并重发 L1184）；msg-ai（ava + `.md` + msg-actions）；流式占位 `#msgStream` 结构（L1246）
+  - `<Transcript messages onLoadEarlier …>` —— `.chat-inner#transcript`；`#btnLoadEarlier`（L1182）；msg-user（u-actions：fork L1185、编辑并重发 L1186）；msg-ai（ava + `.md` + msg-actions）；流式占位 `#msgStream` 结构（L1248）
   - `src/m3x/fixture/chatDemo.ts` —— 与 SSOT 演示转录逐字对应的 fixture 消息数据（含工具卡内容、代码块、checklist、diff、plan-card），**经真实管线渲染**（Review Focus 1：settled 态，无流式计时器）
 
-- [ ] **Step 1 写失败测试**（jsdom）：`renderToStaticMarkup(Transcript(chatDemo))` 与从 SSOT L1179–1253 手抄的期望 DOM 去随机后相等；u-actions 两钮的 title/aria 逐字；空会话渲染 C02 选择器入口（`ProviderSelectionEmptyState` 挂 `.sup-picker` 位，标记按补稿 L1542）。
+- [ ] **Step 1 写失败测试**（jsdom）：`renderToStaticMarkup(Transcript(chatDemo))` 与从 SSOT L1181–1253 手抄的期望 DOM 去随机后相等；u-actions 两钮的 title/aria 逐字；空会话渲染 C02 选择器入口（`ProviderSelectionEmptyState` 挂 `.sup-picker` 位，标记按补稿 L1544）。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**。**Step 4 跑** → PASS。
 - [ ] **Step 5 对账状态登记**（`states.ts` 追加；`fixture/states.tsx` 追加 `ChatState`）：
   - `ChatState`（fixture/states.tsx 追加，不动 `C24EmptyChatPane`/`ModelMenuState`——共享文件只追加）：经 `useM3xNav` 走到 openNode 之后稳定态，`#pane-chat` 内挂真实 `ChatPane`（`chatDemo` 数据），composer 插槽本期先渲染占位条（任务 7 换真身——届时任务 7 一并换）。
-  - `chatDemo.ts` 导出 `CHAT_DEMO_MESSAGES`：与 SSOT L1179–1253 演示逐字对应（msg-user 文本、msg-ai 三段 md、三个工具卡、checklist+wavy、diff、代码块、plan-card），类型对齐 `useChatMessages` 的消息形状——**对账证明的是渲染路径**（Architecture 段），不等的残留登记 interact 归一。
+  - `chatDemo.ts` 导出 `CHAT_DEMO_MESSAGES`：与 SSOT L1181–1253 演示逐字对应（msg-user 文本、msg-ai 三段 md、三个工具卡、checklist+wavy、diff、代码块、plan-card），类型对齐 `useChatMessages` 的消息形状——**对账证明的是渲染路径**（Architecture 段），不等的残留登记 interact 归一。
 
 ```ts
 { id: 'l0.chat', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
@@ -145,8 +145,8 @@
 - Modify: `tests/design-parity/states.ts`（追加 `l0.chat.tool-open`）
 
 **Interfaces:**
-- Consumes: `toolConfigs.ts` 注册表（遍历用）、`ToolRenderer`/`ToolGroupContainer` 的路由与分组逻辑（逻辑复用）、`ToolDiffViewer`/`DiffStatsBadge` 的 diff 计算、SSOT L306–360 + L1195 起的实例标记
-- Produces: `.toolcard` 变体——run/bad 左缘色（L307–308）、`tc-head/tc-body/tc-chev`、`tc-out`、diff（`.dl.add/.del` + `.diff-badges`）、Checklist + wavy（L338–351）、`.plan-card`；分组头按 `ToolGroupContainer` 语义。`variants.ts` 导出 `TOOL_VARIANTS: ReadonlyMap<inputType, VariantKind>`，kind ∈ {one-line, collapsible, diff, checklist, wavy, plan, error}——映射表是注册表覆盖单测的被测物，组件按 kind 走对应子组件
+- Consumes: `toolConfigs.ts` 注册表（遍历用）、`ToolRenderer`/`ToolGroupContainer` 的路由与分组逻辑（逻辑复用）、`ToolDiffViewer`/`DiffStatsBadge` 的 diff 计算、SSOT L307–360 + L1197 起的实例标记
+- Produces: `.toolcard` 变体——run/bad 左缘色（L308–308）、`tc-head/tc-body/tc-chev`、`tc-out`、diff（`.dl.add/.del` + `.diff-badges`）、Checklist + wavy（L339–351）、`.plan-card`；分组头按 `ToolGroupContainer` 语义。`variants.ts` 导出 `TOOL_VARIANTS: ReadonlyMap<inputType, VariantKind>`，kind ∈ {one-line, collapsible, diff, checklist, wavy, plan, error}——映射表是注册表覆盖单测的被测物，组件按 kind 走对应子组件
 
 - [ ] **Step 1 写失败测试**：**遍历 `toolConfigs` 注册表**——每个已注册工具都有映射变体（判据点名的注册表全覆盖单测）；展开/收起 `.open` 与 chev 旋转；diff 加/删行色与徽标；wavy 进度与 label；plan-card 虚线卡。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**。**Step 4 跑** → PASS；`npx vitest run src/modules/chat/tests/toolGrouping.test.ts` 等既有工具测试全绿。
@@ -169,7 +169,7 @@
 - Modify: `tests/design-parity/states.ts`（追加 `l0.chat.perm`、`c10-question`、`c10-elicitation`）、`src/m3x/fixture/states.tsx`（追加面板状态）
 
 **Interfaces:**
-- Consumes: `PermissionRequestsBanner`、`AskUserQuestionPanel`、`McpElicitationPanel` 的逻辑（`permissionPanelRegistry`）；SSOT permcard CSS L361–374 + 标记 L1261–1273；补稿标记 c10 L1636/L1657
+- Consumes: `PermissionRequestsBanner`、`AskUserQuestionPanel`、`McpElicitationPanel` 的逻辑（`permissionPanelRegistry`）；SSOT permcard CSS L362–374 + 标记 L1263–1273；补稿标记 c10 L1638/L1659
 - Produces: `#permPending` 结构（perm-head/perm-x 展开 perm-input/perm-actions 三钮 + `data-perm` 语义）；qpanel 两面板 DOM 逐元素等于补稿标记
 
 - [ ] **Step 1 写失败测试**：批准/拒绝/记住三动作回调；perm-x 展开输入 JSON（`aria-expanded` 翻转）；`pop` 动画 class；AskUserQuestion 选项提交；elicitation 表单提交/取消。
@@ -178,7 +178,7 @@
 
 ```ts
 { id: 'l0.chat.perm', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
-  designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true); showPerm();' },  // SSOT 全局函数 L2503
+  designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true); showPerm();' },  // SSOT 全局函数 L2505
 { id: 'c10-question', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
   designUrl: SUP01_URL, designSetup: "openSup('c10-question');", visibleOnly: true },
 { id: 'c10-elicitation', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
@@ -196,7 +196,7 @@
 - Modify: `tests/design-parity/states.ts`（追加 `.queue`/`.steer`/`.attach`/`.menu-sched` 四状态）
 
 **Interfaces:**
-- Consumes: `useChatComposerState.ts:1189-1322`（排队草稿/转向/恢复语义，逻辑不动）、`useScheduledMessages`、`useDropzone`（useChatComposerState.ts:708）、SSOT qcard CSS L432–435 + 标记 L1260、steer-card CSS L436 + JS 注入模板 L2541、attRow L1274–1276、schedMenu L1285–1291
+- Consumes: `useChatComposerState.ts:1189-1322`（排队草稿/转向/恢复语义，逻辑不动）、`useScheduledMessages`、`useDropzone`（useChatComposerState.ts:708）、SSOT qcard CSS L433–435 + 标记 L1262、steer-card CSS L437 + JS 注入模板 L2543、attRow L1276–1276、schedMenu L1287–1291
 - Produces: `.qcard`（qc-msg 单行省略 + qSteer 钮）、`.steer-card`（primary 描边卡）、`.att-row`（chip x + 移除钮）；定时菜单本体在任务 7 的 splitbtn 里，本任务只供菜单项数据语义（`data-sched` 四档）
 
 - [ ] **Step 1 写失败测试**：排队卡显示/取消/转向派发；停止后草稿回填 composer（既有语义经新 DOM 复验）；附件添加/移除/拖放入口；定时四档选择回调（`useScheduledMessages` 会话切换测试 `useScheduledMessagesSessionSwitch` 全绿）。
@@ -209,7 +209,7 @@
   interact: "document.querySelector('#qcard').classList.add('show');" },
 { id: 'l0.chat.steer',  root: '.comp-top', sizes: ['expanded','medium','compact'],
   designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
-  interact: "document.querySelector('#qSteer').click();" },        // SSOT 经既有 handler 建 .steer-card（L2538-2545）
+  interact: "document.querySelector('#qSteer').click();" },        // SSOT 经既有 handler 建 .steer-card（L2540-2545）
 { id: 'l0.chat.attach', root: '.comp-top', sizes: ['expanded','medium','compact'],
   designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
   interact: "document.getElementById('attRow').style.display='flex';" },
@@ -229,7 +229,7 @@
 - Modify: `src/m3x/shell/keyboard.ts`（**登记的 scoped 追加**：`KeyboardHandlers.onIndicatorStop?`，第⑥条改为「有回调走回调、无回调维持摘类」——向后兼容第 3 期）、`src/m3x/App.tsx`（接回调）
 
 **Interfaces:**
-- Consumes: `src/m3x/motion/morph.ts`（第 1/2 期形变基元）、`motion/reducedMotion.ts`；SSOT CSS L387–394、标记 L1256、JS L2476–2483（计时器 + shimmer + 停止）
+- Consumes: `src/m3x/motion/morph.ts`（第 1/2 期形变基元）、`motion/reducedMotion.ts`；SSOT CSS L388–394、标记 L1258、JS L2478–2483（计时器 + shimmer + 停止）
 - Produces: `<Indicator running label seconds onStop />` —— `#indicator`：morph svg + shimmer 文本 + `indTime` 计时 + `indStop` 钮；`show` class 由 React 状态驱动（**状态持有层**，Esc 走回调——Global Constraints 纪律）
 
 - [ ] **Step 1 写失败测试**：形变循环与 SSOT keyframes 逐帧同族（复用 `morph.test.ts` 的断言族）；计时每秒 +1；停止回调；reduced-motion 下时长 0.01ms（s18 切片已带，断言 class 生效）。
@@ -255,8 +255,8 @@
 - Modify: `src/m3x/chat/ModelMenuAnchor.tsx`（第 2 期基元，按需补 props——模型菜单本体已就位）、`tests/design-parity/states.ts`（追加 `menu-slash`/`menu-perm`；**解除 `l0.chat.menu-model` 的 `w3Blocked.medium`**）、`src/m3x/fixture/states.tsx`（fixture 的 composer 从 sup-01 静态移植 `C24EmptyChatPane` 换成真实 `Composer`）
 
 **Interfaces:**
-- Consumes: `useChatComposerState` 全量（**1453-1508 键盘规则原样保留**——组件只做 DOM 接线，不得复制/改写规则）；`useSlashCommands`/`useFileMentions`/`useInputHistory`；SSOT L1257–1340 全区 + compact 两行 order L952–963
-- Produces: `.composer#composer`（comp-top 插槽 + inputcard + comp-tools）；comp-tools 顺序 = splitbtn、slash、attach、token、model（Anchor 复用）、perm、gap——DOM 顺序与 L1280–1337 一致；`#sendBtn`/`#sbArrow`/`#btnSlash`/`#btnAttach`/`#tokenChip`/`#modelChip`/`#permChip` id 照抄。`ModelMenuAnchor` 只允许追加 props（模型/推理力度菜单本体第 2 期已对账——`l0.chat.menu-model` 既有状态就是它的），不重排其 DOM；compact 两行布局靠切片 `#canvas[data-size="compact"] .comp-tools` 的 order 规则（L952–963），组件不加内联样式
+- Consumes: `useChatComposerState` 全量（**1453-1508 键盘规则原样保留**——组件只做 DOM 接线，不得复制/改写规则）；`useSlashCommands`/`useFileMentions`/`useInputHistory`；SSOT L1259–1340 全区 + compact 两行 order L954–963
+- Produces: `.composer#composer`（comp-top 插槽 + inputcard + comp-tools）；comp-tools 顺序 = splitbtn、slash、attach、token、model（Anchor 复用）、perm、gap——DOM 顺序与 L1282–1337 一致；`#sendBtn`/`#sbArrow`/`#btnSlash`/`#btnAttach`/`#tokenChip`/`#modelChip`/`#permChip` id 照抄。`ModelMenuAnchor` 只允许追加 props（模型/推理力度菜单本体第 2 期已对账——`l0.chat.menu-model` 既有状态就是它的），不重排其 DOM；compact 两行布局靠切片 `#canvas[data-size="compact"] .comp-tools` 的 order 规则（L954–963），组件不加内联样式
 
 - [ ] **Step 1 写失败测试**：键盘四条（判据点名各一测）——Tab 在 textarea 循环权限模式（default→acceptEdits→plan→bypassPermissions→default）、Ctrl/Cmd+Enter 发送、Shift+Enter 换行不发送、输入法合成中 Enter 守卫（`isComposing`）；chips 的 aria-expanded 与 `.menu.open` 走 `ui/Menu` 约定（Esc ① 可关——Global Constraints）；compact 394 宽两行布局的 class/order 断言（jsdom 层）。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**。**Step 4 跑** → PASS；`npx vitest run src/modules/chat/tests/composerSoftKeyboardEnter.test.tsx src/modules/chat/tests/composerPermissionMenuYolo.test.tsx src/modules/chat/tests/composerToolsSettingsResolution.test.ts` 全绿。
@@ -285,8 +285,8 @@
 - Modify: `tests/design-parity/states.ts`（追加 `ov.cost`；`l0.chat.copied` 的反馈驱动收口）、`src/m3x/App.tsx`（**登记的 scoped 追加**：`handlers.onDialogClose` 扩展为「关最上层 `.dialog-layer.open`」，#dlgCost 经状态关闭——第 3 期 onDialogClose 语义的泛化，#dlgConfirm 分支保持）
 
 **Interfaces:**
-- Consumes: `MessageCopyControl` 的复制/格式逻辑与 `copied` 态（2s 超时）、`showCostModal`（ChatInterface.tsx / useChatComposerState.ts）的开关逻辑、`copyTextToClipboard`；SSOT msg-actions CSS L300–304 + 标记 L1191–1194、`#dlgCost` L1713–1726
-- Produces: msg-ai 行尾的复制 Markdown/纯文本钮；`.copy-seg.show` 格式段；`#dlgCost`（`.dialog-layer > .dlg`，五行 set-row + 关闭钮——DOM 逐字 L1714–1725）
+- Consumes: `MessageCopyControl` 的复制/格式逻辑与 `copied` 态（2s 超时）、`showCostModal`（ChatInterface.tsx / useChatComposerState.ts）的开关逻辑、`copyTextToClipboard`；SSOT msg-actions CSS L301–304 + 标记 L1193–1194、`#dlgCost` L1715–1726
+- Produces: msg-ai 行尾的复制 Markdown/纯文本钮；`.copy-seg.show` 格式段；`#dlgCost`（`.dialog-layer > .dlg`，五行 set-row + 关闭钮——DOM 逐字 L1716–1725）
 
 - [ ] **Step 1 写失败测试**：复制成功后按钮进 copied 态（2s 复位）；copy-seg 两格式切换；tokenChip 与 `/cost` 菜单项都能开 `#dlgCost`；Esc 经 `onDialogClose` 关闭且重渲染不复活（第 3 期裁定用例同款）。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**。**Step 4 跑** → PASS。
@@ -307,7 +307,7 @@
 
 **Files:**
 - Create: `tests/reachability/chat.spec.ts`、`src/m3x/fixture/stress.ts` 追加 `makeStressTranscript(kind: 'msgs500' | 'longWords' | 'bigDiff')`、C15 断线状态 chip
-- Modify: `src/m3x/chat/ChatPane.tsx`（瞬态分支）、`tests/design-parity/zoom-frames.spec.ts`（PROMOTED 加 `L1-L0-openNode`、`L0-L1-trail1`，删 L189-193 的 fixme 守卫）、`tests/design-parity/states.ts`（`c24-chat`/`c24-transcript` 的 fixture 换真实组件 + interact 归一复核）、`src/m3x/fixture/states.tsx`（追加重数状态）
+- Modify: `src/m3x/chat/ChatPane.tsx`（瞬态分支）、`tests/design-parity/zoom-frames.spec.ts`（PROMOTED 加 `L1-L0-openNode`、`L0-L1-trail1`，删 L190-193 的 fixme 守卫）、`tests/design-parity/states.ts`（`c24-chat`/`c24-transcript` 的 fixture 换真实组件 + interact 归一复核）、`src/m3x/fixture/states.tsx`（追加重数状态）
 
 **Interfaces:**
 - Consumes: `WorkspaceConnectionStatus`（`src/modules/project-workspace/`）的断线状态语义、`useSessionStore` 的 `status = 'error'`、`EmptySessionMissing`（`src/m3x/shell/EmptyStates.tsx`，第 3 期已建）、`supState.ts` 的 c24-chat 属性（L16-18 注释承诺的接线）
@@ -328,7 +328,7 @@
 **Files:**
 - Modify: `design-proposals/m3x/design-X1-412-sup-01.html`（或按评审定的承接稿）追加 C03–C09、C11–C14、C16（C15 已随任务 9）；`src/m3x/chat/supplements/**`（各状态组件）；`tests/design-parity/states.ts` 追加各补稿状态；两份 i18n chat.json 追加键
 
-**范围与 SSOT 对照（C 表，上位计划 L304–317；逻辑锚点已逐一核实存在）：**
+**范围与 SSOT 对照（C 表，上位计划 L305–317；逻辑锚点已逐一核实存在）：**
 
 | 项 | 内容（呈现面） | 逻辑锚点（复用，禁改） |
 |---|---|---|

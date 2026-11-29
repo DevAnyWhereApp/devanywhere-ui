@@ -10,7 +10,7 @@
 
 **Spec:** 上位计划 `design-proposals/m3x/X1-412-REFACTOR-PLAN.md` §7.5 第 6 期表（范围/来源/判据，本子计划不得改动这三样）；SSOT = `design-proposals/m3x/design-X1-refine-412.html`；补稿 = `design-X1-412-sup-01.html`（C01 已入库；C19/C20/C26/C27 **尚不存在**，随任务 8 新写入库）。
 
-**行号勘正（简报所引行号有 +3 漂移，以下全部经 grep 实测定稿，执行者以此为准）**：终端 CSS L464–497、终端 JS L2589–2653（`tmRender` 2592、`newTmTab` 2623、`tmClose` 2624–2629、`startRing` 2630–2643、`tmSearch*` 2644–2652）；Files CSS L498–527（`.ed-code` 令牌 `.ln/.k/.s/.c` = L521–524）、Files JS L2718–2726（`data-files="editor"` L2724、`#edBack` 移除属性 L2281）、编辑器标记 L1347–1393；Git CSS L528–571、Git JS L2654–2686（`switchGitView` 2655、`aiCommit` 2661–2666、`data-gop` 2675–2682）、标记 L1396–1467；看板 CSS L572–596、JS L2687–2717（`ghRender` 2691、`ghLoad` 2713–2717）、标记 L1470–1497；Stats CSS L597–611、标记 L1500–1523；键盘 L2857–2881（Ctrl+Shift+\` L2860、Ctrl+Shift+F L2861–2863、Esc ⑤ tmSearch L2870）。sup-01：`c01-cli` 状态定义 L2395、`#pane-cli` 标记 L1765–1781、L1 sup CLI 工具节点 L1499、`#trailNodeCli` L1512。
+**行号勘正（简报所引行号有 +3 漂移，2026-11-29 grep 实测定稿；2026-11-30 按 CP3 两段式位移机械重勘：draft ≤160 不动、161–820 +1、≥821 +2，锚点抽查过。执行者以此为准）**：终端 CSS L465–497、终端 JS L2591–2653（`tmRender` 2592、`newTmTab` 2623、`tmClose` 2624–2629、`startRing` 2630–2643、`tmSearch*` 2644–2652）；Files CSS L499–527（`.ed-code` 令牌 `.ln/.k/.s/.c` = L522–524）、Files JS L2720–2726（`data-files="editor"` L2726、`#edBack` 移除属性 L2283）、编辑器标记 L1349–1393；Git CSS L529–571、Git JS L2656–2686（`switchGitView` 2655、`aiCommit` 2661–2666、`data-gop` 2675–2682）、标记 L1398–1467；看板 CSS L573–596、JS L2689–2717（`ghRender` 2691、`ghLoad` 2713–2717）、标记 L1472–1497；Stats CSS L598–611、标记 L1502–1523；键盘 L2859–2881（Ctrl+Shift+\` L2862、Ctrl+Shift+F L2863–2863、Esc ⑤ tmSearch L2872）。sup-01：`c01-cli` 状态定义 L2397、`#pane-cli` 标记 L1767–1781、L1 sup CLI 工具节点 L1501、`#trailNodeCli` L1514。
 
 ## Global Constraints
 
@@ -30,10 +30,10 @@
 
 ## Review Focus
 
-1. **xterm/CodeMirror 主题派生的对账锚点**：SSOT 只画了 `.tmbody` 容器令牌（L478：`surf-low` 底、`outline-var` 边、`font-mono` 12.5px/1.7）与 `.ed-code` 四个令牌（L521–524），没有画 ANSI 16 色与语义高亮的完整色板——派生必须是**手写映射表 + 对账锚点**（容器令牌逐值相等、ANSI/高亮映射到 spring 令牌族的近义色并在测试里逐项钉住），不许发明「从截图取色」。→ 任务 1/任务 3。
-2. **重开环的时序与对账**：`startRing`（L2630–2643）是 rAF 驱动的 JS 动画（DUR=8000、C=69.1），`document.getAnimations()` 冻不住它；对账态必须两侧 interact 归一（offset=0、文案定格「重新打开 zsh（8s）」），App 演示模式不启动 rAF。产品模式到期语义照 SSOT：环走完 → 永久关闭（对应既有 `recentlyClosed` 的过期清理，TerminalPanel.tsx:110-131 已有骨架）。→ 任务 1。
-3. **compact 的 `.ed-back` 返回流**：`data-files="editor"` 是 `#canvas` 级属性（L515–516 两档都生效：打开文件即编辑器替换树；`.ed-back` 仅 compact 可见 L526–527），由 React 状态直写 DOM（supState 同款手法），返回时移除（L2281）。路径测试覆盖 树 → 文件 → 返回。→ 任务 3。
-4. **Git 真实逻辑与演示桩的分界**：AI 提交首次接 UI（`useGitPanelController.generateCommitMessage` :612–638）；fetch/pull/push 等走既有 controller（DEC-13：保留现有确认行为，确认弹窗外观按 C20 补稿）；演示模式逐字复刻 SSOT snack 文案（L2665、L2677–2680）。四视图切换 `switchGitView`（L2655–2659）语义：commit-box 仅 changes 视图显示。→ 任务 4。
+1. **xterm/CodeMirror 主题派生的对账锚点**：SSOT 只画了 `.tmbody` 容器令牌（L479：`surf-low` 底、`outline-var` 边、`font-mono` 12.5px/1.7）与 `.ed-code` 四个令牌（L522–524），没有画 ANSI 16 色与语义高亮的完整色板——派生必须是**手写映射表 + 对账锚点**（容器令牌逐值相等、ANSI/高亮映射到 spring 令牌族的近义色并在测试里逐项钉住），不许发明「从截图取色」。→ 任务 1/任务 3。
+2. **重开环的时序与对账**：`startRing`（L2632–2643）是 rAF 驱动的 JS 动画（DUR=8000、C=69.1），`document.getAnimations()` 冻不住它；对账态必须两侧 interact 归一（offset=0、文案定格「重新打开 zsh（8s）」），App 演示模式不启动 rAF。产品模式到期语义照 SSOT：环走完 → 永久关闭（对应既有 `recentlyClosed` 的过期清理，TerminalPanel.tsx:110-131 已有骨架）。→ 任务 1。
+3. **compact 的 `.ed-back` 返回流**：`data-files="editor"` 是 `#canvas` 级属性（L516–516 两档都生效：打开文件即编辑器替换树；`.ed-back` 仅 compact 可见 L527–527），由 React 状态直写 DOM（supState 同款手法），返回时移除（L2283）。路径测试覆盖 树 → 文件 → 返回。→ 任务 3。
+4. **Git 真实逻辑与演示桩的分界**：AI 提交首次接 UI（`useGitPanelController.generateCommitMessage` :612–638）；fetch/pull/push 等走既有 controller（DEC-13：保留现有确认行为，确认弹窗外观按 C20 补稿）；演示模式逐字复刻 SSOT snack 文案（L2667、L2679–2680）。四视图切换 `switchGitView`（L2657–2659）语义：commit-box 仅 changes 视图显示。→ 任务 4。
 5. **大数据量下的上限行为**：200+ 提交时历史视图只渲染控制器上限输出（`RECENT_COMMITS_LIMIT = 50`，useGitPanelController.ts:10、:569）——不许在表面层再 invent 截断或虚拟化；W5 四类发现为 0 是唯一判据。→ 任务 7。
 
 ---
@@ -57,7 +57,7 @@
 
 | 接线点 | 现状 | 本期归宿 | 任务 |
 |---|---|---|---|
-| canvas FAB terminal 动作 | `useCanvasActions.ts:183` no-op 注释「随第 6 期进来」 | openTool('term')+setPane('term')+新建标签（SSOT L2860 同款） | 任务 1 |
+| canvas FAB terminal 动作 | `useCanvasActions.ts:183` no-op 注释「随第 6 期进来」 | openTool('term')+setPane('term')+新建标签（SSOT L2862 同款） | 任务 1 |
 | dock 五钮 | `App.tsx` onDock 已接 `nav.openTool+setPane`（第 3 期任务 7）；pane 为空容器 | 不改接线；pane 有内容后行为自然完整，补一条冒烟断言 | 任务 1 |
 | keyboard `onTermNew`/`onTermSearch` | 占位回调（`keyboard.ts`；keyboard.test 以 spies 断言触发，注明「仅 pane-term.on」前置） | 接真实行为：新建标签 / 打开搜索条；keyboard.test 追加集成断言 | 任务 1 |
 | Esc 链第⑤条 tmSearch | DOM 查询摘类（未移植层约定） | 终端搜索条是 React 状态 → 改 `onTermSearchClose` 回调（任务 7 I1 先例） | 任务 1 |
@@ -86,9 +86,9 @@ export type DemoTerminal = { tabs?: DemoTab[]; searchOpen?: boolean; reopen?: { 
 ```
 
   - `<ToolPanes route pane projects />` —— 按路由/pane 经 `PanePortal`（createPortal 到 `#pane-term|files|git|board|stats`）挂五个表面；未完成的表面先渲染空，后续任务逐个填。
-  - `<TerminalSurface project demo? />` —— DOM = `tmRender()`（SSOT L2592–2622）的 React 化：`.tmtabs`（role=tablist、`.tmtab` + `.tdot` 三态 connected/connecting/disconnected + `.tx` 关闭钮）+ `.tmadd` + `.tmpicker`（select zsh/bash/fish，变更只影响新标签 L2615）+ `.tmbody#tmBody`；空态 `.tm-empty`（L2596）；演示模式渲染 `tmLine()` 字面量（L2591）。产品模式每标签一个 `useShellRuntime` 实例挂 xterm，`useTerminalSearch` 只在活动标签监听。
-  - `deriveXtermTheme(tokens): ITheme` —— 手写映射：`background=surf-low`、`foreground=on-surface`、`cursor/cursorAccent=on-surface`、`selection=primary@12%`；ANSI 16 色 → spring 令牌近义映射表（红→`--error`、绿→`--tertiary`、蓝→`--secondary`、黄/品/青→`--a1/--a2/--a4` 族，中性梯→surface 梯）；亮色档保留 `minimumContrastRatio: 4.5` 策略（useShellTerminal.ts:88-91 语义不变）。对账锚点写进映射表注释：L478 三个容器令牌逐值相等。
-  - 重开环：`.reopen-bar`/`.reopen-ring`/`.rg-fg`（L2608、L484–489）+ `startRing` 语义（L2630–2643）：8s rAF、`strokeDashoffset = C*(1-left)`、文案 `重新打开 <name>（Ns）`；到期 → 永久关闭并清 `recentlyClosed`（对齐 TerminalPanel 既有过期清理）。
+  - `<TerminalSurface project demo? />` —— DOM = `tmRender()`（SSOT L2594–2622）的 React 化：`.tmtabs`（role=tablist、`.tmtab` + `.tdot` 三态 connected/connecting/disconnected + `.tx` 关闭钮）+ `.tmadd` + `.tmpicker`（select zsh/bash/fish，变更只影响新标签 L2617）+ `.tmbody#tmBody`；空态 `.tm-empty`（L2598）；演示模式渲染 `tmLine()` 字面量（L2593）。产品模式每标签一个 `useShellRuntime` 实例挂 xterm，`useTerminalSearch` 只在活动标签监听。
+  - `deriveXtermTheme(tokens): ITheme` —— 手写映射：`background=surf-low`、`foreground=on-surface`、`cursor/cursorAccent=on-surface`、`selection=primary@12%`；ANSI 16 色 → spring 令牌近义映射表（红→`--error`、绿→`--tertiary`、蓝→`--secondary`、黄/品/青→`--a1/--a2/--a4` 族，中性梯→surface 梯）；亮色档保留 `minimumContrastRatio: 4.5` 策略（useShellTerminal.ts:88-91 语义不变）。对账锚点写进映射表注释：L479 三个容器令牌逐值相等。
+  - 重开环：`.reopen-bar`/`.reopen-ring`/`.rg-fg`（L2610、L485–489）+ `startRing` 语义（L2632–2643）：8s rAF、`strokeDashoffset = C*(1-left)`、文案 `重新打开 <name>（Ns）`；到期 → 永久关闭并清 `recentlyClosed`（对齐 TerminalPanel 既有过期清理）。
 
 **对账状态（states.ts 追加；SSOT 侧函数均为页面全局）：**
 
@@ -96,9 +96,9 @@ export type DemoTerminal = { tabs?: DemoTab[]; searchOpen?: boolean; reopen?: { 
 { id: 'l0.term', sizes: ['expanded','medium','compact'], root: '#pane-term',
   designSetup: "openTool('term', PROJECTS[0]);" },
 { id: 'l0.term.search', sizes: ['expanded','medium','compact'], root: '#pane-term',
-  designSetup: "openTool('term', PROJECTS[0]); tmSearchShow();" },            // L2644
+  designSetup: "openTool('term', PROJECTS[0]); tmSearchShow();" },            // L2646
 { id: 'l0.term.reopen', sizes: ['expanded','medium','compact'], root: '#pane-term',
-  designSetup: "openTool('term', PROJECTS[0]); tmClose(1);",                  // L2624
+  designSetup: "openTool('term', PROJECTS[0]); tmClose(1);",                  // L2626
   interact: "var f=document.getElementById('rgFg'); if(f)f.style.strokeDashoffset='0'; var t=document.getElementById('reopenTxt'); if(t)t.textContent='重新打开 zsh（8s）';" },
 { id: 'l0.term.empty', sizes: ['expanded','medium','compact'], root: '#pane-term',
   designSetup: "openTool('term', PROJECTS[0]); tmClose(1); tmClose(2);" },
@@ -118,7 +118,7 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 }
 ```
 
-- [ ] **Step 1 写失败测试**：`terminalPane.test.tsx`——标签三态 class 与 aria-selected、`.tx` stopPropagation 关闭、picker 变更只改 `TM.picker` 语义（新标签用它）、空态渲染 `#tmEmptyNew`、重开环文案/offset 公式（fake rAF）、到期清理 `recentlyClosed`；演示模式 `renderToStaticMarkup` 与手抄 SSOT L2596-2609 期望串相等（去动画）。接线测试：Ctrl+Shift+\` → pane-term.on + 新标签出现；Ctrl+Shift+F（pane-term.on）→ 搜索条出现；Esc → 搜索条经状态关闭（复现 be3c7d3 场景：触发重渲染后不复活）；canvas FAB terminal 同款。`shellTerminalTheme.test.ts` 改断言：两套 App 主题下 `theme.background` 等于派生表输出、ANSI 映射逐项、亮色 4.5 策略保留（先 RED）。
+- [ ] **Step 1 写失败测试**：`terminalPane.test.tsx`——标签三态 class 与 aria-selected、`.tx` stopPropagation 关闭、picker 变更只改 `TM.picker` 语义（新标签用它）、空态渲染 `#tmEmptyNew`、重开环文案/offset 公式（fake rAF）、到期清理 `recentlyClosed`；演示模式 `renderToStaticMarkup` 与手抄 SSOT L2598-2609 期望串相等（去动画）。接线测试：Ctrl+Shift+\` → pane-term.on + 新标签出现；Ctrl+Shift+F（pane-term.on）→ 搜索条出现；Esc → 搜索条经状态关闭（复现 be3c7d3 场景：触发重渲染后不复活）；canvas FAB terminal 同款。`shellTerminalTheme.test.ts` 改断言：两套 App 主题下 `theme.background` 等于派生表输出、ANSI 映射逐项、亮色 4.5 策略保留（先 RED）。
 - [ ] **Step 2 跑** `npx vitest run src/m3x/tests/terminalPane.test.tsx src/modules/shell/tests/shellTerminalTheme.test.ts` → FAIL。
 - [ ] **Step 3 实现**：表面 + 派生表 + 接线（keyboard.ts Esc ⑤ 加 `onTermSearchClose` 回调、App 接线、useCanvasActions terminal 分支、useShellTerminal 常量替换为 `deriveXtermTheme(...)`）。旧 TerminalPanel/Shell 不动（迁移期两壳并存，第 10 期删）。
 - [ ] **Step 4 跑** → PASS；`npx vitest run src/modules/terminal src/modules/shell` 既有全绿。
@@ -131,13 +131,13 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 
 **Files:**
 - Create: `src/m3x/tools/cli/CliSurface.tsx`、`src/m3x/tests/cliPane.test.tsx`
-- Modify（三处追加 + supState 扩展，均在登记表内）: `src/m3x/shell/ImmersiveLayer.tsx`（`#pane-term` 之后追加 `<section class="l0pane" id="pane-cli" />`，位置= sup-01 L1765）、`src/m3x/shell/ZoomTrail.tsx`（L0 顶栏追加 `<span class="sup trail-cur" id="trailNodeCli" title="CLI">CLI</span>`，sup-01 L1512）、`src/m3x/shell/ProjectLayer.tsx`（`#l1Tools` 末尾追加 sup CLI 工具节点，sup-01 L1499 原文：`data-tool="cli"`、`--na:var(--a3)`、文案「agent 命令行 · 会话名 · 绕过开关」）、`src/m3x/shell/supState.ts`（SupStateId 追加 `'c01-cli'` + override 支持）、`tests/design-parity/states.ts`、`src/m3x/fixture/states.tsx`
+- Modify（三处追加 + supState 扩展，均在登记表内）: `src/m3x/shell/ImmersiveLayer.tsx`（`#pane-term` 之后追加 `<section class="l0pane" id="pane-cli" />`，位置= sup-01 L1767）、`src/m3x/shell/ZoomTrail.tsx`（L0 顶栏追加 `<span class="sup trail-cur" id="trailNodeCli" title="CLI">CLI</span>`，sup-01 L1514）、`src/m3x/shell/ProjectLayer.tsx`（`#l1Tools` 末尾追加 sup CLI 工具节点，sup-01 L1501 原文：`data-tool="cli"`、`--na:var(--a3)`、文案「agent 命令行 · 会话名 · 绕过开关」）、`src/m3x/shell/supState.ts`（SupStateId 追加 `'c01-cli'` + override 支持）、`tests/design-parity/states.ts`、`src/m3x/fixture/states.tsx`
 
 **Interfaces:**
-- Consumes: sup-01 `c01-cli`（`openSup('c01-cli')` → level 0、pane-cli，L2395；s22-sup.css L269–272 的四条放出规则已在切片）；CLI 会话行为锚点（上位计划 §1.7 C01 行）：`WorkspaceTabs.tsx:34`、`Shell.tsx:40`、`ShellHeader.tsx:29`——会话名、断开、重启、仅 claude 显示的绕过权限开关；`useShellRuntime` 的 `bypassPermissions`/`isClaudeThemeOutdated`
-- Produces: `<CliSurface session demo? />` —— DOM = sup-01 L1765–1781：`.cliwrap` > `.cli-bar`（`.statuschip.ok` 已连接、`.cli-name mono`、断开/重启两钮、`.cli-bypass` + `.switch.warn` role=switch）+ `.tmbody.cli-body`。产品模式接既有 CLI 会话逻辑，判据三件套可达：断开 / 重启 / 绕过开关（仅 claude 时渲染）。
+- Consumes: sup-01 `c01-cli`（`openSup('c01-cli')` → level 0、pane-cli，L2397；s22-sup.css L270–272 的四条放出规则已在切片）；CLI 会话行为锚点（上位计划 §1.7 C01 行）：`WorkspaceTabs.tsx:34`、`Shell.tsx:40`、`ShellHeader.tsx:29`——会话名、断开、重启、仅 claude 显示的绕过权限开关；`useShellRuntime` 的 `bypassPermissions`/`isClaudeThemeOutdated`
+- Produces: `<CliSurface session demo? />` —— DOM = sup-01 L1767–1781：`.cliwrap` > `.cli-bar`（`.statuschip.ok` 已连接、`.cli-name mono`、断开/重启两钮、`.cli-bypass` + `.switch.warn` role=switch）+ `.tmbody.cli-body`。产品模式接既有 CLI 会话逻辑，判据三件套可达：断开 / 重启 / 绕过开关（仅 claude 时渲染）。
 
-产品模式行为映射（演示模式渲染 sup-01 L1774–1781 的 CLI 输出演示行字面量）：
+产品模式行为映射（演示模式渲染 sup-01 L1776–1781 的 CLI 输出演示行字面量）：
 
 | sup-01 控件 | 现有逻辑归宿 |
 |---|---|
@@ -155,7 +155,7 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 ```
 （App 侧固定装置走 supState override：URL 声明 `c01-cli` → 设属性 + `nav.setPane('cli')`——与 c24-chat 的 override 同款；`#pane-cli.on` 由 setPane 写。整画布比对 + visibleOnly 口径同 c24 四态。）
 
-- [ ] **Step 1 写失败测试**：表面 DOM 与 sup-01 L1765-1781 逐元素相等；绕过开关仅 `provider === 'claude'` 渲染；断开/重启回调触发；sup CLI 工具节点仅在 `data-sup="c01-cli"` 可见（jsdom 断 class/display 语义）；setPane('cli') 时 `#pane-cli.on` 且 dock 高亮不受影响（TOOL_PANE 无 cli）。
+- [ ] **Step 1 写失败测试**：表面 DOM 与 sup-01 L1767-1781 逐元素相等；绕过开关仅 `provider === 'claude'` 渲染；断开/重启回调触发；sup CLI 工具节点仅在 `data-sup="c01-cli"` 可见（jsdom 断 class/display 语义）；setPane('cli') 时 `#pane-cli.on` 且 dock 高亮不受影响（TOOL_PANE 无 cli）。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**（三处追加 + supState + 表面）。**Step 4 跑** → PASS。
 - [ ] **Step 5 跑** `npm run parity -- --grep c01-cli`（12 用例）。
 - [ ] **Step 6 Commit**: `feat(m3x): CLI 会话面（C01 补稿对账过，断开/重启/绕过开关可达）`
@@ -171,8 +171,8 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 **Interfaces:**
 - Consumes: `FileTree` 的数据逻辑参考（`useFileTreeData`/`useExpandedDirectories`，`src/modules/file-tree/hooks/`）、`EditorSidebar`/`CodeEditor`（`src/modules/code-editor/`）的打开文件/未保存守卫行为（C19 深化留任务 8）、`editorExtensions`（CodeMirror 栈）
 - Produces:
-  - `<FilesSurface project demo? />` —— DOM = SSOT L1347–1393：`.fileswrap` > `.ftree`（`.fbar` 标题行 + `.ftree-list` 的 `.kgroup/.trow[data-kg|data-file]`）+ `.editor`（`.ed-head#edBack+.ed-file+.dirty`、`.ed-code#edCode`、`.ed-foot`）。行为 = L2718–2726 + L2281：`data-kg` 折叠、`data-file` 选中并打开（compact 时 `#canvas` 设 `data-files="editor"`，L2724）、`#edBack` 移除属性（L2281）。`data-files` 由表面状态直写 `#canvas`（supState 同款）。
-  - `deriveCodeMirrorTheme(tokens)` —— 手写映射（`editorTheme.ts`）：keyword→`--secondary` 粗体、string→`--tertiary`、comment→`--on-surface-var` 斜体、lineNumber→`--on-surface-var`、正文 `--on-surface` mono 12px/1.75；对账锚点 = `.ed-code` 四令牌（L521–524）+ L520 容器令牌，逐项写进映射表注释与测试。
+  - `<FilesSurface project demo? />` —— DOM = SSOT L1349–1393：`.fileswrap` > `.ftree`（`.fbar` 标题行 + `.ftree-list` 的 `.kgroup/.trow[data-kg|data-file]`）+ `.editor`（`.ed-head#edBack+.ed-file+.dirty`、`.ed-code#edCode`、`.ed-foot`）。行为 = L2720–2726 + L2283：`data-kg` 折叠、`data-file` 选中并打开（compact 时 `#canvas` 设 `data-files="editor"`，L2726）、`#edBack` 移除属性（L2283）。`data-files` 由表面状态直写 `#canvas`（supState 同款）。
+  - `deriveCodeMirrorTheme(tokens)` —— 手写映射（`editorTheme.ts`）：keyword→`--secondary` 粗体、string→`--tertiary`、comment→`--on-surface-var` 斜体、lineNumber→`--on-surface-var`、正文 `--on-surface` mono 12px/1.75；对账锚点 = `.ed-code` 四令牌（L522–524）+ L521 容器令牌，逐项写进映射表注释与测试。
 
 **对账状态：**
 
@@ -182,7 +182,7 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 ```
 （SSOT 初始态：树可见、`StreamingMarkdown.tsx` 行 `.sel`、编辑器隐藏——演示模式渲染同一棵树字面量。）
 
-- [ ] **Step 1 写失败测试**：树 DOM 与 L1349-1378 逐元素相等；`data-kg` 折叠/展开；compact 下点文件 → `data-files="editor"` + `.editor` 可见 + `.ed-back` 可见（jsdom 直设 `data-size="compact"`）；点 `#edBack` → 属性移除回树；expanded 下同样属性生效（树隐藏、编辑器出现，L515–516 两档同规则）；`deriveCodeMirrorTheme` 逐项断言。
+- [ ] **Step 1 写失败测试**：树 DOM 与 L1351-1378 逐元素相等；`data-kg` 折叠/展开；compact 下点文件 → `data-files="editor"` + `.editor` 可见 + `.ed-back` 可见（jsdom 直设 `data-size="compact"`）；点 `#edBack` → 属性移除回树；expanded 下同样属性生效（树隐藏、编辑器出现，L516–516 两档同规则）；`deriveCodeMirrorTheme` 逐项断言。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**。**Step 4 跑** → PASS；`npx vitest run src/modules/code-editor src/modules/file-tree` 既有全绿。
 - [ ] **Step 5 跑** `npm run parity -- --grep l0.files`（12 用例）。
 - [ ] **Step 6 Commit**: `feat(m3x): Files 与编辑器表面（.ed-back 返回流 + CodeMirror 令牌派生主题）`
@@ -198,13 +198,13 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 **Interfaces:**
 - Consumes: `useGitPanelController`（`src/modules/git-panel/hooks/useGitPanelController.ts`：status/stage/unstage/commit/branches/worktrees；**`generateCommitMessage` :612–638 首次接上 UI**）；`api.git.*`；既有 modals（C20 外观随任务 8）
 - Produces:
-  - `<GitSurface project demo? />` —— DOM = SSOT L1396–1467：`.git-bar`（`#branchChip` anchor + `#branchMenu` 菜单、5 个 `.gbtn[data-gop]`、`#gviews` connected button group）+ `.git-main` 四个 `#gview-*` + `#commitBox`。行为 = L2654–2686：`switchGitView`（bgroup `.on` 切换、四视图显隐、`#commitBox.show` 仅 changes）；`#aiCommit` → 真实调 `generateCommitMessage(selected files)` 填入 textarea 并触发 input（演示模式 = L2663 固定文案 + snack 原文）；textarea input ↔ `#btnCommit.disabled`；`data-branch` 切换（`#branchTxt` 更新）、`data-act="worktrees"` 跳工作树视图、`data-gop` 全家族映射到 controller 动作（演示模式 = L2677–2680 snack 原文）；`.chg` 单选。bgroup 的 `:active` flex-grow 动画（L536–538）由切片 CSS 承担，无 JS。
+  - `<GitSurface project demo? />` —— DOM = SSOT L1398–1467：`.git-bar`（`#branchChip` anchor + `#branchMenu` 菜单、5 个 `.gbtn[data-gop]`、`#gviews` connected button group）+ `.git-main` 四个 `#gview-*` + `#commitBox`。行为 = L2656–2686：`switchGitView`（bgroup `.on` 切换、四视图显隐、`#commitBox.show` 仅 changes）；`#aiCommit` → 真实调 `generateCommitMessage(selected files)` 填入 textarea 并触发 input（演示模式 = L2665 固定文案 + snack 原文）；textarea input ↔ `#btnCommit.disabled`；`data-branch` 切换（`#branchTxt` 更新）、`data-act="worktrees"` 跳工作树视图、`data-gop` 全家族映射到 controller 动作（演示模式 = L2679–2680 snack 原文）；`.chg` 单选。bgroup 的 `:active` flex-grow 动画（L537–538）由切片 CSS 承担，无 JS。
   - 演示数据 = SSOT 字面量（`fixture/states.tsx` 里声明成与 VM 同构的常量，测试逐字段比对）：
-    - 更改（L1428–1435）：已暂存 1（`TerminalPanel.tsx` M +38 −6）+ 更改 3（`GithubBoardPanel.tsx` A、`SteeredMessageCard.tsx` M、`scripts/e2e/machines.json` U 未跟踪）；
-    - 历史（L1438–1440）：`a3f21c7` 刚刚 / `8ce04d2` 昨天 / `41c09ab` 3 天前，各带 `.graph`（gl+gd）；
-    - 分支（L1444–1449）：本地 3（当前 feat/terminal-v2 ↑2↓1、main 落后 2、feat/github-board）+ 远程 2；
-    - worktree（L1452–1454）：main 主工作树/当前、feat/terminal-v2 当前（可合并/移除）、docs-site 已锁定（打开/合并禁用态）。
-  - `.chg .st` 四态徽章（L546–550）：M/A/D/U → `m/a/d/u` class，产品模式从 controller 的 status 字段映射，映射表进测试。
+    - 更改（L1430–1435）：已暂存 1（`TerminalPanel.tsx` M +38 −6）+ 更改 3（`GithubBoardPanel.tsx` A、`SteeredMessageCard.tsx` M、`scripts/e2e/machines.json` U 未跟踪）；
+    - 历史（L1440–1440）：`a3f21c7` 刚刚 / `8ce04d2` 昨天 / `41c09ab` 3 天前，各带 `.graph`（gl+gd）；
+    - 分支（L1446–1449）：本地 3（当前 feat/terminal-v2 ↑2↓1、main 落后 2、feat/github-board）+ 远程 2；
+    - worktree（L1454–1454）：main 主工作树/当前、feat/terminal-v2 当前（可合并/移除）、docs-site 已锁定（打开/合并禁用态）。
+  - `.chg .st` 四态徽章（L547–550）：M/A/D/U → `m/a/d/u` class，产品模式从 controller 的 status 字段映射，映射表进测试。
 
 **对账状态：**
 
@@ -221,7 +221,7 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
   designSetup: "openTool('git', PROJECTS[0]); switchGitView('worktrees');" },
 ```
 
-- [ ] **Step 1 写失败测试**：四视图切换互斥 + commit-box 仅 changes；AI 提交（mock api）填 textarea、disabled 解除、失败路径返回 null 时按钮不动；`data-gop` 每个键派发到 controller 对应动作（假 controller）；`data-branch`/`data-act` 分支；`.chg` 单选；演示模式 DOM 与 L1398-1464 手抄串相等。
+- [ ] **Step 1 写失败测试**：四视图切换互斥 + commit-box 仅 changes；AI 提交（mock api）填 textarea、disabled 解除、失败路径返回 null 时按钮不动；`data-gop` 每个键派发到 controller 对应动作（假 controller）；`data-branch`/`data-act` 分支；`.chg` 单选；演示模式 DOM 与 L1400-1464 手抄串相等。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**。**Step 4 跑** → PASS；`npx vitest run src/modules/git-panel` 既有全绿。
 - [ ] **Step 5 跑** `npm run parity -- --grep 'l0\.git'`（30 用例）。
 - [ ] **Step 6 Commit**: `feat(m3x): Git 四视图表面（AI 提交首次接 generateCommitMessage）`
@@ -237,8 +237,8 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 **Interfaces:**
 - Consumes: `GithubBoardPanel` + `useGithubIssuesColumns`（`src/modules/github-board/`：load/loadMore/columns/rateLimit）
 - Produces:
-  - `<BoardSurface project demo? />` —— DOM = SSOT L1470–1497：`.gh-toolbar`（`#ghRepo`、`#ghLoad`、`#ghSearch`、`#ghLabel`/`#ghSort` m3-select、`#ghDir` 方向、`#ghRefresh`）+ `.gh-banner.show`（只读横幅原文）+ `.gh-loadbar`（wave-svg + wavy-label 原文）+ `.gh-cols` 两列（`ghCard` 模板 L2690 逐字符串移植：`.gh-num/.gh-title/.lpill(.alt)/.gh-as/.gh-cmts`）。行为 = L2687–2717：搜索（标题子串或 `#num` 前缀）、label 过滤、三键排序 + 方向翻转、刷新**不清空**搜索与过滤（L2712 语义）、Load → loadbar show + 按钮禁用 → 数据刷新 → 收起（真实走 hook.load；演示模式 = 固定 1300ms/RM 200ms 定时）。计数 `#cntOpen/#cntClosed`。
-  - `<IssueDialog num state label title onClose />` —— `#dlgIssue`（`.dialog-layer` > `.dlg`，SSOT L1700–1710：`#dlgIssueNum`、`#dlgIssueState` statuschip、`#dlgIssueLabel` lpill、`#dlgIssueTitle` + `.dlg-actions` 关闭钮）：本任务实现最小对话框（markup + open/close + Esc/遮罩关闭），第 7 期 7.1 对话框体系进来后并轨（Interface 注明，勿扩散）；焦点陷阱与滚动锁不在本期范围（7.1 判据）。
+  - `<BoardSurface project demo? />` —— DOM = SSOT L1472–1497：`.gh-toolbar`（`#ghRepo`、`#ghLoad`、`#ghSearch`、`#ghLabel`/`#ghSort` m3-select、`#ghDir` 方向、`#ghRefresh`）+ `.gh-banner.show`（只读横幅原文）+ `.gh-loadbar`（wave-svg + wavy-label 原文）+ `.gh-cols` 两列（`ghCard` 模板 L2692 逐字符串移植：`.gh-num/.gh-title/.lpill(.alt)/.gh-as/.gh-cmts`）。行为 = L2689–2717：搜索（标题子串或 `#num` 前缀）、label 过滤、三键排序 + 方向翻转、刷新**不清空**搜索与过滤（L2714 语义）、Load → loadbar show + 按钮禁用 → 数据刷新 → 收起（真实走 hook.load；演示模式 = 固定 1300ms/RM 200ms 定时）。计数 `#cntOpen/#cntClosed`。
+  - `<IssueDialog num state label title onClose />` —— `#dlgIssue`（`.dialog-layer` > `.dlg`，SSOT L1702–1710：`#dlgIssueNum`、`#dlgIssueState` statuschip、`#dlgIssueLabel` lpill、`#dlgIssueTitle` + `.dlg-actions` 关闭钮）：本任务实现最小对话框（markup + open/close + Esc/遮罩关闭），第 7 期 7.1 对话框体系进来后并轨（Interface 注明，勿扩散）；焦点陷阱与滚动锁不在本期范围（7.1 判据）。
 
 **对账状态：**
 
@@ -253,7 +253,7 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 ```
 （wavy 波浪是 CSS 动画——由 harness 冻结协议处理，无需人工归一；`l0.board.loading` 两侧同段 interact，App 侧 React 状态直出。）
 
-- [ ] **Step 1 写失败测试**：ghCard 模板与 L2690 输出逐字符串相等（含 `data-*` 属性与引号剥离）；过滤/排序/方向四条纯函数用例；刷新保留搜索与过滤；Load 流程状态机（show→禁用→收起）；Issue 卡点击打开 `#dlgIssue` 且三字段回填；演示数据 = GH_O/GH_C 字面量（L2688–2689）。
+- [ ] **Step 1 写失败测试**：ghCard 模板与 L2692 输出逐字符串相等（含 `data-*` 属性与引号剥离）；过滤/排序/方向四条纯函数用例；刷新保留搜索与过滤；Load 流程状态机（show→禁用→收起）；Issue 卡点击打开 `#dlgIssue` 且三字段回填；演示数据 = GH_O/GH_C 字面量（L2690–2689）。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**。**Step 4 跑** → PASS；`npx vitest run src/modules/github-board` 既有全绿。
 - [ ] **Step 5 跑** `npm run parity -- --grep 'l0\.board|ov\.issue'`（27 用例）。
 - [ ] **Step 6 Commit**: `feat(m3x): GitHub 看板表面（ghRender 移植 + Load wavy + Issue 对话框）`
@@ -269,9 +269,9 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 **Interfaces:**
 - Consumes（DEC-10 数据来源与 mock 策略，判据）:
   - **真实数据**：插件服务端接口。`bundled-plugins/project-stats/dist/server.js` 自起 HTTP（listen(0)）并应答 `GET /stats?path=…`（L99–103）；服务端既有 rpc 代理 `router.all('/:name/rpc/*')`（`server/modules/plugins/plugins.routes.ts:37`）已可转发——客户端取数 = `GET /api/plugins/project-stats/rpc/stats?path=<projectPath>`，**不改服务端路由**，用一条服务端测试钉住转发路径。失败/插件停用时三卡显示 `—` 并 console.warn（SSOT 未画错误态——缺口随任务 8 的 C27 补稿一并请用户定，登记 CP 清单）。
-  - **Mock 策略**：固定装置与对账**不发网络请求**——演示模式渲染 SSOT 示意值字面量（L1503 副标题原文 + L1505–1521 的三卡/五横条/最大文件/最近修改），不 fetch。
+  - **Mock 策略**：固定装置与对账**不发网络请求**——演示模式渲染 SSOT 示意值字面量（L1505 副标题原文 + L1507–1521 的三卡/五横条/最大文件/最近修改），不 fetch。
   - `PluginTabContent`（`src/modules/plugins/PluginTabContent.tsx`）宿主机制**原样保留**给其它插件（DEC-10）；本表面是第一方实现，不走插件 iframe 宿主。
-- Produces: `<StatsSurface projectPath demo? />` —— DOM = SSOT L1500–1523：`.statswrap` > `.t-title/.t-body-s` + `.stats-grid` 三 `.stat-card` + `.set-sec` + `.hbar-row`（`.hfill` 内联 width 与 accent）+ `.list-row` 两组。
+- Produces: `<StatsSurface projectPath demo? />` —— DOM = SSOT L1502–1523：`.statswrap` > `.t-title/.t-body-s` + `.stats-grid` 三 `.stat-card` + `.set-sec` + `.hbar-row`（`.hfill` 内联 width 与 accent）+ `.list-row` 两组。
 
 **对账状态：**
 
@@ -280,7 +280,7 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
   designSetup: "openTool('stats', PROJECTS[0]);" },
 ```
 
-- [ ] **Step 1 写失败测试**：演示模式 DOM 与 L1501-1522 逐元素相等（内联 width 逐值）；真实模式 fetch 参数（path=projectPath）、成功渲染、失败渲染 `—`（mock fetch）；statsApi 的 URL 拼装单测；服务端测试：rpc 代理对 `/rpc/stats` 的转发命中插件 `/stats`（现有测试文件追加）。
+- [ ] **Step 1 写失败测试**：演示模式 DOM 与 L1503-1522 逐元素相等（内联 width 逐值）；真实模式 fetch 参数（path=projectPath）、成功渲染、失败渲染 `—`（mock fetch）；statsApi 的 URL 拼装单测；服务端测试：rpc 代理对 `/rpc/stats` 的转发命中插件 `/stats`（现有测试文件追加）。
 - [ ] **Step 2 跑** → FAIL。**Step 3 实现**。**Step 4 跑** → PASS（含 `npm test` 该条服务端用例）。
 - [ ] **Step 5 跑** `npm run parity -- --grep l0.stats`（12 用例）。
 - [ ] **Step 6 Commit**: `feat(m3x): Stats 第一方表面（DEC-10：数据走插件 rpc /stats，装置用 SSOT 示意值）`
@@ -316,11 +316,11 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 - **C27** Stats 数据源 → 按 DEC-10 画数据来源/加载说明态（与任务 6 登记的「—」缺口一并定稿）。建议状态：`c27-stats-source`。
 
 入库形态（与既有 17 状态同构，逐项）：
-- CSS 追加到补稿件的状态区（`[data-sup="<id>"]` 作用域 + `.sup` 元素，L1020–1022 的既有规则）；
+- CSS 追加到补稿件的状态区（`[data-sup="<id>"]` 作用域 + `.sup` 元素，L1022–1022 的既有规则）；
 - 标记追加到 `#canvas` 对应位置（`.sup` 默认不显示）；
-- `SUPS` 表（L2390–2396）追加 `'<id>':{level:…,pane:…}`；
-- `#tbNav`（L1303）追加状态按钮；
-- `data-note` 说明面板追加一段 `<div data-note="<id>">`（L2352 的 C01 先例）。
+- `SUPS` 表（L2392–2396）追加 `'<id>':{level:…,pane:…}`；
+- `#tbNav`（L1305）追加状态按钮；
+- `data-note` 说明面板追加一段 `<div data-note="<id>">`（L2354 的 C01 先例）。
 
 **流程（第 3 期教训：补稿件先键验再入库）:**
 - [ ] Step 1 起草四组状态（SSOT 令牌与既有组件复用，不发明新样式族）；**真实浏览器逐状态键验**（特征元素可见、三档切换、零控制台错误）后追加入库；补稿草案要点先请用户确认（§5.2）。
@@ -347,6 +347,6 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
 
 **需用户确认的裁定**（§7.6 规则 4）：
 - ① 文案本期硬编码 zh-CN（SSOT/sup-01 逐字），i18n 键第 9 期成对补——沿用第 3 期裁定①；
-- ② CLI 入口：本期按补稿 L2357 的方案 B（仅 L1 工具格进入，dock 五钮不变），**不改 §4.3 锁定的五工具 URL 表**；dock 合并方案（点按进上次用的、长按切换）留待用户裁定后再动；
+- ② CLI 入口：本期按补稿 L2359 的方案 B（仅 L1 工具格进入，dock 五钮不变），**不改 §4.3 锁定的五工具 URL 表**；dock 合并方案（点按进上次用的、长按切换）留待用户裁定后再动；
 - ③ `#pane-cli` 的插入位置与 sup-01 一致（`#pane-term` 之后、L0 顶栏追加 `#trailNodeCli`）——两处是对账必需的宿主标记，非功能改动；
 - ④ Stats 错误态 SSOT 未画：先以 `—` + console.warn 兜底，正式状态随 C27 补稿定稿（任务 8）。
