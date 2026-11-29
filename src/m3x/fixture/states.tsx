@@ -15,38 +15,37 @@ import type { LLMProvider, Project } from '@/shared/types'
 // 每个对账状态在固定装置里长什么样。演示数据取自 SSOT 对应的标记，不是真实数据。
 
 // SSOT L1311–1322：composer 工具条上的模型 chip + 菜单。
-// 只渲染这个状态需要的结构：.anchor 的计算样式在 compact 档依赖 .composer / .comp-tools 这两条祖先规则
-// （x1r412 的两行工具条），其余工具条内容随第 5 期的 ChatComposer 一起进来。
+// 任务 7（补充说明 §1.4）：L0 的壳立起来之后，同一页面不能再有两份 #l0 / .l0-panes——这个状态
+// 不再自带手写的 #l0，改为渲染在真实的壳里：ImmersiveLayer 的 #pane-chat（.on 由导航引擎驱动）
+// 里放 composer 那一段。只渲染这个状态需要的内容：.anchor 的计算样式在 compact 档依赖
+// .composer / .comp-tools 这两条祖先规则（x1r412 的两行工具条），其余工具条内容随第 5 期的
+// ChatComposer 一起进来。层级 / trail / pane 显隐由固定装置页经导航引擎的 openNode(…, instant) 走出。
 export const ModelMenuState = () => (
-  <div id="l0" className="show">
-    <div className="l0-panes">
-      <section className="l0pane on" id="pane-chat">
-        <div className="chat-scroll" id="chatScroll" />
-        <div className="composer" id="composer">
-          <div className="comp-top" id="compTop" />
-          <div className="inputcard">
-            <div className="comp-tools">
-              <ModelMenuAnchor
-                providerLabel="Claude"
-                providerIcon="i-claude"
-                models={[
-                  { id: 'sonnet-4-5', label: 'claude-sonnet-4-5' },
-                  { id: 'opus-4-1', label: 'claude-opus-4-1' },
-                  { id: 'haiku-4-5', label: 'claude-haiku-4-5' },
-                ]}
-                selectedModel="sonnet-4-5"
-                efforts={[
-                  { id: 'medium', label: 'medium' },
-                  { id: 'high', label: 'high' },
-                ]}
-                selectedEffort="medium"
-              />
-            </div>
-          </div>
+  <>
+    <div className="chat-scroll" id="chatScroll" />
+    <div className="composer" id="composer">
+      <div className="comp-top" id="compTop" />
+      <div className="inputcard">
+        <div className="comp-tools">
+          <ModelMenuAnchor
+            providerLabel="Claude"
+            providerIcon="i-claude"
+            models={[
+              { id: 'sonnet-4-5', label: 'claude-sonnet-4-5' },
+              { id: 'opus-4-1', label: 'claude-opus-4-1' },
+              { id: 'haiku-4-5', label: 'claude-haiku-4-5' },
+            ]}
+            selectedModel="sonnet-4-5"
+            efforts={[
+              { id: 'medium', label: 'medium' },
+              { id: 'high', label: 'high' },
+            ]}
+            selectedEffort="medium"
+          />
         </div>
-      </section>
+      </div>
     </div>
-  </div>
+  </>
 )
 
 // SSOT L1671–1678：删除会话节点的确认对话框

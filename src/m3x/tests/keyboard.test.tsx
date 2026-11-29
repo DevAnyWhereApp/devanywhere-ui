@@ -1,0 +1,483 @@
+// src/m3x/tests/keyboard.test.tsx —— 任务 7：键盘与 Esc 链（installKeyboard，SSOT L2857-2881 逐条）、
+// L0 的壳容器（ImmersiveLayer，SSOT L1159-1174）与 compact 浮动工具 dock（Dock，SSOT L1538-1552 +
+// L2273-2279 点击 + L2266-2272 updateDock 高亮）。
+// Esc 链十条顺序不可换：每条一个用例，前置态把十条的层都摆成「可命中」，断言只有目标层响应。
+// dock 高亮按「层级 × pane」全组合（2 × 6）钉住；档位 × 层级矩阵钉住「切换档位不改层级与 pane」。
+import assert from 'node:assert/strict'
+
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { useEffect } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, test, vi } from 'vitest'
+
+import { Dock } from '@/m3x/shell/Dock'
+import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
+import { L0TrailTop } from '@/m3x/shell/ZoomTrail'
+import { installKeyboard, type KeyboardHandlers } from '@/m3x/shell/keyboard'
+import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
+import type { ConstellationVM, NodeVM } from '@/m3x/viewmodels'
+
+// ---------------- Esc 链：纯 DOM + installKeyboard（SSOT 的判定全是 DOM 查询，不依赖 React） ----------------
+
+type EscSpies = KeyboardHandlers & {
+  onPalette: ReturnType<typeof vi.fn>
+  onTermNew: ReturnType<typeof vi.fn>
+  onTermSearch: ReturnType<typeof vi.fn>
+  toCanvas: ReturnType<typeof vi.fn>
+  backToL1: ReturnType<typeof vi.fn>
+}
+
+const makeSpies = (): EscSpies => ({
+  onPalette: vi.fn(),
+  onTermNew: vi.fn(),
+  onTermSearch: vi.fn(),
+  toCanvas: vi.fn(),
+  backToL1: vi.fn(),
+})
+
+let uninstall: (() => void) | null = null
+const installWith = (spies: EscSpies) => {
+  uninstall?.()
+  uninstall = installKeyboard(spies)
+}
+
+// 十条链的前置态：所有层同时摆成「可命中」。每条用例断言目标层之外全部保持原状。
+// [选择器, 身份类（.menu / .fabmenu / .dialog-layer，链的判定选择器要用）, 开合类]
+const LAYERS: ReadonlyArray<readonly [sel: string, base: string, cls: 'open' | 'show']> = [
+  ['#menuA', 'menu', 'open'], ['#menuB', 'menu', 'open'],
+  ['#fabA', 'fabmenu', 'open'], ['#fabB', 'fabmenu', 'open'],
+  ['#searchview', '', 'open'], ['#dlgA', 'dialog-layer', 'open'],
+  ['#tmSearch', '', 'show'], ['#indicator', '', 'show'],
+  ['#scrLogin', '', 'open'], ['#l1', '', 'show'],
+]
+const CHAIN_LAYERS = LAYERS.map(([sel, base, cls]) => `<div id="${sel.slice(1)}" class="${[base, cls].filter(Boolean).join(' ')}"></div>`).join('\n')
+const mountChain = (level: '0' | '1' | '2', bubble = false) => {
+  document.body.innerHTML = `<div id="canvas" data-level="${level}"${bubble ? ' data-bubble="1"' : ''}>${CHAIN_LAYERS}</div>`
+}
+
+const press = (init: KeyboardEventInit): KeyboardEvent => {
+  const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+  document.dispatchEvent(e)
+  return e
+}
+const pressEsc = () => press({ key: 'Escape' })
+
+// 让链走到第 N 条：把给到的层预先关掉（它们在第 N 条之前），其余层保持可命中
+const closeOnly = (sels: ReadonlyArray<string>) => {
+  for (const [sel, , cls] of LAYERS) {
+    if (sels.includes(sel)) document.querySelector(sel)!.classList.remove(cls)
+  }
+}
+// 目标层与预先关掉的层之外，全部保持原状（「只有该层响应」）
+const expectUntouched = (except: ReadonlyArray<string>) => {
+  for (const [sel, , cls] of LAYERS) {
+    if (except.includes(sel)) continue
+    assert.equal(document.querySelector(sel)!.classList.contains(cls), true, `${sel} 不应被波及`)
+  }
+}
+
+// ---------------- 快捷键 ----------------
+
+test('⌘K：preventDefault + onPalette（⌘K 面板第 7 期，这里只到占位回调）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  const e = press({ key: 'k', metaKey: true })
+  assert.equal(e.defaultPrevented, true)
+  assert.deepEqual(spies.onPalette.mock.calls.length, 1)
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+test('Ctrl+K：preventDefault + onPalette', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  const e = press({ key: 'k', ctrlKey: true })
+  assert.equal(e.defaultPrevented, true)
+  assert.deepEqual(spies.onPalette.mock.calls.length, 1)
+})
+
+test('Ctrl+Shift+Backquote（e.code）：preventDefault + onTermNew', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  const e = press({ key: '~', code: 'Backquote', ctrlKey: true, shiftKey: true })
+  assert.equal(e.defaultPrevented, true)
+  assert.deepEqual(spies.onTermNew.mock.calls.length, 1)
+  assert.equal(spies.onPalette.mock.calls.length, 0)
+})
+
+test('Ctrl+Shift+F：#pane-term.on 时 preventDefault + onTermSearch', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  document.body.innerHTML = '<div id="canvas"><section class="l0pane on" id="pane-term"></section></div>'
+  const e = press({ key: 'F', ctrlKey: true, shiftKey: true })
+  assert.equal(e.defaultPrevented, true)
+  assert.deepEqual(spies.onTermSearch.mock.calls.length, 1)
+})
+
+test('Ctrl+Shift+F：#pane-term 不带 .on 时不拦截（终端内搜索第 6 期）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  document.body.innerHTML = '<div id="canvas"><section class="l0pane" id="pane-term"></section></div>'
+  const e = press({ key: 'f', ctrlKey: true, shiftKey: true })
+  assert.equal(e.defaultPrevented, false, '未命中不拦截')
+  assert.equal(spies.onTermSearch.mock.calls.length, 0)
+})
+
+test('Esc 本身不 preventDefault（SSOT 原样）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('2')
+  // 层级 2 且无任何层打开：链走完什么都不做
+  closeOnly(LAYERS.map(([sel]) => sel))
+  const e = pressEsc()
+  assert.equal(e.defaultPrevented, false)
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  assert.equal(spies.backToL1.mock.calls.length, 0)
+})
+
+// ---------------- Esc 链十条，逐条命中（顺序不可换） ----------------
+
+test('Esc 链 ①：.menu.open → 只关最后一个，其余层与回调不动', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  pressEsc()
+  assert.equal(document.querySelector('#menuB')!.classList.contains('open'), false, '最后一个菜单被关')
+  expectUntouched(['#menuB'])
+  assert.equal(spies.backToL1.mock.calls.length, 0)
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+const CHAIN_BEFORE: Record<string, ReadonlyArray<string>> = {
+  '②': ['#menuA', '#menuB'],
+  '③': ['#menuA', '#menuB', '#fabA', '#fabB'],
+  '④': ['#menuA', '#menuB', '#fabA', '#fabB', '#searchview'],
+  '⑤': ['#menuA', '#menuB', '#fabA', '#fabB', '#searchview', '#dlgA'],
+  '⑥': ['#menuA', '#menuB', '#fabA', '#fabB', '#searchview', '#dlgA', '#tmSearch'],
+  '⑦': ['#menuA', '#menuB', '#fabA', '#fabB', '#searchview', '#dlgA', '#tmSearch', '#indicator'],
+  '⑧': ['#menuA', '#menuB', '#fabA', '#fabB', '#searchview', '#dlgA', '#tmSearch', '#indicator'],
+  '⑨': ['#menuA', '#menuB', '#fabA', '#fabB', '#searchview', '#dlgA', '#tmSearch', '#indicator', '#scrLogin'],
+  '⑨b': ['#menuA', '#menuB', '#fabA', '#fabB', '#searchview', '#dlgA', '#tmSearch', '#indicator', '#scrLogin'],
+  '⑩': ['#menuA', '#menuB', '#fabA', '#fabB', '#searchview', '#dlgA', '#tmSearch', '#indicator', '#scrLogin'],
+}
+
+test('Esc 链 ②：.fabmenu.open → 全关，.menu 已空才轮到它', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['②'])
+  pressEsc()
+  assert.equal(document.querySelector('#fabA')!.classList.contains('open'), false, 'fabmenu 全关')
+  assert.equal(document.querySelector('#fabB')!.classList.contains('open'), false)
+  expectUntouched(['#menuA', '#menuB', '#fabA', '#fabB'])
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+test('Esc 链 ③：#searchview.open → 关（⌘K 面板第 7 期，现在查得到就按 SSOT 处理）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['③'])
+  pressEsc()
+  assert.equal(document.querySelector('#searchview')!.classList.contains('open'), false)
+  expectUntouched([...CHAIN_BEFORE['③'], '#searchview'])
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+test('Esc 链 ④：.dialog-layer.open → 关', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['④'])
+  pressEsc()
+  assert.equal(document.querySelector('#dlgA')!.classList.contains('open'), false)
+  expectUntouched([...CHAIN_BEFORE['④'], '#dlgA'])
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+test('Esc 链 ⑤：#tmSearch.show → 摘 show（tmSearchHide 的等价类操作，aria 收尾随第 6 期）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['⑤'])
+  pressEsc()
+  assert.equal(document.querySelector('#tmSearch')!.classList.contains('show'), false)
+  expectUntouched([...CHAIN_BEFORE['⑤'], '#tmSearch'])
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+test('Esc 链 ⑥：#indicator.show → 摘 show（indStop + snack 随第 7 期反馈层）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['⑥'])
+  pressEsc()
+  assert.equal(document.querySelector('#indicator')!.classList.contains('show'), false)
+  expectUntouched([...CHAIN_BEFORE['⑥'], '#indicator'])
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+test('Esc 链 ⑦：气泡模式（data-bubble="1"）→ toCanvas({instant:true})；exitBubbles 随任务 8', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0', true)
+  closeOnly(CHAIN_BEFORE['⑦'])
+  pressEsc()
+  assert.deepEqual(spies.toCanvas.mock.calls, [[{ instant: true }]])
+  assert.equal(spies.backToL1.mock.calls.length, 0)
+  expectUntouched([...CHAIN_BEFORE['⑦'], '#scrLogin', '#l1'])
+})
+
+test('Esc 链 ⑧：#scrLogin.open → 关；层级 0 + #l1.show 在后也不轮到（顺序证明）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['⑧'])
+  pressEsc()
+  assert.equal(document.querySelector('#scrLogin')!.classList.contains('open'), false)
+  expectUntouched([...CHAIN_BEFORE['⑧'], '#scrLogin'])
+  assert.equal(spies.backToL1.mock.calls.length, 0, 'scrLogin 命中即返回，不落到层级分支')
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+})
+
+test('Esc 链 ⑨：层级 0 且 #l1.show → backToL1（等同点 [data-trail="1"]：退场动画回 L1）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['⑨'])
+  pressEsc()
+  assert.deepEqual(spies.backToL1.mock.calls.length, 1)
+  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expectUntouched([...CHAIN_BEFORE['⑨'], '#l1'])
+})
+
+test('Esc 链 ⑨b：层级 0 但 #l1 不带 show（深链直落）→ toCanvas({instant:false})', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['⑨b'])
+  document.querySelector('#l1')!.classList.remove('show')
+  pressEsc()
+  assert.deepEqual(spies.toCanvas.mock.calls, [[{ instant: false }]])
+  assert.equal(spies.backToL1.mock.calls.length, 0)
+})
+
+test('Esc 链 ⑩：层级 1 → toCanvas({instant:false})', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('1')
+  closeOnly(CHAIN_BEFORE['⑩'])
+  document.querySelector('#l1')!.classList.remove('show')
+  pressEsc()
+  assert.deepEqual(spies.toCanvas.mock.calls, [[{ instant: false }]])
+})
+
+// ---------------- ImmersiveLayer：#l0 的壳容器（SSOT L1159-1174） ----------------
+
+test('ImmersiveLayer DOM：#l0 = 顶栏（L0TrailTop）+ .l0-panes 六个容器，chat 初始 on（SSOT L1159-1174）', () => {
+  const props = { projName: 'devanywhere-ui', nodeName: '修复 Chat 流式 Markdown 抖动' }
+  const html = renderToStaticMarkup(<ImmersiveLayer pane="chat" {...props} />)
+  // 顶栏复用任务 4 已逐元素对过 SSOT L1161-1173 的 L0TrailTop
+  assert.ok(html.startsWith(`<div id="l0">${renderToStaticMarkup(<L0TrailTop {...props} />)}`))
+  // 六个面板容器的顺序与 id 逐字符对照 SSOT L1177/1344/1347/1396/1470/1500；chat 带 on（SSOT L1177）
+  assert.equal(
+    html.slice(html.indexOf('<div class="l0-panes">')),
+    '<div class="l0-panes">'
+    + '<section class="l0pane on" id="pane-chat"></section>'
+    + '<section class="l0pane" id="pane-term"></section>'
+    + '<section class="l0pane" id="pane-files"></section>'
+    + '<section class="l0pane" id="pane-git"></section>'
+    + '<section class="l0pane" id="pane-board"></section>'
+    + '<section class="l0pane" id="pane-stats"></section>'
+    + '</div></div>',
+  )
+})
+
+test('pane prop 驱动 .on（React 侧），children 只进 #pane-chat', () => {
+  const { container } = render(
+    <ImmersiveLayer pane="term" projName="p" nodeName="n"><div id="composer" /></ImmersiveLayer>,
+  )
+  assert.equal(container.querySelector('#pane-chat')!.classList.contains('on'), false)
+  assert.equal(container.querySelector('#pane-term')!.classList.contains('on'), true)
+  assert.notEqual(container.querySelector('#pane-chat #composer'), null, 'children 落在 chat 面板里')
+  assert.equal(container.querySelector('#pane-term')!.childElementCount, 0, '其余容器仍是空容器')
+})
+
+// ---------------- Dock：DOM（L1538-1552）+ 点击派发（L2273-2279） ----------------
+
+const noop = () => {}
+
+test('Dock DOM 逐字符对照 SSOT L1538-1552（.on 由 updateDock 驱动，静态骨架不带）', () => {
+  const html = renderToStaticMarkup(<Dock onDock={noop} onFabAction={noop} />)
+  assert.equal(
+    html,
+    '<nav id="dock" data-full-bleed="" aria-label="工具 dock">'
+    + '<button class="dock-btn" data-dock="canvas" title="画布（L2）"><svg class="ic"><use href="#i-layers"></use></svg>画布</button>'
+    + '<button class="dock-btn" data-dock="term" title="终端"><svg class="ic"><use href="#i-sqterm"></use></svg>终端</button>'
+    + '<button class="dock-btn" data-dock="files" title="文件"><svg class="ic"><use href="#i-file"></use></svg>文件</button>'
+    + '<button class="dock-btn" data-dock="git" title="Git"><svg class="ic"><use href="#i-branch"></use></svg>Git</button>'
+    + '<button class="dock-btn" data-dock="board" title="看板"><svg class="ic"><use href="#i-board"></use></svg>看板</button>'
+    + '<div class="anchor">'
+    + '<button class="dock-fab" id="dockFab" aria-expanded="false" aria-label="新建菜单"><svg class="ic"><use href="#i-add"></use></svg></button>'
+    + '<div class="fabmenu" id="dockFabMenu">'
+    + '<button class="fm-item" data-fm="session"><svg class="ic"><use href="#i-chat"></use></svg>新建会话</button>'
+    + '<button class="fm-item" data-fm="project"><svg class="ic"><use href="#i-folder"></use></svg>新建项目</button>'
+    + '<button class="fm-item" data-fm="terminal"><svg class="ic"><use href="#i-sqterm"></use></svg>新建终端</button>'
+    + '</div></div></nav>',
+  )
+})
+
+test('Dock 五钮点击依次派发 onDock；fab 菜单项派发 onFabAction', () => {
+  const onDock = vi.fn()
+  const onFabAction = vi.fn()
+  render(<Dock onDock={onDock} onFabAction={onFabAction} />)
+  for (const k of ['canvas', 'term', 'files', 'git', 'board']) {
+    fireEvent.click(document.querySelector(`[data-dock="${k}"]`)!)
+  }
+  assert.deepEqual(onDock.mock.calls.map((c) => c[0]), ['canvas', 'term', 'files', 'git', 'board'])
+  fireEvent.click(document.getElementById('dockFab')!)
+  fireEvent.click(document.querySelector('#dockFabMenu [data-fm="project"]')!)
+  assert.deepEqual(onFabAction.mock.calls, [['project']])
+})
+
+// ---------------- 引擎接线：dock 高亮矩阵 / 档位 × 层级 / dock 点击驱动导航 ----------------
+
+const vm = (n: Partial<NodeVM> & Pick<NodeVM, 'id' | 'title' | 'provider' | 'st'>): NodeVM => ({
+  icon: n.provider === 'claude' ? 'i-claude' : 'i-chat',
+  unread: 0,
+  msgs: 0,
+  accent: 0,
+  nx: 12,
+  ny: 18,
+  summary: '',
+  ...n,
+})
+const DUI: ConstellationVM = {
+  id: 'dui',
+  name: 'devanywhere-ui',
+  accent: 0,
+  x: 3, y: 10, w: 52, h: 64,
+  sessions: [vm({ id: 'dui-1', title: '修复 Chat 流式 Markdown 抖动', provider: 'claude', st: 'run', unread: 3, msgs: 42 })],
+}
+const VMS = [DUI]
+
+type Nav = ReturnType<typeof useM3xNav>
+let captured: { nav: Nav } | null = null
+let rerenderWith: ((size: 'compact' | 'expanded') => Promise<void>) | null = null
+
+// 与产品入口同构的壳：#l2>#world（引擎的 dom() 需要 #world 存在）+ #l1 + ImmersiveLayer + Dock。
+// data-size 经 prop 重渲染翻转（模拟 useWindowSize 的档位切换）；data-level 归引擎写（补充说明 §1.9）。
+const Harness = ({ projects, size }: { projects: ConstellationVM[]; size: 'compact' | 'expanded' }) => {
+  const nav = useM3xNav(projects)
+  useEffect(() => {
+    captured = { nav }
+  })
+  const sel = trailOf(projects, nav.route)
+  return (
+    <div id="canvas" data-size={size}>
+      <div id="l2"><div id="world" /></div>
+      <div id="l1" />
+      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode} />
+      <Dock
+        onDock={(k) => {
+          if (k === 'canvas') { nav.toCanvas({ instant: false }); return }
+          nav.openTool(k)
+          nav.setPane(k)
+        }}
+        onFabAction={noop}
+      />
+    </div>
+  )
+}
+
+const mount = async () => {
+  let rr: ((size: 'compact' | 'expanded') => Promise<void>) | null = null
+  await act(async () => {
+    const r = render(<MemoryRouter initialEntries={['/']}><Harness projects={VMS} size="compact" /></MemoryRouter>)
+    rr = (size) => act(async () =>
+      r.rerender(<MemoryRouter initialEntries={['/']}><Harness projects={VMS} size={size} /></MemoryRouter>),
+    )
+  })
+  rerenderWith = rr
+  return captured!
+}
+
+const nav = () => captured!.nav
+const canvasEl = () => document.getElementById('canvas')!
+const dockOn = (): string[] =>
+  [...document.querySelectorAll('#dock .dock-btn.on')].map((b) => b.getAttribute('data-dock') ?? '')
+const paneOn = (): string[] =>
+  [...document.querySelectorAll('.l0pane.on')].map((p) => p.id)
+
+const PANES = ['chat', 'term', 'files', 'git', 'board', 'stats'] as const
+
+test('dock 高亮矩阵：层级 2 × pane 六种 —— canvas 钮恒亮，其余不亮（updateDock L2266-2272）', async () => {
+  await mount()
+  assert.equal(canvasEl().getAttribute('data-level'), '2')
+  for (const pane of PANES) {
+    await act(async () => nav().setPane(pane))
+    assert.deepEqual(dockOn(), ['canvas'], `pane=${pane} @ lv2`)
+  }
+})
+
+test('dock 高亮矩阵：层级 0 × pane 六种 —— pane 匹配的钮亮，canvas 灭；chat/stats 无匹配全灭', async () => {
+  await mount()
+  await act(async () => nav().openNode('dui-1', { instant: true }))
+  assert.equal(canvasEl().getAttribute('data-level'), '0')
+  assert.deepEqual(dockOn(), [], 'openNode 落 chat：无匹配钮')
+  for (const pane of PANES) {
+    await act(async () => nav().setPane(pane))
+    assert.deepEqual(
+      dockOn(),
+      pane === 'term' || pane === 'files' || pane === 'git' || pane === 'board' ? [pane] : [],
+      `pane=${pane} @ lv0`,
+    )
+  }
+})
+
+test('dock 点击（L2273-2279）：canvas → toCanvas；term → openTool + setPane（层级与 trail 随引擎）', async () => {
+  await mount()
+  fireEvent.click(document.querySelector('[data-dock="term"]')!)
+  assert.deepEqual(nav().route, { name: 'tool', projectId: 'dui', tool: 'terminal' })
+  assert.equal(canvasEl().getAttribute('data-level'), '0')
+  assert.deepEqual(dockOn(), ['term'])
+  assert.equal(document.getElementById('trailNode')!.textContent, 'Terminal')
+  fireEvent.click(document.querySelector('[data-dock="canvas"]')!)
+  assert.deepEqual(nav().route, { name: 'canvas' })
+  assert.equal(canvasEl().getAttribute('data-level'), '2')
+  assert.deepEqual(dockOn(), ['canvas'])
+})
+
+test('档位 × 层级矩阵：compact ↔ expanded 的重渲染不改 data-level、pane 与 dock 高亮（Review Focus 5）', async () => {
+  await mount()
+  // L2 → 切 expanded
+  await rerenderWith!('expanded')
+  assert.equal(canvasEl().getAttribute('data-level'), '2')
+  assert.deepEqual(paneOn(), ['pane-chat'])
+  assert.deepEqual(dockOn(), ['canvas'])
+  // L0 → compact 再放宽到 expanded（dock 的 display 交给切片 s12/s21，jsdom 不比）
+  await rerenderWith!('compact')
+  await act(async () => nav().openNode('dui-1', { instant: true }))
+  assert.equal(canvasEl().getAttribute('data-level'), '0')
+  await rerenderWith!('expanded')
+  assert.equal(canvasEl().getAttribute('data-level'), '0', '切档不改变层级（上位计划 §4.3）')
+  assert.deepEqual(paneOn(), ['pane-chat'], '.l0pane.on 保持不变')
+  assert.deepEqual(dockOn(), [], 'dock 高亮类不被档位重渲染重写')
+  // L1 → 同样稳定
+  await rerenderWith!('compact')
+  await act(async () => nav().openProject('dui'))
+  await rerenderWith!('expanded')
+  assert.equal(canvasEl().getAttribute('data-level'), '1')
+  assert.deepEqual(paneOn(), ['pane-chat'])
+})
+
+// ---------------- 清理 ----------------
+
+afterEach(() => {
+  uninstall?.()
+  uninstall = null
+  captured = null
+  rerenderWith = null
+  cleanup()
+  document.body.innerHTML = ''
+})
