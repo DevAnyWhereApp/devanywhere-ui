@@ -14,6 +14,7 @@ import { Dock, type DockKey } from '@/m3x/shell/Dock'
 import { installKeyboard, type KeyboardHandlers } from '@/m3x/shell/keyboard'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
+import { useSupState } from '@/m3x/shell/supState'
 import { DELETE_CONFIRM_PROPS, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
 import type { FabAction } from '@/m3x/shell/FabMenu'
 import { seededRandom } from '@/m3x/motion/seededRandom'
@@ -128,6 +129,12 @@ function M3xWorkspace({ size }: { size: Size }) {
   const nav = useM3xNav(constellations)
   const sel = trailOf(constellations, nav.route)
 
+  // 补稿件状态属性（任务 8，补充说明 §1.1 裁定 1 / PROP-007）：某个 C24 状态成立时在 #canvas
+  // 上如实设 data-sup、不成立时摘掉——s22-sup.css 的全部状态规则以它为作用域，CSS 一字不改。
+  // 引擎对「会话不存在」深链维持 L2（既定口径），所以 c24-chat 在产品里目前只在属性上成立，
+  // 可见呈现随第 5 期 5.9「会话 404」。
+  useSupState({ projects: constellations, route: nav.route, pane: nav.pane })
+
   // L1 项目星座的当前项目（任务 6）：L1 在 project 路由显示，session / tool 路由时 #l1 虽已让位
   // L0 但内容保持在 DOM 里（SSOT openNode/openTool 只摘 #l1 的 .show，不清 renderL1 的产出），
   // 所以这三种路由都挂 ProjectLayer；canvas 路由不挂（#l1 整层隐藏）。
@@ -223,11 +230,13 @@ function M3xWorkspace({ size }: { size: Size }) {
         <World
           constellations={constellations}
           rng={worldRng}
+          onOpenProject={nav.openProject}
           onOpenNode={(nodeId) => nav.openNode(nodeId)}
           onRenameRequest={canvas.onRenameRequest}
           onNodeMenuAction={canvas.onNodeMenuAction}
           onBubbleRequest={canvas.onBubbleRequest}
           onFabAction={canvas.onFabAction}
+          onNewProject={onNewProjectRequest}
         />
       </div>
       {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）= 任务 6 的 ProjectLayer。
@@ -240,6 +249,7 @@ function M3xWorkspace({ size }: { size: Size }) {
             tools={FIXED_TOOLS}
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
+            onNewSession={() => void canvas.newSessionNode()}
           />
         )}
       </div>

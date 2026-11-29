@@ -103,11 +103,20 @@ test('.dashed 仅 stats（L2200 的 tool.dashed 分支）', () => {
   ], '五个工具里只有 stats 带 dashed')
 })
 
-test('0 会话：#l1Sess 只有标题行「会话节点 · 0」，无 big-node（空态卡片是任务 8 的 C24）', () => {
+test('0 会话：#l1Sess 只有标题行「会话节点 · 0」+ C24 空态卡片（DOM 常在，显示由 data-sup 放出），无 big-node', () => {
   const empty: ConstellationVM = { ...DUI, sessions: [] }
   assert.equal(
     renderLayer(empty),
-    '<div id="l1Body"><div class="sess-col" id="l1Sess"><div class="l1-col-t">会话节点 · 0</div></div><div><div class="l1-col-t">工具节点 · 本项目</div><div class="tool-grid" id="l1Tools">'
+    '<div id="l1Body"><div class="sess-col" id="l1Sess"><div class="l1-col-t">会话节点 · 0</div>'
+    // 空态卡片（任务 8，sup-01 L1488-1496）：DOM 逐元素等于补稿件标记；可见性归 s22-sup.css 的
+    // #canvas[data-sup="c24-l1"] 规则（supState.ts），组件与样式分离。
+    + '<div class="sup empty sup-empty-sess" role="status">'
+    + '<div class="e-ic"><svg class="ic"><use href="#i-chat"></use></svg></div>'
+    + '<div class="e-t">这个项目还没有会话</div>'
+    + '<div class="e-d">新建一个会话节点，它会在星座里安家；需要常驻的命令行就加 CLI 工具节点。</div>'
+    + '<div class="e-acts"><button class="btn btn-filled"><svg class="ic"><use href="#i-add"></use></svg>新建会话</button></div>'
+    + '<span class="e-k"><span class="kbd">⌘K</span> 随时搜索与跳转</span></div>'
+    + '</div><div><div class="l1-col-t">工具节点 · 本项目</div><div class="tool-grid" id="l1Tools">'
     + FIXED_TOOLS.map(toolNode).join('')
     + '</div></div></div>',
   )

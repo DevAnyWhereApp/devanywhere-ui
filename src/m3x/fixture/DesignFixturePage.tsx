@@ -1,16 +1,20 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import { THEMES } from '@/m3x/theme'
 import { CanvasRoot, type Size, type ZoomLevel } from '@/m3x/shell/CanvasRoot'
+import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { Dock, type DockKey } from '@/m3x/shell/Dock'
 import { L1TrailTop } from '@/m3x/shell/ZoomTrail'
-import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
+import { Stars } from '@/m3x/shell/Stars'
+import { World } from '@/m3x/shell/World'
+import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
+import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS } from '@/m3x/viewmodels'
-import { ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -44,11 +48,32 @@ export default function DesignFixturePage() {
   const size = oneOf(q.get('size'), SIZES, 'expanded')
   const theme = oneOf(q.get('theme'), THEMES, 'spring')
   const state = q.get('state') ?? ''
-  const level: ZoomLevel = state.startsWith('l1.') ? 1 : state.startsWith('l0.') ? 0 : 2
+  // C24 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 → level 1、c24-chat/c24-transcript → level 0）
+  const level: ZoomLevel =
+    state.startsWith('l1.') || state === 'c24-l1' ? 1
+    : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' ? 0
+    : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50
   const kind = oneOf<StressKind>(q.get('kind'), STRESS_KINDS, 'sessions50')
 
-  const constellations = useFixtureConstellations()
+  const demoConstellations = useFixtureConstellations()
+  // C24 状态的构造星座列表（补充说明 §1.3：固定装置里用构造好的星座列表实现，不手写 class 冒充）：
+  //   c24-l2 → 0 个项目；c24-l1 → 第一个项目摘掉全部会话；c24-chat / c24-transcript → 只留第一个
+  //   项目与它的第一个会话（会话必须在列表里：L0 的 trail 三个名字与设计侧一致），transcript 版
+  //   把消息数归零让 c24-transcript 的成立条件为真；c24-chat 的会话保留演示消息数，成立条件算不出
+  //   「会话不存在」，data-sup 由 URL 声明的状态名 override（supState.ts / 报告「裁定」一节）。
+  const c24Constellations = useMemo(() => {
+    if (state === 'c24-l2') return []
+    if (state === 'c24-l1') return demoConstellations.length > 0 ? [{ ...demoConstellations[0], sessions: [] }] : []
+    if (state === 'c24-chat' || state === 'c24-transcript') {
+      const proj = demoConstellations[0]
+      const node = proj?.sessions[0]
+      if (!proj || !node) return null
+      return [{ ...proj, sessions: [state === 'c24-transcript' ? { ...node, msgs: 0 } : node] }]
+    }
+    return null
+  }, [state, demoConstellations])
+  const constellations = c24Constellations ?? demoConstellations
   const nav = useM3xNav(constellations)
 
   useEffect(() => {
@@ -89,11 +114,48 @@ export default function DesignFixturePage() {
       drivenRef.current = state
       nav.openNode(node.id, { instant: true })
     }
+    // C24（任务 8）：用导航引擎走到对应层级并让成立条件为真（补充说明 §1.3）。c24-l2 的
+    // toCanvas 是为了让 updateDock 跑一遍——openSup 在设计侧给 compact 档的 dock 点亮画布钮
+    // （SUPS 表 level 2），引擎首挂因 #canvas 已带 data-level 而不接管（§1.9），不驱动就没人写 .on。
+    if (state === 'c24-l2') {
+      drivenRef.current = state
+      nav.toCanvas({ instant: true })
+      return
+    }
+    if (state === 'c24-l1') {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openProject(proj.id)
+      return
+    }
+    if (state === 'c24-chat' || state === 'c24-transcript') {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+    }
   }, [state, constellations, nav])
 
+  // 补稿件状态属性（任务 8）：对 C24 状态由成立条件算出（c24-chat 用 URL 声明的状态名 override，
+  // 见上面对星座列表的注释）；其余状态四个条件都为假，属性保持摘除——设计侧 SSOT 没有 data-sup。
+  useSupState({
+    projects: constellations,
+    route: nav.route,
+    pane: nav.pane,
+    override: state === 'c24-chat' ? 'c24-chat' : undefined,
+  })
+
   const sel = trailOf(constellations, nav.route)
-  // l1.project 的内容项目（星座列表第一个）；其余状态 #l1Body 保持为空（l2./l0./ov. 不受影响）
-  const l1Project = state === 'l1.project' ? constellations[0] ?? null : null
+  // L1 的内容项目（任务 6 是 state==='l1.project' 的特例；任务 8 起按路由派生，与产品入口同款
+  // 接线——W4 定格帧从 l2.world 经 __m3xNav 走进 L1/L0 时 #l1Body 也要有内容，否则两侧逐帧必不等）。
+  const l1Project = useMemo(() => {
+    const r = nav.route
+    if (r.name === 'project') return findConstellation(constellations, r.projectId)
+    if (r.name === 'session') return findNodeVM(constellations, r.sessionId)?.proj ?? null
+    if (r.name === 'tool') return findConstellation(constellations, r.projectId)
+    return null
+  }, [constellations, nav.route])
 
   return (
     <CanvasRoot size={size} level={level}>
@@ -109,6 +171,15 @@ export default function DesignFixturePage() {
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
+        {/* C24 空态（任务 8）：顶栏 + 星尘 + 构造好的星座列表（c24-l2 是空列表 → World 内渲染
+            sup-empty-canvas；World 挂 FabMenu，与设计侧 #l2 尾部的 .cv-fab.anchor 同位）。 */}
+        {state === 'c24-l2' || state === 'c24-l1' || state === 'c24-chat' || state === 'c24-transcript' ? (
+          <>
+            <CanvasTopBar />
+            <Stars />
+            <World constellations={constellations} level={2} onOpenProject={nav.openProject} />
+          </>
+        ) : null}
       </div>
       {/* L1 项目星座的壳：#l1Body（会话列 + 工具格）随任务 6 进来，内容 = 星座列表第一个项目。
           事件接在同一个导航引擎上（与产品入口同款接线；对账是静态比，不点）。 */}
@@ -120,6 +191,7 @@ export default function DesignFixturePage() {
             tools={FIXED_TOOLS}
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
+            onNewSession={() => {}} // 固定装置不建真实会话（c24-l1 的「新建会话」按钮到回调即可）
           />
         )}
       </div>
@@ -128,6 +200,11 @@ export default function DesignFixturePage() {
           （补充说明 §1.4，不再自带手写的 #l0）。 */}
       <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode}>
         {state === 'l0.chat.menu-model' && <ModelMenuState />}
+        {/* C24 的 L0 内容（任务 8）：两个空态块 + 演示 composer（states.tsx 的对账载体）；「返回画布」
+            接导航引擎（补充说明 §1.2 的 toCanvas(false)）。 */}
+        {(state === 'c24-chat' || state === 'c24-transcript') && (
+          <C24EmptyChatPane onBackToCanvas={() => nav.toCanvas({ instant: false })} />
+        )}
       </ImmersiveLayer>
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}

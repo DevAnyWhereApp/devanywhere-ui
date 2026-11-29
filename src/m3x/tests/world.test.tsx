@@ -118,6 +118,15 @@ const constRail = () =>
   '<nav id="constRail" aria-label="星座快速跳转">' + WORLD.map(railChip).join('') + '</nav>'
 
 const expectedWorldHtml = () => '<div id="world">' + constRail() + WORLD.map(constellation).join('') + '</div>'
+  // 任务 8 起 World 还挂 medium 档轨道视图的静态容器（SSOT L1121-1127）：#orbit 在 #world 与
+  // FAB 之间的兄弟位置，行/详情内容为空壳（轨道行随第 4 期 4.1 移植）——照抄同一模板。
+  + '<div id="orbit">'
+  + '<div class="orbit-track" id="orbitTrack">'
+  + '<div class="orbit-line"></div>'
+  + '<div class="orbit-row" id="orbitRow"></div>'
+  + '</div>'
+  + '<div class="orbit-detail empty" id="orbitDetail">轨道视图 = 空间画布的一维投影 · 点上方节点在此展开预览</div>'
+  + '</div>'
   // 任务 5 起 World 还挂 FAB Menu（补充说明 §1.5 裁定 5）：SSOT 里它是 #l2 的静态 DOM
   // （L1128-1135），经 fragment 挂在 #world 的兄弟位置——这里照抄同一模板。
   + '<div class="cv-fab anchor">'

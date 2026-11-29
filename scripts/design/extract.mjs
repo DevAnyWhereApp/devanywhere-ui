@@ -78,7 +78,26 @@ for (const m of SUP_CSS.matchAll(/(^|[\n}])\s*([^@{}\n][^{}]*?)\s*\{/g)) {
 files.set('s22-sup.css', SUP_CSS);
 
 files.set('index.css', SLICES.map(([name]) => `@import "./${name}";`).join('\n') + '\n' + '@import "./s22-sup.css";\n');
-files.set('sprite.inner.html', lines(1007, 1078));       // <symbol> 集合，原样
+// <symbol> 集合，原样（SSOT sprite）。补稿件的 <defs> 对 SSOT 有增量——sup-01 给自己的状态新画了
+// 图标（任务 8 的 C24 空态引用了 i-archive，SSOT L1007-1078 里没有）。把 sup 的 defs 里 SSOT 没有
+// 的 symbol 逐字追加进来（追加-only：SSOT 已有的不重复、不动），保证补稿状态引用的图标在产品
+// sprite 里都存在。任务 8 裁定，报告「sprite 增量」一节。
+files.set('sprite.inner.html', lines(1007, 1078));
+{
+  const supSymbols = supSource.match(/<symbol id="i-[\w-]+"[\s\S]*?<\/symbol>/g) ?? [];
+  const ssotIds = new Set((files.get('sprite.inner.html').match(/<symbol id="i-[\w-]+"/g) ?? [])
+    .map((s) => s.slice('<symbol id="'.length, -1)));
+  const supAdded = supSymbols.filter((s) => {
+    const id = s.match(/id="i-[\w-]+"/)[0].slice('id="'.length, -1);
+    return !ssotIds.has(id);
+  });
+  if (supAdded.length > 0) {
+    files.set('sprite.inner.html',
+      files.get('sprite.inner.html').replace(/\n$/, '')
+      + '\n<!-- 补稿件 design-X1-412-sup-01 的 defs 增量（SSOT sprite 之外），逐字原样 -->\n'
+      + supAdded.join('\n') + '\n');
+  }
+}
 
 // 演示数据：在沙箱里执行 SSOT 自己的数据字面量，产物不可能与 SSOT 不一致。
 const sandbox = {};

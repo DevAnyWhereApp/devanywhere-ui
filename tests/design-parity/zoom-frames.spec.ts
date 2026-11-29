@@ -21,6 +21,12 @@ const SETTLE_MS = 900;
 
 type Step = (page: Page) => Promise<void>;
 
+// 等两帧 rAF：保证页面真的渲染过至少一帧。实测（2026-11-29 归因，见任务 8 报告）：headless 页面
+// 加载后若尚未渲染过任何一帧，CSS transition 根本不会启动（transition 对象不存在、元素停在终态），
+// freezeAt 就没有东西可定格，两侧必然不等。渲染过一帧之后渲染循环已在跑，触发即起过渡。
+const firstFrame = (page: Page) =>
+  page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+
 // ---------------- SSOT 一侧（直接调全局函数） ----------------
 
 const openDesignSide = async (browser: Browser): Promise<Page> => {
@@ -36,6 +42,7 @@ const openDesignSide = async (browser: Browser): Promise<Page> => {
     w.setTheme('spring');
     w.setSize('expanded');
   });
+  await firstFrame(page);
   return page;
 };
 
@@ -60,8 +67,11 @@ const designTrail2: Step = (page) =>
 
 // ---------------- App 一侧（固定装置 + window.__m3xNav 调试句柄） ----------------
 
-const openAppSide = async (browser: Browser): Promise<Page> => {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+const openAppSide = async (browser: Browser, inner: { width: number; height: number }): Promise<Page> => {
+  // 视口 = 设计侧 #canvas 的内容区尺寸（harness.openApp 的同款做法）：稿架有工具栏与舞台内边距，
+  // #canvas 的内容盒比 DESIGN_VIEWPORT 小；两侧的截图都裁 #canvas 内容框，视口不同则像素阵
+  // 列尺寸不同，pixelDiffRatio 直接按 1 判（骨架期两侧都 fixme 没暴露这一点，任务 8 转正时修复）。
+  const ctx = await browser.newContext({ viewport: { width: inner.width, height: inner.height }, deviceScaleFactor: 1 });
   await ctx.addInitScript(SEED);
   const page = await ctx.newPage();
   // state=l2.world：固定装置画出 L2（顶栏 + 星尘 + 世界，演示数据）；__design=1 才有 __m3xNav
@@ -71,6 +81,7 @@ const openAppSide = async (browser: Browser): Promise<Page> => {
     const w = window as unknown as { __m3xNav?: unknown };
     return typeof w.__m3xNav === 'object' && w.__m3xNav !== null;
   }, undefined, { timeout: 10_000 });
+  await firstFrame(page);
   return page;
 };
 
@@ -92,6 +103,27 @@ const freezeAt = (page: Page, ms: number) =>
       a.currentTime = t;
     });
   }, ms);
+
+// 装饰随机归一（freeze.ts 的 H7 段，任务 8 转正时补上）：星尘位置与节点微漂的相位归到同一组
+// 值。骨架期假设「同一 SEED ⇒ 同一消费序列」即可对齐——实测不成立（固定装置在 dev 的
+// StrictMode 下双渲染，Math.random 的消费次数翻倍，星尘/微漂的相位整组错开，逐帧比满屏差异）。
+// 【调用时点】在 freezeAt 之后、截图之前：触发（openProject 等）会让固定装置重渲染、把此前写入的
+// 归一 inline 样式用新随机值整体覆盖（实测 2026-11-29），所以归一必须放在触发之后。定格之后才改
+// duration/delay/位置是安全的：被定格的过渡（#l1/#l2/#world）不在这些选择器里；星尘与微漂是
+// CSSAnimation，两侧同值同 currentTime ⇒ 同一相位。
+const normalizeDecorations = (page: Page) =>
+  page.evaluate(() => {
+    document.querySelectorAll<HTMLElement>('#world .node').forEach((el, i) => {
+      el.style.animationDuration = '9s';
+      el.style.animationDelay = -i + 's';
+    });
+    document.querySelectorAll<HTMLElement>('#l2 .star').forEach((el, i) => {
+      el.style.left = (i * 37) % 100 + '%';
+      el.style.top = (i * 53) % 100 + '%';
+      el.style.animationDelay = '0s';
+      el.style.animationDuration = '6s';
+    });
+  });
 
 // #canvas 的内容框（SSOT 一侧扣掉稿架画框的边框，App 一侧 #canvas 占满视口），同 harness.openDesign 的取法
 const canvasClip = (page: Page) =>
@@ -121,16 +153,20 @@ type Sequence = {
 
 const SEQUENCES: Sequence[] = [
   {
+    // 任务 8 转正（补充说明裁定 4）：L1 的壳与内容已在（任务 6），两侧逐帧可比。
     id: 'L2-L1-openProject',
     arrive: [],
     trigger: { design: designOpenProject, app: appOpenProject },
   },
   {
+    // 仍 fixme：L0 的转录与 composer 随第 5 期进来（那一帧里 pane-chat 的内容两侧必不等），
+    // 届时解除。
     id: 'L1-L0-openNode',
     arrive: [{ design: designOpenProject, app: appOpenProject }],
     trigger: { design: designOpenNode, app: appOpenNode },
   },
   {
+    // 同上：序列的起点就是 L0（转录随第 5 期进来，届时解除）。
     id: 'L0-L1-trail1',
     arrive: [
       { design: designOpenProject, app: appOpenProject },
@@ -139,20 +175,29 @@ const SEQUENCES: Sequence[] = [
     trigger: { design: designTrail1, app: appTrail1 },
   },
   {
+    // 任务 8 转正：从 L1 退回 L2 的逐帧比（L1 内容任务 6 已在，L2 世界任务 3 已在）。
     id: 'L1-L2-trail2',
     arrive: [{ design: designOpenProject, app: appOpenProject }],
     trigger: { design: designTrail2, app: appTrail2 },
   },
 ];
 
+// 补充说明裁定 4：L2→L1 与 L1→L2 两条序列本任务解除 fixme 真跑（像素门槛 ≤ 0.1%）；
+// L1→L0 与 L0→L1 保持 fixme，理由改成「L0 的转录随第 5 期进来，届时解除」。
+const PROMOTED = new Set(['L2-L1-openProject', 'L1-L2-trail2']);
+
 for (const seq of SEQUENCES) {
   for (const t of FRAMES) {
     test(`W4 定格帧 ${seq.id} @ ${t}ms`, async ({ browser }) => {
-      // 任务 4 只交骨架（补充说明 §1.1）：L1 内容随任务 6、L0 壳随任务 7 进来，两侧整画布逐帧比
-      // 必然不等；任务 8 集成时删掉下面这一行就能跑（骨架代码是真的）。
-      test.fixme(true, 'L1 内容随任务 6、L0 壳随任务 7 进来；任务 8 集成时解除');
+      if (!PROMOTED.has(seq.id)) {
+        test.fixme(true, 'L0 的转录随第 5 期进来，届时解除（补充说明裁定 4）');
+      }
       const design = await openDesignSide(browser);
-      const app = await openAppSide(browser);
+      const inner = await design.evaluate(() => {
+        const c = document.querySelector<HTMLElement>('#canvas')!;
+        return { width: c.clientWidth, height: c.clientHeight };
+      });
+      const app = await openAppSide(browser, inner);
 
       for (const step of seq.arrive) {
         await step.design(design);
@@ -166,6 +211,10 @@ for (const seq of SEQUENCES) {
 
       await freezeAt(design, t);
       await freezeAt(app, t);
+
+      // 归一放在定格之后（触发引起的重渲染会覆盖此前写入的值，见 normalizeDecorations 的注释）
+      await normalizeDecorations(design);
+      await normalizeDecorations(app);
 
       const [designShot, appShot] = await Promise.all([
         design.screenshot({ clip: await canvasClip(design) }),

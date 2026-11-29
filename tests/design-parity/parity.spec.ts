@@ -22,18 +22,19 @@ for (const state of STATES) {
     for (const theme of THEMES) {
       test(`${state.id} @ ${size} / ${theme}`, async ({ browser }) => {
         const root = state.root ?? '#canvas';
+        const visibleOnly = state.visibleOnly === true;
         const design = await openDesign(browser, size, theme, state);
         const app = await openApp(browser, design, size, theme, state);
 
-        // W1 结构
-        expect(firstDiff(await skeletonOf(design.page, root), await skeletonOf(app.page, root))).toBeNull();
+        // W1 结构（visibleOnly：补稿件的静态后台不渲染，不参与比对——见 states.ts 的字段注释）
+        expect(firstDiff(await skeletonOf(design.page, root, visibleOnly), await skeletonOf(app.page, root, visibleOnly))).toBeNull();
 
         // W2 样式
-        const fingerprints = (page: Page) => page.evaluate(styleFingerprints, { root, skip: LAYOUT_METRIC_PROPS });
+        const fingerprints = (page: Page) => page.evaluate(styleFingerprints, { root, skip: LAYOUT_METRIC_PROPS, visibleOnly });
         const [d, a] = await Promise.all([fingerprints(design.page), fingerprints(app.page)]);
         const i = d.findIndex((x, k) => x.hash !== a[k]?.hash);
         if (i !== -1) {
-          const dump = (page: Page) => page.evaluate(fullStyleDump, { root, index: i });
+          const dump = (page: Page) => page.evaluate(fullStyleDump, { root, index: i, visibleOnly });
           const [dd, aa] = await Promise.all([dump(design.page), dump(app.page)]);
           const names = [...new Set([...Object.keys(dd), ...Object.keys(aa)])].filter((p) => dd[p] !== aa[p]);
           throw new Error(`W2 样式：${d[i].el} 有 ${names.length} 个属性不同：${names.join(', ')}`);
