@@ -41,3 +41,10 @@ App 与设计稿（SSOT：`design-X1-refine-412.html`）不同的每一处都必
 ## 待用户决定
 
 CP3 于 2026-11-29 清零（PROP-004/005/006/007 移入已批准；补稿基线漂移补登为 DEV-014）。此后新条目先入本节，批准后移入上表。
+
+| 编号 | 表面 | SSOT/计划 | App | 原因 | 归宿 | 状态 |
+|------|------|------|------|------|------|------|
+| DEV-017 | xterm 派生主题 · cursorAccent | 计划 Interfaces 行「cursor/cursorAccent=on-surface」（X1-412-phase-6 任务 1）按字面会让块光标内的文字与光标同色不可读 | 取 cursor=on-surface、cursorAccent=surf-low（块内文字=底色，与旧两套常量的配对语义一致；`xtermTheme.ts` 映射表注释已注明） | 块光标内文字必须可读 | 建议随下次 §5.2 回写计划 Interfaces 行 | 待用户决定（第 6 期批 1 评审跟进，2026-12-01） |
+| DEV-018 | xterm 派生主题 · ANSI 亮系 | spring 每族只有一个令牌值、无「亮」档；旧板（VS Code / GitHub Primer）的「每色逐项 ≥4.5:1」是围绕旧色板手调的口径 | bright 彩族=同族同值（粗体增亮由 xterm 渲染承担），可读性由保留的 `minimumContrastRatio: 4.5` 渲染期兜底（`useShellTerminal` 语义不变，钉测见 `shellTerminalTheme.test.ts` ansiMapping） | 不许从截图取色（Review Focus 1），同族同值是映射表的既定策略 | 旧「逐项 ≥4.5」口径退役；蓝→secondary（实值橙）、黄→a1（实值绿）的视觉口径待设计层确认 | 待用户决定（第 6 期批 1 评审跟进，2026-12-01） |
+| DEV-019 | xterm 派生主题 · 黄/品/青位次 | 计划行「黄/品/青→--a1/--a2/--a4 族」按位次直读会把品映到 a2（青）、青映到 a4（紫） | 按色相近义取用：黄→a1、品→a4、青→a2（a2 本就是青色） | 「族」= accent 家族内就近取用是计划本意；位次一一对应非本意 | 建议计划原文补注（随下次 §5.2） | 待用户决定（第 6 期批 1 评审跟进，2026-12-01） |
+| DEV-020 | 终端空态 × 重开环 | SSOT 的 tm-empty 分支（tmRender L2598）没画 reopen-bar——关闭最后一个标签时 startRing 无处安放（原型缺口） | 产品模式在空态仍保留重开条与搜索条，到期经 recentlyClosed 清理抵达空态；演示/对账按 SSOT 原样（tm-empty 不带条，parity 48/48 过） | 关闭最后一个标签的 8s 重开窗在产品里必须可达 | 建议 SSOT 修订空态叠 reopen-bar（到期后抵达空态） | 待用户决定（第 6 期批 1 评审跟进，2026-12-01） |

@@ -1,5 +1,7 @@
 // src/m3x/tools/ToolPanes.tsx —— 五个工具表面的挂载总线（X1-412 第 6 期任务 1）。
-// App.tsx 只加 <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} /> 一行；
+// App.tsx 只加一行 <ToolPanes route={nav.route} pane={nav.pane} projects={constellations}
+// legacyProjects={projects} />（接口合同的三 props 之外，legacyProjects 是产品模式 PTY 的
+// fullPath 来源、demoTerminal 是固定装置的演示模式入口，均缺省不传）；
 // 表面经 PanePortal（createPortal）挂进第 3 期 ImmersiveLayer 常驻渲染的 .l0pane#pane-<id> 容器，
 // 不改 ImmersiveLayer 的六 pane 骨架。files/git/board/stats 表面随任务 3–6 逐个填（本期渲染空）。
 import { useState } from 'react'

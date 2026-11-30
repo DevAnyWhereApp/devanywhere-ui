@@ -572,10 +572,12 @@ function TerminalTabBody({
   }, [isConnected, isConnecting, isInitialized, onStatusChange, tab.id]);
 
   // 重开窗口到期：PTY 真正终止（close 帧）后交给面板清理 recentlyClosed（旧 TerminalTabContent 同款）。
+  // startRing 到期的 SSOT snack 文案按第 7 期 7.5 并轨前的口径走 console.info（评审跟进 P3-③）。
   useEffect(() => {
     if (!isPendingClose) return;
     const expiryTimer = window.setTimeout(() => {
       sendSocketMessage(wsRef.current, { type: 'close' });
+      console.info('重开窗口已关闭 · PTY 已终止（{type:"close"}）');
       onExpired(tab.id);
     }, REOPEN_WINDOW_MS);
     return () => {
