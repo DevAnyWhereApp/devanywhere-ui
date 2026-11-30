@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, RenameState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -238,6 +238,8 @@ export default function DesignFixturePage() {
         onFabAction={() => {}}
       />
       {state === 'ov.confirm' && <ConfirmState />}
+      {/* C30 会话重命名对话框（补稿件 sup-02，CP4 裁定③后半句）：与 ov.confirm 同款在壳外直出。 */}
+      {state === 'c30-rename' && <RenameState />}
     </CanvasRoot>
   )
 }

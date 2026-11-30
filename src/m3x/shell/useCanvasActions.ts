@@ -1,6 +1,7 @@
 // src/m3x/shell/useCanvasActions.ts —— 画布动作接线（任务 5）：节点菜单四动作、FAB 菜单三动作、
-// 新建会话节点（SSOT newSessionNode L2294-2312 的产品化）与删除确认链（pendingDelete →
-// #dlgConfirm → deleteSessionPure）。
+// 新建会话节点（SSOT newSessionNode L2294-2312 的产品化）、删除确认链（pendingDelete →
+// #dlgConfirm → deleteSessionPure）与重命名对话框链（pendingRename → #dlgRename →
+// renameSessionPure，补稿件 sup-02 的 C30，CP4 裁定③后半句）。
 //
 // SSOT 逐处对照：
 // - L2296 目标项目：lv2 → PROJECTS[0]，否则 state.proj（这里按 route 推导当前项目）。
@@ -20,7 +21,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { t as i18nT } from 'i18next'
 import type { TFunction } from 'i18next'
 
-import { deleteSessionPure, type DeleteSessionResult } from '@/modules/sidebar/hooks/useSidebarController'
+import { deleteSessionPure, renameSessionPure, type DeleteSessionResult, type RenameSessionResult } from '@/modules/sidebar/hooks/useSidebarController'
 import { findConstellation, findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { FabAction } from '@/m3x/shell/FabMenu'
 import type { NodeMenuAction } from '@/m3x/shell/Node'
@@ -53,8 +54,13 @@ export type CanvasActionsDeps = {
   route: M3xRoute
   /** 旧数据层的项目列表（目标项目的 path/fullPath 与 registerSession 的 project 参数）。 */
   projects: ReadonlyArray<Project>
-  /** api.deleteSession（deleteSessionPure 用现有接口）。 */
-  api: { deleteSession: (sessionId: string, hardDelete: boolean) => Promise<Response> }
+  /** api.deleteSession / api.renameSession（两个纯函数用现有接口；renameSession 供重命名链，测试/固定装置可缺省）。 */
+  api: {
+    deleteSession: (sessionId: string, hardDelete: boolean) => Promise<Response>
+    renameSession?: (sessionId: string, summary: string) => Promise<Response>
+  }
+  /** 重命名成功后的数据层刷新（旧壳侧栏同名链路的 onRefresh 对应物；App 传 refreshProjectsSilently）。 */
+  onRenamed?: (sessionId: string, summary: string) => Promise<void> | void
   /** 既有新建会话流程的第一步：POST /api/providers/sessions（api.providers.createSession 的适配）。 */
   createSession: (args: CreateSessionArgs) => Promise<CreateSessionOutcome>
   /** 既有新建会话流程的第二步：registerOptimisticSession（落库后进入 VM）。 */
@@ -73,6 +79,9 @@ const attrSel = (v: string): string => `"${v.replace(/["\\]/g, '\\$&')}"`
 
 export function useCanvasActions(deps: CanvasActionsDeps) {
   const [pendingDelete, setPendingDelete] = useState<{ sessionId: string; projectId: string } | null>(null)
+  // 重命名对话框的目标会话（sup-02 #dlgRename；开/关与目标由本 hook 持有，App 照 canvas.confirmOpen
+  // 先例消费）。title 是预填值：Node article title 同口径（title（项目名），sup-02 L550 CP4 确认的那份）。
+  const [pendingRename, setPendingRename] = useState<{ sessionId: string; projectId: string; title: string } | null>(null)
   // 新建会话序号（裁定 2：从 1 起、跨项目连续、内存计数——SSOT L2296 的 var newSeq=1，
   // 页面装载即复位，等价于本 hook 所属工作区的挂载）
   const seqRef = useRef(0)
@@ -138,8 +147,12 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
   // ---- 节点回调（World → Constellation → Node） ----
   // onOpenNode 不经本 hook：节点点击与菜单「打开节点」在 App 直接接 nav.openNode（导航引擎，任务 4）。
 
-  const onRenameRequest = (_nodeId: string, _projectId: string) => {
-    // rename 的行内编辑界面设计稿没画（裁定 4：接到回调为止，缺口由控制者登记 CP3）。
+  /** rename → 开 #dlgRename（sup-02 L544-555 的 C30）：预填该节点标题（title（项目名））并开对话框。 */
+  const onRenameRequest = (nodeId: string, projectId: string) => {
+    const hit = findNodeVM(deps.constellations, nodeId)
+    if (!hit) return
+    const projectName = findConstellation(deps.constellations, projectId)?.name ?? ''
+    setPendingRename({ sessionId: nodeId, projectId, title: `${hit.node.title}（${projectName}）` })
   }
 
   const onBubbleRequest = (_nodeId: string, _projectId: string) => {
@@ -169,6 +182,33 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
   }
 
   const cancelDelete = () => setPendingDelete(null)
+
+  const cancelRename = () => setPendingRename(null)
+
+  /**
+   * 确认重命名：renameSessionPure（旧数据层既有分支，侧栏 updateSessionSummary 同款注入）。
+   * 成功：await onRenamed（数据层刷新）→ 关对话框；空草稿：不调 api、直接收尾关闭（纯函数的
+   * onEmptyDraft = 侧栏 setActiveRename(null) 同款语义）；失败（!ok / 抛错）：alert 走纯函数既有
+   * 文案、对话框保留（可改后重试）——侧栏的收尾（onSettled = setActiveRename(null)）在这里由
+   * 上面两个分支承担，故注入 no-op，失败分支因此保留对话框。
+   */
+  const confirmRename = async (summary: string): Promise<RenameSessionResult | null> => {
+    if (!pendingRename) return null
+    const { sessionId } = pendingRename
+    const { renameSession } = deps.api
+    if (!renameSession) return null
+    return renameSessionPure({ renameSession }, {
+      sessionId,
+      summary,
+      t: deps.t ?? (i18nT as TFunction),
+      onEmptyDraft: () => setPendingRename(null),
+      onSuccess: async (trimmed) => {
+        await deps.onRenamed?.(sessionId, trimmed)
+        setPendingRename(null)
+      },
+      onSettled: () => {},
+    })
+  }
 
   /** 确认删除：deleteSessionPure（旧数据层既有分支）→ 成功后交数据层摘除并关闭对话框。 */
   const confirmDelete = async (): Promise<DeleteSessionResult | null> => {
@@ -209,5 +249,9 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     confirmOpen: pendingDelete !== null,
     cancelDelete,
     confirmDelete,
+    renameOpen: pendingRename !== null,
+    renameTitle: pendingRename?.title ?? '',
+    cancelRename,
+    confirmRename,
   }
 }

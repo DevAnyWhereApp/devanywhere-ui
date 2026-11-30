@@ -2,7 +2,7 @@
 // tests/design-parity/states.ts
 import type { Size } from '../../src/m3x/shell/CanvasRoot';
 import type { M3xTheme } from '../../src/m3x/theme';
-import { SUP01_URL } from './harness';
+import { SUP01_URL, SUP02_URL } from './harness';
 
 export type Theme = M3xTheme;                      // 与 App 共用同一个类型（src/m3x/theme.ts）
 
@@ -170,5 +170,29 @@ export const STATES: ParityState[] = [
     // CSS 过渡（scale/opacity）由 freeze 的 getAnimations().finish() 推到终态。
     id: 'l2.preview-ring', sizes: ['expanded'], root: '#previewRing',
     interact: "const n=document.querySelector('#world .node'); const l2=document.getElementById('l2'); n.dispatchEvent(new MouseEvent('mouseenter')); l2.dispatchEvent(new MouseEvent('mousemove',{clientX:l2.getBoundingClientRect().left+300,clientY:l2.getBoundingClientRect().top+200})); const pr=document.getElementById('previewRing'); pr.style.left='300px'; pr.style.top='200px'; for(let i=requestAnimationFrame(function(){});i>0;i--)cancelAnimationFrame(i);",
+  },
+  {
+    // C30 会话重命名对话框（补稿件 sup-02 L544-555 的 #dlgRename，CP4 批准 2026-11-30；CP4 裁定③
+    // 后半句 = App 侧接线，RenameDialog.tsx 逐属性对齐）。只比 .dlg（ov.confirm 口径）：遮罩半透明，
+    // 它背后是尚未移植/演示的内容；visibleOnly 与其余补稿状态同口径。root 取 sup-states.spec 锁定的
+    // 特征选择器（'#dlgRename .dlg'）。App 一侧由固定装置 RenameState 开态直出，预填值 = CP4 确认的
+    // 那份演示标题；设计侧由 openSup 切到 c30-rename（数据属性 + 对话框开态）。
+    // designSetup 里补装「sup-02 整合时缺掉的切片原文」（只进设计页；designSetup 不在 App 侧执行，
+    // App 固定装置由产品切片提供同款规则，同值即 no-op——c24-chat 的 .comp-tools 归一、harness sup
+    // 分支的 spring tokens / dock 补丁同一既有做法，不改补稿件）：
+    // ① SSOT L72 的 body 规则（sup-01 L69 同文）：font-family/color/-webkit-font-smoothing 的继承源。
+    //    sup-02 只有 html,body{height:100%}，没有这条——对话框落到浏览器默认 Times/黑字，W2 必挂。
+    // ② SSOT L118-120「舞台与设备画框」的 #canvas 三条：sup-02 只带 s01/s02/s06/s15 四个切片，没带
+    //    这段——#canvas 无宽高、dialog-layer 锚视口，V-02 内容框 1280/760/394 不成立（略去与内容框
+    //    无关的 box-shadow/transition/background 稿装属性）。
+    // ③ s21 L107 / L113 的 compact 对话框两条（.dialog-layer{padding:0}、.dlg:not(.wide) 宽/高/圆角）：
+    //    sup-02 页头自称「compact 档自适应由 s21 既有规则提供」但切片清单没有 s21，不注入则 compact
+    //    档 .dlg 与产品（有 s21）必不等。
+    // 注意：sup-02 整文件 sha256 被 generated/manifest.json 钉死（extract.mjs），补稿件本体不可就地
+    // 修改，只能在对账侧注入；设计侧补块随下次 §5.2 修订回写 sup-02（本条裁定供独立评审核查）。
+    id: 'c30-rename', sizes: ['expanded', 'medium', 'compact'], root: '#dlgRename .dlg',
+    designUrl: SUP02_URL,
+    designSetup: "openSup('c30-rename'); const st=document.createElement('style'); st.textContent='body{font-family:var(--font-ui);background:#1d1a17;color:var(--on-surface);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}#canvas{--frame-r:16px;--cw:min(1280px,100%);position:relative;width:var(--cw);height:100%;overflow:hidden;border-radius:var(--frame-r)}#canvas[data-size=\"medium\"]{--cw:min(760px,100%)}#canvas[data-size=\"compact\"]{--cw:min(412px,100%);--frame-r:40px;border:9px solid #14100d}#canvas[data-size=\"compact\"] .dialog-layer{padding:0}#canvas[data-size=\"compact\"] .dlg:not(.wide){width:calc(100% - 28px);max-height:calc(100% - 40px);border-radius:var(--sh-xl)}'; document.head.appendChild(st);",
+    visibleOnly: true,
   },
 ];

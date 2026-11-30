@@ -5,6 +5,7 @@ import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { api } from '@/shared/api'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
+import { RenameDialog } from '@/m3x/overlays/RenameDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { CanvasRoot, type Size } from '@/m3x/shell/CanvasRoot'
@@ -104,7 +105,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     return route.name === 'session' ? route.sessionId : undefined
   }, [pathname])
 
-  const { projects, selectedProject, selectedSession, sidebarSharedProps, registerOptimisticSession } = useProjectsState({
+  const { projects, selectedProject, selectedSession, sidebarSharedProps, registerOptimisticSession, refreshProjectsSilently } = useProjectsState({
     sessionId,
     navigate,
     subscribe,
@@ -171,6 +172,9 @@ function M3xWorkspace({ size }: { size: Size }) {
     createSession: createSessionViaApi,
     registerSession: registerOptimisticSession,
     onSessionDeleted: sidebarSharedProps.onSessionDelete,
+    // 重命名成功后的数据层刷新（侧栏 updateSessionSummary 的 onRefresh 对应物；服务端 rename
+    // 不广播 upsert——sessions.service.ts renameSessionById 无 broadcast，侧栏也是显式刷新）。
+    onRenamed: refreshProjectsSilently,
     loadLayout: readLayout,
     saveLayout,
   })
@@ -207,8 +211,10 @@ function M3xWorkspace({ size }: { size: Size }) {
 
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
   // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onDialogClose = Esc 链
-  // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框（#dlgConfirm ← canvas.confirmOpen）
-  // 必须经状态关闭，摘类会在重渲染/重挂载时复活。
+  // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框（#dlgConfirm ← canvas.confirmOpen、
+  // #dlgRename ← canvas.renameOpen）必须经状态关闭，摘类会在重渲染/重挂载时复活。两个对话框都由
+  // 各自的 React 状态持有，这里按开着的那个分发（输入框上的 Esc 在 RenameDialog 里就地接并
+  // stopPropagation，sup-02 同款；全局链只收输入框之外的 Esc）。
   const kbRef = useRef<KeyboardHandlers>({
     onPalette: onPalettePlaceholder,
     onTermNew: onTermNewPlaceholder,
@@ -224,7 +230,10 @@ function M3xWorkspace({ size }: { size: Size }) {
       onTermSearch: onTermSearchPlaceholder,
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
-      onDialogClose: () => canvas.cancelDelete(),
+      onDialogClose: () => {
+        if (canvas.renameOpen) canvas.cancelRename()
+        else canvas.cancelDelete()
+      },
     }
   })
   useEffect(() => installKeyboard({
@@ -291,6 +300,15 @@ function M3xWorkspace({ size }: { size: Size }) {
         {...DELETE_CONFIRM_PROPS}
         onCancel={canvas.cancelDelete}
         onConfirm={() => void canvas.confirmDelete()}
+      />
+      {/* 重命名会话对话框（sup-02 的 #dlgRename，CP4 裁定③后半句）：开/关与目标会话在
+          useCanvasActions（canvas.renameOpen 先例同 confirmOpen），保存走既有 renameSessionPure
+          消费链；Esc 同 #dlgConfirm 走全局链的 onDialogClose 分发（第 7 期统一 keyboard 链）。 */}
+      <RenameDialog
+        open={canvas.renameOpen}
+        title={canvas.renameTitle}
+        onCancel={canvas.cancelRename}
+        onSave={(summary) => void canvas.confirmRename(summary)}
       />
     </CanvasRoot>
   )

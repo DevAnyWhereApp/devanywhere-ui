@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
+import { RenameDialog } from '@/m3x/overlays/RenameDialog'
 import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
@@ -358,4 +359,17 @@ export const C24EmptyChatPane = ({ onBackToCanvas }: { onBackToCanvas?: () => vo
     </div>
     <C24DemoComposer />
   </>
+)
+
+// ---------------- 补稿件 sup-02 C30 会话重命名（c30-rename，CP4 批准 2026-11-30） ----------------
+
+// sup-02 L544-555 的 #dlgRename 开态直出（组件本体 = RenameDialog.tsx，对账过 DOM 逐属性）。
+// 预填值取 CP4 确认的那份演示标题（= 演示节点 dui-1 的 article title 口径：title（项目名），
+// 与 demo-data.json PROJECTS[0] 同值）；保存/取消不接数据层（固定装置不连真实数据，裁定 7，
+// 对账是静态比、动作不点），真实保存链在产品入口 useCanvasActions.confirmRename。
+export const RenameState = () => (
+  <RenameDialog
+    open
+    title="修复 Chat 流式 Markdown 抖动（devanywhere-ui）"
+  />
 )
