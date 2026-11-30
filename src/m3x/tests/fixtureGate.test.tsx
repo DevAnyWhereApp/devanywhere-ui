@@ -40,8 +40,10 @@ test('?__design=1：门在模块求值时定格——导航 push 掉 query 后�
   const { rerender } = render(view(REAL_SHELL))
 
   // 固定装置页懒加载完成：出现产品根 #canvas（真实外壳分支只有 real-shell，没有 #canvas）。
-  // resetModules 之后固定装置页的整张模块图要重新求值，首次挂载会超过 waitFor 的默认 1s。
-  await waitFor(() => expect(document.querySelector('#canvas')).not.toBeNull(), { timeout: 4000 })
+  // resetModules 之后固定装置页的整张模块图要重新求值，首次挂载会超过 waitFor 的默认 1s；
+  // 多代理并发时段整机 load 可到 100+，4s 也会被顶破（2026-11-30/12-01 三个车道批各自复现、
+  // 静机单跑恒绿的环境性超时），故给 10s 预算——只放宽墙钟，不放宽断言。
+  await waitFor(() => expect(document.querySelector('#canvas')).not.toBeNull(), { timeout: 10000 })
   expect(screen.queryByTestId('real-shell')).toBeNull()
 
   // 导航引擎 push 新路径（/project/dui）——query 不随 push 保留；此后窗口尺寸变化触发重渲染
