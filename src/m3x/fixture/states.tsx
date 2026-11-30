@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
+import { ChatPane } from '@/m3x/chat/ChatPane'
+import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
@@ -358,4 +360,21 @@ export const C24EmptyChatPane = ({ onBackToCanvas }: { onBackToCanvas?: () => vo
     </div>
     <C24DemoComposer />
   </>
+)
+
+// ---------------- SSOT L1181–1253 的转录演示（l0.chat* / c02-picker，§7.5 任务 5.2） ----------------
+
+// 不动上面的 C24EmptyChatPane / ModelMenuState（共享文件只追加）：本状态经导航引擎走到
+// 「openNode(…, instant) 之后」的稳定态，ImmersiveLayer 的 #pane-chat（.on 由引擎驱动）里挂
+// 真实 ChatPane。数据 = chatDemo（与 SSOT 演示转录逐字对应，经真实渲染路径出 SSOT 的 DOM，
+// 不等的残留登记 interact 归一）；composer 插槽本期先给 sup-01 的静态演示 composer
+// （C24DemoComposer，任务 5.7 换真身）。c02-picker（empty）渲染 C02 选择器入口 + 空转录——
+// data-sup 由固定装置页按 URL 声明的状态名 override（c24-chat 同款，PROP-007 机制），
+// #transcript 由 s22-sup.css 的状态规则隐藏（两侧同机制）。
+export const ChatState = ({ empty }: { empty?: boolean }) => (
+  <ChatPane
+    messages={empty ? [] : CHAT_DEMO_MESSAGES}
+    hasMore={!empty}
+    composer={<C24DemoComposer />}
+  />
 )

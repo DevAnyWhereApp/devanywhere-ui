@@ -12,6 +12,10 @@
 // 四个条件按路由互斥（canvas / project / session 各判各的），「同一时刻只会有一个补稿件状态成立」
 // 由构造保证；若未来出现两个都成立的情形，以层级更深的为准并在报告里说明（§1.1）。
 //
+// c02-picker（第 5 期任务 5.2 登记进 SupStateId）的产品成立条件是「空会话还没有模型」——依赖
+// provider/model 选择状态，随选择器逻辑接线时补进 supStateFor；第 5 期它只在固定装置经
+// override 生效（DesignFixturePage 按 URL 声明的状态名设置，c24-chat 同款）。
+//
 // 与导航引擎的关系：引擎对「会话不存在」的深链维持 L2（修复轮 3 N2 的既定口径，nav.test.tsx
 // 钉死；数据层「查找完成且为空」的信号不存在且禁止改旧数据层）——所以产品里 c24-chat 目前只在
 // 属性上成立（L2 的 #l0 隐藏，空态看不见），可见呈现随第 5 期 5.9「会话 404」接线。固定装置的
@@ -21,7 +25,7 @@ import { useEffect } from 'react'
 import { findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { ConstellationVM } from '@/m3x/viewmodels'
 
-export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript'
+export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript' | 'c02-picker'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

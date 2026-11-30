@@ -4,6 +4,7 @@ import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { api } from '@/shared/api'
+import { ChatPane } from '@/m3x/chat/ChatPane'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
@@ -268,7 +269,16 @@ function M3xWorkspace({ size }: { size: Size }) {
       </div>
       {/* L0 沉浸层的壳（SSOT L1159-1174）：顶栏 trail + .l0-panes 六个面板容器（chat/term/files/git/board/stats）。
           chat 的内容由第 5 期（composer / 转录）填进 #pane-chat；.on 由导航引擎的 setPane 驱动（L2261-2265）。 */}
-      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode} />
+      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode}>
+        {/* 任务 5.2 的登记接线点：会话路由的 L0 chat 面挂真实 ChatPane（转录 + composer 插槽）。
+            真实会话消息的数据接线随任务 5.9（滚动/分页所有权在 useChatSessionState）；本期先立
+            结构（消息形状对齐 useChatMessages 的 ChatMessage）。emptyPicker=false：C02 选择器是
+            补稿件 .sup 载体，产品的成立条件随选择器接线补进 supStateFor——接前不在产品渲染
+            （EmptyStates 的「本期只由固定装置渲染」同款先例），对账载体在固定装置的 c02-picker。 */}
+        {nav.route.name === 'session' && (
+          <ChatPane messages={[]} hasMore={false} emptyPicker={false} />
+        )}
+      </ImmersiveLayer>
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
       <Dock onDock={onDock} onFabAction={onDockFabAction} />

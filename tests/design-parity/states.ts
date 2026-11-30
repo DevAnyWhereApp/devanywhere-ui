@@ -161,4 +161,36 @@ export const STATES: ParityState[] = [
     id: 'l2.orbit-detail', sizes: ['medium'], root: '#orbit',
     interact: "document.querySelector('#orbitRow [data-orb]').click();",
   },
+  // ---------------- 第 5 期转录行（任务 5.2）：SSOT 演示转录 L1181–1253 经真实渲染路径 ----------------
+  // App 一侧由固定装置经导航引擎走到「openNode(…, instant) 之后」的稳定态（l0.shell 同款），
+  // #pane-chat 挂真实 ChatPane（chatDemo 数据）。对账证明的是渲染路径：msg-user / .md /
+  // msg-actions / 工具卡全部由组件在真实管线下产出 SSOT 的 DOM（不等的残留登记 interact 归一）。
+  {
+    id: 'l0.chat', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+  },
+  {
+    // hover 瞬态（Review Focus 5）：.u-actions / .msg-actions 两侧用同一段 interact 定格
+    // （强制 opacity 1，同 l2.node-menu 用 interact 呈现展开态的既有做法）。
+    id: 'l0.chat.hover-actions', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelectorAll('.u-actions,.msg-actions').forEach(function(a){a.style.opacity='1';});",
+  },
+  {
+    // 复制反馈（裁定①）：SSOT 侧「已复制」反馈是 snack（ov.snackbar 第 7 期才建，不在 #transcript
+    // 根内）；App 侧 copied 态按钮的反馈驱动随任务 5.8 收口——本期两侧各自定格自己的反馈、只比
+    // #transcript 根。
+    id: 'l0.chat.copied', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelectorAll('.u-actions,.msg-actions').forEach(function(a){a.style.opacity='1';});",
+  },
+  {
+    // C02 空会话的模型 / Provider 选择器（补稿 CP2 批准；任务 5.2 的入口结构）。visibleOnly +
+    // 整画布 + 归一集同 c24-chat 既有状态（DEV-012 文案 / #l0 origin / .comp-tools 基线），任务 9
+    // 接线后复核。
+    id: 'c02-picker', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c02-picker');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    exempt: ['DEV-012'],
+  },
 ];
