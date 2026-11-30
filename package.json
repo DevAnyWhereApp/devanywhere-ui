@@ -49,8 +49,9 @@
     "prepare": "husky",
     "design:extract": "node scripts/design/extract.mjs",
     "design:check": "node scripts/design/extract.mjs --check",
-    "parity": "playwright test --project=parity",
-    "geometry": "playwright test --project=geometry",
+    "gate:precheck": "bash scripts/gate-precheck.sh",
+    "parity": "npm run gate:precheck && playwright test --project=parity",
+    "geometry": "npm run gate:precheck && playwright test --project=geometry",
     "reachability": "playwright test -c playwright.reachability.config.ts"
   },
   "keywords": [
