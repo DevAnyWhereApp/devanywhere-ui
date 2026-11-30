@@ -8,6 +8,7 @@ import { closeDesignContexts, trackPage } from './harness';
 const OUT = fileURLToPath(new URL('../../src/m3x/generated/', import.meta.url));
 const SSOT_FILE = new URL('../../design-proposals/m3x/design-X1-refine-412.html', import.meta.url).href;
 const SUP01_FILE = new URL('../../design-proposals/m3x/design-X1-412-sup-01.html', import.meta.url).href;
+const SUP02_FILE = new URL('../../design-proposals/m3x/design-X1-412-sup-02.html', import.meta.url).href;
 
 // 手工 page 不回收会滞留在 worker 常驻浏览器里（2026-11-30 事故）。
 test.afterEach(closeDesignContexts);
@@ -39,7 +40,7 @@ function collectRules({ dropHarness, onlySheetId }: { dropHarness: boolean; only
 
 const tally = (rules: string[]) => { const m = new Map<string, number>(); for (const r of rules) m.set(r, (m.get(r) ?? 0) + 1); return m; };
 
-test('切片无损：生成切片解析出的规则 = SSOT 的规则 + 补稿件 sup 段的规则 − 稿架规则', async ({ browser }) => {
+test('切片无损：生成切片解析出的规则 = SSOT 的规则 + sup-01 sup 段 + sup-02 sup 段 − 稿架规则', async ({ browser }) => {
   const bundle = readdirSync(OUT).filter((f) => /^s\d\d-.*\.css$/.test(f)).sort()
     .map((f) => readFileSync(OUT + f, 'utf8')).join('\n');
   expect(bundle).not.toMatch(/<\/?style/);
@@ -52,7 +53,12 @@ test('切片无损：生成切片解析出的规则 = SSOT 的规则 + 补稿件
   const sup: Page = await trackPage(browser);
   await sup.goto(SUP01_FILE);
   const supRules = await sup.evaluate(collectRules, { dropHarness: true, onlySheetId: 'sup' });
-  const expectedAll = [...expected, ...supRules];
+  // 补稿02（CP4 批准）：C30 会话重命名，sup 段切为 s23。本段零新增 CSS（只有注释），CSSOM 不产生规则，
+  // 这里照 onlySheetId 先例照样收段——注释行哪天换成真规则，本测试自动跟上。
+  const sup2: Page = await trackPage(browser);
+  await sup2.goto(SUP02_FILE);
+  const sup2Rules = await sup2.evaluate(collectRules, { dropHarness: true, onlySheetId: 'sup' });
+  const expectedAll = [...expected, ...supRules, ...sup2Rules];
 
   const blank: Page = await trackPage(browser);
   await blank.setContent(`<style>${bundle}</style>`);

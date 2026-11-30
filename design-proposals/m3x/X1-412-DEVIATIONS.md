@@ -35,6 +35,7 @@ App 与设计稿（SSOT：`design-X1-refine-412.html`）不同的每一处都必
 | PROP-006 | 新会话节点的默认标题 | SSOT 演示脚本（L2300）`var n={id:'new-'+(newSeq++),t:'新会话 · 第 '+newSeq+' 号',…}` 先自增再拼接，新建的第一个节点显示「第 2 号」——演示桩的差一，不是设计意图 | App 的标题 `新会话 · 第 N 号`，N 从 1 起（`useCanvasActions` 的内存计数） | 「第 1 号」才是设计意图；演示脚本本身不改 | SSOT 修订（核实后无需改动；App 按设计意图从 1 起） | CP3（2026-11-29，追认） |
 | PROP-007 | 补稿件状态的作用域属性 | 补稿件 `style#sup` 的 71 条状态规则以稿架属性 `#canvas[data-sup="<状态 id>"]` 为作用域（`s22-sup.css` L6 注释原文）；补稿件元素默认 `display:none`，靠它显隐 | 对应补稿状态成立时 App 在 `#canvas` 上如实设同一属性（`supState.ts`），CSS 一字不改，对账两侧同机制 | 属性名沿用补稿件的稿架叫法；改名（如 `data-state`）无功能收益、成本是一次 §5.2 机械修订 + c24 对账重跑——CP3 裁定维持现名，反悔窗口常开（第 5 期派发前最佳） | SSOT 修订（补稿件机制载体；维持 `data-sup` 不改名） | CP3（2026-11-29，维持现名） |
 | DEV-014 | L0 composer 工具条（补稿基线漂移） | 补稿件 sup-01 把 SSOT 基线的 `.comp-tools{overflow-x:visible}`（PROP-001 修订后的 L409）未经 §5.2 改写为 `overflow-x:auto;scrollbar-width:none` | 对账经 `states.ts` 的两侧同段 interact 归一回 SSOT 基线值（c24-chat / c24-transcript）；产品切片走 SSOT 原值 | 补稿执行期的未申报改动（任务 8 发现并申报）；第 9 期回填第二批补稿时修订 sup-01 并按 §5.2 重钉 | SSOT 修订（补稿件待回写） | CP3（2026-11-29，登记并维持归一） |
+| DEV-015 | 回填补稿 | C30 会话重命名界面：SSOT 没有画出（§1.7 C30，CP3 登记的用户裁定项） | 按 §5.2「或新增补稿件」通道，`design-X1-412-sup-02.html` 是产品事实源；其 `style#sup` 段切为 `s23-sup2.css` 进产品级联，对账经 designUrl/openSup | 界面全由 SSOT 既有基元合成（零新增规则），行为提案=Enter 保存/Esc 取消/预填全选 | SSOT 修订（新增补稿件） | CP4（2026-11-30，草案确认） |
 
 ## 待用户决定
 

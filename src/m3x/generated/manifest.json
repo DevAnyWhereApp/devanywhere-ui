@@ -7,6 +7,10 @@
     {
       "path": "design-proposals/m3x/design-X1-412-sup-01.html",
       "sha256": "9e9bd42c72c680b5c3ab7819433c6b8d0e13c554297a5dc83e25c5425c6e2ba5"
+    },
+    {
+      "path": "design-proposals/m3x/design-X1-412-sup-02.html",
+      "sha256": "8274f5fb0b3c8acae4a6b84cb2a3eb06dfaf6f722b50792c4c80a8a5366a08c1"
     }
   ],
   "slices": [
@@ -228,6 +232,11 @@
       "file": "s22-sup.css",
       "source": "design-proposals/m3x/design-X1-412-sup-01.html",
       "sha256": "f98dd625ce5157dcc07fe4ccb0f7f34cc91d3f842312b0669f48d7bd1f3916e2"
+    },
+    {
+      "file": "s23-sup2.css",
+      "source": "design-proposals/m3x/design-X1-412-sup-02.html",
+      "sha256": "b8deb8cb3871423d1231d896b3877e054f8a35fdaaf7e578d289e284ddadfa19"
     }
   ]
 }

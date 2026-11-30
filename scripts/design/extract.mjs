@@ -11,6 +11,8 @@ const SSOT_REL = 'design-proposals/m3x/design-X1-refine-412.html';
 // 补稿件（§5.2「或新增补稿件」通道）：CP2 批准后，它本身是这 17 个状态的产品样式事实源。
 // 它的底是 SSOT 渲染后的 DOM 快照，不切片；只切 <style id="sup"> 段（按标记定位，行号漂移免疫）。
 const SUP01_REL = 'design-proposals/m3x/design-X1-412-sup-01.html';
+// 补稿02（CP4 批准 2026-11-30）：C30 会话重命名界面，同款处理（切 <style id="sup"> 段）。
+const SUP02_REL = 'design-proposals/m3x/design-X1-412-sup-02.html';
 const OUT = join(ROOT, 'src/m3x/generated');
 const PIN = join(ROOT, 'scripts/design/ssot-pin.json');
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
@@ -65,26 +67,37 @@ for (const [name, ranges, opt] of SLICES) {
   files.set(name, css);
 }
 
-// 补稿件切片：只取 <style id="sup"> 段（s22，级联在 s21 之后）。段内若出现稿架选择器属事故，直接失败。
-const supSource = readFileSync(join(ROOT, SUP01_REL), 'utf8');
-const supMatch = supSource.match(/<style id="sup">([\s\S]*?)<\/style>/);
-if (!supMatch) { console.error('补稿件里找不到 <style id="sup"> 段：' + SUP01_REL); process.exit(1); }
-const SUP_CSS = supMatch[1] + '\n';
+// 补稿件切片：只取 <style id="sup"> 段（sup-01 → s22、sup-02 → s23，级联依次排在 s21 之后）。
+// 段内若出现稿架选择器属事故，直接失败。段为空/仅注释也成立：CSS 解析不产生规则，注释原样进级联。
+// 定位按完整标记字样（sup-01 同款正则）——补稿件注释里不得出现该标记字样（会被当成段起点，
+// 咬到下一个 </style> 为止），指代时写 style#sup。
 const HARNESS_LEAK = [/^#toolbar\b/, /^#stage\b/, /^#notesPanel\b/, /^\.tb-/, /^#sizebar\b/, /^#canvas$/];
-for (const m of SUP_CSS.matchAll(/(^|[\n}])\s*([^@{}\n][^{}]*?)\s*\{/g)) {
-  const sel = m[2].split(',')[0].trim().split('\n')[0].trim();
-  if (HARNESS_LEAK.some((re) => re.test(sel))) {
-    console.error(`补稿件 sup 段混入了稿架选择器「${sel}」——稿架样式不得进产品切片。`);
-    process.exit(1);
+const cutSupSegment = (source, rel) => {
+  const m = source.match(/<style id="sup">([\s\S]*?)<\/style>/);
+  if (!m) { console.error('补稿件里找不到 <style id="sup"> 段：' + rel); process.exit(1); }
+  const css = m[1] + '\n';
+  for (const rule of css.matchAll(/(^|[\n}])\s*([^@{}\n][^{}]*?)\s*\{/g)) {
+    const sel = rule[2].split(',')[0].trim().split('\n')[0].trim();
+    if (HARNESS_LEAK.some((re) => re.test(sel))) {
+      console.error(`补稿件 sup 段混入了稿架选择器「${sel}」——稿架样式不得进产品切片。`);
+      process.exit(1);
+    }
   }
-}
-files.set('s22-sup.css', SUP_CSS);
+  return css;
+};
+const supSource = readFileSync(join(ROOT, SUP01_REL), 'utf8');
+files.set('s22-sup.css', cutSupSegment(supSource, SUP01_REL));
+const sup2Source = readFileSync(join(ROOT, SUP02_REL), 'utf8');
+// 补稿02（C30）：零新增 CSS——sup 段只有一行注释，切片文件成立且不产生任何规则。
+files.set('s23-sup2.css', cutSupSegment(sup2Source, SUP02_REL));
 
-files.set('index.css', SLICES.map(([name]) => `@import "./${name}";`).join('\n') + '\n' + '@import "./s22-sup.css";\n');
+files.set('index.css', SLICES.map(([name]) => `@import "./${name}";`).join('\n') + '\n' + '@import "./s22-sup.css";\n' + '@import "./s23-sup2.css";\n');
 // <symbol> 集合，原样（SSOT sprite）。补稿件的 <defs> 对 SSOT 有增量——sup-01 给自己的状态新画了
 // 图标（任务 8 的 C24 空态引用了 i-archive，SSOT L1007-1078 里没有）。把 sup 的 defs 里 SSOT 没有
 // 的 symbol 逐字追加进来（追加-only：SSOT 已有的不重复、不动），保证补稿状态引用的图标在产品
 // sprite 里都存在。任务 8 裁定，报告「sprite 增量」一节。
+// sup-02 的 defs 对 SSOT 无增量（它引用的 i-archive 已由 sup-01 的增量带入，其余全是 SSOT 既有
+// symbol），故增量处理只对 sup-01；若未来 sup-02 新画图标，走 §5.2 修订后在此同样追加。
 files.set('sprite.inner.html', lines(1009, 1080));   // CP3 修订后 +2
 {
   const supSymbols = supSource.match(/<symbol id="i-[\w-]+"[\s\S]*?<\/symbol>/g) ?? [];
@@ -110,10 +123,14 @@ files.set('demo-data.json', JSON.stringify(sandbox.__demo, null, 2) + '\n');
 
 const manifest = {
   ssot: { path: SSOT_REL, sha256: sha256(source) },
-  supplements: [{ path: SUP01_REL, sha256: sha256(supSource) }],
+  supplements: [
+    { path: SUP01_REL, sha256: sha256(supSource) },
+    { path: SUP02_REL, sha256: sha256(sup2Source) },
+  ],
   slices: [
     ...SLICES.map(([name, ranges]) => ({ file: name, ranges, sha256: sha256(files.get(name)) })),
-    { file: 's22-sup.css', source: SUP01_REL, sha256: sha256(SUP_CSS) },
+    { file: 's22-sup.css', source: SUP01_REL, sha256: sha256(files.get('s22-sup.css')) },
+    { file: 's23-sup2.css', source: SUP02_REL, sha256: sha256(files.get('s23-sup2.css')) },
   ],
 };
 files.set('manifest.json', JSON.stringify(manifest, null, 2) + '\n');
@@ -123,12 +140,17 @@ const pin = JSON.parse(readFileSync(PIN, 'utf8'));
 const changed = [];
 if (manifest.ssot.sha256 !== pin.sha256) changed.push(`SSOT ${manifest.ssot.sha256}`);
 if (manifest.supplements[0].sha256 !== pin.sup01) changed.push(`补稿01 ${manifest.supplements[0].sha256}`);
+if (manifest.supplements[1].sha256 !== pin.sup02) changed.push(`补稿02 ${manifest.supplements[1].sha256}`);
 if (changed.length > 0) {
   if (!args.has('--accept-ssot')) {
     console.error(`设计事实源的 sha256 已变（${changed.join('；')}）。先走 §5.2 修订协议，再用 --accept-ssot。`);
     process.exit(1);
   }
-  writeFileSync(PIN, JSON.stringify({ sha256: manifest.ssot.sha256, sup01: manifest.supplements[0].sha256 }) + '\n');
+  writeFileSync(PIN, JSON.stringify({
+    sha256: manifest.ssot.sha256,
+    sup01: manifest.supplements[0].sha256,
+    sup02: manifest.supplements[1].sha256,
+  }) + '\n');
 }
 
 let stale = false;

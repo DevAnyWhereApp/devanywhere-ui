@@ -1,40 +1,40 @@
 /// <reference types="node" />
 // tests/design-parity/sup-states.spec.ts
 // 第一批回填补稿（CP2 批准 2026-11-28）：17 个状态全部可经 openSup 驱动并渲染出各自的特征内容。
+// 第二批（CP4 批准 2026-11-30）：C30 会话重命名（sup-02），同款 openSup 驱动。
 // 这是对"批准了什么"的锁定：补稿件里任何状态坏掉，这里先于对账报警。
 // 各状态的 App 侧固定装置随其所属表面施工（3.9 空态 → C24，6.2 CLI → C01，5.4 → C10，7.4 → C21、7.6 → C28、
-// 7.8 → C18、5.2 → C02、3.1 → C29），到时在 states.ts 里登记 designUrl: SUP01_URL + 对应 designSetup。
+// 7.8 → C18、5.2 → C02、3.1 → C29，1.7 C30 → sup-02），到时在 states.ts 里登记 designUrl + 对应 designSetup。
 import { test, expect } from '@playwright/test';
-import { SUP01_URL } from './harness';
+import { SUP01_URL, SUP02_URL } from './harness';
 
-// 状态 → 特征选择器（设计侧）。与补稿件的 SUPS 表一一对应；新增状态必须同时进这两处。
-const EXPECTED: Array<[string, string | null]> = [
-  ['c24-l2', '.sup-empty-canvas'],
-  ['c24-l1', '.sup-empty-sess'],
-  ['c24-chat', '.sup-empty-chat'],
-  ['c24-transcript', '.sup-empty-transcript'],
-  ['c02-picker', '.sup-picker'],
-  ['c10-question', '.sup-qpanel-question'],
-  ['c10-elicitation', '.sup-qpanel-elicitation'],
-  ['c21-setup', '#scrLogin .login-card.sup'],
-  ['c28-wizard1', '#dlgWizard .dlg'],
-  ['c28-wizard2', '#dlgWizard .dlg'],
-  ['c18-l1', '.sess-filters.sup'],
-  ['c18-node-menu', null],               // 复用 SSOT 的节点菜单标记，特征 = 打开的 [data-nodemenu]
-  ['c18-search-recent', '.sup-sv-recent'],
-  ['c18-search-content', '.sup-sv-content'],
-  ['c18-search-archived', '.sup-sv-archived'],
-  ['c01-cli', '#trailNodeCli'],
-  ['c29-layout', '.constellation.sup[data-proj="sup0"]'],
+// 状态 → [事实源 URL, 特征选择器（设计侧）]。与补稿件的 SUPS 表一一对应；新增状态必须同时进这两处。
+const EXPECTED: Array<[string, string, string | null]> = [
+  ['c24-l2', SUP01_URL, '.sup-empty-canvas'],
+  ['c24-l1', SUP01_URL, '.sup-empty-sess'],
+  ['c24-chat', SUP01_URL, '.sup-empty-chat'],
+  ['c24-transcript', SUP01_URL, '.sup-empty-transcript'],
+  ['c02-picker', SUP01_URL, '.sup-picker'],
+  ['c10-question', SUP01_URL, '.sup-qpanel-question'],
+  ['c10-elicitation', SUP01_URL, '.sup-qpanel-elicitation'],
+  ['c21-setup', SUP01_URL, '#scrLogin .login-card.sup'],
+  ['c28-wizard1', SUP01_URL, '#dlgWizard .dlg'],
+  ['c28-wizard2', SUP01_URL, '#dlgWizard .dlg'],
+  ['c18-l1', SUP01_URL, '.sess-filters.sup'],
+  ['c18-node-menu', SUP01_URL, null],               // 复用 SSOT 的节点菜单标记，特征 = 打开的 [data-nodemenu]
+  ['c18-search-recent', SUP01_URL, '.sup-sv-recent'],
+  ['c18-search-content', SUP01_URL, '.sup-sv-content'],
+  ['c18-search-archived', SUP01_URL, '.sup-sv-archived'],
+  ['c01-cli', SUP01_URL, '#trailNodeCli'],
+  ['c29-layout', SUP01_URL, '.constellation.sup[data-proj="sup0"]'],
+  // 第二批（CP4）：sup-02 的 C30 会话重命名。零新增 CSS，特征 = 对话框本体（全由 SSOT 基元合成）。
+  ['c30-rename', SUP02_URL, '#dlgRename .dlg'],
 ];
 
-test.beforeEach(async ({ page }) => {
-  await page.goto(SUP01_URL);
-  await page.waitForSelector('#tbNav .tb-btn');
-});
-
-for (const [id, sel] of EXPECTED) {
+for (const [id, url, sel] of EXPECTED) {
   test(`补稿状态 ${id} 可驱动且特征内容可见`, async ({ page }) => {
+    await page.goto(url);
+    await page.waitForFunction(() => typeof (window as any).openSup === 'function');
     await page.evaluate((sid) => (window as any).openSup(sid), id);
 
     const info = await page.evaluate(([sid, selector]) => {
@@ -61,6 +61,15 @@ for (const [id, sel] of EXPECTED) {
 }
 
 test('补稿件的状态清单与锁定清单一致（多出或漏登记都报警）', async ({ page }) => {
+  // sup-01：状态清单是稿架工具条 #tbNav 的按钮集合
+  await page.goto(SUP01_URL);
+  await page.waitForSelector('#tbNav .tb-btn');
   const navIds = await page.$$eval('#tbNav .tb-btn', (els) => els.map((b) => b.getAttribute('data-sup')));
-  expect(new Set(navIds)).toEqual(new Set(EXPECTED.map(([id]) => id)));
+  expect(new Set(navIds)).toEqual(new Set(EXPECTED.filter(([, u]) => u === SUP01_URL).map(([id]) => id)));
+
+  // sup-02：没有稿架工具条，页面把 SUPS 状态表挂上 window 供对账
+  await page.goto(SUP02_URL);
+  await page.waitForFunction(() => typeof (window as any).SUPS === 'object');
+  const sup2Ids = await page.evaluate(() => Object.keys((window as any).SUPS));
+  expect(new Set(sup2Ids)).toEqual(new Set(EXPECTED.filter(([, u]) => u === SUP02_URL).map(([id]) => id)));
 });
