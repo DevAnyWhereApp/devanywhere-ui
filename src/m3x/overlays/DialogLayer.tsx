@@ -4,9 +4,10 @@ import { cx } from '@/m3x/ui/cx'
 
 // 第 7 期任务 1：通用对话框容器（上位计划 §7.5 表 7.1 的 .dialog-layer / .dlg-scrim / .dlg，
 // DOM 对照 SSOT L1676-1681 的 #dlgConfirm/#dlgWorktree 写法）。
-// 焦点陷阱 / Esc / 滚动锁三件套自 src/shared/ui/Dialog.tsx:101,122-174 原样移植（同一条
-// FOCUSABLE_SELECTOR、capture 阶段 stopPropagation、Tab 首尾循环、body.style.overflow 还原、
-// 关闭还焦）——不做任何「改进」。
+// 焦点陷阱 / Esc / 滚动锁三件套自 src/shared/ui/Dialog.tsx:101,110-163 原样移植
+// （=上位计划圈定 125-157 + 关闭还焦 110-120；165-174 打开自动聚焦不在移植范围，见尾注；
+// 同一条 FOCUSABLE_SELECTOR、capture 阶段 stopPropagation、Tab 首尾循环、body.style.overflow
+// 还原、关闭还焦）——不做任何「改进」。
 // Esc 有两条通道：本容器的 capture 先行并拦截（stopPropagation），keyboard.ts 的 bubble 兜底
 // 不再收到；同一对话框只能关一次（dialogLayer.test 钉住）。关闭动作统一走 onClose（状态关闭，
 // 第 3 期台账 L181 裁定：React 状态持有的层不许摘类）。

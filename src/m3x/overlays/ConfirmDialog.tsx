@@ -17,7 +17,7 @@ type ConfirmDialogProps = {
   onConfirm?: () => void
 }
 
-// 确认对话框（SSOT 的 #dlgConfirm，L1671–1678）：遮罩 + 居中的 .dlg[role=alertdialog]。
+// 确认对话框（SSOT 的 #dlgConfirm，L1676–1681）：遮罩 + 居中的 .dlg[role=alertdialog]。
 // 第 7 期起由 DialogLayer 承载（焦点陷阱 / Esc / 滚动锁 / [data-dlg-close] 与 scrim 关闭都在容器里），
 // 这里只管内容结构——DOM 输出不变（ov.confirm 对账 12 例是硬门禁）。Esc / scrim / 取消钮统一走
 // DialogLayer 的 onClose → onCancel（状态关闭，App 里是 canvas.cancelDelete）；确认钮不关容器
