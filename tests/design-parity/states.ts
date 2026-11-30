@@ -202,4 +202,31 @@ export const STATES: ParityState[] = [
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
     interact: "document.querySelector('#transcript .toolcard .tc-head').click();",
   },
+  // ---------------- 第 5 期权限卡与 C10 两面板（任务 5.4） ----------------
+  {
+    // 权限横幅（SSOT #permPending L1263–1273）。设计侧 designSetup 调全局 showPerm()（L2505：
+    // display:block + pop class）呈现；App 侧无 interact——固定装置的 ChatPermState 直接挂出
+    // 同构 comp-top（PermCard visible + pop，其余 comp-top 孩子照 C24DemoComposer 逐字保留）。
+    // W1 对 .comp-top 全子树（含隐藏元素与内联样式）逐元素比对。
+    id: 'l0.chat.perm', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true); showPerm();',
+  },
+  {
+    // C10 两面板（补稿 CP2 批准）。visibleOnly + 整画布 + 归一集同 c02-picker 既有状态：
+    // DEV-012 文案 / #l0 origin / .comp-tools 基线。子计划 Step 5 片段未写归一集，但整画布
+    // 对账的 L0 壳与 c02-picker 同构（bubbleDemoBtn 文案与 #l0 内联 origin 不归一必红），
+    // 照既有口径补，登记进报告「超出计划字面」。面板 .sup 常挂于 #pane-chat（composer 之前），
+    // 可见性由 data-sup 切片规则决定（App 侧 override 设同名属性，sup-01 同机制）。
+    id: 'c10-question', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c10-question');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    exempt: ['DEV-012'],
+  },
+  {
+    // 同 c10-question。
+    id: 'c10-elicitation', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c10-elicitation');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    exempt: ['DEV-012'],
+  },
 ];

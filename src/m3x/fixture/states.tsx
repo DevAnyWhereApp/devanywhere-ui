@@ -2,6 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ChatPane } from '@/m3x/chat/ChatPane'
+import { PermCard } from '@/m3x/chat/perm/PermCard'
+import { QuestionPanel } from '@/m3x/chat/perm/QuestionPanel'
+import { ElicitationPanel } from '@/m3x/chat/perm/ElicitationPanel'
 import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
@@ -376,5 +379,90 @@ export const ChatState = ({ empty }: { empty?: boolean }) => (
     messages={empty ? [] : CHAT_DEMO_MESSAGES}
     hasMore={!empty}
     composer={<C24DemoComposer />}
+  />
+)
+
+// ---------------- 任务 4（§7.5 5.4）：权限卡与 C10 两面板（l0.chat.perm / c10-*） ----------------
+
+// l0.chat.perm：comp-top 呈现 #permPending——SSOT designSetup「openNode(…); showPerm();」
+// （showPerm = L2505：display:block + pop class）之后的稳定态。App 侧无 interact（子计划 Step 5
+// 片段原文），permcard 由 PermCard 组件（src/m3x/chat/perm/PermCard.tsx，props: visible + pop）
+// 直接挂出；演示内容逐字取自 SSOT L1263–1273 的静态标记。comp-top 其余孩子（空 steer-slot、
+// 无 .show 的 qcard、隐藏 attRow）照 C24DemoComposer 同款逐字保留——W1 骨架对 .comp-top 全子树
+// （含隐藏元素与内联样式）逐元素比对；inputcard 不在比对根（root = '.comp-top'）内，省略。
+const PERM_DEMO = {
+  title: 'Bash 命令请求权限',
+  description: 'npm run bench -- --save',
+  rule: '规则：Bash(npm run *)',
+  input: '{"command":"npm run bench -- --save","cwd":"…/devanywhere-ui","timeout":120000}',
+} as const
+
+const PermDemoComposer = () => (
+  <div className="composer" id="composer">
+    <div className="comp-top" id="compTop">
+      <div className="steer-slot" id="steerArea" />
+      <div className="qcard" id="qcard">
+        <svg className="ic s18" style={{ color: 'var(--on-surface-var)' }}><use href="#i-clock" /></svg>
+        <span className="qc-t"><span className="qc-msg" id="qMsg">排队中 · 修复 Chat 流式 Markdown 抖动（续）</span></span>
+        <button className="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg className="ic s16"><use href="#i-bolt" /></svg></button>
+      </div>
+      <PermCard {...PERM_DEMO} visible pop onDecide={(decision) => console.info('[fixture] perm decision:', decision)} />
+      <div className="att-row" id="attRow" style={{ display: 'none' }}>
+        <span className="chip x">src/fixture/stream.json<button className="cx" aria-label="移除附件"><svg className="ic s14"><use href="#i-close" /></svg></button></span>
+      </div>
+    </div>
+  </div>
+)
+
+export const ChatPermState = () => (
+  <ChatPane messages={CHAT_DEMO_MESSAGES} hasMore composer={<PermDemoComposer />} />
+)
+
+// c10-question / c10-elicitation（补稿 CP2 批准）：qpanel 两面板顶替 composer 的位置
+// （s22-sup 的 data-sup 规则：面板 display:block、composer display:none）。两个 .sup 常挂、
+// 由状态规则决定谁可见（sup-01 静态标记同款——面板本体在 #pane-chat 里、composer 之前，
+// 演示转录照常可见）；data-sup 由固定装置页按 URL 声明的状态名 override（c02-picker 同款）。
+// 面板演示数据逐字取自 sup-01 L1636–1681：第一题选项 1 预选（qp-opt.sel）、elicitation 常显
+// 演示错误行；第二题（补稿静态不可见）给占位内容供逐题推进语义。
+const QUESTION_DEMO_OPTIONS = [
+  { label: '浏览器录屏逐帧对比', description: '最直观 · 需要手动录 2 分钟' },
+  { label: 'Performance 面板采样', description: '量化帧间隔 · 可以自动化' },
+  { label: '两种都做' },
+] as const
+
+const ELICITATION_DEMO_FIELDS = [
+  { key: 'org', label: '组织', kind: 'text', initial: 'devanywhere' },
+  { key: 'repo', label: '仓库', kind: 'text', initial: 'devanywhere-ui' },
+  { key: 'scope', label: '访问范围', kind: 'choice', choices: ['只读', '读写'], initial: 0 },
+  { key: 'issueWrite', label: '同时启用 issue 写入', kind: 'boolean', initial: false, ariaLabel: 'issue 写入' },
+] as const
+
+// panel prop 不需要：两个 .sup 常挂，可见性由 data-sup 的切片规则决定（sup-01 同机制）。
+export const ChatPanelState = () => (
+  <ChatPane
+    messages={CHAT_DEMO_MESSAGES}
+    hasMore
+    composer={
+      <>
+        <QuestionPanel
+          questions={[
+            { question: '验证抖动修复，你想用哪种方式？', options: [...QUESTION_DEMO_OPTIONS] },
+            { question: '结果怎么归档？', options: [{ label: '写入周报' }, { label: '只留在会话里' }] },
+          ]}
+          initialSelections={{ 0: ['浏览器录屏逐帧对比'] }}
+          onDecide={(decision) => console.info('[fixture] question decision:', decision)}
+        />
+        <ElicitationPanel
+          title="github-mcp 请求输入"
+          tag="MCP"
+          message="连接仓库前，需要你确认组织与访问范围。"
+          fields={[...ELICITATION_DEMO_FIELDS]}
+          error="组织名只能包含字母、数字与连字符"
+          hint="由 MCP 服务器发起 · 令牌不会显示在页面里"
+          onDecide={(decision) => console.info('[fixture] elicitation decision:', decision)}
+        />
+        <C24DemoComposer />
+      </>
+    }
   />
 )

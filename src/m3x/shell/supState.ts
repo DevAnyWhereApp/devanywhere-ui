@@ -16,6 +16,10 @@
 // provider/model 选择状态，随选择器逻辑接线时补进 supStateFor；第 5 期它只在固定装置经
 // override 生效（DesignFixturePage 按 URL 声明的状态名设置，c24-chat 同款）。
 //
+// c10-question / c10-elicitation（第 5 期任务 5.4 登记进 SupStateId）的产品成立条件是「会话里
+// 挂着 AskUserQuestion / MCP elicitation 的待答请求」——依赖会话运行状态，随任务 9 的接线补进
+// supStateFor；第 5 期与 c02-picker 同款，只在固定装置经 override 生效。
+//
 // 与导航引擎的关系：引擎对「会话不存在」的深链维持 L2（修复轮 3 N2 的既定口径，nav.test.tsx
 // 钉死；数据层「查找完成且为空」的信号不存在且禁止改旧数据层）——所以产品里 c24-chat 目前只在
 // 属性上成立（L2 的 #l0 隐藏，空态看不见），可见呈现随第 5 期 5.9「会话 404」接线。固定装置的
@@ -25,7 +29,14 @@ import { useEffect } from 'react'
 import { findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { ConstellationVM } from '@/m3x/viewmodels'
 
-export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript' | 'c02-picker'
+export type SupStateId =
+  | 'c24-l2'
+  | 'c24-l1'
+  | 'c24-chat'
+  | 'c24-transcript'
+  | 'c02-picker'
+  | 'c10-question'
+  | 'c10-elicitation'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

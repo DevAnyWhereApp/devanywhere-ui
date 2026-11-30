@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ChatState, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatState, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -49,10 +49,11 @@ export default function DesignFixturePage() {
   const theme = oneOf(q.get('theme'), THEMES, 'spring')
   const state = q.get('state') ?? ''
   // C24 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 → level 1、c24-chat/c24-transcript → level 0；
-  // c02-picker → level 0，任务 5.2 登记）
+  // c02-picker → level 0，任务 5.2 登记；c10-question/c10-elicitation → level 0，任务 5.4 登记）
   const level: ZoomLevel =
     state.startsWith('l1.') || state === 'c24-l1' ? 1
-    : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c02-picker' ? 0
+    : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c02-picker'
+      || state === 'c10-question' || state === 'c10-elicitation' ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50
   const kind = oneOf<StressKind>(q.get('kind'), STRESS_KINDS, 'sessions50')
@@ -144,6 +145,14 @@ export default function DesignFixturePage() {
       drivenRef.current = state
       nav.openNode(node.id, { instant: true })
     }
+    // c10-question / c10-elicitation（任务 5.4）：SUPS 表 level 0——同 c02-picker 走 openNode
+    // 稳定态，qpanel 面板由 ChatPanelState 渲染（data-sup 走 override）。
+    if (state === 'c10-question' || state === 'c10-elicitation') {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+    }
   }, [state, constellations, nav])
 
   // 补稿件状态属性（任务 8）：对 C24 状态由成立条件算出（c24-chat 用 URL 声明的状态名 override，
@@ -153,8 +162,12 @@ export default function DesignFixturePage() {
     route: nav.route,
     pane: nav.pane,
     // c02-picker（任务 5.2）：产品的「空会话无模型」成立条件随选择器逻辑接线（fixture 演示
-    // 与 c24-chat 同款，走 URL 声明的状态名 override）。
-    override: state === 'c24-chat' ? 'c24-chat' : state === 'c02-picker' ? 'c02-picker' : undefined,
+    // 与 c24-chat 同款，走 URL 声明的状态名 override）。c10-*（任务 5.4）同款：产品成立条件
+    // 随任务 9 的会话接线，本期 override。
+    override: state === 'c24-chat' ? 'c24-chat'
+      : state === 'c02-picker' ? 'c02-picker'
+      : state === 'c10-question' || state === 'c10-elicitation' ? state
+      : undefined,
   })
 
   const sel = trailOf(constellations, nav.route)
@@ -183,7 +196,7 @@ export default function DesignFixturePage() {
             FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。c02-picker
             （任务 5.2）与 l0.* 同款：L0 的引擎动作（openNode 的 zfocus / origin 基准）指向 #world，
             没有它导航引擎整体不动作。 */}
-        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state.startsWith('l0.') || state === 'c02-picker' ? <WorldState /> : null}
+        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' ? <WorldState /> : null}
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
@@ -237,7 +250,12 @@ export default function DesignFixturePage() {
         {(state === 'l0.chat' || state === 'l0.chat.hover-actions' || state === 'l0.chat.copied' || state === 'l0.chat.tool-open') && (
           <ChatState />
         )}
-        {state === 'c02-picker' && <ChatState empty />}
+        {/* 任务 5.4 的权限卡演示：comp-top 挂 PermCard（visible + pop，SSOT showPerm 之后的稳定态），
+            转录照常（root 是 .comp-top，不参与比对但保持同构）。 */}
+        {state === 'l0.chat.perm' && <ChatPermState />}
+        {/* 任务 5.4 的 C10 两面板（补稿）：面板 .sup 常挂、可见性由 data-sup 的切片规则决定
+            （sup-01 同机制），data-sup 走上面的 override；composer 同挂但被规则隐藏。 */}
+        {(state === 'c10-question' || state === 'c10-elicitation') && <ChatPanelState />}
         {/* C24 的 L0 内容（任务 8）：两个空态块 + 演示 composer（states.tsx 的对账载体）；「返回画布」
             接导航引擎（补充说明 §1.2 的 toCanvas(false)）。 */}
         {(state === 'c24-chat' || state === 'c24-transcript') && (
