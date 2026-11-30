@@ -230,6 +230,24 @@ test('hide() 立即摘类；hide 后再 show 位置重新初始化（可观察�
   assert.equal(ring().style.left, '620px', '重新 show 位置重新初始化（prHide 把 prX/prY 归零语义）')
 })
 
+test('外部摘 .show（nav 引擎 prHide 路径，useM3xNav 只摘类不复位）后再 show → 位置重新初始化（P2① 补偿分支 PreviewRing.tsx:123-126 直接钉住）', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] })
+  const { controller } = mountRing()
+  stubL2Rect()
+
+  show(controller, 'dui-1')
+  act(() => { vi.advanceTimersByTime(16) })
+  assert.equal(ring().style.left, '620px')
+  ring().style.left = '999px' // 漂移
+  // 外部摘 .show（引擎 prHide：只摘类、不复位 spring 位置——与 controller.hide() 的归零路径不同源）
+  ring().classList.remove('show')
+  assert.ok(!ring().classList.contains('show'))
+
+  show(controller, 'dui-1')
+  act(() => { vi.advanceTimersByTime(16) })
+  assert.equal(ring().style.left, '620px', 'show() 不可见时归零重初始化：left 被重写回 620')
+})
+
 test('World 三级透传（World→Constellation→Node）+ World 内部闭环：真实 mouseenter 呈现预览环（SSOT L1966）', () => {
   render(
     <div id="canvas" data-size="expanded">

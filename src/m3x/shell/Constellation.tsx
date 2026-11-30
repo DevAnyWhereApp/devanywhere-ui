@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react'
 
 import { Node, type NodeMenuAction } from '@/m3x/shell/Node'
+import type { SaveNodePosition } from '@/m3x/shell/nodeDrag'
 import type { PreviewRingController } from '@/m3x/shell/PreviewRing'
 import { Icon } from '@/m3x/ui/Icon'
 import { acc, type ConstellationVM } from '@/m3x/viewmodels'
@@ -17,9 +18,11 @@ export type ConstellationProps = {
   onRenameRequest?: (nodeId: string, projectId: string) => void
   onNodeMenuAction?: (action: NodeMenuAction, nodeId: string, projectId: string) => void
   onBubbleRequest?: (nodeId: string, projectId: string) => void
+  /** 拖动落盘（任务 4.3）：透传给 Node 的 pointer 层（App 包装 canvas.onNodeMoved + layoutVersion）。 */
+  onSaveNodePosition?: SaveNodePosition
 }
 
-export function Constellation({ vm, rng, preview, onOpenProject, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest }: ConstellationProps) {
+export function Constellation({ vm, rng, preview, onOpenProject, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, onSaveNodePosition }: ConstellationProps) {
   return (
     <section
       className="constellation"
@@ -62,6 +65,7 @@ export function Constellation({ vm, rng, preview, onOpenProject, onOpenNode, onR
             onRenameRequest={onRenameRequest}
             onNodeMenuAction={onNodeMenuAction}
             onBubbleRequest={onBubbleRequest}
+            onSaveNodePosition={onSaveNodePosition}
           />
         ))}
       </div>

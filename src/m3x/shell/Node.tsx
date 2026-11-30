@@ -1,13 +1,19 @@
 // src/m3x/shell/Node.tsx —— 会话节点 = SSOT nodeHTML（L1922-1937）套在外层 article（L1988）里，
 // 加微漂动画的内联 duration/delay（L1992-1994，RM 时不写）。
 // 事件层是 bindNode（L1938-1966）的逐字移植（任务 5）：click/dblclick/.node-more 开合/data-nact 分发；
-// pointerdown 拖动（任务 4.3）与 mouseenter/leave 预览环（任务 4.2）留待对应任务。
+// pointerdown 拖动与长按是任务 4.3 的移植（onNodeDown L2015-2043 / armLongPress L2045-2061）；
+// mouseenter/leave 预览环（任务 4.2）。
 // .open / aria-expanded 与导航引擎的 .show 一样走 classList/setAttribute（SSOT 同款，不进 React 状态）。
 // 与 SSOT 的不同：关掉其它打开着的节点菜单时，把它们 .node-more 的 aria-expanded 一并复位
 // （SSOT 只摘 class，留下 aria 与实际开合不一致的原型缺陷；补充说明裁定 3 的「始终一致」测试要求）。
+// 拖动落盘（SSOT 无对应函数，上位计划 4.3 锁定范围）：up 且 moved 时把终点 px 经 dragPxToLayoutPos
+// 换算成 %，经 onSaveNodePosition 一次写入（Review Focus 3：writeUserPreference 是服务端同步请求，
+// 不在 pointermove 高频写）。armLongPress 在 SSOT 是无调用的死代码，按其函数语义接到节点
+// pointerdown（PROP-008，CP4 裁定②a 已批准：compact、450ms、移动 >8px 或抬起取消 → onBubbleRequest）。
 import { Fragment, useEffect, useRef, type CSSProperties } from 'react'
 
 import { prefersReducedMotion } from '@/m3x/motion/reducedMotion'
+import { clampDragPos, DRAG_THRESHOLD_PX, dragPxToLayoutPos, LONG_PRESS_CANCEL_PX, LONG_PRESS_MS, type SaveNodePosition } from '@/m3x/shell/nodeDrag'
 import type { PreviewRingController } from '@/m3x/shell/PreviewRing'
 import { Icon } from '@/m3x/ui/Icon'
 import { acc, type NodeVM } from '@/m3x/viewmodels'
@@ -29,6 +35,8 @@ export type NodeProps = {
   onNodeMenuAction?: (action: NodeMenuAction, nodeId: string, projectId: string) => void
   /** bubble 动作与 compact 双击（Bubbles 第 8 期，回调占位）。 */
   onBubbleRequest?: (nodeId: string, projectId: string) => void
+  /** 拖动落盘（任务 4.3）：pointerup 且 moved 时以 % 被调恰一次（App 包装 canvas.onNodeMoved）。 */
+  onSaveNodePosition?: SaveNodePosition
   /** Expanded 预览环控制器（第 4 期任务 4.2；World 内部闭环，不出 World）：hover 层消费。 */
   preview?: PreviewRingController
 }
@@ -43,18 +51,23 @@ const MENU_ITEMS: ReadonlyArray<{ nact: NodeMenuAction; icon: string; label: str
   { nact: 'delete', icon: 'i-delete', label: '删除…', danger: true },
 ]
 
-// SSOT 的 el._moved 由 onNodeDown（拖动，任务 4.3）写；本任务只保留判定。
-type MovableArticle = HTMLElement & { _moved?: boolean }
+// SSOT 的 el._moved（拖动，L2026/L2038）与 el._lpBound（长按一次性绑定守卫，L2046）由 pointer 层写。
+type MovableArticle = HTMLElement & { _moved?: boolean; _lpBound?: boolean }
 
-// SSOT L1946 的 size()：读 #canvas[data-size]
+// SSOT L2037/L2038 的两段定时器（摘 .settle / 清 _moved）
+const SETTLE_MS = 520
+const MOVED_CLEAR_MS = 60
+
+// SSOT L1946/L2153 的 size()：读 #canvas[data-size]
 const isCompact = (): boolean => document.getElementById('canvas')?.getAttribute('data-size') === 'compact'
+const isExpanded = (): boolean => document.getElementById('canvas')?.getAttribute('data-size') === 'expanded'
 
-export function Node({ node: n, projectId, projectName, rng = Math.random, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, preview }: NodeProps) {
+export function Node({ node: n, projectId, projectName, rng = Math.random, onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, onSaveNodePosition, preview }: NodeProps) {
   const rootRef = useRef<HTMLElement | null>(null)
   // 回调 ref（oxlint react/refs 禁渲染期写 ref）：监听器闭包只读最新值，不随重渲染重挂
-  const cbRef = useRef({ onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, preview })
+  const cbRef = useRef({ onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, onSaveNodePosition, preview })
   useEffect(() => {
-    cbRef.current = { onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, preview }
+    cbRef.current = { onOpenNode, onRenameRequest, onNodeMenuAction, onBubbleRequest, onSaveNodePosition, preview }
   })
 
   // bindNode（L1938-1966）
@@ -131,6 +144,126 @@ export function Node({ node: n, projectId, projectName, rng = Math.random, onOpe
       el.removeEventListener('mouseleave', onMouseLeave)
     }
   }, [n.id])
+
+  // 拖动层 = onNodeDown（L2015-2043）逐字移植：button≠0 忽略；.node-more/.menu 目标忽略；
+  // 仅 expanded；fr/nr 取 rect 记 ox/oy；mm 过阈值（L2025）后置 _moved、加 .dragging、
+  // transition='none'、clamp（L2027-2028）后写 px left/top、preview?.hide()；up 摘 .dragging、
+  // 恢复 transition、加 .settle、520ms 摘（RM 同处理）、60ms 清 _moved。document 级监听
+  // pointerdown 时挂、up 时摘（SSOT 同款）；卸载时若拖动进行中一并摘（React 化补充）。
+  // 持久化（SSOT 无对应函数，上位计划 4.3 锁定范围）：up 且 moved 时 dragPxToLayoutPos 换算
+  // 终点 px → 经 onSaveNodePosition 一次写入（Review Focus 3）。
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const id = n.id
+    let detachDocument: (() => void) | null = null
+    const onNodeDown = (e: PointerEvent) => {
+      if (e.button !== undefined && e.button !== 0) return
+      const t = e.target as Element | null
+      if (t?.closest('.node-more') || t?.closest('.menu')) return
+      if (!isExpanded()) return
+      const field = el.parentElement
+      if (!field) return
+      const startX = e.clientX
+      const startY = e.clientY
+      let moved = false
+      const fr = field.getBoundingClientRect()
+      const nr = el.getBoundingClientRect()
+      const ox = nr.left - fr.left
+      const oy = nr.top - fr.top
+      let nx = ox
+      let ny = oy
+      const mm = (ev: PointerEvent) => {
+        const dx = ev.clientX - startX
+        const dy = ev.clientY - startY
+        if (!moved && Math.abs(dx) + Math.abs(dy) < DRAG_THRESHOLD_PX) return
+        if (!moved) {
+          moved = true
+          ;(el as MovableArticle)._moved = true
+          el.classList.add('dragging')
+          el.style.transition = 'none'
+        }
+        const clamped = clampDragPos(ox, oy, dx, dy, fr.width, fr.height, nr.width, nr.height)
+        nx = clamped.nx
+        ny = clamped.ny
+        el.style.left = nx + 'px'
+        el.style.top = ny + 'px'
+        cbRef.current.preview?.hide()
+      }
+      const up = () => {
+        detachDocument = null
+        document.removeEventListener('pointermove', mm)
+        document.removeEventListener('pointerup', up)
+        if (moved) {
+          el.classList.remove('dragging')
+          el.style.transition = ''
+          el.classList.add('settle')
+          window.setTimeout(() => el.classList.remove('settle'), SETTLE_MS)
+          window.setTimeout(() => { (el as MovableArticle)._moved = false }, MOVED_CLEAR_MS)
+          const pos = dragPxToLayoutPos(nx, ny, fr.width, fr.height)
+          if (pos) cbRef.current.onSaveNodePosition?.(id, projectId, pos.nx, pos.ny)
+        }
+      }
+      detachDocument = () => {
+        document.removeEventListener('pointermove', mm)
+        document.removeEventListener('pointerup', up)
+      }
+      document.addEventListener('pointermove', mm)
+      document.addEventListener('pointerup', up)
+    }
+    el.addEventListener('pointerdown', onNodeDown)
+    return () => {
+      el.removeEventListener('pointerdown', onNodeDown)
+      detachDocument?.()
+    }
+  }, [n.id, projectId])
+
+  // 长按层 = armLongPress（L2045-2061）按函数语义接线（SSOT 死代码 → PROP-008，CP4 裁定②a）：
+  // 监听只绑一次（_lpBound 守卫照搬，绑定随元素存亡、卸载不摘——SSOT 原样）；仅 compact；
+  // .node-more/.menu 目标忽略；450ms → onBubbleRequest（气泡本体第 8 期，回调占位，与 compact
+  // dblclick 汇同一回调）；移动 >8px（严格大于）或抬起取消。发射时读 data-node/data-proj
+  // （SSOT nodeById(el.getAttribute('data-node')) 同款取法，不闭包捕获 props）。
+  useEffect(() => {
+    const el = rootRef.current as (HTMLElement & { _lpBound?: boolean }) | null
+    if (!el || el._lpBound) return
+    el._lpBound = true
+    let clearActive: (() => void) | null = null
+    const onDown = (e: PointerEvent) => {
+      if (!isCompact()) return
+      const t = e.target as Element | null
+      if (t?.closest('.node-more') || t?.closest('.menu')) return
+      const sx = e.clientX
+      const sy = e.clientY
+      let timerId: number | null = null
+      const clear = () => {
+        if (timerId !== null) clearTimeout(timerId)
+        document.removeEventListener('pointermove', cancel)
+        document.removeEventListener('pointerup', up)
+        clearActive = null
+      }
+      const cancel = (ev: PointerEvent) => {
+        if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > LONG_PRESS_CANCEL_PX) clear()
+      }
+      const up = () => clear()
+      timerId = window.setTimeout(() => {
+        timerId = null
+        const nodeId = el.getAttribute('data-node')
+        const projId = el.getAttribute('data-proj')
+        if (nodeId && projId) cbRef.current.onBubbleRequest?.(nodeId, projId)
+      }, LONG_PRESS_MS)
+      clearActive = () => {
+        if (timerId !== null) clearTimeout(timerId)
+        document.removeEventListener('pointermove', cancel)
+        document.removeEventListener('pointerup', up)
+      }
+      document.addEventListener('pointermove', cancel)
+      document.addEventListener('pointerup', up)
+    }
+    el.addEventListener('pointerdown', onDown)
+    return () => {
+      clearActive?.() // 挂起的按压随卸载取消；pointerdown 监听不摘（SSOT 只绑一次、随元素存亡）
+    }
+  }, [])
 
   const drift: CSSProperties = prefersReducedMotion()
     ? {}

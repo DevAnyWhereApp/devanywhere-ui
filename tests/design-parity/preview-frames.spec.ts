@@ -54,7 +54,7 @@ const openDesignSide = async (browser: Browser): Promise<Page> => {
     const w = window as unknown as Record<string, unknown> & {
       userPicked?: boolean; setTheme: (t: string) => void; setSize: (s: string) => void;
     };
-    w.userPicked = true; // 关掉稿架的自动选档（SSOT L2787）
+    w.userPicked = true; // 关掉稿架的自动选档（SSOT L2788）
     w.setTheme('spring');
     w.setSize('expanded');
   });

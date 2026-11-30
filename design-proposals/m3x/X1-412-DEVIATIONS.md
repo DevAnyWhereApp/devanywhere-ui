@@ -36,6 +36,7 @@ App 与设计稿（SSOT：`design-X1-refine-412.html`）不同的每一处都必
 | PROP-007 | 补稿件状态的作用域属性 | 补稿件 `style#sup` 的 71 条状态规则以稿架属性 `#canvas[data-sup="<状态 id>"]` 为作用域（`s22-sup.css` L6 注释原文）；补稿件元素默认 `display:none`，靠它显隐 | 对应补稿状态成立时 App 在 `#canvas` 上如实设同一属性（`supState.ts`），CSS 一字不改，对账两侧同机制 | 属性名沿用补稿件的稿架叫法；改名（如 `data-state`）无功能收益、成本是一次 §5.2 机械修订 + c24 对账重跑——CP3 裁定维持现名，反悔窗口常开（第 5 期派发前最佳） | SSOT 修订（补稿件机制载体；维持 `data-sup` 不改名） | CP3（2026-11-29，维持现名） |
 | DEV-014 | L0 composer 工具条（补稿基线漂移） | 补稿件 sup-01 把 SSOT 基线的 `.comp-tools{overflow-x:visible}`（PROP-001 修订后的 L409）未经 §5.2 改写为 `overflow-x:auto;scrollbar-width:none` | 对账经 `states.ts` 的两侧同段 interact 归一回 SSOT 基线值（c24-chat / c24-transcript）；产品切片走 SSOT 原值 | 补稿执行期的未申报改动（任务 8 发现并申报）；第 9 期回填第二批补稿时修订 sup-01 并按 §5.2 重钉 | SSOT 修订（补稿件待回写） | CP3（2026-11-29，登记并维持归一） |
 | DEV-015 | 回填补稿 | C30 会话重命名界面：SSOT 没有画出（§1.7 C30，CP3 登记的用户裁定项） | 按 §5.2「或新增补稿件」通道，`design-X1-412-sup-02.html` 是产品事实源；其 `style#sup` 段切为 `s23-sup2.css` 进产品级联，对账经 designUrl/openSup | 界面全由 SSOT 既有基元合成（零新增规则），行为提案=Enter 保存/Esc 取消/预填全选 | SSOT 修订（新增补稿件） | CP4（2026-11-30，草案确认） |
+| PROP-008 | L2 节点长按（compact） | `armLongPress`（L2045-2061）在全稿无调用点（仅 L2045 定义与 L2046 `_lpBound` 守卫两处，grep 证实）——SSOT 工件里长按行为不存在 | App 按其函数语义接到节点 pointerdown：仅 compact（L2048）、450ms（L2055）、移动 >8px（L2056，严格大于）或抬起取消 → `onBubbleRequest` 占位回调（气泡本体第 8 期，与 compact dblclick 汇同一回调）；长按/取消/档位矩阵有单测（`nodeDrag.test.ts`） | SSOT 死代码按函数语义接线是上位计划 §7.5 任务 4.3 锁定范围（含 armLongPress）；若后续裁定不接线，回退为仅登记不实现（约十行） | SSOT 修订（死代码接线） | CP4（2026-11-30，死代码按函数语义接线） |
 
 ## 待用户决定
 

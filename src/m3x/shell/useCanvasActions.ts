@@ -24,7 +24,7 @@ import { deleteSessionPure, type DeleteSessionResult } from '@/modules/sidebar/h
 import { findConstellation, findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { FabAction } from '@/m3x/shell/FabMenu'
 import type { NodeMenuAction } from '@/m3x/shell/Node'
-import { nextNodePlacement, type CanvasLayout, type ConstellationVM } from '@/m3x/viewmodels'
+import { nextNodePlacement, type AccentIndex, type CanvasLayout, type ConstellationVM } from '@/m3x/viewmodels'
 import type { LLMProvider, Project } from '@/shared/types'
 
 /** ov.confirm 对账通过的那套属性与文案（SSOT L1671-1678），App / 固定装置 / 测试共用。 */
@@ -146,6 +146,22 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     // Bubbles 第 8 期，回调占位（裁定 3）。
   }
 
+  /**
+   * 拖动落盘（任务 4.3；SSOT 无对应函数——上位计划 4.3「松手后把 nx, ny 存回偏好」的锁定范围）：
+   * loadLayout() 浅合并 nodes（accent 取当前 VM 值保留），saveLayout 一次写入；不改 projects、
+   * 不动 loadLayout() 返回值（第 3 期裁定 6 与 deferred minor 的浅克隆纪律）。调用时机由 Node 的
+   * pointer 层保证：pointerup 且 moved 时一次写入（writeUserPreference 是服务端同步请求，不在
+   * pointermove 高频写）。nx/ny 已是 Node 侧 dragPxToLayoutPos 换算好的 % 值（round2，placeProject 同口径）。
+   */
+  const onNodeMoved = (nodeId: string, _projectId: string, nx: number, ny: number) => {
+    const cur = deps.loadLayout()
+    const accent = findNodeVM(deps.constellations, nodeId)?.node.accent ?? cur.nodes[nodeId]?.a ?? (0 as AccentIndex)
+    deps.saveLayout({
+      nodes: { ...cur.nodes, [nodeId]: { nx, ny, a: accent } },
+      projects: { ...cur.projects },
+    })
+  }
+
   /** delete → 开 #dlgConfirm（SSOT L1962）；其余动作 Node 直接分发到上面各回调，不经这里。 */
   const onNodeMenuAction = (action: NodeMenuAction, nodeId: string, projectId: string) => {
     if (action !== 'delete') return
@@ -187,6 +203,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     onRenameRequest,
     onNodeMenuAction,
     onBubbleRequest,
+    onNodeMoved,
     onFabAction,
     newSessionNode,
     confirmOpen: pendingDelete !== null,

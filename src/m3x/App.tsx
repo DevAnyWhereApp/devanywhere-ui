@@ -115,7 +115,10 @@ function M3xWorkspace({ size }: { size: Size }) {
     restoreLocation: false,
   })
 
-  // 画布布局：拖动重排的持久化（DEC-05）；本任务只读不写（拖动随任务 5）
+  // 画布布局：拖动重排的持久化（DEC-05）。layoutVersion（任务 4.3，Review Focus 3）进依赖数组：
+  // 拖动落盘后 bump 重算 VM——真值与落盘一致；落盘前的无关重渲染不覆盖拖拽位置（Node 直写
+  // el.style 的 px 位置，React 的 style prop 无 diff 不清理，拖动 × 重渲染分析见子计划要点 3）。
+  const [layoutVersion, setLayoutVersion] = useState(0)
   const constellations = useMemo(
     () =>
       composeConstellations(projects, selectedProject, selectedSession, {
@@ -123,7 +126,10 @@ function M3xWorkspace({ size }: { size: Size }) {
         attention: sidebarSharedProps.attentionSessionIds,
         layout: readLayout(),
       }),
-    [projects, selectedProject, selectedSession, sidebarSharedProps.attentionSessionIds, isSessionProcessing],
+    // layoutVersion 是刻意的缓存失效键（拖动落盘后 bump 重算 VM，子计划任务 3 Step 3）：
+    // composeConstellations 不直接消费它，linter 视为 unnecessary——在此豁免一条。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [projects, selectedProject, selectedSession, sidebarSharedProps.attentionSessionIds, isSessionProcessing, layoutVersion],
   )
 
   const nav = useM3xNav(constellations)
@@ -245,6 +251,11 @@ function M3xWorkspace({ size }: { size: Size }) {
           onRenameRequest={canvas.onRenameRequest}
           onNodeMenuAction={canvas.onNodeMenuAction}
           onBubbleRequest={canvas.onBubbleRequest}
+          onSaveNodePosition={(nodeId, projectId, nx, ny) => {
+            // 拖动落盘（任务 4.3）：一次写入偏好 + bump layoutVersion 重算 VM（VM 真值与落盘一致）
+            canvas.onNodeMoved(nodeId, projectId, nx, ny)
+            setLayoutVersion((v) => v + 1)
+          }}
           onFabAction={canvas.onFabAction}
           onNewProject={onNewProjectRequest}
         />
