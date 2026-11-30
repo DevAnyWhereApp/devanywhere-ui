@@ -232,8 +232,9 @@ export default function DesignFixturePage() {
       <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode}>
         {state === 'l0.chat.menu-model' && <ModelMenuState />}
         {/* 任务 5.2 的转录演示：真实 ChatPane 挂进 #pane-chat（chatDemo 数据 / c02-picker 为空）。
-            l0.chat* 走引擎 openNode 后由 states.ts 的 interact 呈现瞬态，不手写 class 冒充。 */}
-        {(state === 'l0.chat' || state === 'l0.chat.hover-actions' || state === 'l0.chat.copied') && (
+            l0.chat* 走引擎 openNode 后由 states.ts 的 interact 呈现瞬态，不手写 class 冒充。
+            l0.chat.tool-open（任务 5.3）：同一份 chatDemo，开合由 parity interact 两侧同段点按。 */}
+        {(state === 'l0.chat' || state === 'l0.chat.hover-actions' || state === 'l0.chat.copied' || state === 'l0.chat.tool-open') && (
           <ChatState />
         )}
         {state === 'c02-picker' && <ChatState empty />}

@@ -193,4 +193,13 @@ export const STATES: ParityState[] = [
     interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
     exempt: ['DEV-012'],
   },
+  {
+    // 工具卡开合（任务 5.3）：两侧同段 interact 点第一个卡的 tc-head——SSOT 的通用 data-toggle
+    // 绑定（bindTranscript L2426–2431）已能开（PROP-003 同款核实），App 侧 MsgAi 的 class-即-状态
+    // 点按同语义。固定装置同一份 chatDemo（DesignFixturePage 的 ChatState 登记），呈现第一个
+    // Read 卡的 tc-body（tc-cmd + tc-out）与 chev 旋转。
+    id: 'l0.chat.tool-open', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#transcript .toolcard .tc-head').click();",
+  },
 ];
