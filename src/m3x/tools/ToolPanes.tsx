@@ -1,0 +1,58 @@
+// src/m3x/tools/ToolPanes.tsx —— 五个工具表面的挂载总线（X1-412 第 6 期任务 1）。
+// App.tsx 只加 <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} /> 一行；
+// 表面经 PanePortal（createPortal）挂进第 3 期 ImmersiveLayer 常驻渲染的 .l0pane#pane-<id> 容器，
+// 不改 ImmersiveLayer 的六 pane 骨架。files/git/board/stats 表面随任务 3–6 逐个填（本期渲染空）。
+import { useState } from 'react'
+
+import type { M3xRoute } from '@/m3x/shell/useM3xNav'
+import type { Project } from '@/shared/types'
+import type { ConstellationVM } from '@/m3x/viewmodels'
+
+import { PanePortal } from './PanePortal'
+import { TerminalSurface, type DemoTerminal } from './terminal/TerminalSurface'
+
+export type ToolPanesProps = {
+  route: M3xRoute
+  pane: string
+  projects: ConstellationVM[]
+  /** 旧数据层项目表：产品模式 PTY（useShellRuntime.selectedProject）的 fullPath 来源；演示模式不传。 */
+  legacyProjects?: ReadonlyArray<Project>
+  /** 终端表面的演示模式 props（不传 = 产品模式）。 */
+  demoTerminal?: DemoTerminal
+}
+
+export function ToolPanes(props: ToolPanesProps): JSX.Element {
+  const isTermRoute = props.route.name === 'tool' && props.route.tool === 'terminal'
+  // 产品模式的 keep-alive：SSOT 的 pane 内容不随 pane 切换清空（openTool 只切 .on，从不清 tmRoot），
+  // 首次打开终端后保持挂载，切到别的 pane 不销毁 PTY/xterm（渲染期受守卫的 setState，
+  // React 立即重渲染并丢弃第一次输出——App.tsx 的 l1Sticky 同款手法）。演示模式按路由直出，
+  // 固定装置是静态对账，不需要 keep-alive。
+  const [termVisited, setTermVisited] = useState(isTermRoute)
+  if (isTermRoute && !termVisited) setTermVisited(true)
+  const termMounted = props.demoTerminal !== undefined ? isTermRoute : termVisited
+
+  // 当前路由项目的旧数据层 Project（PTY 用）：只有 project/tool 路由带 projectId；离开后保持
+  // sticky（App.tsx 的 l1Sticky 同款官方模式）——L2 会话路由不清终端的宿主项目，keep-alive 不破。
+  const [projectSticky, setProjectSticky] = useState<Project | null>(null)
+  const routeProjectId = props.route.name === 'project' || props.route.name === 'tool' ? props.route.projectId : null
+  const projectDesired = routeProjectId ? (props.legacyProjects?.find((p) => p.projectId === routeProjectId) ?? null) : null
+  if (projectDesired && projectDesired !== projectSticky) setProjectSticky(projectDesired)
+  const project = projectDesired ?? projectSticky
+
+  return (
+    <>
+      {termMounted && (
+        <PanePortal paneId="pane-term">
+          {/* key = 项目 id：切换项目的终端时重建标签机（迁移期口径：标签不跨项目保留，
+              旧 TerminalPanel 也是每面板实例一份标签）。 */}
+          <TerminalSurface
+            key={props.demoTerminal !== undefined ? 'demo' : project?.projectId ?? 'none'}
+            project={project}
+            active={props.pane === 'term'}
+            demo={props.demoTerminal}
+          />
+        </PanePortal>
+      )}
+    </>
+  )
+}

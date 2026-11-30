@@ -25,6 +25,7 @@ type EscSpies = KeyboardHandlers & {
   onPalette: ReturnType<typeof vi.fn>
   onTermNew: ReturnType<typeof vi.fn>
   onTermSearch: ReturnType<typeof vi.fn>
+  onTermSearchClose: ReturnType<typeof vi.fn>
   toCanvas: ReturnType<typeof vi.fn>
   backToL1: ReturnType<typeof vi.fn>
   onDialogClose: ReturnType<typeof vi.fn>
@@ -34,6 +35,7 @@ const makeSpies = (): EscSpies => ({
   onPalette: vi.fn(),
   onTermNew: vi.fn(),
   onTermSearch: vi.fn(),
+  onTermSearchClose: vi.fn(),
   toCanvas: vi.fn(),
   backToL1: vi.fn(),
   onDialogClose: vi.fn(),
@@ -209,7 +211,7 @@ const StateHeldConfirm = ({ onDialogClose, dialogKey }: { onDialogClose: () => v
   useEffect(() => {
     uninstall?.()
     uninstall = installKeyboard({
-      onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop,
+      onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
       onDialogClose: () => { onDialogClose(); setOpen(false) },
     })
     return () => { uninstall?.(); uninstall = null }
@@ -255,14 +257,18 @@ test('Esc 链 ④（React 持有的 #dlgConfirm）：经状态关闭——onDial
   assert.equal(onDialogClose.mock.calls.length, 1)
 })
 
-test('Esc 链 ⑤：#tmSearch.show → 摘 show（tmSearchHide 的等价类操作，aria 收尾随第 6 期）', () => {
+// 第 6 期任务 1（任务 7 I1 先例的⑤）：终端搜索条是 React 状态（TerminalSurface 的搜索开合），
+// 键盘不再摘类——检测仍用 DOM 查询（SSOT 的做法），动作派发给 onTermSearchClose（App 接终端命令总线）。
+test('Esc 链 ⑤：#tmSearch.show → 交给 onTermSearchClose（React 持有的搜索条经状态关闭，键盘不摘类）', () => {
   const spies = makeSpies()
   installWith(spies)
   mountChain('0')
   closeOnly(CHAIN_BEFORE['⑤'])
   pressEsc()
-  assert.equal(document.querySelector('#tmSearch')!.classList.contains('show'), false)
-  expectUntouched([...CHAIN_BEFORE['⑤'], '#tmSearch'])
+  assert.equal(spies.onTermSearchClose.mock.calls.length, 1, '第⑤条派发给状态关闭回调')
+  // 类不由键盘摘：持有它的 React 状态在重渲染时落到 DOM（重挂载/重渲染都不复活——terminalPane.test 复现）
+  assert.equal(document.querySelector('#tmSearch')!.classList.contains('show'), true)
+  expectUntouched([...CHAIN_BEFORE['⑤']])
   assert.equal(spies.toCanvas.mock.calls.length, 0)
 })
 

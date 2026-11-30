@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -106,6 +106,15 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openProject(proj.id)
+      return
+    }
+    // 第 6 期任务 1（l0.term 四状态）：与 states.ts 的 designSetup 同款——openTool('term', 第一个
+    // 项目)。必须在泛化的 l0.* 分支之前拦截（那条走 openNode，pane 落 chat）。
+    if (state.startsWith('l0.term')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('term', proj.id)
       return
     }
     if (state.startsWith('l0.')) {
@@ -224,6 +233,13 @@ export default function DesignFixturePage() {
           <C24EmptyChatPane onBackToCanvas={() => nav.toCanvas({ instant: false })} />
         )}
       </ImmersiveLayer>
+      {/* 第 6 期任务 1（l0.term 四状态）：TerminalState 经 ToolPanes/PanePortal 挂进 #pane-term；
+          变体由状态名给出（search/reopen/empty，缺省 = SSOT 初始两标签）。 */}
+      {state.startsWith('l0.term') && (
+        <TerminalState
+          variant={state === 'l0.term.search' ? 'search' : state === 'l0.term.reopen' ? 'reopen' : state === 'l0.term.empty' ? 'empty' : undefined}
+        />
+      )}
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
       <Dock

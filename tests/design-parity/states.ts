@@ -171,4 +171,33 @@ export const STATES: ParityState[] = [
     id: 'l2.preview-ring', sizes: ['expanded'], root: '#previewRing',
     interact: "const n=document.querySelector('#world .node'); const l2=document.getElementById('l2'); n.dispatchEvent(new MouseEvent('mouseenter')); l2.dispatchEvent(new MouseEvent('mousemove',{clientX:l2.getBoundingClientRect().left+300,clientY:l2.getBoundingClientRect().top+200})); const pr=document.getElementById('previewRing'); pr.style.left='300px'; pr.style.top='200px'; for(let i=requestAnimationFrame(function(){});i>0;i--)cancelAnimationFrame(i);",
   },
+  // ---------------- 第 6 期任务 1：Terminal v2（SSOT L2592-2653，root=#pane-term） ----------------
+  // 设计侧的函数均为页面全局；App 侧固定装置（fixture/states.tsx 的 TerminalState）用演示模式
+  // props 直出同态：searchOpen / reopen / empty。reopen 定格 offset=0、不启 rAF（Review Focus 2：
+  // startRing 是 rAF 驱动的 JS 动画，getAnimations 冻不住）——interact 两侧同段执行，App 侧
+  // 同值为 no-op；design 侧 rAF 尾帧由 freeze 的 cancelAnimationFrame 收走。
+  {
+    id: 'l0.term', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
+    designSetup: "openTool('term', PROJECTS[0]);",
+  },
+  {
+    id: 'l0.term.search', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
+    designSetup: "openTool('term', PROJECTS[0]); tmSearchShow();",          // L2646
+    // tmSearchShow 会 focus 输入框：:focus-visible 的全局规则（s01 的 border-radius/outline-offset
+    // 与 --cw/--frame-r）只落在设计侧 → W2 不等；两侧同段 interact 归一为「未聚焦」
+    // （l0.shell 文案归一同一既有做法；App 侧 activeElement=body，同段为 no-op）。
+    interact: "var ae=document.activeElement; if(ae&&ae!==document.body)ae.blur();",
+  },
+  {
+    id: 'l0.term.reopen', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
+    designSetup: "openTool('term', PROJECTS[0]); tmClose(1);",              // L2626
+    // interact 定格 offset=0、文案 8s 之后，还要就地取消 pending rAF（l2.preview-ring 同款尾巴）：
+    // startRing 的下一帧会在 interact 与 freeze 之间落笔（实测把 offset 写成 0.885），不取消则
+    // 设计侧定格值随帧漂移；App 侧演示模式本就不启 rAF，同段为 no-op。
+    interact: "var f=document.getElementById('rgFg'); if(f)f.style.strokeDashoffset='0'; var t=document.getElementById('reopenTxt'); if(t)t.textContent='重新打开 zsh（8s）'; for(var i=requestAnimationFrame(function(){});i>0;i--)cancelAnimationFrame(i);",
+  },
+  {
+    id: 'l0.term.empty', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
+    designSetup: "openTool('term', PROJECTS[0]); tmClose(1); tmClose(2);",
+  },
 ];

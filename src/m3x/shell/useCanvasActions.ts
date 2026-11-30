@@ -66,6 +66,9 @@ export type CanvasActionsDeps = {
   saveLayout: (next: CanvasLayout) => void
   /** deleteSessionPure 的告警文案走 i18n；缺省 i18next 全局 t（m3x 入口已 init），测试传假 t。 */
   t?: TFunction
+  /** FAB terminal 动作（任务 1，跨任务接线登记表第一行）：App 注入 SSOT L2862 的三连
+   *  （openTool('term')+setPane('term')+新建标签）。缺省 = 迁移期前行为（no-op）。 */
+  openTerminal?: () => void
 }
 
 // 属性选择器里的值转义（useM3xNav 同款：jsdom 没有 CSS.escape）
@@ -196,7 +199,9 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
       // 新建项目向导（C28）随第 7 期进来，回调占位（裁定 5）。
       return
     }
-    // terminal：openTool + setPane 随第 6 期（工具节点）进来，回调占位（裁定 5）。
+    // terminal（任务 1，SSOT L2862 同款）：openTool + setPane + 新建标签——由 App 注入的
+    // openTerminal 承担（键盘 Ctrl+Shift+` 的三连共用同一实现）。
+    deps.openTerminal?.()
   }
 
   return {

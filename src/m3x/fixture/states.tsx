@@ -9,6 +9,8 @@ import { World } from '@/m3x/shell/World'
 import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasActions'
 import { makeStressWorld, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
+import { ToolPanes } from '@/m3x/tools/ToolPanes'
+import type { DemoTerminal } from '@/m3x/tools/terminal/TerminalSurface'
 import { nextNodePlacement, toConstellationVM, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
 import type { LLMProvider, Project } from '@/shared/types'
@@ -359,3 +361,25 @@ export const C24EmptyChatPane = ({ onBackToCanvas }: { onBackToCanvas?: () => vo
     <C24DemoComposer />
   </>
 )
+
+// ---------------- SSOT L2592-2653 Terminal v2（第 6 期任务 1：l0.term 四状态） ----------------
+
+// 与 WorldState 同源的演示星座（fixtureConstellations）；层级/trail/pane 的 .on 由 DesignFixturePage
+// 的导航引擎走出（openTool('term', 第一个项目)，l0.* 同款纪律），本组件只按变体声明演示态并经
+// ToolPanes/PanePortal 挂进 #pane-term。reopen 定格 offset=0、不启 rAF——parity 的 interact 在两侧
+// 执行同一段（offset=0、文案「重新打开 zsh（8s）」），App 侧同值为 no-op（states.ts 注释同源）。
+export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'empty' }) => {
+  const projects = useFixtureConstellations()
+  const demo: DemoTerminal = variant === 'empty' ? { empty: true }
+    : variant === 'reopen' ? { reopen: { name: 'zsh', offset: 0, secs: 8 } }
+      : variant === 'search' ? { searchOpen: true }
+        : {}
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'terminal' }}
+      pane="term"
+      projects={projects}
+      demoTerminal={demo}
+    />
+  )
+}
