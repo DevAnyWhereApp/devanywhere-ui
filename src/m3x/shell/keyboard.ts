@@ -14,9 +14,12 @@ export type KeyboardHandlers = {
   toCanvas: (opts?: { instant?: boolean }) => void
   /** Esc 链层级 0 且 #l1 带着时：等同点 [data-trail="1"]（useM3xNav.trailTo1，退场动画回 L1）。 */
   backToL1: () => void
-  /** Esc 链第④条：.dialog-layer.open 的关闭动作。已由 React 状态持有的对话框（#dlgConfirm ←
-   *  useCanvasActions 的 pendingDelete）必须经状态关闭——摘类会让 DOM 与状态失配（重挂载即复活、
-   *  再次触发时 vdom 不变而不落类）。尚未移植的通用对话框层（第 7 期体系）届时接同一个回调。 */
+  /** Esc 链第④条：.dialog-layer.open 的关闭动作（语义不变：检测仍 DOM 查询、动作经回调）。
+   *  第 7 期起 = 先 useDialogs.closeTopmost()（顶层对话框状态机按 SSOT DOM 顺序关最上层），
+   *  全关落空再回退 #dlgConfirm 的状态关闭（canvas.cancelDelete）。已由 React 状态持有的对话框
+   *  必须经状态关闭——摘类会让 DOM 与状态失配（重挂载即复活、再次触发时 vdom 不变而不落类）。
+   *  注意：打开的容器（DialogLayer）自己已在 capture 阶段拦 Esc 并 stopPropagation，本条通常
+   *  只在容器没接住时到达（如 Enter 合成、被移除的层），兜底语义保留。 */
   onDialogClose: () => void
 }
 
@@ -58,8 +61,8 @@ export function installKeyboard(handlers: KeyboardHandlers): () => void {
       return
     }
     // ④ .dialog-layer.open（对话框层）：检测仍用 DOM 查询（SSOT 的做法），动作委托给 onDialogClose——
-    // #dlgConfirm 已由 React 状态持有（修复轮 1 I1），摘类会让 DOM 与状态失配；第 7 期的通用对话框层
-    // 接入时走同一个回调。
+    // 第 7 期对话框体系（DialogLayer + useDialogs）已接同一回调：先关顶层对话框状态机里最上层的，
+    // 全关落空再关 #dlgConfirm（React 状态持有，修复轮 1 I1，摘类会让 DOM 与状态失配）。
     const dl = document.querySelector('.dialog-layer.open')
     if (dl) {
       handlers.onDialogClose()

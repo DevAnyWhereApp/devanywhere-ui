@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, StressState, WorktreeState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -238,6 +238,9 @@ export default function DesignFixturePage() {
         onFabAction={() => {}}
       />
       {state === 'ov.confirm' && <ConfirmState />}
+      {/* 新建 worktree 对话框（第 7 期任务 1）：SSOT 直录的静态占位（states.tsx WorktreeState），
+          任务 7.3 换 WorktreeDialog 真组件后本分支随之替换。 */}
+      {state === 'ov.worktree' && <WorktreeState />}
     </CanvasRoot>
   )
 }

@@ -5,6 +5,7 @@ import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { api } from '@/shared/api'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
+import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { CanvasRoot, type Size } from '@/m3x/shell/CanvasRoot'
@@ -205,10 +206,16 @@ function M3xWorkspace({ size }: { size: Size }) {
     onNewTerminalRequest()
   }
 
+  // 顶层对话框状态机（第 7 期任务 1）：Esc 链第④条先关 useDialogs 里最上层开着的对话框
+  // （settings→wizard→worktree→issue→cost，SSOT DOM 顺序）；全关落空再回退到 #dlgConfirm 的
+  // 状态关闭（canvas.cancelDelete）。各对话框的挂载随任务 2/3/6 接入。
+  const dialogs = useDialogs()
+
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
   // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onDialogClose = Esc 链
-  // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框（#dlgConfirm ← canvas.confirmOpen）
-  // 必须经状态关闭，摘类会在重渲染/重挂载时复活。
+  // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框必须经状态关闭，摘类会在重渲染/
+  // 重挂载时复活——现在先 closeTopmost()（通用对话框层），落空才轮到 #dlgConfirm（canvas.cancelDelete）。
+  // 打开的对话框本身由 DialogLayer 的 capture 先拦 Esc（stopPropagation），第④条只在没有容器拦住时到达。
   const kbRef = useRef<KeyboardHandlers>({
     onPalette: onPalettePlaceholder,
     onTermNew: onTermNewPlaceholder,
@@ -224,7 +231,7 @@ function M3xWorkspace({ size }: { size: Size }) {
       onTermSearch: onTermSearchPlaceholder,
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
-      onDialogClose: () => canvas.cancelDelete(),
+      onDialogClose: () => { if (!dialogs.closeTopmost()) canvas.cancelDelete() },
     }
   })
   useEffect(() => installKeyboard({

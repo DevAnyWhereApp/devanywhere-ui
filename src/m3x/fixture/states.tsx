@@ -3,6 +3,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
+import { DialogLayer } from '@/m3x/overlays/DialogLayer'
+import { Btn } from '@/m3x/ui/Btn'
 import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
@@ -62,6 +64,34 @@ export const ConfirmState = () => (
     confirmLabel="永久删除"
     confirmId="confirmDelete"
   />
+)
+
+// SSOT L1685–1698：新建 worktree 对话框（ov.worktree，第 7 期任务 1）。本任务以 SSOT 直录的静态
+// 标记占位对账（内联 style / data-demo 原样转录；input 用 defaultValue 避免 DEV 受控告警），
+// 容器由 DialogLayer 承载（与产品同一套 .dialog-layer/.dlg DOM）；任务 7.3 换 WorktreeDialog 真组件。
+export const WorktreeState = () => (
+  <DialogLayer id="dlgWorktree" open ariaLabel="新建 worktree" onClose={() => {}}>
+    <h3>新建 worktree</h3>
+    <div className="dlg-body" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+      <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>分支名</label>
+      <input className="tfield" defaultValue="feat/expressive-ui" name="wtBranch" aria-label="分支名" />
+      <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>基于</label>
+      <select className="m3-select" style={{ width: '100%' }} name="wtBase" aria-label="基于分支">
+        <option>main</option>
+        <option>feat/terminal-v2</option>
+      </select>
+      <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>目标文件夹</label>
+      <div className="rulechip" style={{ alignSelf: 'flex-start' }}>…/worktrees/feat-expressive-ui</div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+        <button className="switch on" role="switch" aria-checked="true" aria-label="创建后打开"><span className="thumb" /></button>
+        创建后打开
+      </label>
+    </div>
+    <div className="dlg-actions">
+      <Btn variant="text" data-dlg-close="">取消</Btn>
+      <Btn variant="filled" data-demo="">创建</Btn>
+    </div>
+  </DialogLayer>
 )
 
 // ---------------- SSOT L2 画布（顶栏 + 星尘 + 世界，SSOT L1107-1116 / L2885-2896） ----------------

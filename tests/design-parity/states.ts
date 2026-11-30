@@ -52,6 +52,13 @@ export const STATES: ParityState[] = [
     designSetup: "openDlg('#dlgConfirm');",
   },
   {
+    // 新建 worktree 对话框（SSOT L1685–1698，第 7 期任务 1 的首个消费者）。固定装置先以 SSOT 直录的
+    // 静态 WorktreeState 占位对账（§7.5 任务 7.3 落地 WorktreeDialog 真组件后接管）。只比 .dlg：
+    // scrim 半透明，背后是画布内容（ov.confirm 同款口径）。
+    id: 'ov.worktree', sizes: ['expanded', 'medium', 'compact'], root: '#dlgWorktree .dlg',
+    designSetup: "openDlg('#dlgWorktree');",
+  },
+  {
     // 星座世界（renderWorld 的移植）。init() 启动即 renderWorld（SSOT L2895-2896），harness 的
     // setSize 后两侧都停在 L2，无需 setup/interact；顶栏与星尘在根隔离后不计入（前者只为占住
     // #l2 的文档流，expanded 档 #world 的盒子从顶栏之下开始）。

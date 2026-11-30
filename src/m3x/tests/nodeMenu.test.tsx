@@ -319,7 +319,8 @@ test('菜单 delete 打开 #dlgConfirm，取消关闭且不调 api；确认调�
   assert.equal(dlg.classList.contains('open'), true, '确认对话框已打开')
 
   fireEvent.click(dlg.querySelector('.btn-text')!) // 取消
-  assert.equal(dlg.classList.contains('open'), false, '取消关闭')
+  // 第 7 期任务 1 起容器由 DialogLayer 承载：关闭 = open=false 不渲染（不再只是摘类）
+  assert.equal(document.getElementById('dlgConfirm'), null, '取消关闭')
   assert.equal(deleteSession.mock.calls.length, 0, '取消不调 api')
 
   fireEvent.click(moreBtn('dui-1'))
@@ -329,7 +330,7 @@ test('菜单 delete 打开 #dlgConfirm，取消关闭且不调 api；确认调�
   })
   assert.deepEqual(deleteSession.mock.calls, [['dui-1', true]], 'deleteSessionPure → api.deleteSession(id, hardDelete)')
   assert.deepEqual(onSessionDeleted.mock.calls, [['dui-1']], '成功后回调 onSessionDeleted（数据层摘除）')
-  assert.equal(dlg.classList.contains('open'), false, '确认后关闭')
+  assert.equal(document.getElementById('dlgConfirm'), null, '确认后关闭')
   void rerenderWith
 })
 
