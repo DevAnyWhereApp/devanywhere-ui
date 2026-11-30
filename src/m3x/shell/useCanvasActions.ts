@@ -196,7 +196,12 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     if (!pendingRename) return null
     const { sessionId } = pendingRename
     const { renameSession } = deps.api
-    if (!renameSession) return null
+    if (!renameSession) {
+      // 防呆：api 为可选注入（fixture 追加纪律），生产入口恒传；缺省时静默 return null 会让
+      // 保存钮无响应且无信号，故至少告警（评审 P3-3）。
+      console.warn('confirmRename: deps.api.renameSession 未注入，保存被忽略')
+      return null
+    }
     return renameSessionPure({ renameSession }, {
       sessionId,
       summary,

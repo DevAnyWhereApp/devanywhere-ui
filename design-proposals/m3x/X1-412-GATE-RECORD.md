@@ -51,3 +51,11 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 - 遗留观察：parity 用例默认 30s 超时在本机合法耗时（5–25s）面前裕量偏薄，慢时段会随机顶破；如需收紧可另议提高 timeout（不改定格语义），尚未实施。
 
 **hash 溯源注记（2026-11-30，审计 P3-1）**：上文 CP3/CP4 各节引用的 `0a57fca`、`c0db30e`、`10b06e5`、`03a8ef8`、`d6f3bf8` 等是 rebase 重写前旧树的 hash，本分支 HEAD 不可达（对象经车道分支/reflog 仍在 ODB）；本分支按 commit message 检索同内容孪生提交（如 `c0db30e` ≡ `c063b5e`，第 3 期收尾 ≡ `9996c8e`）。内容可追溯，非记录造假。
+
+## C30 接线落地（2026-11-30/12-01，CP4 裁定③后半 + 双代理审计唯一 P1 的清偿）
+
+实现 `c8a40a9`（7 文件：RenameDialog.tsx + renameDialog.test.tsx 新增，useCanvasActions/App/fixture 两文件/parity states.ts 改动）+ 评审跟进 `本次提交`（P3 四小项：states.ts 注入注释补报 color、测试注释补报 autofocus 有意差异、confirmRename 缺省 api 防呆 warn、DEVIATIONS 登记 DEV-016〔待 CP5 追认〕）。独立评审裁定 **APPROVED_WITH_FOLLOWUPS（无 P0/P1/P2）**：8 条偏离点全部同意，designSetup 注入三段切片被判定为「环境还原而非掩盖」——首轮 12 例全挂根因（sup-02 缺装 body 规则/舞台画框/s21 compact 对话框规则）实测成立，对账根 `#dlgRename .dlg` 仍逐属性真比。
+
+- 门禁（实现代理 + 评审代理各自独立复跑，数字一致）：renameDialog 单测 **10/10**；`npm run test:client` **138 文件 / 1027 过**；parity `--grep=c30` **13/13**（12 对账例 3 档 × 4 主题 + sup-states c30 驱动锁定例）；lint 0 错/162 警；typecheck 过；design:check 过（sup-02 钉死哈希无漂移）。C30 至此**施工完成、对账通过、审计 P1 关闭**。
+- 评审 Follow-ups：P3-4（双开分发分支无直接单测——现实不可达态，暂缓）随任务 9 交接清单一并核对；DEV-016 的 sup-02 回写（§5.2）随第 9 期补稿回填批次执行。
+- 交接备忘（任务 9 前）：C30 的 `deriveStatus` 类交接项同 p5 任务 3 评审 P2-1 一并在任务 9 开工前核对。

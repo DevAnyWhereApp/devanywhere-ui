@@ -183,8 +183,8 @@ export const STATES: ParityState[] = [
     // ① SSOT L72 的 body 规则（sup-01 L69 同文）：font-family/color/-webkit-font-smoothing 的继承源。
     //    sup-02 只有 html,body{height:100%}，没有这条——对话框落到浏览器默认 Times/黑字，W2 必挂。
     // ② SSOT L118-120「舞台与设备画框」的 #canvas 三条：sup-02 只带 s01/s02/s06/s15 四个切片，没带
-    //    这段——#canvas 无宽高、dialog-layer 锚视口，V-02 内容框 1280/760/394 不成立（略去与内容框
-    //    无关的 box-shadow/transition/background 稿装属性）。
+//    这段——#canvas 无宽高、dialog-layer 锚视口，V-02 内容框 1280/760/394 不成立（略去与内容框
+//    无关的 4 个稿装/等值属性：box-shadow、transition、background、color——末者与 body 同值继承等价）。
     // ③ s21 L107 / L113 的 compact 对话框两条（.dialog-layer{padding:0}、.dlg:not(.wide) 宽/高/圆角）：
     //    sup-02 页头自称「compact 档自适应由 s21 既有规则提供」但切片清单没有 s21，不注入则 compact
     //    档 .dlg 与产品（有 s21）必不等。

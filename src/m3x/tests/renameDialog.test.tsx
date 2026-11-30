@@ -57,8 +57,10 @@ test('#dlgRename DOM 与 sup-02 L544-555 逐属性对齐（renderToStaticMarkup 
     // 手抄自 sup-02 L544-555，序列化形态按 renderToStaticMarkup 约定（同 nodeMenu.test 的手抄约定）：
     // data-dlg-close 裸属性 → data-dlg-close=""；void 元素 <input> 带自闭合；input 的 value 被
     // 序列化器挪到末尾（属性集与 sup-02 逐个一致，HTML 属性顺序无语义）。
-    // 唯一的有意差异：外层不带设计稿冗余的 style="display:flex"（.dialog-layer.open{display:flex}
-    // 已在切片 CSS 里，与 ConfirmDialog/ov.confirm 同构，零新增 CSS）。
+    // 有意差异两处：① 外层不带设计稿冗余的 style="display:flex"（.dialog-layer.open{display:flex}
+    // 已在切片 CSS 里，与 ConfirmDialog/ov.confirm 同构，零新增 CSS）；② input 多 autofocus=""
+    // （sup-02 的 focus+select 在 openSup JS 里，组件以 autofocus 属性 + open 翻转 effect 等价承担，
+    // 对账四类判据从不比较该属性）。
     '<div class="dialog-layer open" id="dlgRename">'
     + '<div class="dlg-scrim" data-dlg-close="" id="renameScrim"></div>'
     + '<div class="dlg" role="dialog" aria-modal="true" aria-label="重命名会话">'
