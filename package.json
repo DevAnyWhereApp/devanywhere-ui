@@ -1,6 +1,6 @@
 {
   "name": "@devanywhere/ui",
-  "version": "3.49.0",
+  "version": "3.49.1",
   "description": "DevAnyWhere — a desktop and web UI for coding agents",
   "private": false,
   "type": "module",
