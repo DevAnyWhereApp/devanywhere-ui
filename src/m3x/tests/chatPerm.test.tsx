@@ -319,6 +319,58 @@ test('multiSelect 题多选并存（qp-opt.multi 方形标）；other 翻转 ari
   });
 });
 
+// ---------------- 评审 P2 跟进：「其他」按题存储与单选互斥（逻辑层 toggleOther/toggleOption 同构） ----------------
+
+test('单选开「其他」清空本题已选（不送「选项A, 自写文本」的逻辑层不可能形状）', () => {
+  const onDecide = vi.fn();
+  const { container, getByText } = render(
+    <QuestionPanel questions={[QUESTION_DEMO[0]]} onDecide={onDecide} />,
+  );
+  const opt1 = getByText('浏览器录屏逐帧对比').closest('button') as HTMLElement;
+  fireEvent.click(opt1);
+  assert.equal(opt1.getAttribute('aria-checked'), 'true', '先选中选项 1');
+
+  const other = container.querySelector('.qp-other') as HTMLElement;
+  fireEvent.click(other);
+  assert.equal(other.getAttribute('aria-expanded'), 'true', '「其他」展开');
+  assert.equal(opt1.getAttribute('aria-checked'), 'false', '开「其他」清空本题已选');
+
+  const input = container.querySelector('.qp-other + .qp-field input') as HTMLInputElement;
+  fireEvent.change(input, { target: { value: '自写文本' } });
+  fireEvent.click(getByText('提交'));
+  assert.deepEqual(onDecide.mock.calls[0]?.[0], {
+    allow: true,
+    answers: { '验证抖动修复，你想用哪种方式？': '自写文本' },
+  });
+});
+
+test('跨题「其他」不丢：第 1 题自写文本 → 步进不残留展开态 → 提交答案含第 1 题键', () => {
+  const onDecide = vi.fn();
+  const { container, getByText } = render(
+    <QuestionPanel questions={QUESTION_DEMO} onDecide={onDecide} />,
+  );
+  const other = container.querySelector('.qp-other') as HTMLElement;
+  fireEvent.click(other);
+  const input = container.querySelector('.qp-other + .qp-field input') as HTMLInputElement;
+  fireEvent.change(input, { target: { value: '都要，按周汇总' } });
+
+  fireEvent.click(getByText('下一题'));
+  // otherActive/otherTexts 按题存储：步进后第 2 题不残留第 1 题的展开态
+  assert.equal(container.querySelector('.qp-other + .qp-field input'), null, '第 2 题无残留输入行');
+  assert.equal(
+    (container.querySelector('.qp-other') as HTMLElement).getAttribute('aria-expanded'),
+    'false',
+    '第 2 题的「其他」收起',
+  );
+
+  fireEvent.click(getByText('提交'));
+  assert.equal(onDecide.mock.calls.length, 1, '提交回调恰一次');
+  assert.deepEqual(onDecide.mock.calls[0]?.[0], {
+    allow: true,
+    answers: { '验证抖动修复，你想用哪种方式？': '都要，按周汇总' },
+  });
+});
+
 // ---------------- ③ ElicitationPanel（补稿 c10-elicitation） ----------------
 
 const ELICITATION_DEMO_FIELDS = [
