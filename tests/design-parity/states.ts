@@ -178,4 +178,40 @@ export const STATES: ParityState[] = [
     id: 'l2.preview-ring', sizes: ['expanded'], root: '#previewRing',
     interact: "const n=document.querySelector('#world .node'); const l2=document.getElementById('l2'); n.dispatchEvent(new MouseEvent('mouseenter')); l2.dispatchEvent(new MouseEvent('mousemove',{clientX:l2.getBoundingClientRect().left+300,clientY:l2.getBoundingClientRect().top+200})); const pr=document.getElementById('previewRing'); pr.style.left='300px'; pr.style.top='200px'; for(let i=requestAnimationFrame(function(){});i>0;i--)cancelAnimationFrame(i);",
   },
+  // ---------------- 设置 8 分区（第 7 期任务 2；SSOT L1567–1672 的 #dlgSettingsLayer） ----------------
+  // 只比 .dlg：scrim 半透明，背后是画布内容（ov.confirm 同款口径）。designSetup 两行——先开再切节
+  //（子计划任务 2 Step 5 原文）；缺省节即 agents（SSOT L1580 静态初始态），其余七节经 nav 点按切换。
+  // 八个状态的 id 后缀与 SSOT 的 data-sec 值一致（fixture 按它选 SettingsDialog 的 demo 分区）。
+  {
+    id: 'ov.settings.agents', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: 'openSettings();',
+  },
+  {
+    id: 'ov.settings.appear', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"appear\"]').click();",
+  },
+  {
+    id: 'ov.settings.git', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"git\"]').click();",
+  },
+  {
+    id: 'ov.settings.api', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"api\"]').click();",
+  },
+  {
+    id: 'ov.settings.notif', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"notif\"]').click();",
+  },
+  {
+    id: 'ov.settings.remote', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"remote\"]').click();",
+  },
+  {
+    id: 'ov.settings.security', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"security\"]').click();",
+  },
+  {
+    id: 'ov.settings.about', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"about\"]').click();",
+  },
 ];

@@ -6,6 +6,7 @@ import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsS
 import { api } from '@/shared/api'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
+import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { CanvasRoot, type Size } from '@/m3x/shell/CanvasRoot'
@@ -247,7 +248,9 @@ function M3xWorkspace({ size }: { size: Size }) {
     // CanvasRoot 受控写法：不传 level → #canvas 不带 data-level，层级由导航引擎直接写（补充说明 §1.9）
     <CanvasRoot size={size}>
       <div id="l2">
-        <CanvasTopBar />
+        {/* gearBtn → openSettings('settings')（SSOT L2761 的 openSettings；对话框开合由
+            useDialogs 状态持有，Esc 第④条经 closeTopmost 状态关闭——不摘类）。 */}
+        <CanvasTopBar onGearClick={() => dialogs.openDialog('settings')} />
         <Stars rng={starsRng} />
         <World
           constellations={constellations}
@@ -298,6 +301,14 @@ function M3xWorkspace({ size }: { size: Size }) {
         {...DELETE_CONFIRM_PROPS}
         onCancel={canvas.cancelDelete}
         onConfirm={() => void canvas.confirmDelete()}
+      />
+      {/* 设置对话框（第 7 期任务 2，SSOT L1567-1672）：initialTab = useDialogs 的 settingsTab
+          （openDialog('settings', {settingsTab}) 带初值、不带参数重开保持上一分区）；令牌删除确认
+          随任务 5 的 requestConfirm 接线（先留回调 prop）。 */}
+      <SettingsDialog
+        open={dialogs.isOpen('settings')}
+        initialTab={dialogs.settingsTab}
+        onClose={() => dialogs.closeDialog('settings')}
       />
     </CanvasRoot>
   )

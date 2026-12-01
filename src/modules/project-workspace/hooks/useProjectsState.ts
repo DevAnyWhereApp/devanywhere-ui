@@ -11,9 +11,11 @@ import type { ServerEvent,
 import { mergeProjectSelectionMetadata } from '@/modules/project-workspace/utils/projectSelectionMetadata';
 import { readSelectedProvider } from '@/shared/selectedProvider';
 
-/** W1-T2 深链白名单：与 shared/types.ts 的 SettingsMainTab 同集（运行时校验用）。 */
+/** W1-T2 深链白名单：与 shared/types.ts 的 SettingsMainTab 同集（运行时校验用）。
+ *  §1.6 清单修正（第 7 期任务 2）：去掉死值 plugins（旧 Settings 并不渲染 plugins 页签）；
+ *  `?settings=plugins` 深链在下方归一成 agents（旧链的网络终点）。 */
 const KNOWN_SETTINGS_TABS: ReadonlySet<string> = new Set([
-  'agents', 'appearance', 'git', 'api', 'notifications', 'security', 'plugins', 'remoteAccess', 'about',
+  'agents', 'appearance', 'git', 'api', 'notifications', 'security', 'remoteAccess', 'about',
 ]);
 
 type UseProjectsStateArgs = {
@@ -329,7 +331,9 @@ const removeSessionFromProject = (project: Project, sessionIdToDelete: string): 
   return updatedProject;
 };
 
-const VALID_TABS: Set<string> = new Set(['chat', 'files', 'shell', 'git', 'tasks', 'browser']);
+// §1.6 清单修正（第 7 期任务 2）：对齐 AppTab（types.ts:1303）——补 terminal / github-board，
+// 去死值 tasks / browser（持久化里的旧死值走下方 readPersistedTab 的既有回退分支落到 chat）。
+const VALID_TABS: Set<string> = new Set(['chat', 'files', 'shell', 'terminal', 'git', 'github-board']);
 
 const isValidTab = (tab: string): tab is AppTab => {
   return VALID_TABS.has(tab) || tab.startsWith('plugin:');
@@ -677,14 +681,19 @@ export function useProjectsState({
   // W1-T2 深链：`?settings=<tab>`（Electron 宿主「远程访问」按钮的落点——宿主把本地
   // 工作台页导航到这个 URL，工作台启动即把设置对话框开到指定 tab）。消费即清：
   // replaceState 摘掉参数，刷新不再触发。只认已知 tab 名，未知值静默忽略（不炸启动）。
+  // §1.6 清单修正（第 7 期任务 2，裁定②）：死值 plugins 的深链在清单层归一 agents——
+  // 旧链（KNOWN_SETTINGS_TABS 放行 plugins → 控制器 normalizeMainTab 回落 agents）的
+  // 网络终点是「开在 agents」，清单收紧后这里保持同一终点（单测钉住）。
   const settingsDeepLinkHandledRef = useRef(false);
   useEffect(() => {
     if (settingsDeepLinkHandledRef.current) return;
     settingsDeepLinkHandledRef.current = true;
     const tab = new URLSearchParams(window.location.search).get('settings');
-    if (!tab || !KNOWN_SETTINGS_TABS.has(tab)) return;
+    if (!tab) return;
+    const normalizedTab = tab === 'plugins' ? 'agents' : tab;
+    if (!KNOWN_SETTINGS_TABS.has(normalizedTab)) return;
     window.history.replaceState(null, '', window.location.pathname);
-    openSettings(tab);
+    openSettings(normalizedTab);
   }, [openSettings]);
 
   // 启动恢复（W-B② 无损重载）：URL 无指引（无 /session/:id）时按记忆回到上次现场——

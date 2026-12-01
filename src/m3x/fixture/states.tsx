@@ -4,6 +4,9 @@ import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { DialogLayer } from '@/m3x/overlays/DialogLayer'
+import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
+import type { SettingsSectionId } from '@/m3x/settings/sections'
+import type { M3xTheme } from '@/m3x/theme'
 import { Btn } from '@/m3x/ui/Btn'
 import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
@@ -274,6 +277,16 @@ export const FabMenuState = () => {
 
 // 演示副本的会话 id 序号（模块级内存计数，SSOT L2296 的 var newSeq=1 同款；仅固定装置用）。
 let layoutSeq = 1
+
+// ---------------- 设置 8 分区（ov.settings.*，第 7 期任务 2） ----------------
+
+// SettingsDialog 的对账路径（demo 数据 = SSOT 字面量同值，逐字转录 SSOT L1567–1672；固定装置不发
+// 网络请求）。产品入口由 App 挂真路径（旧 hooks），对账八状态各以 demo.section 开一节；theme 来自
+// 固定装置 URL（设计侧 harness 先 setTheme 再 openSettings，主题卡的 .on 两侧同源）。data-demo
+// 占位按钮的处置逐行登记见 SettingsDialog/panes 源注与车道报告。
+export const SettingsState = ({ section, theme }: { section: SettingsSectionId; theme: M3xTheme }) => (
+  <SettingsDialog open demo={{ section, theme }} onClose={() => {}} />
+)
 
 // ---------------- 补稿件 C24 四空态（任务 8，补充说明 §1.2/§1.3） ----------------
 

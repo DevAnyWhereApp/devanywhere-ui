@@ -4,7 +4,9 @@ import {
   GitBranch,
   Info,
   KeyRound,
+  Network,
   Palette,
+  ShieldCheck,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -50,6 +52,8 @@ type SettingsMainTabMeta = {
 /**
  * The ordered list of top-level settings tabs. The settings sidebar renders it directly and
  * the command palette turns each entry into an "open settings" command, so both stay in sync.
+ * §1.6 清单修正（第 7 期任务 2）：统一到 SettingsMainTab（types.ts:1301）的 8 值——旧表缺
+ * security / remoteAccess。顺序照 SettingsSidebar 与 SSOT set-nav 的呈现序（remote 在 security 前）。
  */
 export const SETTINGS_MAIN_TABS: SettingsMainTabMeta[] = [
   { id: 'agents', label: 'Agents', keywords: 'agents subagents claude code', icon: Bot },
@@ -57,6 +61,8 @@ export const SETTINGS_MAIN_TABS: SettingsMainTabMeta[] = [
   { id: 'git', label: 'Git', keywords: 'git github commits', icon: GitBranch },
   { id: 'api', label: 'GitHub Tokens', keywords: 'github tokens credentials personal access', icon: KeyRound },
   { id: 'notifications', label: 'Notifications', keywords: 'notifications alerts push', icon: Bell },
+  { id: 'remoteAccess', label: 'Remote Access', keywords: 'remote access p2p pairing devices', icon: Network },
+  { id: 'security', label: 'Security', keywords: 'security auth login required', icon: ShieldCheck },
   { id: 'about', label: 'About', keywords: 'about version info', icon: Info },
 ];
 

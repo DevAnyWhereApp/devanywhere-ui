@@ -1,5 +1,5 @@
 // L2 画布顶栏（SSOT D02）。DOM 逐元素复刻 SSOT L1107–1116；样式全部来自切片，这里不写任何样式。
-export function CanvasTopBar() {
+export function CanvasTopBar({ onGearClick }: { onGearClick?: () => void }) {
   return (
     <div className="cv-top" data-full-bleed="">
       <div className="cv-brand">
@@ -16,7 +16,8 @@ export function CanvasTopBar() {
       <button className="searchpill" id="btnSearch" title="⌘K 空间搜索">
         <svg className="ic s18"><use href="#i-search" /></svg><span>空间搜索</span><span className="kbd">⌘K</span>
       </button>
-      <button className="icon-btn gearBtn" title="设置" aria-label="设置"><svg className="ic s20"><use href="#i-gear" /></svg></button>
+      {/* SSOT L2761：gearBtn → openSettings（第 7 期任务 2 接线：对话框开合由 App 的 useDialogs 持有）。 */}
+      <button className="icon-btn gearBtn" title="设置" aria-label="设置" onClick={onGearClick}><svg className="ic s20"><use href="#i-gear" /></svg></button>
     </div>
   )
 }
