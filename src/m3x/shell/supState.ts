@@ -9,6 +9,10 @@
 //   c24-chat       ⟺ /session/:id 指向的会话不存在或已归档——已归档条目不在 VM 列表里，
 //                     所以「VM 查不到」同时覆盖两种情形（C18 的归档字段随第 7 期进来后仍成立）；
 //   c24-transcript ⟺ 当前会话存在且消息数为 0 且 pane 为 chat。
+//   c01-cli        ⟺ 产品侧本阶段没有自然成立条件——CLI 面的入口接线不在第 6 期（上位计划接线表
+//                     「tool 路由 TOOL_PANE | 不改；CLI 不走 URL」，归宿「—」），状态仅由固定装置经
+//                     override 声明（c24-chat 同款，sup-01 SUPS L2395：level 0、pane-cli）。属性名
+//                     沿用补稿件的叫法（登记表 PROP-007）。
 // 四个条件按路由互斥（canvas / project / session 各判各的），「同一时刻只会有一个补稿件状态成立」
 // 由构造保证；若未来出现两个都成立的情形，以层级更深的为准并在报告里说明（§1.1）。
 //
@@ -21,7 +25,7 @@ import { useEffect } from 'react'
 import { findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { ConstellationVM } from '@/m3x/viewmodels'
 
-export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript'
+export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript' | 'c01-cli'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

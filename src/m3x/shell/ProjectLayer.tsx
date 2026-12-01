@@ -23,6 +23,8 @@ export type ProjectLayerProps = {
   onOpenTool: (toolId: string) => void
   /** C24 空态（任务 8）：0 会话时「新建会话」接任务 5 的新建会话流程（sup-01 L1488-1496）。 */
   onNewSession?: () => void
+  /** C01 补稿（c01-cli）成立时由宿主传入：#l1Tools 末位追加 sup CLI 工具节点（sup-01 L1501）。 */
+  supCli?: boolean
 }
 
 // L2189：三态 statuschip——run → ok 运行中、attn → warn 需注意、其余 → off 空闲
@@ -33,7 +35,7 @@ const STATUSCHIP_TEXT: Record<ConstellationVM['sessions'][number]['st'], string>
   idle: '空闲',
 }
 
-export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSession }: ProjectLayerProps) {
+export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSession, supCli }: ProjectLayerProps) {
   return (
     <div id="l1Body">
       <div className="sess-col" id="l1Sess">
@@ -86,6 +88,25 @@ export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSess
               <span className="tn-s">{t.sub}</span>
             </button>
           ))}
+          {/* C01 补稿（sup-01 L1501 原文，逐字符）：CLI 工具节点——#l1Tools 末位，.sup 门控类 +
+              --na:var(--a3) + 逐字文案。显示由 #canvas[data-sup="c01-cli"] #l1Tools .tool-node.sup
+              的切片规则放出（s22-sup.css）；data-sup 缺席时 [data-sup] .sup 基线规则不生效，所以
+              React 侧一并按 supCli 门控（缺省不渲染，l1 的既有对账不受影响）。点击仍走 onOpenTool
+              ——'cli' 不在 TOOL_PANE，引擎 openTool 对它是 no-op（裁定②：CLI 不走五工具 URL 表）。 */}
+          {supCli && (
+            <button
+              className="tool-node sup"
+              data-tool="cli"
+              style={{ '--na': 'var(--a3)' } as CSSProperties}
+              title="CLI"
+              onClick={() => onOpenTool('cli')}
+            >
+              <span className="ring" />
+              <span className="tn-ic"><Icon id="i-terminal" /></span>
+              <span className="tn-t">CLI</span>
+              <span className="tn-s">agent 命令行 · 会话名 · 绕过开关</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -10,6 +10,8 @@ import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasAct
 import { makeStressWorld, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { ToolPanes } from '@/m3x/tools/ToolPanes'
+import { PanePortal } from '@/m3x/tools/PanePortal'
+import { CliSurface } from '@/m3x/tools/cli/CliSurface'
 import type { DemoTerminal } from '@/m3x/tools/terminal/TerminalSurface'
 import { nextNodePlacement, toConstellationVM, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
@@ -383,3 +385,16 @@ export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'em
     />
   )
 }
+
+// ---------------- C01 补稿（第 6 期任务 2：c01-cli 状态） ----------------
+
+// CLI 会话面（sup-01 L1767-1781）：c01-cli 状态的 #pane-cli 内容。data-sup 属性由固定装置页的
+// useSupState override（URL 声明状态名，c24-chat 同款）设置、#pane-cli.on 由 nav.setPane('cli')
+// 写出（DesignFixturePage 的驱动分支），本组件只把演示表面经 PanePortal 挂进容器。
+// 演示模式渲染 sup-01 L1773-1781 的字面量（.cli-name 的「claude · 修复 Chat 流式 Markdown 抖动」
+// 与固定装置演示星座的首会话同名同源）。
+export const CliState = () => (
+  <PanePortal paneId="pane-cli">
+    <CliSurface demo={{}} />
+  </PanePortal>
+)

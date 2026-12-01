@@ -340,17 +340,19 @@ test('Esc 链 ⑩：层级 1 → toCanvas({instant:false})', () => {
 
 // ---------------- ImmersiveLayer：#l0 的壳容器（SSOT L1159-1174） ----------------
 
-test('ImmersiveLayer DOM：#l0 = 顶栏（L0TrailTop）+ .l0-panes 六个容器，chat 初始 on（SSOT L1159-1174）', () => {
+test('ImmersiveLayer DOM：#l0 = 顶栏（L0TrailTop）+ .l0-panes 六容器 + C01 的 pane-cli，chat 初始 on（SSOT L1159-1174 / sup-01 L1765）', () => {
   const props = { projName: 'devanywhere-ui', nodeName: '修复 Chat 流式 Markdown 抖动' }
   const html = renderToStaticMarkup(<ImmersiveLayer pane="chat" {...props} />)
   // 顶栏复用任务 4 已逐元素对过 SSOT L1161-1173 的 L0TrailTop
   assert.ok(html.startsWith(`<div id="l0">${renderToStaticMarkup(<L0TrailTop {...props} />)}`))
-  // 六个面板容器的顺序与 id 逐字符对照 SSOT L1177/1344/1347/1396/1470/1500；chat 带 on（SSOT L1177）
+  // 六个面板容器的顺序与 id 逐字符对照 SSOT L1177/1344/1347/1396/1470/1500；chat 带 on（SSOT L1177）。
+  // 第 6 期任务 2（C01 补稿）：#pane-cli 在 #pane-term 之后追加（sup-01 L1765 同序，缺省无 on）。
   assert.equal(
     html.slice(html.indexOf('<div class="l0-panes">')),
     '<div class="l0-panes">'
     + '<section class="l0pane on" id="pane-chat"></section>'
     + '<section class="l0pane" id="pane-term"></section>'
+    + '<section class="l0pane" id="pane-cli"></section>'
     + '<section class="l0pane" id="pane-files"></section>'
     + '<section class="l0pane" id="pane-git"></section>'
     + '<section class="l0pane" id="pane-board"></section>'

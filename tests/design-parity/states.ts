@@ -152,6 +152,25 @@ export const STATES: ParityState[] = [
     exempt: ['DEV-012'],
   },
   {
+    // C01 CLI 会话面（任务 2，sup-01 L1767-1781）：L1 工具格末位多一个 CLI 节点、L0 切到 CLI 面、
+    // trail 末段换成 CLI。固定装置与 c24-chat 同款：星座只留第一个项目与它的第一个会话（trail 名字
+    // 与设计一致），data-sup 由 URL 声明的状态名 override，#pane-cli.on 由 nav.setPane('cli') 写
+    // （设计侧 = openSup 的 $$('.l0pane') 切换）；两处 sup 前台元素（工具节点 / trailNodeCli）在
+    // App 侧由 supCli prop 随 data-sup 一同门控（[data-sup] .sup 基线规则在无 data-sup 时不生效，
+    // 纯 CSS 门控会在 l0.* 等无属性状态漏出——React 侧一并门控，jsdom 断言见 cliPane.test）。
+    // interact 归一三处（两侧同段执行，App 侧同值/同目标为 no-op 或终值）：
+    // ① bubbleDemoBtn 文案（DEV-012，同 c24-chat）；② #l0 的 transform-origin——产品 openNode 按节点
+    // 位置算 origin，sup-01 静态标记没有内联 origin，两侧归一到 50% 50%（c24-chat 同款）；
+    // ③ 设计侧 #pane-cli 的 .sup 门控类——sup-01 静态标记带 .sup（[data-sup] .sup 基线隐藏用），
+    // App 的 pane-cli 按子计划字面 <section class="l0pane" id="pane-cli"/> 不带该类（React paneClass
+    // 只写 l0pane/on）；c01-cli 的放出规则 #pane-cli.on 不依赖 .sup，摘除是显示中性的类名归一，
+    // App 侧无该类为 no-op。
+    id: 'c01-cli', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c01-cli');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; document.getElementById('pane-cli').classList.remove('sup');",
+    exempt: ['DEV-012'],
+  },
+  {
     // Medium 轨道视图 + 详情面板（renderOrbit L2103-2132 / orbitDetail L2133-2145，任务 4.1）。
     // #orbit 仅 medium 显示（s03 切片），expanded/compact 两侧一致 display:none → isolateRoot
     // 全透明回退、W3 记 0（l2.world@medium 同款口径），只登记 medium 避免整幅透明的无效用例。
