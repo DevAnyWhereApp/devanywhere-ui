@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatState, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatState, ChatThinkingState, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -259,6 +259,9 @@ export default function DesignFixturePage() {
         {(state === 'l0.chat.queue' || state === 'l0.chat.steer' || state === 'l0.chat.attach' || state === 'l0.chat.menu-sched') && (
           <ChatQueueState />
         )}
+        {/* 任务 5.6 的思考指示器：#pane-chat 里 chat-scroll 之后、composer 之前（SSOT L1258 同位），
+            钉帧演示态（morph 关、受控 seconds=0）；逐相位定格见 thinking-frames.spec.ts。 */}
+        {state === 'l0.chat.thinking' && <ChatThinkingState />}
         {/* 任务 5.4 的 C10 两面板（补稿）：面板 .sup 常挂、可见性由 data-sup 的切片规则决定
             （sup-01 同机制），data-sup 走上面的 override；composer 同挂但被规则隐藏。 */}
         {(state === 'c10-question' || state === 'c10-elicitation') && <ChatPanelState />}

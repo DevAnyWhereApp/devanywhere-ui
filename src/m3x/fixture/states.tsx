@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ChatPane } from '@/m3x/chat/ChatPane'
+import { Indicator } from '@/m3x/chat/Indicator'
 import { PermCard } from '@/m3x/chat/perm/PermCard'
 import { QuestionPanel } from '@/m3x/chat/perm/QuestionPanel'
 import { ElicitationPanel } from '@/m3x/chat/perm/ElicitationPanel'
@@ -523,4 +524,24 @@ const QueueDemoComposer = () => {
 
 export const ChatQueueState = () => (
   <ChatPane messages={CHAT_DEMO_MESSAGES} hasMore composer={<QueueDemoComposer />} />
+)
+
+// ---------------- 任务 6（§7.5 5.6）：思考指示器（l0.chat.thinking） ----------------
+
+// 对账态 = indStart 之后的「钉帧演示态」：Indicator running（.show）、morph 关（钉在 morphMount
+// 的静态菱形——rAF 循环不可被 getAnimations 定格，parity 与 thinking-frames 两侧同串地把 path
+// 钉在同一相位，见 thinking-frames.spec.ts）、受控 seconds=0（不开表）。shimmer 是 CSS 无限动画，
+// 由两侧的 freeze / freezeAt 定格同一 currentTime。DOM 位置照 SSOT L1255–1258：#pane-chat 里
+// chat-scroll 之后、composer 之前（composer 插槽里先 Indicator 再 C24DemoComposer）。
+export const ChatThinkingState = () => (
+  <ChatPane
+    messages={CHAT_DEMO_MESSAGES}
+    hasMore
+    composer={
+      <>
+        <Indicator running label="正在思考…" seconds={0} morph={false} onStop={() => {}} />
+        <C24DemoComposer />
+      </>
+    }
+  />
 )

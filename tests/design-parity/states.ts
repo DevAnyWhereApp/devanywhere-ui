@@ -262,4 +262,14 @@ export const STATES: ParityState[] = [
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
     interact: "document.querySelector('#sbArrow').setAttribute('aria-expanded','true'); document.querySelector('#schedMenu').classList.add('open');",
   },
+  // ---------------- 第 5 期思考指示器（任务 5.6）：morph 是 rAF 驱动的 JS 循环，不在
+  // document.getAnimations() 里——两侧同串地把 path 钉在 morphMount 的静态菱形（同 morph.test 的
+  // 移植算法），计时文本钉 0s；shimmer（CSS 无限动画）由 harness freeze 定格 0 相位。逐相位定格
+  // （t ∈ {0,¼,½,¾,1}×460ms）在 thinking-frames.spec.ts（W4 定格帧判据）。App 侧无循环/无表可停：
+  // 同段 interact 里的 clearInterval 与 M.running 在 App 侧是 no-op（同值归一，DEV-012 同款做法）。
+  {
+    id: 'l0.chat.thinking', root: '#indicator', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: "openNode(PROJECTS[0].sessions[0], PROJECTS[0], true); indStart('正在思考…');",
+    interact: "window.M&&(window.M.running=false); window.ind&&window.ind.timer&&clearInterval(window.ind.timer); var ti=document.getElementById('indTime'); ti.textContent='0s'; var pp=document.querySelector('#indicator .morph-ind path'); pp.setAttribute('d','M12 2.6 21.4 12 12 21.4 2.6 12Z');",
+  },
 ];

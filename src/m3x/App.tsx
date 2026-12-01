@@ -67,6 +67,10 @@ const onNewTerminalRequest = () => {}
 const onPalettePlaceholder = () => {}
 const onTermNewPlaceholder = () => {}
 const onTermSearchPlaceholder = () => {}
+// Esc 链第⑥条的指示器停止回调（任务 6 的登记接线）：show class 由 React 状态持有（Indicator 的
+// running），键盘必须走状态回调而不是摘类。真实会话指示器的 running 状态随任务 5.9 的会话接线，
+// 本期产品树尚无 #indicator——占位回调与 onPalette 同款（Esc ⑥ 在产品里命中不了）。
+const onIndicatorStopPlaceholder = () => {}
 
 export function M3xApp() {
   const size = useWindowSize()
@@ -211,6 +215,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     toCanvas: () => {},
     backToL1: () => {},
     onDialogClose: () => {},
+    onIndicatorStop: onIndicatorStopPlaceholder,
   })
   useEffect(() => {
     kbRef.current = {
@@ -220,6 +225,7 @@ function M3xWorkspace({ size }: { size: Size }) {
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
       onDialogClose: () => canvas.cancelDelete(),
+      onIndicatorStop: onIndicatorStopPlaceholder,
     }
   })
   useEffect(() => installKeyboard({
@@ -229,6 +235,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     toCanvas: (opts) => kbRef.current.toCanvas(opts),
     backToL1: () => kbRef.current.backToL1(),
     onDialogClose: () => kbRef.current.onDialogClose(),
+    onIndicatorStop: () => kbRef.current.onIndicatorStop?.(),
   }), [])
 
   return (
