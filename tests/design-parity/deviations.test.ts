@@ -45,8 +45,10 @@ describe('偏差登记表本身', () => {
     // 缺陷按登记表方案修订回写）并追认 PROP-006、维持 PROP-007——「待用户决定」节清零。
     // CP4（2026-11-30）批准 DEV-015（回填第二批补稿：C30 会话重命名，sup-02）与 PROP-008
     // （armLongPress 死代码按函数语义接线，任务 4.3）。
-    // 今后新待定条目进入登记表时，把编号加回第一行断言（pending 数组Containing）。
-    expect(pending).toEqual([]);
+    // DEV-021（2026-12-01 第 7 期批 2 登记：设置主题卡圆点 .tb-dot 撞稿架过滤，待 CP5 裁定）。
+    // 编号续接注记：DEV-016 已被集成树占用（C30）、DEV-017～020 归第 6 期车道——合并时按序去重。
+    // 今后新待定条目进入登记表时，把编号加进 pending 断言（精确相等，勿放宽为数组包含）。
+    expect(pending).toEqual(['DEV-021']);
     expect(approved).toEqual(expect.arrayContaining(['PROP-001', 'PROP-002', 'PROP-003', 'PROP-004', 'PROP-005', 'PROP-006', 'PROP-007', 'PROP-008', 'DEV-013', 'DEV-014', 'DEV-015']));
   });
 });
