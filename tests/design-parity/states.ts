@@ -37,14 +37,12 @@ export const STATES: ParityState[] = [
     // "展开"由两侧执行的同一段 interact 直接加 .open 来呈现，保证两侧在同一瞬间处于同一展开态——
     // .menu.open 的样式是设计稿自己定义的。（CP2 执行期核实：SSOT 的通用 anchor 绑定其实已能点 chip 开合，
     // 旧注"设计稿没有绑触发脚本"是误判，登记表 PROP-003 有更正；interact 仍用直接加 .open，避免依赖点击时序。）
+    // w3Blocked.medium 已解除（任务 5.7 解除，2026-12-02 实测）：真实 comp-tools 两侧同构后
+    // （固定装置 ModelMenuState 挂整条工具条，fixture/states.tsx ChatDemoComposer），模型 chip
+    // 两侧横向位置一致，medium 档裁剪区一致。
     id: 'l0.chat.menu-model', sizes: ['expanded', 'medium', 'compact'], root: '.comp-tools .anchor:has(#modelChip)',
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
     interact: "document.querySelector('#modelMenu').classList.add('open'); document.querySelector('#modelChip').setAttribute('aria-expanded', 'true');",
-    w3Blocked: {
-      // 固定装置的工具条里目前只有这一个 chip，它落在行首（设计稿里它前面还有斜杠 / 附件 / Token / 权限四个 chip，靠右）；
-      // medium 档下两侧的 chip 与菜单横向位置不同，裁剪区不一致。整条工具条随第 5 期的 composer 进来后解除。
-      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 两侧横向位置不同，裁剪区不一致',
-    },
   },
   {
     // 删除确认对话框（SSOT L1671–1678）。只比 .dlg：遮罩是半透明的，它背后是尚未移植的画布内容。
@@ -261,6 +259,20 @@ export const STATES: ParityState[] = [
     id: 'l0.chat.menu-sched', root: '.comp-tools .anchor:has(#sbArrow)', sizes: ['expanded', 'medium', 'compact'],
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
     interact: "document.querySelector('#sbArrow').setAttribute('aria-expanded','true'); document.querySelector('#schedMenu').classList.add('open');",
+  },
+  // ---------------- 第 5 期 Composer 全套（任务 5.7）：斜杠 / 权限两菜单（同 menu-model 既有写法） ----------------
+  // 两侧同段 interact 呈现展开态；App 侧的菜单本体在真实 Composer（fixture ChatState）里。
+  {
+    // 斜杠命令菜单（SSOT L1296–1311：btnSlash + slashMenu 12 项）。
+    id: 'l0.chat.menu-slash', root: '.comp-tools .anchor:has(#btnSlash)', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#btnSlash').setAttribute('aria-expanded','true'); document.querySelector('#slashMenu').classList.add('open');",
+  },
+  {
+    // 权限模式菜单（SSOT L1329–1336：permChip + permMenu data-mode 四项）。
+    id: 'l0.chat.menu-perm', root: '.comp-tools .anchor:has(#permChip)', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#permChip').setAttribute('aria-expanded','true'); document.querySelector('#permMenu').classList.add('open');",
   },
   // ---------------- 第 5 期思考指示器（任务 5.6）：morph 是 rAF 驱动的 JS 循环，不在
   // document.getAnimations() 里——两侧同串地把 path 钉在 morphMount 的静态菱形（同 morph.test 的

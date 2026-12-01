@@ -246,17 +246,30 @@ export default function DesignFixturePage() {
         {state === 'l0.chat.menu-model' && <ModelMenuState />}
         {/* 任务 5.2 的转录演示：真实 ChatPane 挂进 #pane-chat（chatDemo 数据 / c02-picker 为空）。
             l0.chat* 走引擎 openNode 后由 states.ts 的 interact 呈现瞬态，不手写 class 冒充。
-            l0.chat.tool-open（任务 5.3）：同一份 chatDemo，开合由 parity interact 两侧同段点按。 */}
-        {(state === 'l0.chat' || state === 'l0.chat.hover-actions' || state === 'l0.chat.copied' || state === 'l0.chat.tool-open') && (
+            l0.chat.tool-open（任务 5.3）：同一份 chatDemo，开合由 parity interact 两侧同段点按。
+            l0.chat.menu-slash / l0.chat.menu-perm（任务 5.7）：同一 ChatState——真实 Composer 的
+            #slashMenu/#permMenu 由两侧同段 interact 呈现展开态（menu-model 既有写法）。
+            l0.chat.menu-sched（任务 5.7 脚手架替换）：批 4 该状态用的 QueueDemoComposer splitbtn
+            脚手架位由真实 Composer 直出同态（SplitSend 同以 SCHEDULE_CHOICES 渲染，DOM 与脚手架
+            逐字同构——chatComposer.test ① 手抄对账覆盖），比对根 .anchor:has(#sbArrow) 换真身。 */}
+        {(state === 'l0.chat' || state === 'l0.chat.hover-actions' || state === 'l0.chat.copied' || state === 'l0.chat.tool-open'
+          || state === 'l0.chat.menu-slash' || state === 'l0.chat.menu-perm' || state === 'l0.chat.menu-sched') && (
           <ChatState />
         )}
+        {/* c02-picker（任务 5.2 登记）：C02 选择器入口 + 空转录（data-sup 走 override）。
+            任务 5.7 恢复：本分支在 f4d903e（任务 5.4 的 perm/C10 分支落位）时被连带删去，
+            c02-picker 的 App 侧自此只剩 L0 壳（parity W1 首差「元素 #21 SSOT: chatScroll / App: <无>」，
+            基点 e531643 复测 12 例同签名失败）；此处按 27f540f 原文一行原样恢复，composer 随
+            ChatState 换真实 ChatDemoComposer（DOM 与 sup-01 静态移植逐字同构）。 */}
+        {state === 'c02-picker' && <ChatState empty />}
         {/* 任务 5.4 的权限卡演示：comp-top 挂 PermCard（visible + pop，SSOT showPerm 之后的稳定态），
             转录照常（root 是 .comp-top，不参与比对但保持同构）。 */}
         {state === 'l0.chat.perm' && <ChatPermState />}
-        {/* 任务 5.5 的排队/转向/附件/定时四态：同一份 QueueDemoComposer（comp-top + splitbtn 演示位），
+        {/* 任务 5.5 的排队/转向/附件三态：同一份 QueueDemoComposer（comp-top 演示位；splitbtn 段
+            在 menu-sched 换真身后只作这三态的同构背景，不在比对根内），
             瞬态由 states.ts 的 interact 两侧同段驱动（queue 加 .show / steer 点 #qSteer → onSteer 回调
-            渲染 SteerCard / attach 置 display:flex / menu-sched 开 .open + aria-expanded）。 */}
-        {(state === 'l0.chat.queue' || state === 'l0.chat.steer' || state === 'l0.chat.attach' || state === 'l0.chat.menu-sched') && (
+            渲染 SteerCard / attach 置 display:flex）。 */}
+        {(state === 'l0.chat.queue' || state === 'l0.chat.steer' || state === 'l0.chat.attach') && (
           <ChatQueueState />
         )}
         {/* 任务 5.6 的思考指示器：#pane-chat 里 chat-scroll 之后、composer 之前（SSOT L1258 同位），

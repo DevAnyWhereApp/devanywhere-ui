@@ -11,6 +11,7 @@ import { QueueCard } from '@/m3x/chat/queue/QueueCard'
 import { SCHEDULE_CHOICES } from '@/m3x/chat/queue/schedule'
 import { SteerCard } from '@/m3x/chat/queue/SteerCard'
 import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo'
+import { Composer } from '@/m3x/chat/composer/Composer'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
@@ -28,34 +29,15 @@ import type { LLMProvider, Project } from '@/shared/types'
 // SSOT L1311–1322：composer 工具条上的模型 chip + 菜单。
 // 任务 7（补充说明 §1.4）：L0 的壳立起来之后，同一页面不能再有两份 #l0 / .l0-panes——这个状态
 // 不再自带手写的 #l0，改为渲染在真实的壳里：ImmersiveLayer 的 #pane-chat（.on 由导航引擎驱动）
-// 里放 composer 那一段。只渲染这个状态需要的内容：.anchor 的计算样式在 compact 档依赖
-// .composer / .comp-tools 这两条祖先规则（x1r412 的两行工具条），其余工具条内容随第 5 期的
-// ChatComposer 一起进来。层级 / trail / pane 显隐由固定装置页经导航引擎的 openNode(…, instant) 走出。
+// 里放 composer 那一段。层级 / trail / pane 显隐由固定装置页经导航引擎的 openNode(…, instant) 走出。
+// 任务 5.7：挂整条真实工具条（ChatDemoComposer）——l0.chat.menu-model 的 medium W3 解除判据是
+// 「真实 comp-tools 两侧同构」（states.ts 该状态注释），只有模型 chip 一个的脚手架两侧横向位置
+// 必不一致；比对根是 .comp-tools .anchor:has(#modelChip)，comp-top 的演示孩子在两侧同样隐藏，
+// 不入比对根也不入像素。
 export const ModelMenuState = () => (
   <>
     <div className="chat-scroll" id="chatScroll" />
-    <div className="composer" id="composer">
-      <div className="comp-top" id="compTop" />
-      <div className="inputcard">
-        <div className="comp-tools">
-          <ModelMenuAnchor
-            providerLabel="Claude"
-            providerIcon="i-claude"
-            models={[
-              { id: 'sonnet-4-5', label: 'claude-sonnet-4-5' },
-              { id: 'opus-4-1', label: 'claude-opus-4-1' },
-              { id: 'haiku-4-5', label: 'claude-haiku-4-5' },
-            ]}
-            selectedModel="sonnet-4-5"
-            efforts={[
-              { id: 'medium', label: 'medium' },
-              { id: 'high', label: 'high' },
-            ]}
-            selectedEffort="medium"
-          />
-        </div>
-      </div>
-    </div>
+    <ChatDemoComposer />
   </>
 )
 
@@ -373,17 +355,18 @@ export const C24EmptyChatPane = ({ onBackToCanvas }: { onBackToCanvas?: () => vo
 // ---------------- SSOT L1181–1253 的转录演示（l0.chat* / c02-picker，§7.5 任务 5.2） ----------------
 
 // 不动上面的 C24EmptyChatPane / ModelMenuState（共享文件只追加）：本状态经导航引擎走到
-// 「openNode(…, instant) 之后」的稳定态，ImmersiveLayer 的 #pane-chat（.on 由引擎驱动）里挂
+// 「openNode(…, instant) 之后」的稳定态，ImmersiveLayer 的 #pane-chat（.on 由导航引擎驱动）里挂
 // 真实 ChatPane。数据 = chatDemo（与 SSOT 演示转录逐字对应，经真实渲染路径出 SSOT 的 DOM，
-// 不等的残留登记 interact 归一）；composer 插槽本期先给 sup-01 的静态演示 composer
-// （C24DemoComposer，任务 5.7 换真身）。c02-picker（empty）渲染 C02 选择器入口 + 空转录——
-// data-sup 由固定装置页按 URL 声明的状态名 override（c24-chat 同款，PROP-007 机制），
-// #transcript 由 s22-sup.css 的状态规则隐藏（两侧同机制）。
+// 不等的残留登记 interact 归一）；composer 插槽任务 5.7 起挂真实 Composer（ChatDemoComposer，
+// 子计划任务 7 Modify：sup-01 的静态移植占位换真身——c02-picker 的 App 侧同换，DOM 与
+// C24DemoComposer 逐字同构，chatComposer.test ①已对账）。c02-picker（empty）渲染 C02 选择器
+// 入口 + 空转录——data-sup 由固定装置页按 URL 声明的状态名 override（c24-chat 同款，PROP-007
+// 机制），#transcript 由 s22-sup.css 的状态规则隐藏（两侧同机制）。
 export const ChatState = ({ empty }: { empty?: boolean }) => (
   <ChatPane
     messages={empty ? [] : CHAT_DEMO_MESSAGES}
     hasMore={!empty}
-    composer={<C24DemoComposer />}
+    composer={<ChatDemoComposer />}
   />
 )
 
@@ -541,6 +524,25 @@ export const ChatThinkingState = () => (
       <>
         <Indicator running label="正在思考…" seconds={0} morph={false} onStop={() => {}} />
         <C24DemoComposer />
+      </>
+    }
+  />
+)
+
+// ---------------- 任务 5.7（§7.5 5.7）：真实 Composer 的演示态（ChatState / ModelMenuState 载体） ----------------
+
+// 演示 props 全走 Composer 的缺省词表（SSOT 静态标记逐字——chatComposer.test ① 已与 L1259–1340
+// 手抄对账）；comp-top 插槽由任务 5.4/5.5 的真实组件挂（PermDemoComposer/QueueDemoComposer 同款
+// 数据：PERM_DEMO / QUEUE_DEMO_MESSAGE / QUEUE_DEMO_ATTACHMENTS——真实渲染路径，组件产出 SSOT DOM）。
+// 无任何演示专用样式；菜单开合是组件内的 .menu.open 约定（parity interact 两侧同段直接加 .open）。
+export const ChatDemoComposer = () => (
+  <Composer
+    compTop={
+      <>
+        <div className="steer-slot" id="steerArea" />
+        <QueueCard message={QUEUE_DEMO_MESSAGE} />
+        <PermCard {...PERM_DEMO} />
+        <AttachRow attachments={[...QUEUE_DEMO_ATTACHMENTS]} onRemove={() => {}} />
       </>
     }
   />
