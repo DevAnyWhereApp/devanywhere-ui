@@ -219,4 +219,14 @@ export const STATES: ParityState[] = [
     id: 'l0.term.empty', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
     designSetup: "openTool('term', PROJECTS[0]); tmClose(1); tmClose(2);",
   },
+  // ---------------- 第 6 期任务 3：Files 与编辑器（SSOT L1349-1393，root=#pane-files） ----------------
+  // SSOT 初始态：树可见、StreamingMarkdown.tsx 行 .sel、编辑器隐藏（.editor 常驻 DOM，无
+  // data-files 属性时被 s08 切片的 display:none 收起；.ed-back 仅 compact 档放出 L527-528）。
+  // App 侧固定装置（fixture/states.tsx 的 FilesState）用演示模式渲染同一棵树字面量；交互行为
+  // （data-kg 折叠 / compact 打开文件设 data-files / #edBack 返回，L2720-2726 + L2283）是动态
+  // 路径，不进静态对账——由 src/m3x/tests/filesPane.test.tsx 钉住。
+  {
+    id: 'l0.files', sizes: ['expanded', 'medium', 'compact'], root: '#pane-files',
+    designSetup: "openTool('files', PROJECTS[0]);",
+  },
 ];

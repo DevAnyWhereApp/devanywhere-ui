@@ -11,6 +11,7 @@ import type { Project } from '@/shared/types'
 import type { ConstellationVM } from '@/m3x/viewmodels'
 
 import { PanePortal } from './PanePortal'
+import { FilesSurface, type DemoFiles } from './files/FilesSurface'
 import { TerminalSurface, type DemoTerminal } from './terminal/TerminalSurface'
 
 export type ToolPanesProps = {
@@ -21,6 +22,8 @@ export type ToolPanesProps = {
   legacyProjects?: ReadonlyArray<Project>
   /** 终端表面的演示模式 props（不传 = 产品模式）。 */
   demoTerminal?: DemoTerminal
+  /** Files 表面的演示模式 props（不传 = 产品模式；任务 3 追加）。 */
+  demoFiles?: DemoFiles
 }
 
 export function ToolPanes(props: ToolPanesProps): JSX.Element {
@@ -32,6 +35,14 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
   const [termVisited, setTermVisited] = useState(isTermRoute)
   if (isTermRoute && !termVisited) setTermVisited(true)
   const termMounted = props.demoTerminal !== undefined ? isTermRoute : termVisited
+
+  // Files 表面（任务 3 追加）：与终端同款 keep-alive 口径——SSOT 的 openTool 只切 .on、从不清
+  // pane 内容（编辑器的 data-files="editor" 是 #canvas 级属性，跨 pane 保留），首次打开后保持挂载。
+  // 演示模式按路由直出（固定装置是静态对账，不需要 keep-alive）。
+  const isFilesRoute = props.route.name === 'tool' && props.route.tool === 'files'
+  const [filesVisited, setFilesVisited] = useState(isFilesRoute)
+  if (isFilesRoute && !filesVisited) setFilesVisited(true)
+  const filesMounted = props.demoFiles !== undefined ? isFilesRoute : filesVisited
 
   // 当前路由项目的旧数据层 Project（PTY 用）：只有 project/tool 路由带 projectId；离开后保持
   // sticky（App.tsx 的 l1Sticky 同款官方模式）——L2 会话路由不清终端的宿主项目，keep-alive 不破。
@@ -52,6 +63,16 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
             project={project}
             active={props.pane === 'term'}
             demo={props.demoTerminal}
+          />
+        </PanePortal>
+      )}
+      {filesMounted && (
+        <PanePortal paneId="pane-files">
+          {/* key = 项目 id：切换项目重建树（迁移期口径：文件树不跨项目保留）。 */}
+          <FilesSurface
+            key={props.demoFiles !== undefined ? 'demo' : project?.projectId ?? 'none'}
+            project={project}
+            demo={props.demoFiles}
           />
         </PanePortal>
       )}

@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, ModelMenuState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, ModelMenuState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -116,6 +116,14 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openTool('term', proj.id)
+      return
+    }
+    // 第 6 期任务 3（l0.files）：与 states.ts 的 designSetup 同款——openTool('files', 第一个项目)。
+    if (state.startsWith('l0.files')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('files', proj.id)
       return
     }
     if (state.startsWith('l0.')) {
@@ -259,6 +267,8 @@ export default function DesignFixturePage() {
       )}
       {/* 第 6 期任务 2（c01-cli）：CliState 经 PanePortal 挂进 #pane-cli（演示 = sup-01 L1773-1781 字面量）。 */}
       {state === 'c01-cli' && <CliState />}
+      {/* 第 6 期任务 3（l0.files）：FilesState 经 ToolPanes/PanePortal 挂进 #pane-files（演示 = SSOT L1350-1393 字面量）。 */}
+      {state.startsWith('l0.files') && <FilesState />}
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
       <Dock

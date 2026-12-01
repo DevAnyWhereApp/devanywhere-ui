@@ -398,3 +398,21 @@ export const CliState = () => (
     <CliSurface demo={{}} />
   </PanePortal>
 )
+
+// ---------------- SSOT L1349-1393 Files 与编辑器（第 6 期任务 3：l0.files 状态） ----------------
+
+// 与 TerminalState 同款：演示星座（fixtureConstellations）的第一个项目走 ToolPanes 的 files 路由，
+// 层级/trail/pane 的 .on 由 DesignFixturePage 的导航引擎走出（openTool('files', 第一个项目)，
+// l0.* 同款纪律）。演示模式渲染 SSOT L1350-1393 的同一棵树字面量（.fbar「devanywhere-ui」、
+// StreamingMarkdown.tsx 行 .sel、编辑器隐藏），不发网络请求；交互路径由 filesPane.test 钉住。
+export const FilesState = () => {
+  const projects = useFixtureConstellations()
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'files' }}
+      pane="files"
+      projects={projects}
+      demoFiles={{}}
+    />
+  )
+}
