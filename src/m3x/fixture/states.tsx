@@ -12,6 +12,7 @@ import { SCHEDULE_CHOICES } from '@/m3x/chat/queue/schedule'
 import { SteerCard } from '@/m3x/chat/queue/SteerCard'
 import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo'
 import { Composer } from '@/m3x/chat/composer/Composer'
+import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
@@ -55,6 +56,11 @@ export const ConfirmState = () => (
     confirmId="confirmDelete"
   />
 )
+
+// SSOT L1715–1726：/cost 对话框（任务 5.8，ov.cost 对账状态）。开态由 React 状态持有
+// （ConfirmState 同款：直接挂 open，不手写 class 冒充）；五行值用 CostDialog 的缺省演示值
+// （SSOT 逐字）。设计侧由 designSetup 的 openDlg('#dlgCost') 呈现同态。
+export const CostState = () => <CostDialog open />
 
 // ---------------- SSOT L2 画布（顶栏 + 星尘 + 世界，SSOT L1107-1116 / L2885-2896） ----------------
 

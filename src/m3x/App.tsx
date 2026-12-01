@@ -5,6 +5,7 @@ import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { api } from '@/shared/api'
 import { ChatPane } from '@/m3x/chat/ChatPane'
+import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
@@ -134,6 +135,11 @@ function M3xWorkspace({ size }: { size: Size }) {
   const nav = useM3xNav(constellations)
   const sel = trailOf(constellations, nav.route)
 
+  // /cost 对话框的开态（任务 8 的登记接线）：React 状态持有（Esc 链第④条经 onDialogClose 走
+  // 状态关闭——摘类会失配复活）。开入口（tokenChip / 斜杠 /cost → showCostModal 语义）随
+  // composer 的产品接线进来；本期先立结构（Esc 可关、onDialogClose 泛化的持有层）。
+  const [costOpen, setCostOpen] = useState(false)
+
   // 补稿件状态属性（任务 8，补充说明 §1.1 裁定 1 / PROP-007）：某个 C24 状态成立时在 #canvas
   // 上如实设 data-sup、不成立时摘掉——s22-sup.css 的全部状态规则以它为作用域，CSS 一字不改。
   // 引擎对「会话不存在」深链维持 L2（既定口径），所以 c24-chat 在产品里目前只在属性上成立，
@@ -207,7 +213,10 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
   // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onDialogClose = Esc 链
   // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框（#dlgConfirm ← canvas.confirmOpen）
-  // 必须经状态关闭，摘类会在重渲染/重挂载时复活。
+  // 必须经状态关闭，摘类会在重渲染/重挂载时复活。任务 8 起泛化为「关最上层的 .dialog-layer.open」：
+  // #dlgCost（costOpen，树中位于 #dlgConfirm 之后——后挂者在上）开着先关它，否则维持 #dlgConfirm
+  // 分支；层检测仍用 keyboard.ts 的 DOM 查询（.dialog-layer.open），这里只决定「关谁」与「怎么关」
+  // （一律经状态回调，Esc 纪律）。
   const kbRef = useRef<KeyboardHandlers>({
     onPalette: onPalettePlaceholder,
     onTermNew: onTermNewPlaceholder,
@@ -224,7 +233,13 @@ function M3xWorkspace({ size }: { size: Size }) {
       onTermSearch: onTermSearchPlaceholder,
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
-      onDialogClose: () => canvas.cancelDelete(),
+      onDialogClose: () => {
+        if (costOpen) {
+          setCostOpen(false)
+          return
+        }
+        canvas.cancelDelete()
+      },
       onIndicatorStop: onIndicatorStopPlaceholder,
     }
   })
@@ -298,6 +313,10 @@ function M3xWorkspace({ size }: { size: Size }) {
         onCancel={canvas.cancelDelete}
         onConfirm={() => void canvas.confirmDelete()}
       />
+      {/* /cost 对话框（任务 8，SSOT L1715-1726；裁定②：chat 自带对话框，落 src/m3x/chat/）。
+          在 #dlgConfirm 之后挂载（同 SSOT 静态序）——「最上层 .dialog-layer.open」即它开着时先关。
+          开入口随 composer 的产品接线进来（本期先立结构）；闭口走状态（Esc ④ 泛化 + scrim/关闭钮）。 */}
+      <CostDialog open={costOpen} onClose={() => setCostOpen(false)} />
     </CanvasRoot>
   )
 }

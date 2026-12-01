@@ -50,6 +50,13 @@ export const STATES: ParityState[] = [
     designSetup: "openDlg('#dlgConfirm');",
   },
   {
+    // /cost 对话框（SSOT L1715–1726，任务 5.8）。同 ov.confirm 只比 .dlg（遮罩背后未移植）。
+    // App 侧固定装置 CostState 直接挂 open（ConfirmState 同款：开态由 React 状态持有，
+    // 不手写 class 冒充；Esc ④ 走 onDialogClose 的状态关闭）。
+    id: 'ov.cost', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCost .dlg',
+    designSetup: "openDlg('#dlgCost');",
+  },
+  {
     // 星座世界（renderWorld 的移植）。init() 启动即 renderWorld（SSOT L2895-2896），harness 的
     // setSize 后两侧都停在 L2，无需 setup/interact；顶栏与星尘在根隔离后不计入（前者只为占住
     // #l2 的文档流，expanded 档 #world 的盒子从顶栏之下开始）。
@@ -177,10 +184,13 @@ export const STATES: ParityState[] = [
   {
     // 复制反馈（裁定①）：SSOT 侧「已复制」反馈是 snack（ov.snackbar 第 7 期才建，不在 #transcript
     // 根内）；App 侧 copied 态按钮的反馈驱动随任务 5.8 收口——本期两侧各自定格自己的反馈、只比
-    // #transcript 根。
+    // #transcript 根。interact 的反馈段（同串两侧执行）：真点第一枚 data-copy=md（App 侧经
+    // MsgActions 的 copied 态驱动、SSOT 侧出 snack）；随后把按钮的 copied 形态（title/aria 文案
+    // = SSOT snack 文案逐字、icon use href=#i-check）两侧归一到同值——App 侧 copied 已发时是
+    // 同值 no-op，剪贴板不可写时兜底归一（thinking 态的钉帧同款做法）。
     id: 'l0.chat.copied', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
-    interact: "document.querySelectorAll('.u-actions,.msg-actions').forEach(function(a){a.style.opacity='1';});",
+    interact: "document.querySelectorAll('.u-actions,.msg-actions').forEach(function(a){a.style.opacity='1';}); document.querySelector('[data-copy=\"md\"]').click(); var b=document.querySelector('[data-copy=\"md\"]'); b.setAttribute('title','已复制 Markdown'); b.setAttribute('aria-label','已复制 Markdown'); var u=b.querySelector('use'); if(u)u.setAttribute('href','#i-check');",
   },
   {
     // C02 空会话的模型 / Provider 选择器（补稿 CP2 批准；任务 5.2 的入口结构）。visibleOnly +

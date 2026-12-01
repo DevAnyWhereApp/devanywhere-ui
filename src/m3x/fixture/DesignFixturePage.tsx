@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatState, ChatThinkingState, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatState, ChatThinkingState, ConfirmState, CostState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -298,6 +298,10 @@ export default function DesignFixturePage() {
         onFabAction={() => {}}
       />
       {state === 'ov.confirm' && <ConfirmState />}
+      {/* 任务 5.8 的 /cost 对话框（ov.cost）：App 侧开态直接挂出（ConfirmState 同款——React
+          状态持有，不手写 class 冒充）；比对面 .dlg 的 DOM 由 CostDialog 直出（chatMsgActions.test
+          的手抄对账覆盖）。 */}
+      {state === 'ov.cost' && <CostState />}
     </CanvasRoot>
   )
 }

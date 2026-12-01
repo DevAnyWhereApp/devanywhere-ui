@@ -1,6 +1,7 @@
 // src/m3x/chat/MsgAi.tsx —— 转录的 AI 行（任务 5.2）。SSOT L1189–1252 逐字契约：
 // .msg-ai（.ava + .ai-body）内按序放 .md 段（Md 组件，真实管线渲染）、.msg-actions
-// 两钮（data-copy=md/text，L1193–1194）、工具卡（toolcard 家族，L1197 起；demoCard
+// 两钮（data-copy=md/text，L1193–1194；任务 5.8 起由 MsgActions 组件挂出——copied 态
+// 与 copy-seg 格式段在其内）、工具卡（toolcard 家族，L1197 起；demoCard
 // 逐字呈现——input→变体的注册表映射随任务 5.3 的 variants.ts 接管）、rich-more 组
 // （「更早的工具卡」L1206–1251，含流式占位 #msgStream（L1248–1251）与 Bash 卡宿主
 // #demoBashHost）。样式来自切片，组件零样式规则；.toolcard.open 的开合沿用 SSOT
@@ -9,6 +10,7 @@ import { Fragment } from 'react'
 
 import type { TranscriptMessage } from '@/m3x/chat/Transcript'
 import { Md } from '@/m3x/chat/Md'
+import { MsgActions } from '@/m3x/chat/MsgActions'
 import { Icon } from '@/m3x/ui/Icon'
 
 type MsgAiProps = {
@@ -144,26 +146,14 @@ export function MsgAi({ messages, providerIcon = 'i-claude', onCopyMd, onCopyTex
           <Md key={message.toolId ?? index}>{String(message.content)}</Md>
         ))}
         {textBlocks.length > 0 && (
-          <div className="msg-actions">
-            <button
-              className="icon-btn small"
-              data-copy="md"
-              title="复制 Markdown"
-              aria-label="复制 Markdown"
-              onClick={onCopyMd ? () => onCopyMd(textBlocks[textBlocks.length - 1]) : undefined}
-            >
-              <Icon id="i-copy" size={16} />
-            </button>
-            <button
-              className="icon-btn small"
-              data-copy="text"
-              title="复制纯文本"
-              aria-label="复制纯文本"
-              onClick={onCopyText ? () => onCopyText(textBlocks[textBlocks.length - 1]) : undefined}
-            >
-              <Icon id="i-check" size={16} />
-            </button>
-          </div>
+          <MsgActions
+            md={String(textBlocks[textBlocks.length - 1].content ?? '')}
+            onCopied={
+              onCopyMd || onCopyText
+                ? (format) => (format === 'md' ? onCopyMd?.(textBlocks[textBlocks.length - 1]) : onCopyText?.(textBlocks[textBlocks.length - 1]))
+                : undefined
+            }
+          />
         )}
         {topCards.map((message, index) => (
           <ToolCard key={message.toolId ?? index} message={message} />
