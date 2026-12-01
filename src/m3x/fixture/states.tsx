@@ -5,6 +5,10 @@ import { ChatPane } from '@/m3x/chat/ChatPane'
 import { PermCard } from '@/m3x/chat/perm/PermCard'
 import { QuestionPanel } from '@/m3x/chat/perm/QuestionPanel'
 import { ElicitationPanel } from '@/m3x/chat/perm/ElicitationPanel'
+import { AttachRow } from '@/m3x/chat/queue/AttachRow'
+import { QueueCard } from '@/m3x/chat/queue/QueueCard'
+import { SCHEDULE_CHOICES } from '@/m3x/chat/queue/schedule'
+import { SteerCard } from '@/m3x/chat/queue/SteerCard'
 import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
@@ -465,4 +469,58 @@ export const ChatPanelState = () => (
       </>
     }
   />
+)
+
+// ---------------- 任务 5（§7.5 5.5）：排队/转向/附件/定时（l0.chat.queue/steer/attach/menu-sched） ----------------
+
+// 四态共用的演示 composer（PermDemoComposer 先例：共享文件只追加，不动 C24DemoComposer）：
+// comp-top 孩子顺序照 SSOT comp-top L1260–1277 逐字（steerArea → qcard → permcard → attRow）——
+// l0.chat.queue/steer/attach 的比对根是 .comp-top，隐藏孩子（无 .show 的 qcard、display:none 的
+// permcard/attRow）进 W1 骨架必须逐字在场。qcard/attRow 由新组件挂（QueueCard / AttachRow 静息态）；
+// steerArea 的转向卡由本地 state 经 QueueCard 的 onSteer 回调渲染（SSOT L2540 handler 的 App 侧
+// 等价：无定时器——设计侧 handler 的 1.5s/3.4s 定时器被 harness freeze 清掉，两侧停在注入瞬间的
+// '发送中…' 稳定态）。inputcard 的 splitbtn 段照 SSOT L1283–1293 逐字（menu-sched 的比对根
+// .anchor:has(#sbArrow) 需要它；.anchor 的计算样式在 compact 档依赖 .composer/.comp-tools 祖先
+// 规则——ModelMenuState 同款注释）；菜单项由 SCHEDULE_CHOICES 数据渲染（data-sched 四档语义）。
+const QUEUE_DEMO_MESSAGE = '排队中 · 修复 Chat 流式 Markdown 抖动（续）'
+const QUEUE_DEMO_ATTACHMENTS = ['src/fixture/stream.json'] as const
+
+const QueueDemoComposer = () => {
+  const [steerText, setSteerText] = useState<string | null>(null)
+  return (
+    <div className="composer" id="composer">
+      <div className="comp-top" id="compTop">
+        <div className="steer-slot" id="steerArea">{steerText !== null && <SteerCard text={steerText} />}</div>
+        <QueueCard message={QUEUE_DEMO_MESSAGE} onSteer={() => setSteerText('发送中…')} />
+        <PermCard
+          visible={false}
+          title="Bash 命令请求权限"
+          description="npm run bench -- --save"
+          rule="规则：Bash(npm run *)"
+          input='{"command":"npm run bench -- --save","cwd":"…/devanywhere-ui","timeout":120000}'
+        />
+        <AttachRow attachments={[...QUEUE_DEMO_ATTACHMENTS]} onRemove={() => {}} />
+      </div>
+      <div className="inputcard">
+        <div className="comp-tools">
+          <div className="splitbtn">
+            <button className="sb-main" id="sendBtn" aria-label="发送（空输入触发演示回合）"><svg className="ic"><use href="#i-send" /></svg></button>
+            <div className="anchor" style={{ display: 'flex' }}>
+              <button className="sb-arrow" id="sbArrow" aria-expanded="false" aria-label="定时发送"><svg className="ic"><use href="#i-down" /></svg></button>
+              <div className="menu up right" id="schedMenu" style={{ minWidth: '190px' }}>
+                <div className="menu-label">定时发送</div>
+                {SCHEDULE_CHOICES.map(({ sched, label, icon }) => (
+                  <button key={sched} className="mi" data-sched={sched}><svg className="ic"><use href={`#${icon}`} /></svg><span className="mi-t">{label}</span></button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export const ChatQueueState = () => (
+  <ChatPane messages={CHAT_DEMO_MESSAGES} hasMore composer={<QueueDemoComposer />} />
 )

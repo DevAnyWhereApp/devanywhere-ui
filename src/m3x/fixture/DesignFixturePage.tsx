@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatState, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatState, ConfirmState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -253,6 +253,12 @@ export default function DesignFixturePage() {
         {/* 任务 5.4 的权限卡演示：comp-top 挂 PermCard（visible + pop，SSOT showPerm 之后的稳定态），
             转录照常（root 是 .comp-top，不参与比对但保持同构）。 */}
         {state === 'l0.chat.perm' && <ChatPermState />}
+        {/* 任务 5.5 的排队/转向/附件/定时四态：同一份 QueueDemoComposer（comp-top + splitbtn 演示位），
+            瞬态由 states.ts 的 interact 两侧同段驱动（queue 加 .show / steer 点 #qSteer → onSteer 回调
+            渲染 SteerCard / attach 置 display:flex / menu-sched 开 .open + aria-expanded）。 */}
+        {(state === 'l0.chat.queue' || state === 'l0.chat.steer' || state === 'l0.chat.attach' || state === 'l0.chat.menu-sched') && (
+          <ChatQueueState />
+        )}
         {/* 任务 5.4 的 C10 两面板（补稿）：面板 .sup 常挂、可见性由 data-sup 的切片规则决定
             （sup-01 同机制），data-sup 走上面的 override；composer 同挂但被规则隐藏。 */}
         {(state === 'c10-question' || state === 'c10-elicitation') && <ChatPanelState />}

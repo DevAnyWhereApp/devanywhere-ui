@@ -229,4 +229,37 @@ export const STATES: ParityState[] = [
     interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
     exempt: ['DEV-012'],
   },
+  // ---------------- 第 5 期排队/转向/附件/定时（任务 5.5）：瞬态一律两侧同段 interact 定格（Review Focus 5） ----------------
+  // App 一侧的 comp-top 支架照 l0.chat.perm 的先例（PermDemoComposer 同款：隐藏孩子进 W1 骨架必须
+  // 逐字在场），见 fixture/states.tsx 的 ChatQueueState。四个瞬态（.show / steer-card / 内联 display /
+  // .menu.open）都由两侧执行的同一段 interact 呈现，不手写 class 冒充稳定态（l2.node-menu 同款）。
+  {
+    // 排队卡（SSOT L1262 + L2494/L2533 的 .show class-即-状态）：interact 两侧同段加 .show。
+    id: 'l0.chat.queue', root: '.comp-top', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#qcard').classList.add('show');",
+  },
+  {
+    // 转向卡（SSOT L2540–2545 的 qSteer handler：摘 qcard.show + 往 #steerArea 注入 .steer-card）：
+    // 两侧同段真实 click——设计侧走 SSOT 既有 handler，App 侧走 QueueCard 的 onSteer 回调（组件零
+    // 内部状态，由 fixture 本地 state 渲染 SteerCard）。设计侧 handler 的 1.5s 读达改写与 3.4s 淡出
+    // 定时器在 harness freeze 里被清（App 侧接线无定时器），两侧停在 qc-msg='发送中…' 的同刻稳定态。
+    id: 'l0.chat.steer', root: '.comp-top', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#qSteer').click();",
+  },
+  {
+    // 附件行（SSOT L1276 + L2552 的内联 display:flex）：interact 两侧同段置 display。
+    id: 'l0.chat.attach', root: '.comp-top', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.getElementById('attRow').style.display='flex';",
+  },
+  {
+    // 定时菜单（SSOT L1287–1291；菜单本体随任务 5.7 的 splitbtn，本态只钉四档 mi 的数据语义）：
+    // 两侧同段开 .open + aria-expanded——menu-model 既有写法（states.ts 头部注释同款）。菜单本体在
+    // 固定装置的 ChatQueueState 里逐字在场（C24DemoComposer 的 splitbtn 段同款，SCHEDULE_CHOICES 数据）。
+    id: 'l0.chat.menu-sched', root: '.comp-tools .anchor:has(#sbArrow)', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#sbArrow').setAttribute('aria-expanded','true'); document.querySelector('#schedMenu').classList.add('open');",
+  },
 ];
