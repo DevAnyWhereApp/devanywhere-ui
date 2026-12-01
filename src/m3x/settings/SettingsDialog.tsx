@@ -77,12 +77,24 @@ function SetHead({ sec, savesShow }: { sec: SettingsSectionId; savesShow: boolea
   )
 }
 
-/** 八个 data-pane 的显隐壳（SSOT L1582–1671：活动节无 style，其余 style="display:none"）。 */
-function SetBody({ sec, panes }: { sec: SettingsSectionId; panes: Record<SettingsSectionId, React.ReactNode> }) {
+/**
+ * 八个 data-pane 的显隐壳。内联样式对齐 SSOT 的静态与运行时两态（评审 P1-1）：
+ * - 静态初始态（agents，未经点按）：活动节无 style、其余 style="display:none"（SSOT L1583–1670 同构）；
+ * - 经切换激活（SSOT L2734 的 nav 点按处理器对全部 pane 无条件重写）：活动 pane 写内联
+ *   display:block、其余写 display:none——非活动 pane 的隐藏没有切片 CSS 规则可用（.set-body
+ *   只有滚动/内边距两条），inline display:none 是两侧共同的机制。
+ * switched 由两条路径各自维护：demo 路径按 section 预置（designSetup 已点过 nav）+ 点按置位；
+ * 产品路径在 nav 点按置位（深链直开不经点按，落在静态同构侧）。
+ */
+function SetBody({ sec, switched, panes }: { sec: SettingsSectionId; switched: boolean; panes: Record<SettingsSectionId, React.ReactNode> }) {
   return (
     <div className="set-body" id="setBody">
       {Object.entries(panes).map(([id, node]) => (
-        <div key={id} data-pane={id} style={id === sec ? undefined : { display: 'none' }}>{node}</div>
+        <div
+          key={id}
+          data-pane={id}
+          style={id === sec ? (switched ? { display: 'block' } : undefined) : { display: 'none' }}
+        >{node}</div>
       ))}
     </div>
   )
@@ -90,17 +102,21 @@ function SetBody({ sec, panes }: { sec: SettingsSectionId; panes: Record<Setting
 
 // ---------------- 固定装置路径（demo 数据 = SSOT 字面量同值，逐字面量转录 L1583–1671） ----------------
 
-function SettingsDialogDemo({ section = 'agents', theme = 'spring', onClose }: SettingsDialogDemoData & { onClose: () => void }) {
+function SettingsDialogDemo({ open, section = 'agents', theme = 'spring', onClose }: SettingsDialogDemoData & { open: boolean; onClose: () => void }) {
   const [sec, setSec] = useState<SettingsSectionId>(section)
+  // 「已切换」态（SetBody 的 SSOT L2734 语义）：demo.section 非 agents = 对账 designSetup 已点过
+  // nav（states.ts Step 5 原文），预置为已切换；本会话内任何 nav 点按都置位（点按处理器无条件重写
+  // style，含点当前节）。
+  const [switched, setSwitched] = useState(section !== 'agents')
   const [prov, setProv] = useState<string>('claude')
   const [sub, setSub] = useState<'account' | 'perm' | 'mcp' | 'skills'>('account')
 
   return (
-    <DialogLayer id="dlgSettingsLayer" open variant="wide" ariaLabel="设置" onClose={onClose}>
-      <SettingsNav activeSec={sec} onChange={setSec} />
+    <DialogLayer id="dlgSettingsLayer" open={open} variant="wide" ariaLabel="设置" onClose={onClose}>
+      <SettingsNav activeSec={sec} onChange={(next) => { setSec(next); setSwitched(true) }} />
       <div className="set-main">
         <SetHead sec={sec} savesShow={false} />
-        <SetBody sec={sec} panes={{
+        <SetBody sec={sec} switched={switched} panes={{
           agents: (
             <AgentsPane
               pills={PROVIDER_PILLS.map((p) => ({ ...p, authed: p.prov === 'claude' }))}
@@ -193,7 +209,13 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
   }
 
   const sec = MAIN_TAB_TO_SECTION[ctrl.activeTab]
-  const onSecChange = (next: SettingsSectionId) => ctrl.setActiveTab(SECTION_TO_MAIN_TAB[next])
+  // nav 点按 = SSOT L2734 的点按语义（SetBody 的活动 pane 随之写内联 display:block）。深链直开
+  // （initialTab 非 agents）不经点按，落在静态同构侧（活动 pane 无 style）——SSOT 无此态，视觉等价。
+  const [switched, setSwitched] = useState(false)
+  const onSecChange = (next: SettingsSectionId) => {
+    setSwitched(true)
+    ctrl.setActiveTab(SECTION_TO_MAIN_TAB[next])
+  }
 
   // 外观：主题卡 → m3x 主题引擎的 setTheme（SSOT setTheme L2764–2768 的语义 = 写 <html data-theme>，
   // m3x 由 M3xThemeProvider 持久化到偏好存储）；语言 seg2 绑 i18n.language；排序/编辑器绑控制器。
@@ -308,7 +330,7 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
       <SettingsNav activeSec={sec} onChange={onSecChange} />
       <div className="set-main">
         <SetHead sec={sec} savesShow={savesShow} />
-        <SetBody sec={sec} panes={{
+        <SetBody sec={sec} switched={switched} panes={{
           agents: (
             <AgentsPane
               pills={PROVIDER_PILLS.map((p) => ({ ...p, authed: ctrl.providerAuthStatus[p.prov]?.authenticated === true }))}
@@ -385,8 +407,9 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
 
 export function SettingsDialog({ open, initialTab, onClose, onRequestDeleteCredential, demo }: SettingsDialogProps) {
   if (demo) {
-    // 对账路径：不跑任何真实 hooks（固定装置不发网络请求）；关闭通道与产品同一容器语义。
-    return <SettingsDialogDemo section={demo.section} theme={demo.theme} onClose={onClose} />
+    // 对账路径：不跑任何真实 hooks（固定装置不发网络请求）；open 透传（API 语义与产品路径一致
+    // ——评审 P3-②：open=false 不渲染，固定装置恒传 true 不受影响）；关闭通道与产品同一容器语义。
+    return <SettingsDialogDemo open={open} section={demo.section} theme={demo.theme} onClose={onClose} />
   }
   // 产品路径：useSettingsController 内部消费旧壳 ThemeContext（isDarkMode/toggleDarkMode 仅透传），
   // 新壳不挂旧 ThemeProvider——此处包一层无写副作用的 ThemeProvider（被动挂载只读偏好、不加类，

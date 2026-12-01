@@ -114,13 +114,42 @@ test('nav 切换：整块切换（.on 迁移 + pane 显隐 + #setTitle 换 SEC_T
   assert.equal(document.getElementById('setTitle')!.textContent, '外观')
   assert.equal(document.querySelector('#setNav .ni[data-sec="appear"]')!.className, 'ni on')
   assert.equal(document.querySelector('#setNav .ni[data-sec="agents"]')!.className, 'ni')
-  assert.equal(document.querySelector('#setBody [data-pane="appear"]')!.getAttribute('style') ?? '', '')
+  assert.equal(
+    document.querySelector('#setBody [data-pane="appear"]')!.getAttribute('style'),
+    'display: block;',
+    '经切换激活的 pane 写内联 display:block（SSOT L2734 点按语义，评审 P1-1）',
+  )
   assert.equal(document.querySelector('#setBody [data-pane="agents"]')!.getAttribute('style'), 'display: none;')
 
   click('security')
   assert.equal(document.getElementById('setTitle')!.textContent, '安全')
   click('about')
   assert.equal(document.getElementById('setTitle')!.textContent, '关于')
+})
+
+test('pane 内联样式逐字对齐 SSOT L2734 运行时 DOM：静态初始态无 style、点回初始节也重写、fixture 预置节 = 已切换态', () => {
+  const displayOf = (id: string) =>
+    document.querySelector(`#setBody [data-pane="${id}"]`)!.getAttribute('style') ?? ''
+
+  // 静态初始态（ov.settings.agents 的 designSetup 只 openSettings）：活动节无 style（SSOT L1583 同构）
+  const a = renderDemo()
+  assert.equal(displayOf('agents'), '')
+  a.unmount()
+
+  // 点回初始节：L2734 的点按处理器对全部 pane 无条件重写 style——agents 同样带 display:block
+  renderDemo()
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="appear"]')!)
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="agents"]')!)
+  assert.equal(displayOf('agents'), 'display: block;', '点按处理器无条件重写（SSOT L2734 forEach 全量写）')
+  assert.equal(displayOf('appear'), 'display: none;')
+  cleanup()
+
+  // 固定装置预置节（demo.section 非 agents）= designSetup 已点过 nav 的已切换态（states.ts Step 5 原文）
+  renderDemo('about')
+  assert.equal(displayOf('about'), 'display: block;')
+  for (const id of ['agents', 'appear', 'git', 'api', 'notif', 'remote', 'security']) {
+    assert.equal(displayOf(id), 'display: none;')
+  }
 })
 
 test('provPills 切换：点按迁移 .on，dot-ok（认证标记）不随选中走（SSOT L2736–2737）', () => {
@@ -185,6 +214,11 @@ test('open=false：不渲染（DialogLayer 同款；产品路径挂进 M3xThemeP
   assert.equal(document.getElementById('dlgSettingsLayer'), null)
 })
 
+test('demo 路径同样尊重 open prop：open=false 不渲染（API 语义与产品路径一致，评审 P3-②）', () => {
+  render(<SettingsDialog open={false} demo={{ section: 'agents' }} onClose={noop} />)
+  assert.equal(document.getElementById('dlgSettingsLayer'), null)
+})
+
 // ---------------- .saves 的 show 映射（flashSave L2745 语义：点亮 → 1600ms 退场） ----------------
 
 test('useSavesFlash：saveStatus 点亮 .show，1600ms 后退场；再次保存（经控制器的 null→值转移）重新点亮', () => {
@@ -201,12 +235,17 @@ test('useSavesFlash：saveStatus 点亮 .show，1600ms 后退场；再次保存�
     })
     assert.equal(result.current, false, '1600ms 退场（flashSave L2745）')
     // 控制器每次保存先 setSaveStatus(null)（saveSettings 首行）再置回 success——
-    // 「再次保存重新点亮」走的是 null→值 这个转移。
+    // 「再次保存重新点亮」走的就是 null→值 这个转移。
     rerender(null)
     rerender('success')
     assert.equal(result.current, true, '再次保存重新点亮（clearTimeout 旧计时）')
     rerender(null)
     assert.equal(result.current, false, 'saveStatus 清空即熄灭')
+    rerender('error')
+    assert.equal(result.current, false, 'error 不点亮「设置已自动保存」（旧壳 success-only：Settings.tsx:132 同判据，评审 P3-①）')
+    rerender(null)
+    rerender('success')
+    assert.equal(result.current, true, 'error 之后正常保存仍点亮')
   } finally {
     vi.useRealTimers()
   }
