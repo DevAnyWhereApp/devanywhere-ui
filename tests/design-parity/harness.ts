@@ -150,7 +150,7 @@ export async function openDesign(browser: Browser, size: Size, theme: Theme, sta
       // 选过同档位，这里的显式写入是幂等的。
       document.documentElement.setAttribute('data-theme', theme);
       document.getElementById('canvas')!.setAttribute('data-size', size);
-      // SSOT 的运行时 spring 预计算（refine-412 L1835-1851，产品侧 = src/m3x/motion/spring.ts）：
+      // SSOT 的运行时 spring 预计算（refine-412 L1840-1856，产品侧 = src/m3x/motion/spring.ts）：
       // SSOT 自己的脚本在加载时把曲线写到 :root 的内联样式，覆盖 CSS fallback；sup-01 的驱动脚本
       // 没有带这段 IIFE，它的 easing 停留在 CSS fallback（cubic-bezier）。产品永远装着 spring
       // tokens（main.tsx 首帧之前 installSpringTokens），对账两侧必须同一机制——这里逐字符照

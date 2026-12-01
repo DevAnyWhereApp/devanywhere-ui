@@ -11,7 +11,7 @@ export default defineConfig({
   use: { baseURL: `${BASE}/m3x.html`, ...(process.env.CI ? {} : { channel: 'chrome' }) },
   webServer: {
     command: 'npm run dev',              // 隔离后端 + Vite
-    url: `${BASE}/`,
+    url: `${BASE}/`,                     // 探测 `/` 而非 /m3x.html：dev 转换期的 404 会被误判为端口就绪（同 playwright.config.ts 的注释）
     reuseExistingServer: true,
     timeout: 120_000,
   },

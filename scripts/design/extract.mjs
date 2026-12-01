@@ -22,6 +22,8 @@ const L = source.split('\n');
 const lines = (a, b) => L.slice(a - 1, b).join('\n') + '\n';
 
 // [文件, 行区间, 选项]。数组顺序就是级联顺序，不可调换（§3.2）。
+// CP2（2026-11-28）PROP-001/002 修订在 412 层末尾（旧 L998 之后）插 3 行：旧 L999 起的行 +3
+// （s21 的区间尾由 998 变 1001，sprite/demo 在其后随之 +3）。
 // CP3（2026-11-29）PROP-004/005 SSOT 修订：+1 行插在旧 L161（.const-label .const-name）、
 // +1 行插在旧 L821（compact .node 的 min-width）。旧 L161 之后的区间 +1；旧 L821 之后的区间再 +1
 // （s21 的区间尾跨两个插入点 +2、起点只跨一个 +1；sprite/demo 在两个插入点之后 +2）。

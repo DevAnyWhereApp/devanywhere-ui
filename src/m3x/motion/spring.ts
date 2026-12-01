@@ -1,4 +1,4 @@
-// SSOT L1835–1843 的 springLinear，逐字符移植。W4 要求同输入同输出：golden 值在测试里现场取自设计稿页面。
+// SSOT L1840–1847 的 springLinear，逐字符移植。W4 要求同输入同输出：golden 值在测试里现场取自设计稿页面。
 export function springLinear(k: number, zeta: number, dur: number): string {
   const w0 = Math.sqrt(k)
   const wd = w0 * Math.sqrt(1 - zeta * zeta)
@@ -19,7 +19,7 @@ export function springLinear(k: number, zeta: number, dur: number): string {
   return 'linear(' + steps.join(',') + ')'
 }
 
-// SSOT L1844–1850 的 applySprings：把预计算的曲线与 effects 时长写到 :root 的内联样式上，覆盖 CSS 里的 fallback。
+// SSOT L1848–1856 的 applySprings：把预计算的曲线与 effects 时长写到 :root 的内联样式上，覆盖 CSS 里的 fallback。
 // 必须在首帧渲染之前调用（设计稿是在脚本加载时以 IIFE 执行的）。
 export function installSpringTokens(root: CSSStyleDeclaration): void {
   root.setProperty('--sp-fast', springLinear(1600, 0.8, 240)); root.setProperty('--sp-fast-d', '240ms')
