@@ -59,6 +59,19 @@ export const STATES: ParityState[] = [
     designSetup: "openDlg('#dlgWorktree');",
   },
   {
+    // Issue 详情对话框（SSOT L1702–1711，第 7 期任务 3）。设计侧是静态稿（#214 / Open / refactor /
+    // 两评论已烙在标记里，openDlg 只摘层类）；App 侧 fixture 喂同值演示数据（states.tsx IssueState）。
+    // 只比 .dlg：scrim 半透明，背后是画布内容（ov.confirm 同款口径）。
+    id: 'ov.issue', sizes: ['expanded', 'medium', 'compact'], root: '#dlgIssue .dlg',
+    designSetup: "openDlg('#dlgIssue');",
+  },
+  {
+    // /cost 会话用量对话框（SSOT L1715–1726，第 7 期任务 3）。设计侧静态稿五行 set-row 已烙在标记里；
+    // App 侧 fixture 喂同值演示数据（states.tsx CostState）。只比 .dlg（ov.confirm 同款口径）。
+    id: 'ov.cost', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCost .dlg',
+    designSetup: "openDlg('#dlgCost');",
+  },
+  {
     // 星座世界（renderWorld 的移植）。init() 启动即 renderWorld（SSOT L2895-2896），harness 的
     // setSize 后两侧都停在 L2，无需 setup/interact；顶栏与星尘在根隔离后不计入（前者只为占住
     // #l2 的文档流，expanded 档 #world 的盒子从顶栏之下开始）。

@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, SettingsState, StressState, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, ModelMenuState, SettingsState, StressState, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
@@ -239,9 +239,11 @@ export default function DesignFixturePage() {
         onFabAction={() => {}}
       />
       {state === 'ov.confirm' && <ConfirmState />}
-      {/* 新建 worktree 对话框（第 7 期任务 1）：SSOT 直录的静态占位（states.tsx WorktreeState），
-          任务 7.3 换 WorktreeDialog 真组件后本分支随之替换。 */}
+      {/* worktree / Issue / /cost 三个对话框（第 7 期任务 3）：states.tsx 喂 SSOT 同值演示数据
+          （worktree 自任务 1 的静态占位换成 WorktreeDialog 真组件）。 */}
       {state === 'ov.worktree' && <WorktreeState />}
+      {state === 'ov.issue' && <IssueState />}
+      {state === 'ov.cost' && <CostState />}
       {/* 设置 8 分区（第 7 期任务 2）：SettingsDialog 对账路径，状态 id 的后缀 = SSOT 的 data-sec
           （ov.settings.agents → section 'agents'），theme 用 URL 的（设计侧 setTheme 同源）。 */}
       {state.startsWith('ov.settings.') && (

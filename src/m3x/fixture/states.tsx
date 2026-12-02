@@ -3,11 +3,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
-import { DialogLayer } from '@/m3x/overlays/DialogLayer'
+import { CostDialog } from '@/m3x/overlays/CostDialog'
+import { IssueDialog } from '@/m3x/overlays/IssueDialog'
+import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
 import type { M3xTheme } from '@/m3x/theme'
-import { Btn } from '@/m3x/ui/Btn'
 import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
@@ -69,32 +70,56 @@ export const ConfirmState = () => (
   />
 )
 
-// SSOT L1685–1698：新建 worktree 对话框（ov.worktree，第 7 期任务 1）。本任务以 SSOT 直录的静态
-// 标记占位对账（内联 style / data-demo 原样转录；input 用 defaultValue 避免 DEV 受控告警），
-// 容器由 DialogLayer 承载（与产品同一套 .dialog-layer/.dlg DOM）；任务 7.3 换 WorktreeDialog 真组件。
+// SSOT L1685–1698：新建 worktree 对话框（ov.worktree）。任务 1 曾以 SSOT 直录的静态标记占位对账；
+// 任务 3 起换 WorktreeDialog 真组件（喂 SSOT 同值演示 props：分支 feat/expressive-ui、基于 main、
+// 候选两支——目标文件夹 rulechip 是真 sanitizeBranchForFolder 的产出，逐字符等于设计稿字面量）。
 export const WorktreeState = () => (
-  <DialogLayer id="dlgWorktree" open ariaLabel="新建 worktree" onClose={() => {}}>
-    <h3>新建 worktree</h3>
-    <div className="dlg-body" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
-      <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>分支名</label>
-      <input className="tfield" defaultValue="feat/expressive-ui" name="wtBranch" aria-label="分支名" />
-      <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>基于</label>
-      <select className="m3-select" style={{ width: '100%' }} name="wtBase" aria-label="基于分支">
-        <option>main</option>
-        <option>feat/terminal-v2</option>
-      </select>
-      <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>目标文件夹</label>
-      <div className="rulechip" style={{ alignSelf: 'flex-start' }}>…/worktrees/feat-expressive-ui</div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-        <button className="switch on" role="switch" aria-checked="true" aria-label="创建后打开"><span className="thumb" /></button>
-        创建后打开
-      </label>
-    </div>
-    <div className="dlg-actions">
-      <Btn variant="text" data-dlg-close="">取消</Btn>
-      <Btn variant="filled" data-demo="">创建</Btn>
-    </div>
-  </DialogLayer>
+  <WorktreeDialog
+    open
+    branch="feat/expressive-ui"
+    base="main"
+    branches={['main', 'feat/terminal-v2']}
+    repositoryRoot="/repos/devanywhere"
+    onClose={() => {}}
+    onCreate={async () => false}
+  />
+)
+
+// SSOT L1702–1711：Issue 详情对话框（ov.issue，第 7 期任务 3）。#214 / Open / refactor / 两评论的
+// SSOT 同值演示数据；正文换行 = 设计稿 <br> 的换行。
+export const IssueState = () => (
+  <IssueDialog
+    open
+    issue={{
+      number: 214,
+      title: '会话列表虚拟化',
+      state: 'Open',
+      label: 'refactor',
+      body: '长会话（500+ 条消息）时列表滚动掉帧。方案：仅渲染视口 ±10 条，配合块级缓存。\n验收：长会话滚动稳定 60fps。',
+      url: 'https://github.com/devanywhere/devanywhere/issues/214',
+      comments: [
+        { user: 'bai', body: '先用 IntersectionObserver 兜底，再看虚拟化收益。' },
+        { user: 'lin', body: '回复：StreamingMarkdown 的 settled/pending 结构可以直接复用。' },
+      ],
+    }}
+    onClose={() => {}}
+  />
+)
+
+// SSOT L1715–1726：/cost 会话用量对话框（ov.cost，第 7 期任务 3）。五行 set-row 的 SSOT 同值演示数据
+//（「12.4k 用量行」的触发 chip 在 C24DemoComposer 的 #tokenChip，对账根是 .dlg 本体）。
+export const CostState = () => (
+  <CostDialog
+    open
+    usage={{
+      inputTokens: '8,214',
+      outputTokens: '4,187',
+      cacheHit: '61%',
+      contextWindow: '160k（VITE_CONTEXT_WINDOW 默认）',
+      totalCost: '$0.08',
+    }}
+    onClose={() => {}}
+  />
 )
 
 // ---------------- SSOT L2 画布（顶栏 + 星尘 + 世界，SSOT L1107-1116 / L2885-2896） ----------------

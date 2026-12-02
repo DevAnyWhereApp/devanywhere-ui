@@ -5,7 +5,10 @@ import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { api } from '@/shared/api'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
+import { CostDialog, type SessionUsage } from '@/m3x/overlays/CostDialog'
+import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
+import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
@@ -68,6 +71,17 @@ const onNewTerminalRequest = () => {}
 const onPalettePlaceholder = () => {}
 const onTermNewPlaceholder = () => {}
 const onTermSearchPlaceholder = () => {}
+
+// /cost 对话框的用量展示值（SSOT L1720–1724 字面量同值）：触发源 #tokenChip / data-cost 菜单项随
+// 第 5 期 5.8 接线（跨任务接线登记表行），真实数据源随 5.x 并轨时替换；在此之前产品入口无触发
+// （固定装置可开）。
+const COST_USAGE_PLACEHOLDER: SessionUsage = {
+  inputTokens: '8,214',
+  outputTokens: '4,187',
+  cacheHit: '61%',
+  contextWindow: '160k（VITE_CONTEXT_WINDOW 默认）',
+  totalCost: '$0.08',
+}
 
 export function M3xApp() {
   const size = useWindowSize()
@@ -309,6 +323,34 @@ function M3xWorkspace({ size }: { size: Size }) {
         open={dialogs.isOpen('settings')}
         initialTab={dialogs.settingsTab}
         onClose={() => dialogs.closeDialog('settings')}
+      />
+      {/* 新建 worktree 对话框（第 7 期任务 3，SSOT L1685–1698）：产品入口 = git 面板的 btnWtNew
+          （SSOT L2688；git 面板属第 6 期——本树未并轨，入口未触发属登记表现状，固定装置可开）。
+          onCreate 注入 git 侧创建流程：与旧 NewWorktreeModal 同一服务端端点（api.worktrees.create，
+          openAfter 时 api.worktrees.open，见 WorktreesView/useWorktreesController）；真项目上下文
+          （branch/base/branches/repositoryRoot 与真 onCreate）随第 6 期并轨替换占位。 */}
+      <WorktreeDialog
+        open={dialogs.isOpen('worktree')}
+        branch=""
+        base={null}
+        branches={[]}
+        repositoryRoot=""
+        onClose={() => dialogs.closeDialog('worktree')}
+        onCreate={async () => false}
+      />
+      {/* Issue 详情对话框（第 7 期任务 3，SSOT L1702–1711）：数据源 = github-board 的 issue detail
+          （第 6 期；p6 车道另有 tools/board 最小版待集成期并轨）——issue=null 占位，入口未触发属
+          登记表现状。 */}
+      <IssueDialog
+        open={dialogs.isOpen('issue')}
+        issue={null}
+        onClose={() => dialogs.closeDialog('issue')}
+      />
+      {/* /cost 会话用量对话框（第 7 期任务 3，SSOT L1715–1726）：触发源接线归 5.8（登记表）。 */}
+      <CostDialog
+        open={dialogs.isOpen('cost')}
+        usage={COST_USAGE_PLACEHOLDER}
+        onClose={() => dialogs.closeDialog('cost')}
       />
     </CanvasRoot>
   )
