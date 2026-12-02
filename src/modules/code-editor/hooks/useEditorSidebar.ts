@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { requestConfirm } from '@/m3x/overlays/feedback';
 import type { Project,CodeEditorDiffInfo,CodeEditorFile } from '@/shared/types';
 
 type UseEditorSidebarOptions = {
@@ -41,8 +42,15 @@ export const useEditorSidebar = ({
 
   // Returns whether the file was opened, i.e. false when the user kept the
   // unsaved buffer, so callers can skip follow-ups such as switching tabs.
+  // 第 7 期任务 7.5（统一反馈）：丢弃确认走 requestConfirm——boolean 契约随之变为
+  // Promise<boolean>（拒绝 resolve false），唯一读返回值的 WorkspaceMain.openFile 已改为
+  // then 跟随；onFileOpen 形态的消费者（(filePath) => void）签名兼容不受影响。
   const handleFileOpen = useCallback(
-    (filePath: string, diffInfo: CodeEditorDiffInfo | null = null, line: number | null = null): boolean => {
+    async (
+      filePath: string,
+      diffInfo: CodeEditorDiffInfo | null = null,
+      line: number | null = null,
+    ): Promise<boolean> => {
       // Only the open file of the same project (nested projects share absolute
       // paths) without a diff payload reuses the buffer; any other open reloads
       // it and would lose unsaved edits, so it asks like closing does.
@@ -56,9 +64,13 @@ export const useEditorSidebar = ({
         openFile !== null
         && !reusesBuffer
         && hasUnsavedChangesRef.current
-        // No inline fallback here on purpose: CodeEditor's `requestClose` owns
-        // the one for this key, and two copies would eventually disagree.
-        && !window.confirm(t('unsavedChanges.confirmClose'))
+        // 与 CodeEditor 的 requestClose 同一套确认文案（同一 i18n 键，不会各自漂移）。
+        && !(await requestConfirm({
+          ariaLabel: t('unsavedChanges.indicator'),
+          title: t('unsavedChanges.indicator'),
+          body: t('unsavedChanges.confirmClose'),
+          confirmLabel: '放弃并打开',
+        }))
       ) {
         return false;
       }

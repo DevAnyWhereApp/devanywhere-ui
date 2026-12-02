@@ -1,9 +1,10 @@
 import { useCallback, useState, useEffect, useRef } from 'react';
 import type { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Check, X, Loader2, Folder, Upload } from 'lucide-react';
+import { AlertTriangle, Loader2, Folder, Upload } from 'lucide-react';
 
 import { cn } from '@/shared/utils';
+import { showSnackbar } from '@/m3x/overlays/feedback';
 import { ICON_SIZE_CLASS, getFileIconData } from '@/modules/file-tree/utils/fileIcons';
 import { useExpandedDirectories } from '@/modules/file-tree/hooks/useExpandedDirectories';
 import { useFileTreeData } from '@/modules/file-tree/hooks/useFileTreeData';
@@ -35,22 +36,17 @@ type FileTreeProps = {
 export default function FileTree({ selectedProject, onFileOpen, revealDirectory }: FileTreeProps) {
   const { t } = useTranslation();
   const [selectedImage, setSelectedImage] = useState<FileTreeImageSelection | null>(null);
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const newItemInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  // Show toast notification
+  // 第 7 期任务 7.5（统一反馈）：旧 toast DOM 与 3s 自隐定时器已拆除，showToast 组件 API 不变
+  // （useFileTreeOperations / useFileTreeUpload 的入参与调用方零改动），内部改调统一反馈服务的
+  // showSnackbar（2600ms 自动退场，样式来自切片 s17-snackbar；SSOT 的反馈条没有 success/error
+  // 之分，type 参数仅保持签名兼容、不再参与呈现）。
   const showToast = useCallback((message: string, type: 'success' | 'error') => {
-    setToast({ message, type });
+    void type;
+    showSnackbar(message);
   }, []);
-
-  // Auto-hide toast
-  useEffect(() => {
-    if (toast) {
-      const timer = setTimeout(() => setToast(null), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [toast]);
 
   const { files, loading, error, refreshFiles } = useFileTreeData(selectedProject);
   const { viewMode, changeViewMode } = useFileTreeViewMode();
@@ -346,24 +342,8 @@ export default function FileTree({ selectedProject, onFileOpen, revealDirectory 
         </div>
       )}
 
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          className={cn(
-            'fixed bottom-4 right-4 z-[9999] px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 animate-in slide-in-from-bottom-2',
-            toast.type === 'success'
-              ? 'bg-green-600 text-white'
-              : 'bg-red-600 text-white'
-          )}
-        >
-          {toast.type === 'success' ? (
-            <Check className="h-4 w-4" />
-          ) : (
-            <X className="h-4 w-4" />
-          )}
-          <span className="text-sm">{toast.message}</span>
-        </div>
-      )}
+      {/* 旧 toast DOM 已随第 7 期任务 7.5 拆除：反馈统一走 showSnackbar（FeedbackHost 呈现，
+          两壳各挂一次），不再在组件内自渲染右下角通知条。 */}
     </div>
   );
 }

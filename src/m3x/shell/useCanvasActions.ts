@@ -8,7 +8,8 @@
 //   新会话的默认标题（裁定 2）：`新会话 · 第 N 号`，N 从 1 起跨项目连续（SSOT 演示桩先自增
 //   再拼接的差一已登记 PROP-006，见 X1-412-DEVIATIONS）。
 // - L2309 settle：新节点加 .settle、520ms 后摘掉（减弱动效同样处理）。
-// - L2312 snack：提示条属第 7 期的统一反馈（.snackbar），本任务不弹。
+// - L2312 snack：任务 7.5 起接统一反馈——新建成功弹 notify（App 注入 showSnackbar），
+//   文案「已新建「<标题>」」（对账状态 ov.snackbar 的 designSetup 同款字符串）。
 // - L1962 delete：pendingDelete=hit; openDlg('#dlgConfirm')——对话框 DOM 复用 ConfirmDialog
 //   （ov.confirm 对账通过的那套属性与文案），确认后调用 deleteSessionPure（旧数据层的既有流程）。
 //
@@ -61,6 +62,8 @@ export type CanvasActionsDeps = {
   registerSession: (args: RegisterSessionArgs) => void
   /** 删除成功后把会话从数据层摘除（sidebarSharedProps.onSessionDelete）。 */
   onSessionDeleted: (sessionId: string) => void
+  /** 任务 7.5（统一反馈）：新建会话成功的 snack（App 传 showSnackbar；测试传 spy）。 */
+  notify: (message: string) => void
   /** 画布布局偏好（DEC-05）：读 / 写均为注入——App 传 viewmodels 的 readLayout/saveLayout。 */
   loadLayout: () => CanvasLayout
   saveLayout: (next: CanvasLayout) => void
@@ -102,7 +105,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
   /**
    * newSessionNode（L2294-2312）的产品入口：经既有流程创建会话（createSession → registerSession）
    * → 落位按裁定 1（n = 压入前的会话数）写进布局偏好 → 会话进入 VM 后新节点带 .settle。
-   * L2312 的提示条（snack）属第 7 期统一反馈，这里不弹。
+   * L2312 的提示条（snack）：任务 7.5 起统一反馈，创建成功弹「已新建「<标题>」」；失败不弹。
    */
   const newSessionNode = async (): Promise<void> => {
     const target = targetProject()
@@ -133,6 +136,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     })
     deps.registerSession({ sessionId, provider: NEW_SESSION_PROVIDER, project, summary: title })
     pendingSettleRef.current.add(sessionId)
+    deps.notify(`已新建「${title}」`)
   }
 
   // ---- 节点回调（World → Constellation → Node） ----

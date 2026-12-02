@@ -115,6 +115,7 @@ const defaultDeps = (vms: ConstellationVM[], overrides: Partial<CanvasActionsDep
   api: { deleteSession: async () => new Response('{}', { status: 200 }) },
   createSession: async () => ({ ok: true, sessionId: 'new-9' }),
   registerSession: () => {},
+  notify: () => {},
   onSessionDeleted: () => {},
   loadLayout: () => ({ nodes: {}, projects: {} }),
   saveLayout: () => {},
@@ -372,6 +373,27 @@ test('新建会话：route 在会话上时目标 = 该会话所属项目', async
     await captured!.newSessionNode()
   })
   assert.equal(registerSession.mock.calls[0][0].project.projectId, 'p2p')
+})
+
+// 任务 7.5（统一反馈）：新建会话成功弹 snack「已新建「<标题>」」（notify 注入，App 传 showSnackbar）；
+// 失败（!ok / 无 sessionId）不弹——SSOT L2312 的 snack 属第 7 期统一反馈，成功才报。
+test('新建会话：成功弹 notify「已新建「新会话 · 第 1 号」」，失败不弹', async () => {
+  const notify = vi.fn()
+  const createSession = vi.fn(async () => ({ ok: true, sessionId: 'new-1' }))
+  await renderHarness([DUI, P2P], defaultDeps([DUI, P2P], { createSession, notify }))
+
+  await act(async () => {
+    await captured!.newSessionNode()
+  })
+  assert.deepEqual(notify.mock.calls, [['已新建「新会话 · 第 1 号」']], '成功才弹，文案含标题')
+
+  const notifyFail = vi.fn()
+  const createSessionFail = vi.fn(async () => ({ ok: false, sessionId: null, status: 500 }))
+  await renderHarness([DUI, P2P], defaultDeps([DUI, P2P], { createSession: createSessionFail, notify: notifyFail }))
+  await act(async () => {
+    await captured!.newSessionNode()
+  })
+  assert.equal(notifyFail.mock.calls.length, 0, '创建失败不弹成功 snack')
 })
 
 test('新建会话：nextNodePlacement 收到压入前的会话数（3 → n=3），saveLayout 收到含新坐标的新对象、不改入参', async () => {

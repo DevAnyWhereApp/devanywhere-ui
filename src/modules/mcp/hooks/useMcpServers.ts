@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/shared/api';
+import { requestConfirm } from '@/m3x/overlays/feedback';
 import { MCP_GLOBAL_SUPPORTED_TRANSPORTS, MCP_PROVIDER_NAMES, MCP_SUPPORTED_SCOPES } from '@/shared/constants';
 import type { McpFormState, McpProject, McpProvider, McpScope, McpTransport, ProviderMcpServer, UpsertProviderMcpServerPayload } from '@/shared/types';
 import {
@@ -486,7 +487,14 @@ export function useMcpServers({ selectedProvider, currentProjects }: UseMcpServe
 
   const deleteServer = useCallback(
     async (server: ProviderMcpServer) => {
-      if (!window.confirm(t('mcpServersAddErrors.deleteConfirm'))) {
+      // 第 7 期任务 7.5（统一反馈）：删除确认从原生 confirm 换成 requestConfirm（Esc=取消）；
+      // 既有 deleteConfirm 键仍是确认正文，拒绝则不发删除请求。
+      if (!(await requestConfirm({
+        ariaLabel: t('mcpServersAddErrors.deleteConfirm'),
+        title: '删除 MCP 服务器',
+        body: t('mcpServersAddErrors.deleteConfirm'),
+        confirmLabel: '删除',
+      }))) {
         return;
       }
 

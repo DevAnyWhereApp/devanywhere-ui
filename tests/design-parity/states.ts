@@ -227,4 +227,11 @@ export const STATES: ParityState[] = [
     id: 'ov.settings.about', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
     designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"about\"]').click();",
   },
+  {
+    // 统一反馈 snackbar（第 7 期任务 4 = §7.5 任务 7.5，SSOT L1743 / snack() L1889）。设计侧
+    // designSetup 调 SSOT 的 snack() 加 .show；App 侧固定装置走真实 FeedbackHost + showSnackbar
+    // （states.tsx SnackbarState，文案同值）。2600ms 自动退场的计时由 freeze 统一清掉，两侧一致。
+    id: 'ov.snackbar', sizes: ['expanded', 'medium', 'compact'], root: '#snackbar',
+    designSetup: "snack('已新建「新会话 · 第 1 号」');",
+  },
 ];

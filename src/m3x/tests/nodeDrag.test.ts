@@ -358,6 +358,7 @@ const baseDeps = (overrides: Partial<CanvasActionsDeps> = {}): Omit<CanvasAction
   api: { deleteSession: async () => new Response('{}', { status: 200 }) },
   createSession: async () => ({ ok: true, sessionId: 'new-9' }),
   registerSession: () => {},
+  notify: () => {},
   onSessionDeleted: () => {},
   loadLayout: () => ({ nodes: {}, projects: {} }),
   saveLayout: () => {},

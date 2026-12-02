@@ -246,7 +246,8 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
   }, [open, gitName, gitEmail, gitLoading, saveGitConfig])
 
   // api：useCredentialsSettings 原样供列表；删除确认将走任务 5 的 requestConfirm（本批先留回调），
-  // 所以旧壳里带 window.confirm 的 deleteGithubCredential 不在 m3x 调用。
+  // 所以旧壳里带原生 confirm 弹窗的 deleteGithubCredential 不在 m3x 调用（任务 7.5 起该 hook
+  // 已改调统一确认服务 requestConfirm，两壳共用）。
   const credentials = useCredentialsSettings({ confirmDeleteGithubCredentialText: '确定删除该 GitHub 令牌？' })
 
   // notif：偏好绑控制器（auto-save 落盘），Web Push / 桌面通道绑旧 hooks（同旧壳 Settings 的接线；

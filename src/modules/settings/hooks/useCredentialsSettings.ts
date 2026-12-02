@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { requestConfirm } from '@/m3x/overlays/feedback';
 import { api } from '@/shared/api';
 import type { GithubCredentialItem } from '@/shared/types';
 
@@ -76,7 +77,15 @@ export function useCredentialsSettings({
   }, [fetchData, newGithubDescription, newGithubName, newGithubToken]);
 
   const deleteGithubCredential = useCallback(async (credentialId: string) => {
-    if (!window.confirm(confirmDeleteGithubCredentialText)) {
+    // 第 7 期任务 7.5（统一反馈）：删除确认从原生 confirm 换成 requestConfirm（Esc=取消）。
+    // 注入的 confirmDeleteGithubCredentialText 仍是确认正文（旧壳传 i18n 值、m3x SettingsDialog
+    // 传字面量，两壳调用方零改动）；拒绝则不发删除请求。
+    if (!(await requestConfirm({
+      ariaLabel: confirmDeleteGithubCredentialText,
+      title: '删除 GitHub 令牌',
+      body: confirmDeleteGithubCredentialText,
+      confirmLabel: '删除',
+    }))) {
       return;
     }
 

@@ -6,6 +6,7 @@ import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsS
 import { api } from '@/shared/api'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { CostDialog, type SessionUsage } from '@/m3x/overlays/CostDialog'
+import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
@@ -187,6 +188,8 @@ function M3xWorkspace({ size }: { size: Size }) {
     createSession: createSessionViaApi,
     registerSession: registerOptimisticSession,
     onSessionDeleted: sidebarSharedProps.onSessionDelete,
+    // 任务 7.5（统一反馈）：新建会话成功的 snack 走模块级 store 的唯一入口。
+    notify: showSnackbar,
     loadLayout: readLayout,
     saveLayout,
   })
@@ -352,6 +355,10 @@ function M3xWorkspace({ size }: { size: Size }) {
         usage={COST_USAGE_PLACEHOLDER}
         onClose={() => dialogs.closeDialog('cost')}
       />
+      {/* 统一反馈 snackbar（第 7 期任务 4/7.5，SSOT L1743/L1889）：#snackbar 挂在 #canvas 之内
+          （SSOT 同位），呈现模块级 store 的反馈——FileTree toast 替换与各处 showSnackbar /
+          requestConfirm 都经它落 DOM。 */}
+      <FeedbackHost />
     </CanvasRoot>
   )
 }

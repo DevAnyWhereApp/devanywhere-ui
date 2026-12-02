@@ -4,6 +4,7 @@ import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { CostDialog } from '@/m3x/overlays/CostDialog'
+import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
@@ -273,6 +274,9 @@ export const FabMenuState = () => {
     onSessionDeleted: (sessionId) => {
       setConstellations((prev) => prev.map((c) => ({ ...c, sessions: c.sessions.filter((s) => s.id !== sessionId) })))
     },
+    // 任务 7.5（统一反馈）：固定装置没有 FeedbackHost 常驻（ov.snackbar 状态自挂），演示新建
+    // 会话的 notify 落到 no-op（SSOT L2312 的 snack 在固定装置里不呈现，与「不连真实数据」同口径）。
+    notify: () => {},
     loadLayout: () => layoutRef.current,
     saveLayout: (next) => { layoutRef.current = next },
   })
@@ -427,3 +431,14 @@ export const C24EmptyChatPane = ({ onBackToCanvas }: { onBackToCanvas?: () => vo
     <C24DemoComposer />
   </>
 )
+
+// SSOT L1743/L1889：统一反馈 snackbar（ov.snackbar，第 7 期任务 4）。App 侧的呈现 = 真实的
+// FeedbackHost + 真实的 showSnackbar（不手写 class 冒充——与 l1.project「走引擎」同一纪律）：
+// 文案取 ov.snackbar 的 designSetup 同值「已新建「新会话 · 第 1 号」」（useCanvasActions 新建
+// 会话成功 snack 的字面量）。.show 加上后 2600ms 自动退场的计时由 parity freeze 统一清掉。
+export const SnackbarState = () => {
+  useLayoutEffect(() => {
+    showSnackbar('已新建「新会话 · 第 1 号」')
+  }, [])
+  return <FeedbackHost />
+}

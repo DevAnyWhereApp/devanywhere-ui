@@ -13,6 +13,7 @@ import { useDropzone } from 'react-dropzone';
 import { useTranslation } from 'react-i18next';
 
 import { api, ApiRequestError } from '@/shared/api';
+import { requestConfirm } from '@/m3x/overlays/feedback';
 import { PROVIDER_PERMISSION_PREFERENCE_KEYS } from '@/shared/constants';
 import { readUserPreference } from '@/shared/userSettings';
 import type { CommandModalPayload, CostCommandData, HelpCommandData, MarkSessionProcessing, ModelCommandData, PendingSteer, QueuedDraft, SessionActivityMap, StatusCommandData, SteerOutcome, QueuedSendOptions,ChatAttachment,ChatMessage,PendingPermissionRequest,PermissionMode,SessionEstablishedContext,Project,ProjectSession,LLMProvider,SlashCommand } from '@/shared/types';
@@ -466,9 +467,14 @@ export function useChatComposerState({
     const { content, hasBashCommands } = result;
 
     if (hasBashCommands) {
-      const confirmed = window.confirm(
-        'This command contains bash commands that will be executed. Do you want to proceed?',
-      );
+      // 第 7 期任务 7.5（统一反馈）：执行 bash 前的确认从原生 confirm 换成 requestConfirm
+      // （Esc=取消）。既有确认问句（无 i18n 键、原样硬编码）保持为确认正文；拒绝则不回填、不提交。
+      const confirmed = await requestConfirm({
+        ariaLabel: '执行 Bash 命令',
+        title: '执行 Bash 命令',
+        body: 'This command contains bash commands that will be executed. Do you want to proceed?',
+        confirmLabel: '执行',
+      });
       if (!confirmed) {
         addMessage({
           type: 'assistant',

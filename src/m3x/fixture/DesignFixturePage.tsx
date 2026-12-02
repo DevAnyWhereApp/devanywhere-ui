@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, ModelMenuState, SettingsState, StressState, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, ModelMenuState, SettingsState, SnackbarState, StressState, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
@@ -239,6 +239,8 @@ export default function DesignFixturePage() {
         onFabAction={() => {}}
       />
       {state === 'ov.confirm' && <ConfirmState />}
+      {/* 统一反馈 snackbar（第 7 期任务 4）：真实 FeedbackHost + 真实 showSnackbar（states.tsx）。 */}
+      {state === 'ov.snackbar' && <SnackbarState />}
       {/* worktree / Issue / /cost 三个对话框（第 7 期任务 3）：states.tsx 喂 SSOT 同值演示数据
           （worktree 自任务 1 的静态占位换成 WorktreeDialog 真组件）。 */}
       {state === 'ov.worktree' && <WorktreeState />}
