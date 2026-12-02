@@ -254,4 +254,30 @@ export const STATES: ParityState[] = [
     id: 'l0.git.worktrees', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
     designSetup: "openTool('git', PROJECTS[0]); switchGitView('worktrees');",
   },
+  // ---------------- 第 6 期任务 5：GitHub 看板（SSOT L1472-1497，root=#pane-board / #dlgIssue .dlg） ----------------
+  // SSOT 初始态：toolbar 全家（#ghRepo/#ghLoad/#ghSearch/#ghLabel/#ghSort/#ghDir/#ghRefresh）、
+  // .gh-banner.show 只读横幅、.gh-loadbar 收起、两列 GH_O/GH_C 字面（ghRender L2693 的缺省排序 =
+  // 更新时间降序）、#dlgIssue 收起。App 侧固定装置（fixture/states.tsx 的 BoardState）用演示模式
+  // 直出同一份字面量；交互行为（过滤/排序/方向/刷新/Load 流程/Issue 对话框三字段回填，L2693-2718）
+  // 是动态路径，不进静态对账——由 src/m3x/tests/boardPane.test.tsx 钉住。
+  // 落位裁定（batch5 简报）：ov.issue 由本批在 states.ts 单注册；#dlgIssue 的最小对话框落
+  // src/m3x/tools/board/IssueDialog.tsx（不进 overlays/**——该目录归 p7；p7 的 7.1/7.3 进来后
+  // 由集成者并轨迁文件）。
+  {
+    id: 'l0.board', sizes: ['expanded', 'medium', 'compact'], root: '#pane-board',
+    designSetup: "openTool('board', PROJECTS[0]);",
+  },
+  {
+    // wavy 波浪是 CSS 动画——由 harness 冻结协议处理，无需人工归一；两侧同段 interact（App 侧
+    // React 状态直出的静态装置上，interact 的 DOM 改写与设计侧同段同值）。
+    id: 'l0.board.loading', sizes: ['expanded', 'medium', 'compact'], root: '#pane-board',
+    designSetup: "openTool('board', PROJECTS[0]);",
+    interact: "document.getElementById('ghLoadBar').classList.add('show'); document.getElementById('ghLoad').disabled = true;",
+  },
+  {
+    // Issue 详情对话框（SSOT L1702-1712）。只比 .dlg：遮罩是半透明的（ov.confirm 同款口径）；
+    // 固定装置经 BoardState 的 demo.issueOpen 直出 .open（designSetup 的 openDlg 同态）。
+    id: 'ov.issue', sizes: ['expanded', 'medium', 'compact'], root: '#dlgIssue .dlg',
+    designSetup: "openTool('board', PROJECTS[0]); openDlg('#dlgIssue');",
+  },
 ];

@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, GitState, ModelMenuState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, GitState, BoardState, ModelMenuState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -133,6 +133,17 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openTool('git', proj.id)
+      return
+    }
+    // 第 6 期任务 5（l0.board / l0.board.loading / ov.issue）：与 states.ts 的 designSetup 同款——
+    // openTool('board', 第一个项目)（ov.issue 的 openDlg 由 BoardState 的 demo.issueOpen 直出同态，
+    // 设计侧在 designSetup 里调 openDlg）。必须在泛化的 l0.* 分支之前拦截（那条走 openNode，pane
+    // 落 chat）。
+    if (state.startsWith('l0.board') || state === 'ov.issue') {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('board', proj.id)
       return
     }
     if (state.startsWith('l0.')) {
@@ -285,6 +296,10 @@ export default function DesignFixturePage() {
           variant={state === 'l0.git.history' ? 'history' : state === 'l0.git.branches' ? 'branches' : state === 'l0.git.worktrees' ? 'worktrees' : undefined}
         />
       )}
+      {/* 第 6 期任务 5（l0.board / l0.board.loading / ov.issue）：BoardState 经 ToolPanes/PanePortal
+          挂进 #pane-board（演示 = SSOT L1474-1497 字面量）；ov.issue 经 demo.issueOpen 直出
+          #dlgIssue 的 .open 同态（states.ts 的 designSetup openDlg 同源）。 */}
+      {(state.startsWith('l0.board') || state === 'ov.issue') && <BoardState issueOpen={state === 'ov.issue'} />}
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
       <Dock

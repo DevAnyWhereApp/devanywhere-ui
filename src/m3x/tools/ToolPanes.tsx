@@ -11,6 +11,7 @@ import type { Project } from '@/shared/types'
 import type { ConstellationVM } from '@/m3x/viewmodels'
 
 import { PanePortal } from './PanePortal'
+import { BoardSurface, type DemoBoard } from './board/BoardSurface'
 import { FilesSurface, type DemoFiles } from './files/FilesSurface'
 import { GitSurface, type DemoGit } from './git/GitSurface'
 import { TerminalSurface, type DemoTerminal } from './terminal/TerminalSurface'
@@ -27,6 +28,8 @@ export type ToolPanesProps = {
   demoFiles?: DemoFiles
   /** Git 表面的演示模式 props（不传 = 产品模式；任务 4 追加）。 */
   demoGit?: DemoGit
+  /** Board 表面的演示模式 props（不传 = 产品模式；任务 5 追加）。 */
+  demoBoard?: DemoBoard
 }
 
 export function ToolPanes(props: ToolPanesProps): JSX.Element {
@@ -53,6 +56,13 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
   const [gitVisited, setGitVisited] = useState(isGitRoute)
   if (isGitRoute && !gitVisited) setGitVisited(true)
   const gitMounted = props.demoGit !== undefined ? isGitRoute : gitVisited
+
+  // Board 表面（任务 5 追加）：同一 keep-alive 口径（openTool 只切 .on，pane 内容保留）；
+  // 演示模式按路由直出。
+  const isBoardRoute = props.route.name === 'tool' && props.route.tool === 'board'
+  const [boardVisited, setBoardVisited] = useState(isBoardRoute)
+  if (isBoardRoute && !boardVisited) setBoardVisited(true)
+  const boardMounted = props.demoBoard !== undefined ? isBoardRoute : boardVisited
 
   // 当前路由项目的旧数据层 Project（PTY 用）：只有 project/tool 路由带 projectId；离开后保持
   // sticky（App.tsx 的 l1Sticky 同款官方模式）——L2 会话路由不清终端的宿主项目，keep-alive 不破。
@@ -94,6 +104,12 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
             project={project}
             demo={props.demoGit}
           />
+        </PanePortal>
+      )}
+      {boardMounted && (
+        <PanePortal paneId="pane-board">
+          {/* 看板的 owner/repo 来自 #ghRepo 输入（SSOT 行为），不随项目 key 重建；演示模式按路由直出。 */}
+          <BoardSurface demo={props.demoBoard} />
         </PanePortal>
       )}
     </>

@@ -434,3 +434,24 @@ export const GitState = ({ variant }: { variant?: 'history' | 'branches' | 'work
     />
   )
 }
+
+// ---------------- SSOT L1472-1497 GitHub 看板（第 6 期任务 5：l0.board / l0.board.loading / ov.issue） ----------------
+
+// 与 FilesState/GitState 同款：演示星座的第一个项目走 ToolPanes 的 board 路由，层级/trail/pane 的
+// .on 由 DesignFixturePage 的导航引擎走出（openTool('board', 第一个项目)，l0.* 同款纪律）。演示
+// 数据 = BoardSurface 内置的 DEMO_BOARD 字面量（SSOT L2690-2691），不发网络请求；l0.board.loading
+// 的 loadbar 直出态由 parity 的两侧同段 interact 呈现（states.ts 注释同源），ov.issue 的 #dlgIssue
+// 开态由 issueOpen 直出（designSetup 的 openDlg('#dlgIssue') 同态，静态默认字段两侧同源）。
+// 落位裁定（batch5 简报）：#dlgIssue 的最小对话框在 src/m3x/tools/board/IssueDialog.tsx（车道内，
+// 不进 overlays/**——该目录归 p7；7.1/7.3 进来后由集成者并轨迁文件），ov.issue 由本批单注册。
+export const BoardState = ({ issueOpen }: { issueOpen?: boolean }) => {
+  const projects = useFixtureConstellations()
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'board' }}
+      pane="board"
+      projects={projects}
+      demoBoard={issueOpen ? { issueOpen: true } : {}}
+    />
+  )
+}
