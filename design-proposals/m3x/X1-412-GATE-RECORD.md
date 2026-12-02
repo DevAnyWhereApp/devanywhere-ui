@@ -99,6 +99,11 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 
 **p5 批 8 增量**（`61954d3`，Transcript groupTurns 修复，2 files +59/−6）：控制者按比例原则只补跑 test:client 全量 **1091 过 / 1 败**（唯一败例仍 fixtureGate 环境性，单跑 2/2 复绿 6.9s）；parity/geometry **免重跑**——理由：diff 仅触 `groupTurns` 归组 + 2 例新增测试，演示侧零漂移已证（代理 c24 grep 26/26 复跑 + SSOT 手抄对账 5 例全绿），fixture/SSOT/design-parity 零触及，父 commit `5f2d1bf` 的全量 parity（本节上数第二行）对账面完全覆盖本批。评审按同一数字基线执行。
 
+**p7 批 4**（`7267cc9`，统一反馈 snackbar + 5 处 window.confirm 归零 + 跟进 `1b77151`，23 files +957/−117）：
+- test:client 全量 **1097 过 / 1 败**（同款 fixtureGate 环境性，单跑复绿）
+- parity 全量 **257 过 / 10 跳 / 96 败**（27.0m）——96 败**恰好回归 DEV-021 声明口径**（8 状态 × 12 全例、零越界），较批 3 基线（245）净增的 12 过 = 新 `ov.snackbar` 12/12 全过；**FeedbackHost 全局挂载（#snackbar/#dlgConfirm）零新增对账失败**——App 侧常驻该二元素系向 SSOT 静态标记（L1743/L1676）对齐，全量复验证实非 W1/W2 偏离源
+- geometry **24/24**；design:check 过（geometry 经 FORCE 复用本树常驻 vite，文档通道）
+
 ## CP5 议程（滚动收集，2026-12-02 开账）
 
 各评审/复核标注「留 CP5 议决」的事项集中在此，CP5（第 8 期收尾检查点）时逐项呈裁；来源随车道收口继续追加：
