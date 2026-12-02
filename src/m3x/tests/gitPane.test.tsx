@@ -386,6 +386,19 @@ test('STATUS_BADGE_CLASS：M/A/D/U → m/a/d/u（映射表进测试，L547-551�
   assert.deepEqual(STATUS_BADGE_CLASS, { M: 'm', A: 'a', D: 'd', U: 'u' })
 })
 
+// W2 相位漂移防复发（批 4 评审 P2-1 的防回归钉）：JSX 内插处必须单串模板字面量——
+// `远程 · ${remoteName}` 编译为单一文本节点，与设计侧 ghRender 的字符串拼接逐字同形；
+// 若退回「静态文案 + {内插}」会拆成两个文本节点（W2 样式指纹按文本节点相位取值，有翻滚风险）。
+test('分支视图 sec-label「远程 · origin」是单一文本节点（W2 内插合一钉）', () => {
+  render(<GitSurface demo={DEMO_GIT} />)
+  fireEvent.click(viewButton('branches'))
+  const label = [...document.querySelectorAll('#gview-branches .sec-label')]
+    .find((el) => el.textContent!.startsWith('远程'))!
+  assert.equal(label.textContent, '远程 · origin')
+  assert.equal(label.childNodes.length, 1, '内插合一 = 单一文本节点（P2-1 防复发）')
+  assert.equal(label.childNodes[0]!.nodeType, 3)
+})
+
 // ---------------- 交互：四视图切换互斥 + commit-box 仅 changes（switchGitView L2657-2661） ----------------
 
 test('四视图切换互斥：bgroup .on 独占、四 gview 显隐、#commitBox.show 仅 changes', () => {

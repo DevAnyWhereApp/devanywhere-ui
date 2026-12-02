@@ -313,7 +313,8 @@ const branchesView = (model: GitShellModel, actions: GitShellActions, selChg: st
         )}
       </div>
     ))}
-    <div className="sec-label">远程 · {model.remoteName}</div>
+    {/* W2 相位漂移教训（批 4 评审 P2-1）：内插处一律单串模板字面量——单一文本节点。 */}
+    <div className="sec-label">{`远程 · ${model.remoteName}`}</div>
     {model.remoteBranches.map((name) => (
       <div key={name} className={selChg === name ? 'chg sel' : 'chg'} onClick={() => actions.onSelChg(name)}>
         <span className="st u">·</span>
