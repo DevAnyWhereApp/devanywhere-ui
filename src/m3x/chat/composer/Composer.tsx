@@ -59,7 +59,10 @@ type ComposerProps = {
   onTextareaInput?: (event: FormEvent<HTMLTextAreaElement>) => void
   onTextareaClick?: (event: MouseEvent<HTMLTextAreaElement>) => void
   onTextareaPaste?: (event: ClipboardEvent<HTMLTextAreaElement>) => void
-  /** react-dropzone 的 getInputProps() 等额外 textarea 属性（任务 9 接线入口；后展开、不覆盖契约 id）。 */
+  /** react-dropzone 的 getInputProps() 等额外 textarea 属性（任务 9 接线入口；先展开——
+      契约属性（id/name/placeholder/aria-label）与其后的 hook 事件接线都在展开序之后，
+      外部传入的同名键不覆盖（批 5 评审 P3-1：原「后展开、不覆盖契约 id」的写法实际可
+      覆盖契约 id，展开序调到契约属性之前，注释与实现一致化）。 */
   textareaProps?: HTMLAttributes<HTMLTextAreaElement>
   // —— splitbtn（发送 + 定时） ——
   sendLabel?: string
@@ -138,6 +141,7 @@ export const Composer = ({
       <div className="comp-top" id="compTop">{compTop}</div>
       <div className="inputcard">
         <textarea
+          {...textareaProps}
           id="ta"
           name="chatInput"
           placeholder={placeholder}
@@ -149,7 +153,6 @@ export const Composer = ({
           onInput={onTextareaInput}
           onClick={onTextareaClick}
           onPaste={onTextareaPaste}
-          {...textareaProps}
         />
         <div className="comp-tools">
           <SplitSend

@@ -197,3 +197,31 @@ test('空会话渲染 C02 选择器入口（.sup-picker 标记按补稿 L1544）
     `.sup-picker 的 DOM 与补稿 L1544 不等。\n${firstDiffContext(pickerSerialized, pickerExpected)}`,
   );
 });
+
+// ---------------- 任务 5.9：会话 404 的瞬态分支（supState.ts L16-18 注释承诺收口） ----------------
+
+test('sessionMissing：chat-scroll 内渲染 sup-empty-chat 卡（sup-01 L1523 标记；返回画布接回调）', () => {
+  const onBackToCanvas = (): void => {};
+  const html = renderToStaticMarkup(
+    <ChatPane messages={[]} emptyPicker={false} sessionMissing onBackToCanvas={onBackToCanvas} />,
+  );
+  const root = parse(html);
+  const card = root.querySelector('.sup-empty-chat');
+  assert.ok(card, '404 分支渲染 .sup-empty-chat 卡');
+  assert.equal(card?.getAttribute('role'), 'status');
+  // 文案逐字取自补稿（EmptyStates 组件已逐字对过，这里钉分支挂载点与文档序：卡在 #transcript 之前）
+  assert.equal(card?.querySelector('.e-t')?.textContent, '找不到这个会话');
+  const scroll = root.querySelector('#chatScroll');
+  assert.ok(scroll && scroll.firstElementChild === card, '卡是 chat-scroll 的第一个孩子（sup-01 文档序）');
+  const back = card?.querySelector('.btn-filled');
+  assert.ok(back, '「返回画布」钮在场');
+});
+
+test('缺省（无 sessionMissing）：不渲染 sup-empty-chat 卡——产品会话视图零 .sup 泄漏', () => {
+  const html = renderToStaticMarkup(
+    <ChatPane messages={CHAT_DEMO_MESSAGES} hasMore emptyPicker={false} />,
+  );
+  const root = parse(html);
+  assert.equal(root.querySelector('.sup-empty-chat'), null, '无 404 卡');
+  assert.equal(root.querySelector('.sup-picker'), null, 'emptyPicker=false 时选择器也不渲染');
+});

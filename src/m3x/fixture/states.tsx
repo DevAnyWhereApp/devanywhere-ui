@@ -19,7 +19,7 @@ import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasActions'
-import { makeStressWorld, type StressKind } from '@/m3x/fixture/stress'
+import { makeStressTranscript, makeStressWorld, type StressKind, type StressTranscriptKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { nextNodePlacement, toConstellationVM, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
@@ -348,13 +348,18 @@ export const C24DemoComposer = () => (
 // 两个空态组件本身；chat-scroll 容器与 composer 是设计侧「看得见」的对账载体）。两个空态块按
 // sup-01 的 DOM 顺序并存，显示哪一块由 #canvas[data-sup] 的切片规则决定（c24-chat →
 // sup-empty-chat；c24-transcript → sup-empty-transcript）。
+// 任务 5.9 的「fixture 换真实组件」（子计划 Files：states.ts 的 c24-chat/c24-transcript 条目）：
+// composer 段由 sup-01 静态移植（C24DemoComposer）换成真实 Composer（ChatDemoComposer，任务 5.7
+// 起的同一换法——c02-picker 先例，chatComposer.test ① 已对两者 DOM 逐字同构）；sup-01 源文件
+// 与切片 CSS 不动，归一集（DEV-012 文案 / #l0 origin / .comp-tools 基线）经 states.ts 的
+// interact 复核后维持（复核结论见 lane5-report-batch6.md）。
 export const C24EmptyChatPane = ({ onBackToCanvas }: { onBackToCanvas?: () => void }) => (
   <>
     <div className="chat-scroll" id="chatScroll">
       <EmptySessionMissing onBackToCanvas={onBackToCanvas} />
       <EmptyTranscript />
     </div>
-    <C24DemoComposer />
+    <ChatDemoComposer />
   </>
 )
 
@@ -552,4 +557,14 @@ export const ChatDemoComposer = () => (
       </>
     }
   />
+)
+
+// ---------------- 任务 5.9（§7.5 5.9）：压力转录装置（l0.chat-stress，固定装置专用） ----------------
+
+// 三档（msgs500 / longWords / bigDiff）共用一个固定装置组件，数据来自 makeStressTranscript
+// （确定性工厂：同一 kind 逐字节一致）；composer 槽不挂（冒烟判据只量 #chatScroll 的转录区），
+// ChatPane 缺省的空 composer 条保住 #pane-chat 的结构。不入 parity/geometry 登记——子计划
+// Step 1 的判据是「渲染冒烟 + 滚动到底/回顶各一次不抛错」（chatStress.test.tsx 钉）。
+export const ChatStressTranscriptState = ({ kind }: { kind: StressTranscriptKind }) => (
+  <ChatPane messages={makeStressTranscript(kind)} hasMore />
 )

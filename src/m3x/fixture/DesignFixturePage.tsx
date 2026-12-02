@@ -11,10 +11,10 @@ import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
 import { useSupState } from '@/m3x/shell/supState'
-import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
+import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, type StressKind, type StressTranscriptKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatState, ChatThinkingState, ConfirmState, CostState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatState, ChatStressTranscriptState, ChatThinkingState, ConfirmState, CostState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -55,8 +55,11 @@ export default function DesignFixturePage() {
     : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c02-picker'
       || state === 'c10-question' || state === 'c10-elicitation' ? 0
     : 2
-  // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50
+  // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
+  // 任务 5.9 的转录压力档（l0.chat-stress）用独立白名单（几何 stress.spec 全档迭代 world 档，
+  // 转录档不进 geometry——两份白名单分开，扩其一时不动另一份）。
   const kind = oneOf<StressKind>(q.get('kind'), STRESS_KINDS, 'sessions50')
+  const tKind = oneOf<StressTranscriptKind>(q.get('kind'), STRESS_TRANSCRIPT_KINDS, 'msgs500')
 
   const demoConstellations = useFixtureConstellations()
   // C24 状态的构造星座列表（补充说明 §1.3：固定装置里用构造好的星座列表实现，不手写 class 冒充）：
@@ -171,6 +174,16 @@ export default function DesignFixturePage() {
   })
 
   const sel = trailOf(constellations, nav.route)
+  // L0 trail 文本的 sticky（任务 9，App.tsx 的 l1Sticky 同款先例）：SSOT 的 #trailProj/#trailNode
+  // 只在 openNode 时写入（L2213-2215），openProject / trail 返回都不清空——原型里退场层的 trail
+  // 文本保留。按 route 派生会在 L0 退场帧里当场清空（W4 L0-L1-trail1 @0 定格实测：两侧 trail
+  // 文本一空一留，0.135% 集中在顶栏 trail 行）——固化最后一次 openNode 写入的值（渲染期受守卫的
+  // setState，l1Sticky 同款；只在会话路由（trailNode 非空）时更新，openProject 不碰它）。
+  const [l0TrailSticky, setL0TrailSticky] = useState<{ proj: string; node: string }>({ proj: '', node: '' })
+  if (sel.trailNode && (sel.trailProj !== l0TrailSticky.proj || sel.trailNode !== l0TrailSticky.node)) {
+    setL0TrailSticky({ proj: sel.trailProj, node: sel.trailNode })
+  }
+  const l0Trail = sel.trailNode ? { proj: sel.trailProj, node: sel.trailNode } : l0TrailSticky
   // L1 的内容项目：与产品入口同款 sticky（App.tsx 同注，含 React Compiler 规避的说明）——
   // SSOT renderL1 的产出路由离开后不清，trail2 退场过渡里会话列要随 #l1 一起淡出。
   const [l1Sticky, setL1Sticky] = useState<ConstellationVM | null>(null)
@@ -242,7 +255,7 @@ export default function DesignFixturePage() {
       {/* L0 沉浸层的壳（任务 7，SSOT L1159-1174）：ImmersiveLayer = 顶栏 trail + .l0-panes 六个容器，
           pane 显隐由引擎的 setPane 驱动；menu-model 状态的 composer 那一段放进真实的 #pane-chat
           （补充说明 §1.4，不再自带手写的 #l0）。 */}
-      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode}>
+      <ImmersiveLayer pane={nav.pane} projName={l0Trail.proj} nodeName={l0Trail.node}>
         {state === 'l0.chat.menu-model' && <ModelMenuState />}
         {/* 任务 5.2 的转录演示：真实 ChatPane 挂进 #pane-chat（chatDemo 数据 / c02-picker 为空）。
             l0.chat* 走引擎 openNode 后由 states.ts 的 interact 呈现瞬态，不手写 class 冒充。
@@ -256,6 +269,14 @@ export default function DesignFixturePage() {
           || state === 'l0.chat.menu-slash' || state === 'l0.chat.menu-perm' || state === 'l0.chat.menu-sched') && (
           <ChatState />
         )}
+        {/* 任务 5.9 的登记接线点（zoom-frames W4 L0 两条序列转正）：l2.world 的固定装置全程挂
+            ChatState——zoom-frames 经 window.__m3xNav 走 openProject/openNode/trail，L0 帧里
+            #pane-chat 两侧 = SSOT 演示转录 vs chatDemo（任务 2 已对齐的同一 DOM）。常挂不随路由
+            卸载：L0→L1 退场过渡（0–720ms）里 #l0 仍带 .show 在淡出，SSOT 侧 pane 内容静态在
+            DOM，App 侧此刻卸载会出空面板帧差。#l0 的 display 由切片管（无 .show 即整层隐藏），
+            L2/L1 帧里挂着的 ChatState 不进像素；parity 的 l2.world 状态（比对根 #world、
+            #l0 隐藏）零影响。 */}
+        {state === 'l2.world' && <ChatState />}
         {/* c02-picker（任务 5.2 登记）：C02 选择器入口 + 空转录（data-sup 走 override）。
             任务 5.7 恢复：本分支在 f4d903e（任务 5.4 的 perm/C10 分支落位）时被连带删去，
             c02-picker 的 App 侧自此只剩 L0 壳（parity W1 首差「元素 #21 SSOT: chatScroll / App: <无>」，
@@ -275,6 +296,10 @@ export default function DesignFixturePage() {
         {/* 任务 5.6 的思考指示器：#pane-chat 里 chat-scroll 之后、composer 之前（SSOT L1258 同位），
             钉帧演示态（morph 关、受控 seconds=0）；逐相位定格见 thinking-frames.spec.ts。 */}
         {state === 'l0.chat.thinking' && <ChatThinkingState />}
+        {/* 任务 5.9 的压力转录装置（l0.chat-stress，固定装置专用不入产品）：三档数据由
+            makeStressTranscript 直出（kind 查询参数选档，独立白名单）；判据是渲染冒烟 +
+            滚动到底/回顶不抛错（chatStress.test.tsx），不进 parity/geometry 登记。 */}
+        {state === 'l0.chat-stress' && <ChatStressTranscriptState kind={tKind} />}
         {/* 任务 5.4 的 C10 两面板（补稿）：面板 .sup 常挂、可见性由 data-sup 的切片规则决定
             （sup-01 同机制），data-sup 走上面的 override；composer 同挂但被规则隐藏。 */}
         {(state === 'c10-question' || state === 'c10-elicitation') && <ChatPanelState />}

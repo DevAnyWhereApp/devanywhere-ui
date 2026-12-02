@@ -135,6 +135,14 @@ function M3xWorkspace({ size }: { size: Size }) {
   const nav = useM3xNav(constellations)
   const sel = trailOf(constellations, nav.route)
 
+  // 会话 404 的瞬态分支信号（任务 5.9 的登记接线）：与 supStateFor 的 c24-chat 条件同一谓词
+  // （会话路由 + VM 查不到）——卡与 data-sup=c24-chat 同生同灭，切片规则放出卡片的前提属性
+  // 与渲染树一致（PROP-007；「查找完成且为空」的精确信号在数据层占位条目，但卡片只在 #l0 可见
+  // 时才见得到，而引擎对未知会话维持 L2（nav.test 钉死的既定口径）→ 深链解析竞态窗口里两者
+  // 同时成立又同时清除，不可见的渲染树不需要更细的信号）。
+  const sessionMissing =
+    nav.route.name === 'session' && !findNodeVM(constellations, nav.route.sessionId)
+
   // /cost 对话框的开态（任务 8 的登记接线）：React 状态持有（Esc 链第④条经 onDialogClose 走
   // 状态关闭——摘类会失配复活）。开入口（tokenChip / 斜杠 /cost → showCostModal 语义）随
   // composer 的产品接线进来；本期先立结构（Esc 可关、onDialogClose 泛化的持有层）。
@@ -296,9 +304,17 @@ function M3xWorkspace({ size }: { size: Size }) {
             真实会话消息的数据接线随任务 5.9（滚动/分页所有权在 useChatSessionState）；本期先立
             结构（消息形状对齐 useChatMessages 的 ChatMessage）。emptyPicker=false：C02 选择器是
             补稿件 .sup 载体，产品的成立条件随选择器接线补进 supStateFor——接前不在产品渲染
-            （EmptyStates 的「本期只由固定装置渲染」同款先例），对账载体在固定装置的 c02-picker。 */}
+            （EmptyStates 的「本期只由固定装置渲染」同款先例），对账载体在固定装置的 c02-picker。
+            任务 5.9 的 404 瞬态分支接线：sessionMissing 成立时 ChatPane 渲染 sup-empty-chat 卡
+            （supState.ts L16-18 注释承诺收口；「返回画布」接导航引擎）。 */}
         {nav.route.name === 'session' && (
-          <ChatPane messages={[]} hasMore={false} emptyPicker={false} />
+          <ChatPane
+            messages={[]}
+            hasMore={false}
+            emptyPicker={false}
+            sessionMissing={sessionMissing}
+            onBackToCanvas={() => nav.toCanvas({ instant: false })}
+          />
         )}
       </ImmersiveLayer>
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的

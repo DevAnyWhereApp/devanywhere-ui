@@ -252,9 +252,12 @@ export const STATES: ParityState[] = [
     // 两侧同段真实 click——设计侧走 SSOT 既有 handler，App 侧走 QueueCard 的 onSteer 回调（组件零
     // 内部状态，由 fixture 本地 state 渲染 SteerCard）。设计侧 handler 的 1.5s 读达改写与 3.4s 淡出
     // 定时器在 harness freeze 里被清（App 侧接线无定时器），两侧停在 qc-msg='发送中…' 的同刻稳定态。
+    // 批 4 评审 P3-2（墙钟裕量加固）：interact 末尾在同一次同步求值里清扫定时器（freeze 的同一
+    // 枚举惯用法）并把 qc-msg 钉回「发送中…」——interact 与 freeze 之间的墙钟一旦超过 1.5s，
+    // 设计侧的改写定时器已把文案换掉而 freeze 还没跑；清扫+钉回让设计侧在同刻稳定态免疫墙钟。
     id: 'l0.chat.steer', root: '.comp-top', sizes: ['expanded', 'medium', 'compact'],
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
-    interact: "document.querySelector('#qSteer').click();",
+    interact: "document.querySelector('#qSteer').click(); for(var i=window.setTimeout(function(){},0);i>0;i--)clearTimeout(i); var q=document.querySelector('#steerArea .steer-card .qc-msg'); if(q)q.textContent='发送中…';",
   },
   {
     // 附件行（SSOT L1276 + L2552 的内联 display:flex）：interact 两侧同段置 display。

@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 
 import { ProviderPicker } from '@/m3x/chat/ProviderPicker'
 import { Transcript, type TranscriptMessage } from '@/m3x/chat/Transcript'
+import { EmptySessionMissing } from '@/m3x/shell/EmptyStates'
 
 type ChatPaneProps = {
   messages: ReadonlyArray<TranscriptMessage>
@@ -21,6 +22,13 @@ type ChatPaneProps = {
       「本期只由固定装置渲染」同款先例）：s22-sup 的隐藏规则以 #canvas[data-sup] 为前提，
       产品会话路由通常无 data-sup，不关掉会把 .sup 元素放进产品会话视图。 */
   emptyPicker?: boolean
+  /** 会话 404 的瞬态分支（任务 5.9）：调用方以「会话路由 + VM 查不到」为信号（App 侧与
+      supStateFor 的 c24-chat 条件同一谓词）时渲染 sup-empty-chat 卡（sup-01 L1523 的标记，
+      文案逐字；卡的放出 = #canvas[data-sup="c24-chat"] 的切片规则，data-sup 已由 useSupState
+      如实设置——PROP-007 机制，CSS 一字不改）。 */
+  sessionMissing?: boolean
+  /** sup-empty-chat 卡的「返回画布」（导航引擎 toCanvas，App 接线）。 */
+  onBackToCanvas?: () => void
   onLoadEarlier?: () => void
   onFork?: (message: TranscriptMessage) => void
   onEditResend?: (message: TranscriptMessage) => void
@@ -33,6 +41,8 @@ export function ChatPane({
   hasMore,
   composer,
   emptyPicker = true,
+  sessionMissing = false,
+  onBackToCanvas,
   onLoadEarlier,
   onFork,
   onEditResend,
@@ -42,6 +52,7 @@ export function ChatPane({
   return (
     <>
       <div className="chat-scroll" id="chatScroll">
+        {sessionMissing && <EmptySessionMissing onBackToCanvas={onBackToCanvas} />}
         {messages.length === 0 && emptyPicker && <ProviderPicker />}
         <Transcript
           messages={messages}
