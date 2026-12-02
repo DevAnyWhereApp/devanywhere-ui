@@ -5,7 +5,7 @@
 // composer，任务 5.7 换真身）；指示器（L1257）与排队/权限条（comp-top）随任务 5.4/5.6/5.7 进
 // comp-top 槽。选择器是 .sup 元素：#canvas[data-sup="c02-picker"] 时由切片 s22-sup.css 放出
 // （PROP-007 机制）。
-import type { ReactNode } from 'react'
+import type { RefObject, ReactNode } from 'react'
 
 import { ProviderPicker } from '@/m3x/chat/ProviderPicker'
 import { Transcript, type TranscriptMessage } from '@/m3x/chat/Transcript'
@@ -29,6 +29,16 @@ type ChatPaneProps = {
   sessionMissing?: boolean
   /** sup-empty-chat 卡的「返回画布」（导航引擎 toCanvas，App 接线）。 */
   onBackToCanvas?: () => void
+  /** 滚动容器的 ref（批 7 的产品接线）：useChatSessionState.scrollContainerRef 原样挂
+      .chat-scroll#chatScroll——滚动/分页的所有权与原生 scroll 监听全在逻辑层 hook（初始贴底、
+      近顶分页、stick-to-bottom），组件只提供容器，DOM 契约零改动。缺省不挂（固定装置/jsdom
+      无滚动所有权）。 */
+  scrollRef?: RefObject<HTMLDivElement>
+  /** 容器的 wheel / touchmove 事件（对齐 ChatInterface L437–438：短转录不足以触发原生 scroll
+      时，由滚轮/触摸把 handleScroll 送进顶部分页与 load-all 逻辑；原生 scroll 监听已由
+      useChatSessionState 挂在 scrollContainerRef 上，不重复挂 onScroll）。 */
+  onWheel?: () => void
+  onTouchMove?: () => void
   onLoadEarlier?: () => void
   onFork?: (message: TranscriptMessage) => void
   onEditResend?: (message: TranscriptMessage) => void
@@ -43,6 +53,9 @@ export function ChatPane({
   emptyPicker = true,
   sessionMissing = false,
   onBackToCanvas,
+  scrollRef,
+  onWheel,
+  onTouchMove,
   onLoadEarlier,
   onFork,
   onEditResend,
@@ -51,7 +64,13 @@ export function ChatPane({
 }: ChatPaneProps) {
   return (
     <>
-      <div className="chat-scroll" id="chatScroll">
+      <div
+        className="chat-scroll"
+        id="chatScroll"
+        ref={scrollRef}
+        onWheel={onWheel}
+        onTouchMove={onTouchMove}
+      >
         {sessionMissing && <EmptySessionMissing onBackToCanvas={onBackToCanvas} />}
         {messages.length === 0 && emptyPicker && <ProviderPicker />}
         <Transcript

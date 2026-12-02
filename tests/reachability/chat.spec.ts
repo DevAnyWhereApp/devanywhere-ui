@@ -3,10 +3,12 @@
 // 同 shell.spec 的纪律：连真实隔离后端，不依赖「实例干净」——本 spec 需要的会话由测试经现有
 // API 自建（名字/initialMessage 带唯一前缀），afterAll 只删除自己创建的；404 用例用的是「确定
 // 不存在的 id」，不碰实例数据。
-// 口径申报（报告「5.9」节）：新壳产品树的真实消息接线（useChatSessionState → ChatPane）不在
-// 任务 9 的 Files/简报清单内（App.tsx 的登记注释把它记在任务 5.9 名下、接线落点待控制者裁定），
-// 所以「发一条消息 → 行出现」在本 spec 以数据通道 + L0 壳可达的可行口径钉住，行渲染断言待接线
-// 批次补；Esc 层序 / 404 卡 / dock 高亮按子计划 Step 7 原文钉。
+// 口径申报（批 7 升级，批 6 评审 P2-1 补批）：新壳产品树的真实会话收发接线已随批 7 落地
+// （App.tsx → SessionChatPane 消费既有 useChatSessionState / useChatComposerState /
+// useChatRealtimeHandlers，src/modules/chat/** 零改动），C01 判据由「数据通道 200 替代断言」
+// 升级为子计划任务 9 Step 7 原文「自建会话 → 发一条消息 → 行出现」（#ta 输入 → #sendBtn 提交
+// → #pane-chat #transcript .msg-user 行出现 + #ta 清空 + /messages 数据通道 200）；Esc 层序 /
+// 404 卡 / dock 高亮继续按子计划 Step 7 原文钉。
 // C02/C04 走 compact 视口：浮动 dock 仅 compact 可见（切片 s12/s21，产品 useWindowSize 驱动档位）。
 import { expect, test, type Page } from '@playwright/test';
 
@@ -50,8 +52,8 @@ test.afterAll(async ({ request }: { request: import('@playwright/test').APIReque
   }
 });
 
-/** 自建会话（唯一前缀 initialMessage；createAppSession 把它写进会话名——服务端当前唯一可用的
-    「发消息」通道，真实 provider 收发随产品接线批次，见文件头口径申报）。 */
+/** 自建会话（唯一前缀 initialMessage 仅用于命名标识，方便 afterAll 精准硬删；真实消息发送在
+    C01 经产品 Composer 的 #ta + #sendBtn 走既有会话链完成）。 */
 const createSession = async (page: Page, projectPath: string, label: string): Promise<string> => {
   const create = await page.request.post('/api/providers/sessions', {
     data: { provider: 'claude', projectPath, initialMessage: `${RUN} ${label}` },
@@ -62,7 +64,7 @@ const createSession = async (page: Page, projectPath: string, label: string): Pr
   return data.sessionId;
 };
 
-test('C01 真实会话可达：API 建会话 → 深链开 L0 → 数据通道 200、无异常', async ({ page }) => {
+test('C01 真实会话收发：API 建会话 → 深链开 L0 → 发一条消息 → 行出现、无异常', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
@@ -82,7 +84,23 @@ test('C01 真实会话可达：API 建会话 → 深链开 L0 → 数据通道 2
   await expect(page.locator('#l0')).toHaveClass(/show/);
   await expect(page.locator('#pane-chat')).toHaveClass(/on/);
   await expect(page.locator('#pane-chat #chatScroll')).toBeAttached();
-  // 数据通道：该会话的持久化消息接口可达（行渲染随产品接线，见文件头申报）
+
+  // 真实会话发一条消息（批 7 接线）：#ta 受控输入 → 点 #sendBtn → 既有 handleSubmit 发
+  // chat.send + 本地回显行经同一条渲染管线（ChatPane → Transcript → MsgUser）落入 #transcript
+  const ta = page.locator('#pane-chat #ta');
+  const sendBtn = page.locator('#pane-chat #sendBtn');
+  await expect(ta).toBeVisible({ timeout: 15_000 });
+  await expect(sendBtn).toBeVisible();
+  const sentText = `${RUN} 真实会话收发冒烟`;
+  await ta.fill(sentText);
+  await sendBtn.click();
+
+  await expect(page.locator('#pane-chat #transcript .msg-user')).toContainText(sentText, {
+    timeout: 15_000,
+  });
+  await expect(ta).toHaveValue('');
+
+  // 数据通道：该会话的持久化消息接口可达
   const history = await page.request.get(`/api/providers/sessions/${sessionId}/messages`);
   expect(history.status(), 'GET /messages 应 200').toBe(200);
   expect(errors, '页面不应有未捕获异常').toEqual([]);

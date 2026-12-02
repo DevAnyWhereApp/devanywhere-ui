@@ -4,7 +4,7 @@ import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { api } from '@/shared/api'
-import { ChatPane } from '@/m3x/chat/ChatPane'
+import { SessionChatPane } from '@/m3x/chat/SessionChatPane'
 import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
@@ -301,19 +301,24 @@ function M3xWorkspace({ size }: { size: Size }) {
           chat 的内容由第 5 期（composer / 转录）填进 #pane-chat；.on 由导航引擎的 setPane 驱动（L2261-2265）。 */}
       <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode}>
         {/* 任务 5.2 的登记接线点：会话路由的 L0 chat 面挂真实 ChatPane（转录 + composer 插槽）。
-            真实会话消息的数据接线随任务 5.9（滚动/分页所有权在 useChatSessionState）；本期先立
-            结构（消息形状对齐 useChatMessages 的 ChatMessage）。emptyPicker=false：C02 选择器是
-            补稿件 .sup 载体，产品的成立条件随选择器接线补进 supStateFor——接前不在产品渲染
+            真实会话消息的数据接线已随批 7 接线（批 6 评审 P2-1 的裁定补批）：SessionChatPane 消费
+            既有逻辑链（useChatSessionState 的滚动/分页所有权在 #chatScroll、发送走
+            useChatComposerState 的既有 handleSubmit、收链经 useChatRealtimeHandlers——组件内注释
+            有组装面全录），转录与发送复用 5.2 的管线与既有会话链，src/modules/chat/** 零改动。
+            emptyPicker=false：C02 选择器是补稿件 .sup 载体，产品的成立条件「空会话还没有模型」
+            仍随选择器逻辑接线补进 supStateFor（supState.ts 头注登记事项）——接前不在产品渲染
             （EmptyStates 的「本期只由固定装置渲染」同款先例），对账载体在固定装置的 c02-picker。
             任务 5.9 的 404 瞬态分支接线：sessionMissing 成立时 ChatPane 渲染 sup-empty-chat 卡
-            （supState.ts L16-18 注释承诺收口；「返回画布」接导航引擎）。 */}
+            （supState.ts L16-18 注释承诺收口；「返回画布」接导航引擎），链不挂（空壳行为不变）。
+            /cost 的开入口随 composer 接线进来：onShowCost 置 costOpen（Esc ④ 走状态关闭）。 */}
         {nav.route.name === 'session' && (
-          <ChatPane
-            messages={[]}
-            hasMore={false}
-            emptyPicker={false}
+          <SessionChatPane
+            isActive={nav.pane === 'chat'}
+            selectedProject={selectedProject}
+            selectedSession={selectedSession?.id === nav.route.sessionId ? selectedSession : null}
             sessionMissing={sessionMissing}
             onBackToCanvas={() => nav.toCanvas({ instant: false })}
+            onShowCost={() => setCostOpen(true)}
           />
         )}
       </ImmersiveLayer>
