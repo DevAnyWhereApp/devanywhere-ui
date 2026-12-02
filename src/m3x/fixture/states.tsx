@@ -13,6 +13,7 @@ import { ToolPanes } from '@/m3x/tools/ToolPanes'
 import { PanePortal } from '@/m3x/tools/PanePortal'
 import { CliSurface } from '@/m3x/tools/cli/CliSurface'
 import type { DemoTerminal } from '@/m3x/tools/terminal/TerminalSurface'
+import { DEMO_GIT } from '@/m3x/fixture/demoGit'
 import { nextNodePlacement, toConstellationVM, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
 import type { LLMProvider, Project } from '@/shared/types'
@@ -413,6 +414,23 @@ export const FilesState = () => {
       pane="files"
       projects={projects}
       demoFiles={{}}
+    />
+  )
+}
+
+// ---------------- SSOT L1398-1467 Git 四视图（第 6 期任务 4：l0.git 五状态） ----------------
+
+// 演示数据常量 DEMO_GIT（SSOT L1430-1456 字面量，与 GitSurface 的 DemoGit 同构）在
+// fixture/demoGit.ts——states.tsx 按 fast-refresh 口径只导组件（fixture/stress.ts 先例），
+// GitState 与 gitPane.test 从那里取同一份常量做逐字段比对。
+export const GitState = ({ variant }: { variant?: 'history' | 'branches' | 'worktrees' }) => {
+  const projects = useFixtureConstellations()
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'git' }}
+      pane="git"
+      projects={projects}
+      demoGit={{ ...DEMO_GIT, view: variant ?? 'changes' }}
     />
   )
 }

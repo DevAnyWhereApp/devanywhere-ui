@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, ModelMenuState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, GitState, ModelMenuState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -124,6 +124,15 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openTool('files', proj.id)
+      return
+    }
+    // 第 6 期任务 4（l0.git 五状态）：与 states.ts 的 designSetup 同款——openTool('git', 第一个项目)。
+    // （批 3 评审 P3-2 预登记的常设 scoped 例外：l0.term/l0.files 同构的三处追加之一。）
+    if (state.startsWith('l0.git')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('git', proj.id)
       return
     }
     if (state.startsWith('l0.')) {
@@ -269,6 +278,13 @@ export default function DesignFixturePage() {
       {state === 'c01-cli' && <CliState />}
       {/* 第 6 期任务 3（l0.files）：FilesState 经 ToolPanes/PanePortal 挂进 #pane-files（演示 = SSOT L1350-1393 字面量）。 */}
       {state.startsWith('l0.files') && <FilesState />}
+      {/* 第 6 期任务 4（l0.git 五状态）：GitState 经 ToolPanes/PanePortal 挂进 #pane-git
+          （演示 = SSOT L1399-1466 字面量）；变体 = 视图名，缺省 changes。 */}
+      {state.startsWith('l0.git') && (
+        <GitState
+          variant={state === 'l0.git.history' ? 'history' : state === 'l0.git.branches' ? 'branches' : state === 'l0.git.worktrees' ? 'worktrees' : undefined}
+        />
+      )}
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
       <Dock

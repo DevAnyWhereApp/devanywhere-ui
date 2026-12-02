@@ -12,6 +12,7 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 
 import { PanePortal } from './PanePortal'
 import { FilesSurface, type DemoFiles } from './files/FilesSurface'
+import { GitSurface, type DemoGit } from './git/GitSurface'
 import { TerminalSurface, type DemoTerminal } from './terminal/TerminalSurface'
 
 export type ToolPanesProps = {
@@ -24,6 +25,8 @@ export type ToolPanesProps = {
   demoTerminal?: DemoTerminal
   /** Files 表面的演示模式 props（不传 = 产品模式；任务 3 追加）。 */
   demoFiles?: DemoFiles
+  /** Git 表面的演示模式 props（不传 = 产品模式；任务 4 追加）。 */
+  demoGit?: DemoGit
 }
 
 export function ToolPanes(props: ToolPanesProps): JSX.Element {
@@ -43,6 +46,13 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
   const [filesVisited, setFilesVisited] = useState(isFilesRoute)
   if (isFilesRoute && !filesVisited) setFilesVisited(true)
   const filesMounted = props.demoFiles !== undefined ? isFilesRoute : filesVisited
+
+  // Git 表面（任务 4 追加）：同一 keep-alive 口径（openTool 只切 .on，pane 内容保留）；
+  // 演示模式按路由直出。
+  const isGitRoute = props.route.name === 'tool' && props.route.tool === 'git'
+  const [gitVisited, setGitVisited] = useState(isGitRoute)
+  if (isGitRoute && !gitVisited) setGitVisited(true)
+  const gitMounted = props.demoGit !== undefined ? isGitRoute : gitVisited
 
   // 当前路由项目的旧数据层 Project（PTY 用）：只有 project/tool 路由带 projectId；离开后保持
   // sticky（App.tsx 的 l1Sticky 同款官方模式）——L2 会话路由不清终端的宿主项目，keep-alive 不破。
@@ -73,6 +83,16 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
             key={props.demoFiles !== undefined ? 'demo' : project?.projectId ?? 'none'}
             project={project}
             demo={props.demoFiles}
+          />
+        </PanePortal>
+      )}
+      {gitMounted && (
+        <PanePortal paneId="pane-git">
+          {/* key = 项目 id：切换项目重建四视图数据（迁移期口径：git 状态不跨项目保留）。 */}
+          <GitSurface
+            key={props.demoGit !== undefined ? 'demo' : project?.projectId ?? 'none'}
+            project={project}
+            demo={props.demoGit}
           />
         </PanePortal>
       )}

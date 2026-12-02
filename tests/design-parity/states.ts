@@ -229,4 +229,29 @@ export const STATES: ParityState[] = [
     id: 'l0.files', sizes: ['expanded', 'medium', 'compact'], root: '#pane-files',
     designSetup: "openTool('files', PROJECTS[0]);",
   },
+  // ---------------- 第 6 期任务 4：Git 四视图（SSOT L1398-1467，root=#pane-git / #commitBox） ----------------
+  // SSOT 初始态：changes 视图 .on、#commitBox.show、#branchMenu 收起、首条已暂存行 .sel（L1430）。
+  // App 侧固定装置（fixture/states.tsx 的 GitState + DEMO_GIT 常量）渲染同一份字面量；交互行为
+  // （switchGitView / AI 提交 / data-gop 家族 / 分支菜单 / .chg 单选，L2656-2686）是动态路径，不进
+  // 静态对账——由 src/m3x/tests/gitPane.test.tsx 钉住。
+  {
+    id: 'l0.git.changes', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
+    designSetup: "openTool('git', PROJECTS[0]);",
+  },
+  {
+    id: 'l0.git.commit', sizes: ['expanded', 'medium', 'compact'], root: '#commitBox',
+    designSetup: "openTool('git', PROJECTS[0]);",
+  },
+  {
+    id: 'l0.git.history', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
+    designSetup: "openTool('git', PROJECTS[0]); switchGitView('history');",
+  },
+  {
+    id: 'l0.git.branches', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
+    designSetup: "openTool('git', PROJECTS[0]); switchGitView('branches');",
+  },
+  {
+    id: 'l0.git.worktrees', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
+    designSetup: "openTool('git', PROJECTS[0]); switchGitView('worktrees');",
+  },
 ];
