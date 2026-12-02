@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, GitState, BoardState, ModelMenuState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, GitState, BoardState, ModelMenuState, StatsState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -144,6 +144,14 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openTool('board', proj.id)
+      return
+    }
+    // 第 6 期任务 6（l0.stats）：同款——openTool('stats', 第一个项目)；同样在泛化 l0.* 之前拦截。
+    if (state.startsWith('l0.stats')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('stats', proj.id)
       return
     }
     if (state.startsWith('l0.')) {
@@ -300,6 +308,9 @@ export default function DesignFixturePage() {
           挂进 #pane-board（演示 = SSOT L1474-1497 字面量）；ov.issue 经 demo.issueOpen 直出
           #dlgIssue 的 .open 同态（states.ts 的 designSetup openDlg 同源）。 */}
       {(state.startsWith('l0.board') || state === 'ov.issue') && <BoardState issueOpen={state === 'ov.issue'} />}
+      {/* 第 6 期任务 6（l0.stats）：StatsState 经 ToolPanes/PanePortal 挂进 #pane-stats
+          （演示 = SSOT L1503-1523 示意值字面量，DEC-10：对账不发网络请求）。 */}
+      {state.startsWith('l0.stats') && <StatsState />}
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
       <Dock

@@ -280,4 +280,13 @@ export const STATES: ParityState[] = [
     id: 'ov.issue', sizes: ['expanded', 'medium', 'compact'], root: '#dlgIssue .dlg',
     designSetup: "openTool('board', PROJECTS[0]); openDlg('#dlgIssue');",
   },
+  // ---------------- 第 6 期任务 6：Project Stats（SSOT L1502-1523，root=#pane-stats，DEC-10） ----------------
+  // SSOT 初始态：.statswrap 的 t-title/t-body-s 副标题 + 三 .stat-card 示意值 + 五 .hbar-row 内联
+  // width 逐值 + 两组 .list-row。App 侧固定装置（fixture/states.tsx 的 StatsState）用演示模式直出
+  // 同一份字面量（DEC-10 mock 策略：对账不发网络请求）；产品取数（rpc /stats）与失败兜底是动态
+  // 路径，不进静态对账——由 src/m3x/tests/statsPane.test.tsx 钉住。
+  {
+    id: 'l0.stats', sizes: ['expanded', 'medium', 'compact'], root: '#pane-stats',
+    designSetup: "openTool('stats', PROJECTS[0]);",
+  },
 ];

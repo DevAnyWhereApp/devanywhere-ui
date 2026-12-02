@@ -455,3 +455,21 @@ export const BoardState = ({ issueOpen }: { issueOpen?: boolean }) => {
     />
   )
 }
+
+// ---------------- SSOT L1502-1523 Project Stats（第 6 期任务 6：l0.stats，DEC-10） ----------------
+
+// 与 FilesState/BoardState 同款：演示星座的第一个项目走 ToolPanes 的 stats 路由，层级/trail/pane
+// 的 .on 由 DesignFixturePage 的导航引擎走出（openTool('stats', 第一个项目)，l0.* 同款纪律）。演示
+// 模式渲染 SSOT 示意值字面量（DEC-10 mock 策略：对账不发网络请求——真实取数走 rpc /stats，只存在
+// 于产品模式，由 statsPane.test 钉住）。
+export const StatsState = () => {
+  const projects = useFixtureConstellations()
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'stats' }}
+      pane="stats"
+      projects={projects}
+      demoStats={{}}
+    />
+  )
+}

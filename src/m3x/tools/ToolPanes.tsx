@@ -14,6 +14,7 @@ import { PanePortal } from './PanePortal'
 import { BoardSurface, type DemoBoard } from './board/BoardSurface'
 import { FilesSurface, type DemoFiles } from './files/FilesSurface'
 import { GitSurface, type DemoGit } from './git/GitSurface'
+import { StatsSurface, type DemoStats } from './stats/StatsSurface'
 import { TerminalSurface, type DemoTerminal } from './terminal/TerminalSurface'
 
 export type ToolPanesProps = {
@@ -30,6 +31,8 @@ export type ToolPanesProps = {
   demoGit?: DemoGit
   /** Board 表面的演示模式 props（不传 = 产品模式；任务 5 追加）。 */
   demoBoard?: DemoBoard
+  /** Stats 表面的演示模式 props（不传 = 产品模式；任务 6 追加）。 */
+  demoStats?: DemoStats
 }
 
 export function ToolPanes(props: ToolPanesProps): JSX.Element {
@@ -63,6 +66,13 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
   const [boardVisited, setBoardVisited] = useState(isBoardRoute)
   if (isBoardRoute && !boardVisited) setBoardVisited(true)
   const boardMounted = props.demoBoard !== undefined ? isBoardRoute : boardVisited
+
+  // Stats 表面（任务 6 追加）：同一 keep-alive 口径（openTool 只切 .on，pane 内容保留）；
+  // 演示模式按路由直出。
+  const isStatsRoute = props.route.name === 'tool' && props.route.tool === 'stats'
+  const [statsVisited, setStatsVisited] = useState(isStatsRoute)
+  if (isStatsRoute && !statsVisited) setStatsVisited(true)
+  const statsMounted = props.demoStats !== undefined ? isStatsRoute : statsVisited
 
   // 当前路由项目的旧数据层 Project（PTY 用）：只有 project/tool 路由带 projectId；离开后保持
   // sticky（App.tsx 的 l1Sticky 同款官方模式）——L2 会话路由不清终端的宿主项目，keep-alive 不破。
@@ -110,6 +120,16 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
         <PanePortal paneId="pane-board">
           {/* 看板的 owner/repo 来自 #ghRepo 输入（SSOT 行为），不随项目 key 重建；演示模式按路由直出。 */}
           <BoardSurface demo={props.demoBoard} />
+        </PanePortal>
+      )}
+      {statsMounted && (
+        <PanePortal paneId="pane-stats">
+          {/* key = 项目 id：切换项目重取 /stats（DEC-10：rpc path 随项目路径，迁移期不跨项目保留）。 */}
+          <StatsSurface
+            key={props.demoStats !== undefined ? 'demo' : project?.projectId ?? 'none'}
+            projectPath={project?.fullPath ?? null}
+            demo={props.demoStats}
+          />
         </PanePortal>
       )}
     </>
