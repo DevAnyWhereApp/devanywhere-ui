@@ -141,6 +141,71 @@ test('WorktreeDialog：创建 → onCreate(去空白分支, 新分支带 base / 
   assert.equal(onCreate.mock.calls.length, 0)
 })
 
+test('WorktreeDialog：open 期间父级重渲染（含 branches 新数组引用）不清空 branchName 与 openAfter；关闭再重开才重置', () => {
+  const h = render(
+    <WorktreeDialog
+      open
+      branch="feat/expressive-ui"
+      base="main"
+      branches={['main', 'feat/terminal-v2']}
+      repositoryRoot="/repos/devanywhere"
+      onClose={noop}
+      onCreate={async () => false}
+    />,
+  )
+  const input = document.querySelector<HTMLInputElement>('#dlgWorktree input.tfield')!
+  const sw = document.querySelector<HTMLButtonElement>('#dlgWorktree [role="switch"]')!
+
+  // 打开态下用户输入分支名并切换「创建后打开」开关
+  fireEvent.change(input, { target: { value: 'feat/my-wip-branch' } })
+  fireEvent.click(sw)
+  assert.equal(input.value, 'feat/my-wip-branch')
+  assert.equal(sw.getAttribute('aria-checked'), 'false')
+
+  // 父级重渲染传入新引用 branches 数组（App 挂载内联数组或后台刷新同形）
+  h.rerender(
+    <WorktreeDialog
+      open
+      branch="feat/expressive-ui"
+      base="main"
+      branches={['main', 'feat/terminal-v2']}
+      repositoryRoot="/repos/devanywhere"
+      onClose={noop}
+      onCreate={async () => false}
+    />,
+  )
+  assert.equal(input.value, 'feat/my-wip-branch', '父级重渲染不清空已输入的 branchName')
+  assert.equal(sw.getAttribute('aria-checked'), 'false', '父级重渲染不重置 openAfter 开关')
+
+  // 关闭再重开（open: true → false → true）：此时按 props 重置
+  h.rerender(
+    <WorktreeDialog
+      open={false}
+      branch="feat/expressive-ui"
+      base="main"
+      branches={['main', 'feat/terminal-v2']}
+      repositoryRoot="/repos/devanywhere"
+      onClose={noop}
+      onCreate={async () => false}
+    />,
+  )
+  h.rerender(
+    <WorktreeDialog
+      open
+      branch="feat/next-task"
+      base="main"
+      branches={['main', 'feat/terminal-v2']}
+      repositoryRoot="/repos/devanywhere"
+      onClose={noop}
+      onCreate={async () => false}
+    />,
+  )
+  const reopenedInput = document.querySelector<HTMLInputElement>('#dlgWorktree input.tfield')!
+  const reopenedSw = document.querySelector<HTMLButtonElement>('#dlgWorktree [role="switch"]')!
+  assert.equal(reopenedInput.value, 'feat/next-task', '关闭再重开按 props 重置 branchName')
+  assert.equal(reopenedSw.getAttribute('aria-checked'), 'true', '关闭再重开重置 openAfter 为 true')
+})
+
 // ---------------- IssueDialog：DOM 契约与外链（SSOT L1702–1711） ----------------
 
 test('IssueDialog：#dlgIssue DOM 契约逐字（内联宽 min(600px,100%) + dlgIssueNum/State/Label/Title + 评论·2 两 set-row + 动作条）', () => {
@@ -190,6 +255,30 @@ test('IssueDialog：在 GitHub 查看 → window.open(url, _blank, noreferrer/no
   fireEvent.click(h.getByText('在 GitHub 查看'))
   assert.equal(openSpy.mock.calls.length, 0, '无 url：按钮在（SSOT DOM 常在）但不外链')
   openSpy.mockRestore()
+})
+
+test('IssueDialog：关闭后焦点还原到打开前的元素（DialogLayer 恒挂载还焦契约，对照 dialogLayer.test）', async () => {
+  document.body.innerHTML = '<button id="outside">外部按钮</button>'
+  const outside = document.getElementById('outside') as HTMLElement
+  outside.focus()
+  const h = render(<IssueDialog open issue={ISSUE} onClose={noop} />)
+
+  // 焦点移入对话框内按钮后关闭：还原目标仍是打开前记下的元素
+  const closeBtn = document.querySelector<HTMLButtonElement>('#dlgIssue button[data-dlg-close]')!
+  closeBtn.focus()
+  assert.ok(document.activeElement === closeBtn, '前置：焦点已进 IssueDialog')
+
+  await act(async () => { h.rerender(<IssueDialog open={false} issue={ISSUE} onClose={noop} />) })
+  assert.equal(document.getElementById('dlgIssue'), null, 'open=false 不渲染 DOM')
+  assert.equal((document.activeElement as HTMLElement | null)?.id, 'outside', '关闭后还焦到打开前的元素（id）')
+  assert.ok(document.activeElement === outside, '关闭后还焦到打开前的同一元素')
+
+  // 同时覆盖 open=false 且 issue 置 null 的关闭路径
+  await act(async () => { h.rerender(<IssueDialog open issue={ISSUE} onClose={noop} />) })
+  document.querySelector<HTMLButtonElement>('#dlgIssue button[data-dlg-close]')!.focus()
+  await act(async () => { h.rerender(<IssueDialog open={false} issue={null} onClose={noop} />) })
+  assert.equal((document.activeElement as HTMLElement | null)?.id, 'outside', 'open=false + issue=null 同样还焦（id）')
+  assert.ok(document.activeElement === outside, 'open=false + issue=null 同样还焦到先前元素')
 })
 
 // ---------------- CostDialog：DOM 契约（SSOT L1715–1726 五行 set-row 逐字） ----------------

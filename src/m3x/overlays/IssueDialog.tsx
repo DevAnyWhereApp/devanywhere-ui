@@ -37,48 +37,54 @@ type IssueDialogProps = {
 // closed 的映射属最小补全，登记车道报告）。数据源 = github-board 的 issue detail（第 6 期，本树
 // 未并轨——产品入口未触发属登记表现状，固定装置可开）。
 export function IssueDialog({ open, issue, onClose }: IssueDialogProps) {
-  if (!open || !issue) return null
-
-  const stateClass = issue.state.trim().toLowerCase() === 'open' ? 'ok' : 'off'
-  const bodyLines = (issue.body ?? '').split('\n')
+  // DialogLayer 恒挂载（open={open && issue !== null} 透传、内容条件渲染）：open: true→false 时
+  // DialogLayer 的 [open] effect 才可执行关闭还焦（与其余四处消费者同款）；open=false 时
+  // DialogLayer 本身返回 null，不渲染任何 DOM。
+  const shown = open && issue !== null
+  const stateClass = issue && issue.state.trim().toLowerCase() === 'open' ? 'ok' : 'off'
+  const bodyLines = (issue?.body ?? '').split('\n')
 
   return (
     <DialogLayer
       id="dlgIssue"
-      open
+      open={shown}
       ariaLabel="Issue 详情"
       style={{ width: 'min(600px,100%)', maxHeight: 'min(640px,90%)', overflow: 'auto' }}
       onClose={onClose}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <span className="gh-num" style={{ fontSize: 13 }} id="dlgIssueNum">#{issue.number}</span>
-        <span className={cx('statuschip', stateClass)} id="dlgIssueState">{issue.state}</span>
-        <span className="lpill" id="dlgIssueLabel">{issue.label}</span>
-      </div>
-      <h3 style={{ marginTop: 8 }} id="dlgIssueTitle">{issue.title}</h3>
-      <div className="dlg-body" style={{ marginTop: 6 }}>
-        {bodyLines.map((line, i) => (
-          <Fragment key={i}>{line}{i < bodyLines.length - 1 && <br />}</Fragment>
-        ))}
-      </div>
-      <div className="set-sec">评论 · {issue.comments.length}</div>
-      {issue.comments.map((c) => (
-        <div className="set-row" key={`${c.user}:${c.body ?? ''}`}>
-          <span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span>
-          <span className="rt"><span className="rn">{c.user}</span><span className="rs">{c.body}</span></span>
-        </div>
-      ))}
-      <div className="dlg-actions">
-        <Btn variant="text" data-dlg-close="">关闭</Btn>
-        <Btn
-          variant="outlined"
-          size="sm"
-          data-demo=""
-          onClick={() => { if (issue.url) window.open(issue.url, '_blank', 'noopener,noreferrer') }}
-        >
-          在 GitHub 查看
-        </Btn>
-      </div>
+      {issue && (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span className="gh-num" style={{ fontSize: 13 }} id="dlgIssueNum">#{issue.number}</span>
+            <span className={cx('statuschip', stateClass)} id="dlgIssueState">{issue.state}</span>
+            <span className="lpill" id="dlgIssueLabel">{issue.label}</span>
+          </div>
+          <h3 style={{ marginTop: 8 }} id="dlgIssueTitle">{issue.title}</h3>
+          <div className="dlg-body" style={{ marginTop: 6 }}>
+            {bodyLines.map((line, i) => (
+              <Fragment key={i}>{line}{i < bodyLines.length - 1 && <br />}</Fragment>
+            ))}
+          </div>
+          <div className="set-sec">评论 · {issue.comments.length}</div>
+          {issue.comments.map((c) => (
+            <div className="set-row" key={`${c.user}:${c.body ?? ''}`}>
+              <span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span>
+              <span className="rt"><span className="rn">{c.user}</span><span className="rs">{c.body}</span></span>
+            </div>
+          ))}
+          <div className="dlg-actions">
+            <Btn variant="text" data-dlg-close="">关闭</Btn>
+            <Btn
+              variant="outlined"
+              size="sm"
+              data-demo=""
+              onClick={() => { if (issue.url) window.open(issue.url, '_blank', 'noopener,noreferrer') }}
+            >
+              在 GitHub 查看
+            </Btn>
+          </div>
+        </>
+      )}
     </DialogLayer>
   )
 }

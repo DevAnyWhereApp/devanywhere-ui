@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { sanitizeBranchForFolder } from '@/modules/git-panel/modals/NewWorktreeModal'
 import { DialogLayer } from '@/m3x/overlays/DialogLayer'
@@ -32,14 +32,21 @@ export function WorktreeDialog({ open, branch, base, branches, onClose, onCreate
   const [branchName, setBranchName] = useState(branch)
   const [baseBranch, setBaseBranch] = useState(() => (base && branches.includes(base) ? base : branches[0] ?? ''))
   const [openAfter, setOpenAfter] = useState(true)
+  const wasOpenRef = useRef(false)
 
-  // 打开时按 props 重置（旧 NewWorktreeModal 的 isOpen 效应：分支名回初值、基于回「base 在清单里
-  // 则 base，否则第一个」，创建后打开回 true）。依赖带全 props：开着时父级换上下文同样重置。
+  // 打开边沿（open: false→true）重置 branchName / openAfter，open 期间父级重渲染（如传入新
+  // branches 引用）不抹除用户输入；base 归一保留原依赖（与旧 NewWorktreeModal.tsx:46-56 同语义）。
   useEffect(() => {
-    if (!open) return
-    setBranchName(branch)
+    if (!open) {
+      wasOpenRef.current = false
+      return
+    }
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true
+      setBranchName(branch)
+      setOpenAfter(true)
+    }
     setBaseBranch(base && branches.includes(base) ? base : branches[0] ?? '')
-    setOpenAfter(true)
   }, [open, branch, base, branches])
 
   const trimmedBranch = branchName.trim()
