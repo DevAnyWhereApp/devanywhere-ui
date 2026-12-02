@@ -51,15 +51,18 @@ export type TranscriptProps = {
 
 type Turn = { kind: 'user' | 'ai'; messages: TranscriptMessage[] }
 
-/** 相邻同侧（user / 非 user）的消息归为一个转录行：demo 的 msg-ai 把一个回合的
-    文本、工具卡收进同一 .ai-body（SSOT L1189–1245 的结构）。 */
+/** 仅合并相邻非 user 侧（assistant/tool）消息为同一 .ai-body 转录行（SSOT L1189–1245）；
+    user 消息每条独立成 Turn，避免连续用户消息被合并后静默丢弃。 */
 const groupTurns = (messages: ReadonlyArray<TranscriptMessage>): Turn[] => {
   const turns: Turn[] = []
   for (const message of messages) {
-    const kind: Turn['kind'] = message.type === 'user' ? 'user' : 'ai'
+    if (message.type === 'user') {
+      turns.push({ kind: 'user', messages: [message] })
+      continue
+    }
     const last = turns[turns.length - 1]
-    if (last && last.kind === kind) last.messages.push(message)
-    else turns.push({ kind, messages: [message] })
+    if (last && last.kind === 'ai') last.messages.push(message)
+    else turns.push({ kind: 'ai', messages: [message] })
   }
   return turns
 }

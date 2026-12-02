@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { test } from 'vitest';
 
 import { ChatPane } from '@/m3x/chat/ChatPane';
-import { Transcript } from '@/m3x/chat/Transcript';
+import { Transcript, type TranscriptMessage } from '@/m3x/chat/Transcript';
 import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo';
 
 /**
@@ -224,4 +224,54 @@ test('缺省（无 sessionMissing）：不渲染 sup-empty-chat 卡——产品�
   const root = parse(html);
   assert.equal(root.querySelector('.sup-empty-chat'), null, '无 404 卡');
   assert.equal(root.querySelector('.sup-picker'), null, 'emptyPicker=false 时选择器也不渲染');
+});
+
+// ---------------- 批 8（批 7 评审 P2-1）：连续用户消息逐条渲染 ----------------
+
+const userMsg = (content: string): TranscriptMessage => ({
+  type: 'user',
+  content,
+  timestamp: '2026-12-02T10:00:00.000Z',
+});
+
+test('连续两条 user 消息渲染为两条独立 .msg-user 转录行（第二条不被静默丢弃）', () => {
+  const html = renderToStaticMarkup(
+    <Transcript messages={[userMsg('第一条连发用户消息'), userMsg('第二条连发用户消息')]} />,
+  );
+  const root = parse(html);
+  const userRows = [...root.querySelectorAll('#transcript > .msg-user')];
+  assert.equal(userRows.length, 2, '相邻两条 user 消息应产出两条独立 .msg-user 行');
+  assert.ok(userRows[0]?.textContent?.includes('第一条连发用户消息'), '第一条用户消息文本在场');
+  assert.ok(userRows[1]?.textContent?.includes('第二条连发用户消息'), '第二条用户消息文本在场');
+});
+
+test('混合序列：连续 user 逐条成行，相邻非 user（assistant/tool）仍合并为单一 .msg-ai 行', () => {
+  const mixed: TranscriptMessage[] = [
+    userMsg('连续用户 A'),
+    userMsg('连续用户 B'),
+    { type: 'assistant', content: '助手回复段', timestamp: '2026-12-02T10:00:01.000Z' },
+    {
+      type: 'assistant',
+      content: '',
+      isToolUse: true,
+      toolName: 'Read',
+      toolId: 't-1',
+      timestamp: '2026-12-02T10:00:02.000Z',
+    },
+    userMsg('连续用户 C'),
+    userMsg('连续用户 D'),
+  ];
+  const html = renderToStaticMarkup(<Transcript messages={mixed} />);
+  const root = parse(html);
+  const children = [...root.querySelectorAll('#transcript > *')];
+  assert.deepEqual(
+    children.map((el) => el.className),
+    ['msg-user', 'msg-user', 'msg-ai', 'msg-user', 'msg-user'],
+    'user 每条独立成 .msg-user，相邻非 user 侧仍合并为单个 .msg-ai',
+  );
+  const userRows = children.filter((el) => el.className === 'msg-user');
+  assert.ok(userRows[0]?.textContent?.includes('连续用户 A'));
+  assert.ok(userRows[1]?.textContent?.includes('连续用户 B'));
+  assert.ok(userRows[2]?.textContent?.includes('连续用户 C'));
+  assert.ok(userRows[3]?.textContent?.includes('连续用户 D'));
 });
