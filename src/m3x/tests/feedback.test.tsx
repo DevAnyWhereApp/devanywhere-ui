@@ -8,6 +8,8 @@
 // - FileTree 的复制反馈走统一 store：useFileTreeOperations 的 showToast（组件 API 不变的内部改线）
 //   + 挂载的 FeedbackHost 呈现 .snackbar.show（store 端到端）。
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 
 import { act, cleanup, fireEvent, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, test, vi } from 'vitest'
@@ -231,4 +233,142 @@ test('FileTree 的 showToast 改线：useFileTreeOperations 的复制成功反�
 
   assert.equal(document.getElementById('snackbar')!.className, 'snackbar show', '反馈条呈现')
   assert.match(document.getElementById('snackText')!.textContent ?? '', /Path copied to clipboard/)
+})
+
+// ---------------- 批 4 评审跟进：P2-1 恒挂载还焦契约 + P1-1 旧壳遮挡防线 ----------------
+
+test('requestConfirm：关闭后焦点还原到打开前的元素（DialogLayer 恒挂载还焦契约：取消 / 确认 / Esc / 串行队列）', async () => {
+  const fb = await loadFeedback()
+  document.body.innerHTML = '<button id="outside">触发钮</button>'
+  const outside = document.getElementById('outside') as HTMLButtonElement
+  outside.focus()
+  assert.ok(document.activeElement === outside, '前置：打开前焦点在触发钮')
+
+  render(<fb.FeedbackHost />)
+
+  // 1) 取消钮关闭还焦（对照 dialogLayer.test.tsx:161-174）
+  let cancelOutcome: boolean | null = null
+  act(() => {
+    fb.requestConfirm({ ariaLabel: '未保存更改', title: '未保存更改', body: '放弃未保存更改？', confirmLabel: '放弃并关闭' })
+      .then((ok) => { cancelOutcome = ok })
+  })
+  const cancelBtn = document.querySelector<HTMLButtonElement>('#dlgConfirm .dlg-actions button[data-dlg-close]')!
+  cancelBtn.focus()
+  assert.ok(document.activeElement === cancelBtn, '前置：焦点已进确认框取消钮')
+
+  fireEvent.click(cancelBtn)
+  await waitFor(() => assert.equal(cancelOutcome, false))
+  assert.equal(document.getElementById('dlgConfirm'), null, '关闭后空闲 DOM 仍为零')
+  assert.equal((document.activeElement as HTMLElement | null)?.id, 'outside', '取消关闭后还焦到打开前元素（id）')
+  assert.ok(document.activeElement === outside, '取消关闭后还焦到打开前同一元素')
+
+  // 2) 确认钮关闭还焦
+  let confirmOutcome: boolean | null = null
+  act(() => {
+    fb.requestConfirm({ ariaLabel: '删令牌', title: '确定删除令牌？', body: '删除后不可恢复', confirmLabel: '删除' })
+      .then((ok) => { confirmOutcome = ok })
+  })
+  const confirmBtn = [...document.querySelectorAll<HTMLButtonElement>('#dlgConfirm .dlg-actions button')][1]!
+  confirmBtn.focus()
+  assert.ok(document.activeElement === confirmBtn, '前置：焦点已进确认钮')
+
+  fireEvent.click(confirmBtn)
+  await waitFor(() => assert.equal(confirmOutcome, true))
+  assert.ok(document.activeElement === outside, '确认关闭后还焦到打开前元素')
+
+  // 3) Esc 关闭还焦
+  let escOutcome: boolean | null = null
+  act(() => {
+    fb.requestConfirm({ ariaLabel: '删服务器', title: '确定删除服务器？', body: '删除后不可恢复', confirmLabel: '删除' })
+      .then((ok) => { escOutcome = ok })
+  })
+  document.querySelector<HTMLButtonElement>('#dlgConfirm .dlg-actions button[data-dlg-close]')!.focus()
+  pressEscape()
+  await waitFor(() => assert.equal(escOutcome, false))
+  assert.ok(document.activeElement === outside, 'Esc 关闭后还焦到打开前元素')
+
+  // 4) 串行队列 A → B：队空后还焦到 A 触发前的原始焦点元素
+  let outcomeA: boolean | null = null
+  let outcomeB: boolean | null = null
+  act(() => {
+    fb.requestConfirm({ ariaLabel: 'A', title: 'A', body: 'A', confirmLabel: '确认' }).then((ok) => { outcomeA = ok })
+  })
+  act(() => {
+    fb.requestConfirm({ ariaLabel: 'B', title: 'B', body: 'B', confirmLabel: '确认' }).then((ok) => { outcomeB = ok })
+  })
+  const confirmA = [...document.querySelectorAll<HTMLButtonElement>('#dlgConfirm .dlg-actions button')][1]!
+  confirmA.focus()
+  fireEvent.click(confirmA)
+  await waitFor(() => assert.equal(outcomeA, true))
+  await waitFor(() => assert.equal(document.querySelector('#dlgConfirm h3')?.textContent, 'B'))
+
+  const cancelB = document.querySelector<HTMLButtonElement>('#dlgConfirm .dlg-actions button[data-dlg-close]')!
+  cancelB.focus()
+  fireEvent.click(cancelB)
+  await waitFor(() => assert.equal(outcomeB, false))
+  assert.equal(document.getElementById('dlgConfirm'), null)
+  assert.ok(document.activeElement === outside, '串行队列清空后还焦到首次打开前元素')
+})
+
+test('旧壳遮挡防线：App.tsx 包裹 .legacy-feedback-host 且旧壳作用域样式令 snackbar / dialog-layer 为 fixed 高层叠、空闲 snackbar 隐藏', async () => {
+  const fb = await loadFeedback()
+  const repoRoot = process.cwd()
+  const cssPath = path.join(repoRoot, 'src/legacy-feedback.css')
+  const cssText = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : ''
+
+  const styleEl = document.createElement('style')
+  styleEl.textContent = cssText
+  document.head.appendChild(styleEl)
+
+  try {
+    render(
+      <div className="legacy-feedback-host">
+        <fb.FeedbackHost />
+      </div>,
+    )
+
+    // 1) 空闲态 #snackbar：fixed 定位且 display:none（非 fixed 页面不泄露裸「知道了」按钮）
+    const idleSnack = document.getElementById('snackbar')!
+    const idleSnackStyle = window.getComputedStyle(idleSnack)
+    assert.equal(idleSnackStyle.position, 'fixed', '.legacy-feedback-host .snackbar 必须是 fixed 定位')
+    assert.equal(idleSnackStyle.display, 'none', '空闲态 snackbar 必须 display:none')
+
+    // 2) 展示态 #snackbar.show：display:flex + fixed + z-index 高于旧壳工作区与既有弹窗（z-[9999]/z-[10000]）
+    act(() => { fb.showSnackbar('已复制路径') })
+    const shownSnackStyle = window.getComputedStyle(idleSnack)
+    assert.equal(shownSnackStyle.position, 'fixed')
+    assert.equal(shownSnackStyle.display, 'flex', '.snackbar.show 必须以 flex 呈现')
+    assert.ok(Number(shownSnackStyle.zIndex) > 10000, `snackbar z-index (${shownSnackStyle.zIndex}) 须高于旧壳弹窗（10000）`)
+
+    // 3) 确认弹窗 #dlgConfirm.dialog-layer.open：fixed + flex + 高 z-index，遮罩 absolute，卡片 relative
+    let outcome: boolean | null = null
+    act(() => {
+      fb.requestConfirm({ ariaLabel: '删除确认', title: '删除确认', body: '确定删除？', confirmLabel: '删除' })
+        .then((ok) => { outcome = ok })
+    })
+    const layer = document.getElementById('dlgConfirm')!
+    const layerStyle = window.getComputedStyle(layer)
+    assert.equal(layerStyle.position, 'fixed', '.legacy-feedback-host .dialog-layer 必须是 fixed 定位')
+    assert.equal(layerStyle.display, 'flex', '.dialog-layer.open 必须以 flex 居中呈现')
+    assert.ok(Number(layerStyle.zIndex) > 10000, `dialog-layer z-index (${layerStyle.zIndex}) 须高于旧壳弹窗（10000）`)
+    assert.equal(window.getComputedStyle(layer.querySelector('.dlg-scrim')!).position, 'absolute')
+    assert.equal(window.getComputedStyle(layer.querySelector('.dlg')!).position, 'relative')
+
+    // 收尾关闭 confirm
+    fireEvent.click(layer.querySelector('.dlg-scrim')!)
+    await waitFor(() => assert.equal(outcome, false))
+
+    // 4) 核验旧壳入口 src/App.tsx 实际挂载 .legacy-feedback-host 并导入旧壳专用 CSS（禁引 m3x 切片）
+    const appSrc = fs.readFileSync(path.join(repoRoot, 'src/App.tsx'), 'utf8')
+    assert.match(appSrc, /import\s+['"]@\/legacy-feedback\.css['"]/, 'src/App.tsx 须导入旧壳专用 legacy-feedback.css')
+    assert.doesNotMatch(appSrc, /m3x\/generated/, '旧壳禁止直接导入 m3x 切片 CSS')
+    assert.match(appSrc, /className="legacy-feedback-host"[\s\S]*?<FeedbackHost\s*\/>/, 'src/App.tsx 须以 .legacy-feedback-host 包裹 <FeedbackHost />')
+    assert.ok(
+      appSrc.indexOf('</ProtectedRoute>') < appSrc.indexOf('legacy-feedback-host'),
+      '.legacy-feedback-host 须挂在 ProtectedRoute 之后以保证尾序绘制',
+    )
+    assert.doesNotMatch(cssText, /m3x\/generated/, 'legacy-feedback.css 禁止引用 m3x 切片')
+  } finally {
+    styleEl.remove()
+  }
 })

@@ -130,20 +130,20 @@ export function FeedbackHost(): JSX.Element {
         <span id="snackText">{snack.message}</span>
         <button id="snackClose" onClick={hideSnack}>知道了</button>
       </div>
-      {confirm && (
-        <ConfirmDialog
-          id="dlgConfirm"
-          open
-          ariaLabel={confirm.ariaLabel}
-          titleId="confirmTitle"
-          title={confirm.title}
-          body={confirm.body}
-          cancelLabel={confirm.cancelLabel}
-          confirmLabel={confirm.confirmLabel}
-          onCancel={() => settleConfirm(confirm, false)}
-          onConfirm={() => settleConfirm(confirm, true)}
-        />
-      )}
+      {/* 恒挂载 + open={confirm !== null}：DialogLayer 仅在 open: true → false 且保持挂载时
+          执行关闭还焦（open=false 时 DialogLayer 自行返回 null，空闲 DOM 仍为零）。 */}
+      <ConfirmDialog
+        id="dlgConfirm"
+        open={confirm !== null}
+        ariaLabel={confirm?.ariaLabel ?? ''}
+        titleId="confirmTitle"
+        title={confirm?.title ?? ''}
+        body={confirm?.body ?? ''}
+        cancelLabel={confirm?.cancelLabel ?? '取消'}
+        confirmLabel={confirm?.confirmLabel ?? ''}
+        onCancel={() => { if (confirm) settleConfirm(confirm, false) }}
+        onConfirm={() => { if (confirm) settleConfirm(confirm, true) }}
+      />
     </>
   )
 }
