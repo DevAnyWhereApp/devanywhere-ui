@@ -21,6 +21,9 @@ export type KeyboardHandlers = {
    *  注意：打开的容器（DialogLayer）自己已在 capture 阶段拦 Esc 并 stopPropagation，本条通常
    *  只在容器没接住时到达（如 Enter 合成、被移除的层），兜底语义保留。 */
   onDialogClose: () => void
+  /** Esc 链第⑧条：#scrLogin.open 时的回调（第 7 期任务 5 / 裁定④：真实鉴权门不可 Esc 退出，
+   *  产品实现为 no-op；SSOT 的 openScr('workspace') 仅是演示稿架语义。链结构不变，命中即 return）。 */
+  onScrLoginEsc: () => void
 }
 
 export function installKeyboard(handlers: KeyboardHandlers): () => void {
@@ -85,10 +88,11 @@ export function installKeyboard(handlers: KeyboardHandlers): () => void {
       handlers.toCanvas({ instant: true })
       return
     }
-    // ⑧ #scrLogin.open（登录屏，第 7 期；openScr('workspace') 随其移植）
+    // ⑧ #scrLogin.open（登录屏，第 7 期任务 5 / 裁定④：真实鉴权门不可 Esc 退出，交回调处理、不摘类；
+    // 产品侧传 no-op；链结构不变，命中即 return 不落到层级分支 ⑨/⑩）。
     const scrLogin = document.getElementById('scrLogin')
     if (scrLogin?.classList.contains('open')) {
-      scrLogin.classList.remove('open')
+      handlers.onScrLoginEsc()
       return
     }
     // ⑨ 层级 0：#l1 带着就回 L1（等同点 [data-trail="1"]：退场动画），否则回画布（SSOT L2876-2879）

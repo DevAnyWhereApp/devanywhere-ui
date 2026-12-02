@@ -28,6 +28,7 @@ type EscSpies = KeyboardHandlers & {
   toCanvas: ReturnType<typeof vi.fn>
   backToL1: ReturnType<typeof vi.fn>
   onDialogClose: ReturnType<typeof vi.fn>
+  onScrLoginEsc: ReturnType<typeof vi.fn>
 }
 
 const makeSpies = (): EscSpies => ({
@@ -37,6 +38,7 @@ const makeSpies = (): EscSpies => ({
   toCanvas: vi.fn(),
   backToL1: vi.fn(),
   onDialogClose: vi.fn(),
+  onScrLoginEsc: vi.fn(),
 })
 
 let uninstall: (() => void) | null = null
@@ -211,7 +213,7 @@ const StateHeldConfirm = ({ onCancel, dialogKey }: { onCancel: () => void; dialo
     uninstall?.()
     uninstall = installKeyboard({
       onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop,
-      onDialogClose: noop,
+      onDialogClose: noop, onScrLoginEsc: noop,
     })
     return () => { uninstall?.(); uninstall = null }
   }, [])
@@ -290,14 +292,15 @@ test('Esc 链 ⑦：气泡模式（data-bubble="1"）→ toCanvas({instant:true}
   expectUntouched([...CHAIN_BEFORE['⑦'], '#scrLogin', '#l1'])
 })
 
-test('Esc 链 ⑧：#scrLogin.open → 关；层级 0 + #l1.show 在后也不轮到（顺序证明）', () => {
+test('Esc 链 ⑧：#scrLogin.open → 交给 onScrLoginEsc（不摘类，裁定④）；层级 0 + #l1.show 在后也不轮到（顺序证明）', () => {
   const spies = makeSpies()
   installWith(spies)
   mountChain('0')
   closeOnly(CHAIN_BEFORE['⑧'])
   pressEsc()
-  assert.equal(document.querySelector('#scrLogin')!.classList.contains('open'), false)
-  expectUntouched([...CHAIN_BEFORE['⑧'], '#scrLogin'])
+  assert.equal(spies.onScrLoginEsc.mock.calls.length, 1, '第⑧条派发给 onScrLoginEsc 回调')
+  assert.equal(document.querySelector('#scrLogin')!.classList.contains('open'), true, '键盘链不摘类，真实鉴权门不可 Esc 退出')
+  expectUntouched([...CHAIN_BEFORE['⑧']])
   assert.equal(spies.backToL1.mock.calls.length, 0, 'scrLogin 命中即返回，不落到层级分支')
   assert.equal(spies.toCanvas.mock.calls.length, 0)
 })

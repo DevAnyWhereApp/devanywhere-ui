@@ -4,6 +4,7 @@ import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { api } from '@/shared/api'
+import { AuthGate } from '@/m3x/overlays/AuthGate'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { CostDialog, type SessionUsage } from '@/m3x/overlays/CostDialog'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
@@ -60,7 +61,11 @@ const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs)
 // 不包：I18nextProvider（i18n 在 main.tsx 的模块导入里已对默认实例 init，useTranslation 可用）、
 // ThemeProvider / UiPreferencesProvider（新壳有自己的 M3xThemeProvider，已在入口挂）、
 // PluginsProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区 UI 的依赖，新壳本期不渲染它们）。
-// 不挂 ProtectedRoute：新壳本期不做自己的鉴权门（与旧壳共享会话，未登录时的接口行为由 api 层决定）。
+// 鉴权门：第 7 期任务 5（§7.5 任务 7.4）在 AuthProvider 内挂 AuthGate（门序同 ProtectedRoute：
+// isLoading → AuthLoadingScreen；needsSetup → C21 初始化卡；!user → 登录卡；user 就绪 → 工作区）。
+// Esc 链第⑧条（#scrLogin.open）按裁定④在产品侧为 no-op：真实鉴权门不可 Esc 退出。
+const onScrLoginEscNoop = () => {}
+
 // dock FAB 菜单的两个占位回调（SSOT fabAction L2314-2324 的 dock 分支，补充说明 §1.2「这里只到回调」）：
 // project → 新建项目向导（第 7 期 C28）；terminal → 新建终端标签（第 6 期 TM.tabs；openTool+setPane
 // 已在 onDockFabAction 里按 SSOT 接好）。
@@ -94,11 +99,13 @@ export function M3xApp() {
           48 个对账状态每个都开一份会把这个套件压垮。只有真实数据外壳吃它们（补充说明 §1.8）。 */}
       <DesignFixture>
         <AuthProvider>
-          <WebSocketProvider>
-            <SessionProtectionProvider>
-              <M3xWorkspace size={size} />
-            </SessionProtectionProvider>
-          </WebSocketProvider>
+          <AuthGate size={size}>
+            <WebSocketProvider>
+              <SessionProtectionProvider>
+                <M3xWorkspace size={size} />
+              </SessionProtectionProvider>
+            </WebSocketProvider>
+          </AuthGate>
         </AuthProvider>
       </DesignFixture>
     </BrowserRouter>
@@ -241,6 +248,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     toCanvas: () => {},
     backToL1: () => {},
     onDialogClose: () => {},
+    onScrLoginEsc: onScrLoginEscNoop,
   })
   useEffect(() => {
     kbRef.current = {
@@ -250,6 +258,7 @@ function M3xWorkspace({ size }: { size: Size }) {
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
       onDialogClose: () => { if (!dialogs.closeTopmost()) canvas.cancelDelete() },
+      onScrLoginEsc: onScrLoginEscNoop,
     }
   })
   useEffect(() => installKeyboard({
@@ -259,6 +268,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     toCanvas: (opts) => kbRef.current.toCanvas(opts),
     backToL1: () => kbRef.current.backToL1(),
     onDialogClose: () => kbRef.current.onDialogClose(),
+    onScrLoginEsc: () => kbRef.current.onScrLoginEsc(),
   }), [])
 
   return (

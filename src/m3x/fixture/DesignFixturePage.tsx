@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, ModelMenuState, SettingsState, SnackbarState, StressState, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, LoginState, ModelMenuState, SettingsState, SetupState, SnackbarState, StressState, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
@@ -146,6 +146,18 @@ export default function DesignFixturePage() {
     pane: nav.pane,
     override: state === 'c24-chat' ? 'c24-chat' : undefined,
   })
+  // C21 首账户初始化（第 7 期任务 5，PROP-007）：在 useSupState 之后同序写入 data-sup="c21-setup"，
+  // 驱动 s22-sup.css 放出 #scrLogin .login-card.sup（与 AuthGate 产品态同一机制）。
+  useEffect(() => {
+    if (state !== 'c21-setup') return
+    const canvas = document.getElementById('canvas')
+    canvas?.setAttribute('data-sup', 'c21-setup')
+    return () => {
+      if (canvas?.getAttribute('data-sup') === 'c21-setup') {
+        canvas.removeAttribute('data-sup')
+      }
+    }
+  }, [state, constellations, nav.route, nav.pane])
 
   const sel = trailOf(constellations, nav.route)
   // L1 的内容项目：与产品入口同款 sticky（App.tsx 同注，含 React Compiler 规避的说明）——
@@ -251,6 +263,9 @@ export default function DesignFixturePage() {
       {state.startsWith('ov.settings.') && (
         <SettingsState section={state.slice('ov.settings.'.length) as SettingsSectionId} theme={theme} />
       )}
+      {/* 登录屏与 C21 首账户初始化（第 7 期任务 5）：SSOT L1731–1741 / sup-01 L2210–2220。 */}
+      {state === 'ov.login' && <LoginState />}
+      {state === 'c21-setup' && <SetupState />}
     </CanvasRoot>
   )
 }

@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { CostDialog } from '@/m3x/overlays/CostDialog'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog } from '@/m3x/overlays/IssueDialog'
+import { LoginScreen } from '@/m3x/overlays/LoginScreen'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
@@ -442,3 +443,10 @@ export const SnackbarState = () => {
   }, [])
   return <FeedbackHost />
 }
+
+// SSOT L1731–1741：登录屏（ov.login，第 7 期任务 5）。版本号喂 SSOT 字面量 '3.49.0'。
+export const LoginState = () => <LoginScreen open mode="login" version="3.49.0" />
+
+// 补稿 sup-01 L2210–2220：C21 首账户初始化（c21-setup，第 7 期任务 5）。#canvas[data-sup="c21-setup"]
+// 由 DesignFixturePage 同步写入，驱动 s22-sup.css 放出 .login-card.sup；版本号喂补稿字面量 '3.49.0'。
+export const SetupState = () => <LoginScreen open mode="setup" version="3.49.0" />

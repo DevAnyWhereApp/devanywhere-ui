@@ -234,4 +234,19 @@ export const STATES: ParityState[] = [
     id: 'ov.snackbar', sizes: ['expanded', 'medium', 'compact'], root: '#snackbar',
     designSetup: "snack('已新建「新会话 · 第 1 号」');",
   },
+  {
+    // 登录屏（第 7 期任务 5 = §7.5 任务 7.4，SSOT L1731–1741 的 #scrLogin）。
+    // #scrLogin 为 position:absolute;inset:0;z-index:210，铺满整张画布；designSetup 调 SSOT openScr('login')。
+    id: 'ov.login', sizes: ['expanded', 'medium', 'compact'], root: '#scrLogin',
+    designSetup: "openScr('login');",
+  },
+  {
+    // C21 首账户初始化（第 7 期任务 5 = §7.5 任务 7.4，补稿 sup-01 L2210–2220）。
+    // root 用 '#scrLogin'（同 ov.login；#scrLogin 铺满整张画布，W3 截完整画布像素）：sup-01 在
+    // data-sup="c21-setup" 下只切出 #scrLogin/.login-card.sup、不隐藏背后被 z-index:210 完全遮挡的
+    // #l2（且 #l2 含任务 8 C18 的 const-star/const-more/archive 标记），而产品 AuthGate 在 needsSetup
+    // 态不挂载工作区；visibleOnly:true 跳过 sup-01 内被隐藏的 .login-card:not(.sup)，无需任何 interact。
+    id: 'c21-setup', sizes: ['expanded', 'medium', 'compact'], root: '#scrLogin',
+    designUrl: SUP01_URL, designSetup: "openSup('c21-setup');", visibleOnly: true,
+  },
 ];
