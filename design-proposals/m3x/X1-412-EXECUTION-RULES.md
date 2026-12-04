@@ -1,4 +1,4 @@
-# X1-412 多车道执行纪律（2026-12-02 用户批准版）
+# X1-412 多车道执行纪律（2026-12-02 用户批准版；规则四于 2026-12-05 按二次崩溃取证结论改写）
 
 > 来源：2026-12-02 对 p5 批 6（2h37m/471 轮）的逐轮取证与用户批准的三项整改。本文是**控制者派单与代理执行的硬规则**，所有后续派单简报全文引用本文件；与各期子计划的 Global Constraints 并行生效，不改变子计划锁定的范围/来源/判据。
 
@@ -25,14 +25,18 @@
 - §7.5 的大任务（≥4 个子项，如原任务 9 型）拆成 2–3 批，每批独立 commit + 报告 + 评审。
 - 派单简报须写**预计轮数**（粗估：每子项 ≈ 40 轮），超过 200 轮的派单视为违规拆批。
 
-## 规则四：测试进程内存纪律与挂死处置（2026-12-03 OOM 事故整改，用户批准立即实施）
+## 规则四：测试进程纪律与挂死处置（2026-12-03 立；2026-12-05 按二次崩溃的取证结论改写，用户批准）
 
-> 背景：批 6 续跑代理的 MutationObserver 重入式写入使两个 vitest node 进程在 ≤4.5 分钟内虚拟提交 121GB，16GB 整机换页死锁冻结 ~39 小时后被强制重启（根因调查见 GATE-RECORD OOM 根因报告；Jetsam 实证 free 40MB / 压缩器 30:1 抖动）。
+> 背景：12-03 与 12-04 两次整机冻结是**同一个根因**——`assert.equal(<React 渲染的 DOM 节点>, null)` 失败时，Node 在**构造 `AssertionError` 的那一刻**就能把机器拖死，分两步，两步都不受 V8 堆顶约束。**第一步 inspect**：以 `depth: 1000` 检查 actual——Node 的 `util.inspect` 只把**当前路径上的环**标成 `[Circular]`，有向无环图里的共享对象每条到达路径各打印一遍；DOM 节点经 `__reactFiber$…`/`__reactProps$…` 进入交叉引用极多的 Fiber 图，输出随**路径数**增长（2026-12-05 实测：纯 Node 里 33 个对象的 16 层 DAG → 42.6 万行；React 渲染 20 个 span 的节点 → 10 万行 / 173ms，100 个 → 116 万行 / 135MB / 11.5s / 进程峰值 699MB，≥400 个 → 仅这一步就超过 1GB）。**第二步 diff**：对这份输出做 Myers diff（`myers_diff.js` 每个编辑层克隆一个 `Int32Array`），内存按行数平方增长且在堆外（纯 Node：1.6 万行 → 5983MB，同期 `heapUsed` ≈10MB）。`--max-old-space-size=4096` 与本机 Node v22 的默认值 4.05GB 相同，旧版本规则把它当作守卫是错的；vitest 的超时在同步循环里也不会触发。12-04 续跑代理 9 分钟内重跑同一挂死测试 7 次、清理命令全部静默失效，孤儿 worker 累计把整机压死。取证链见 GATE-RECORD「12-04 二次崩溃根因与修复落地」。
 
-1. **内存上界（已固化）**：全部 lane env.sh 已带 `NODE_OPTIONS=--max-old-space-size=4096`（每 node 进程 V8 堆 ≤4GB，越界即进程内 OOM abort）；`vitest.config.ts` 已设 `maxWorkers: 2`。两道闸勿拆。
-2. **挂死处置（硬规则）**：同一测试文件**挂死（超时无退出）一次后，禁止原样重跑**——第二次重跑就是二次引爆（12-03 事故的两个炸弹进程即间隔 100s 的两次原样重跑）。处置路径：`-t` 单用例隔离定位 → 或建 `*.scratch.test.tsx` 二分（scratch 必须内存安全：不带真渲染的重入观察者/无界序列化断言）→ **scratch 文件 commit 前必须删除** → 若仍无法定位，报 BLOCKED 交控制者，不得继续消耗机器。
-3. **控制者看门狗**：控制者在每次三件套核查与合并窗口前后扫描测试进程；任何 vitest/Playwright 进程 RSS > 2GB 或运行 > 5 分钟 → 直接 kill 并通知对应代理转 BLOCKED 上报。代理无需自查内存，但**发现自己的测试跑超过 5 分钟未退出，应自行终止该次运行并走第 2 条处置路径**。
-4. **forbidden patterns**：禁止在测试/组件内使用「观察并写入同一 DOM 状态」的实现（MutationObserver 观察 `data-sup` 类属性后回写同属性为已证危险模式）；禁止无上限的 `waitFor` 重试内嵌深度序列化断言（node:assert 对 React Fiber 循环图深序列化单次可达 1.8MB×无限重试）。
+1. **测试命令一律经过包装器**：任务级用 `npm run test:client -- <文件…>` 或 `npm run test:guard -- npx vitest run <文件…>`；`parity` / `geometry` / `reachability` / `test` 脚本已内置包装器。包装器（`scripts/guarded-test.mjs`）把命令放进独立进程组，按 phys_footprint（默认 3072MB/进程、6144MB/组）与墙钟（默认 1800s）设硬上限，越限 SIGKILL **整棵树**（含被 launchd 收养的孤儿 worker）并以**退出码 86** 结束；命令退出后仍存活的残留会被清扫。直接 `npx vitest …` 属于违规——它绕过了包装器（机器级看门狗会兜底，但那不是用来依赖的）。
+2. **挂死处置（硬规则）**：同一测试挂死一次后**禁止原样重跑**。退出码 86 等同于挂死。处置路径：`-t` 单用例隔离 → 按第 5、6 条修测试 → 仍定位不了就报 BLOCKED 交控制者，不得继续消耗机器。scratch 调试测试（`*.scratch.test.tsx`）commit 前必须删除。
+3. **清理必须按进程组并验证**：需要手动清理时，杀**整个进程组/整棵树**（`kill -9 -- -<PGID>`，或 `pkill -9 -f '^node \(vitest'`——括号必须转义），kill 与验证命令**不许加 `2>/dev/null`**，杀完用 `pgrep -f '^node \(vitest'` 确认归零才算完成。`kill -9 $!` 只会杀 npx 外壳：vitest 主进程会被 launchd 收养，带着失控 worker 继续活着（12-04 事故现场）。
+4. **组件测试禁用 `node:assert`（oxlint 强制）**：`src/m3x/tests/**/*.test.{ts,tsx}` 不得导入 `node:assert`。这不是风格偏好：`node:assert/strict` 的断言一旦失败，只要 actual/expected 是 React 渲染过的 DOM 节点（或含 Fiber 的对象），就会触发上面两步。统一用 vitest 的 `expect`——同一个探针节点上，`assert.equal(el, null)` 在 5.4s 内冲到 1737MB 被包装器击杀，而 `expect(el).toBeNull()` 与 `expect(el).toStrictEqual(<div>)` 分别以 91MB / 95MB 峰值在 3.5s 内正常报出失败（2026-12-05 A/B 对照；vitest 的失败格式化有深度上限、diff 是线性空间实现，且不深克隆 DOM 节点）。断言「元素不存在」写 `expect(el).toBeNull()`；需要 TypeScript 据此把变量收窄为非空的在场检查写 `if (!el) throw new Error('…')`（`node:assert` 的 `ok` 自带 `asserts` 收窄，vitest 的匹配器没有——迁移时 p5 车道 31 个类型错误全出在这里）。`src/m3x` 之外的遗留测试仍在用 `node:assert`（上游 fork 代码，未迁移）——它们只有包装器与机器级看门狗的进程级保护，**新写或改写测试时不要照抄那种写法**。
+5. **裸 `dispatchEvent` 之后不要同步断言 DOM**：不经 `act` 的事件不会触发 React 重渲染，断言必然落在旧 DOM 上失败（12-04 的触发点就是这一条）。用 `fireEvent.keyDown(…)` / `userEvent`，或把派发包进 `act()`。
+6. **不要相信日志尾部**：vitest 里的 console 输出经 IPC 异步转发，事件循环一卡就全部堵住——日志停在最后一行不代表执行停在那一行。需要在进程可能被杀时保住的数据，用同步写文件（如 `appendFileSync`），不要用 console。
+7. **forbidden patterns**：禁止「观察并写入同一 DOM 状态」的实现（MutationObserver 观察 `data-sup` 类属性后回写同属性）；禁止无上限的 `waitFor` 重试内嵌深度序列化断言；调试探针（`[TEMP-PROBE]`、console 计数器）commit 前必须删除；不要对 React 渲染过的对象调用 `util.inspect`/`console.log` 时开大 `depth`——它就是上面第一步的元凶（默认 `console.log` 的 depth 是 2，安全）。
+8. **看门狗是机器级的，不靠任何人盯**：launchd `dev.agentinfra.test-watchdog` 每 5 秒扫描一次，只判定 vitest / Playwright 工具进程及其后代——footprint 超 3072MB、非 watch 的 runner 存活超 30 分钟、或 Playwright 浏览器成孤儿超 2 分钟，即整树 SIGKILL 并记录到 `~/.devanywhere-test-watchdog/watchdog.log`。管理：`bash scripts/test-watchdog-install.sh status | pause | resume | uninstall`。代理无需自查内存，但**发现自己的一条测试命令跑超过 5 分钟没退出，应自行终止并走第 2 条**。
 
 | 类型 | 判别 | 处理 |
 |---|---|---|

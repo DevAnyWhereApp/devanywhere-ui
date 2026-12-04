@@ -85,6 +85,45 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 
 用户在浏览器逐个审核三份草案（`design-X1-412-sup-01-draft-c03-c06/c07-c11/c12-c16.html`，p5 分支 `01acde8`/`20a1835`/`51ee3d2`）后**整体批准**：C03–C09/C11–C14/C16 十二项 + 26 个拟议状态全部按草案执行；Q1–Q26 按**草案既定取舍**落定（草案实现即批准形态——含 Kimi 补齐、`.switch` 控件、`.dlg.wide` 宽度、零新增 symbol、`--prim-cont` 配色映射、输入历史可视弹层新增等）。C15（断线 chip，批 6 报告§八）不在本包内，批准仍单独待裁。施工按一代理一任务拆批执行，每批对账后走评审。
 
+## 12-04 二次崩溃根因与修复落地（2026-12-05，用户「全部批准」）
+
+**事件**：12-03 冻结修复后续跑 p7 批 6，12-04 18:18 重启后代理把同一挂死测试在 18:49–18:58 重跑 7 次；Jetsam 18:54:53 / 18:57:36 记录 node 进程 80.7 / 46.8 / 37.7 / 14.7GB（每组 = vitest 主进程 + 7 个 worker）；ZCode 日志断于 18:58:24，21:45:01 重启。同窗口 p5 批 10a 零次 vitest，无贡献。
+
+**根因（systematic-debugging，最小复现已脱离 vitest/React/jsdom）——12-03 的结论（「MutationObserver 无界分配」「四道守卫已验证」）作废。** 真因是 `m3x-p7-settings/src/m3x/tests/wizard.test.tsx:422` 的 `assert.equal(<React 渲染的 DOM 节点>, null, …)` 失败后，Node **在构造 `AssertionError` 的那一刻**就失控，分两步，两步都不受 V8 堆顶约束：
+
+1. **inspect**：`node:internal/assert` 以 `depth:1000, maxArrayLength:Infinity, sorted:true, getters:true` 检查 actual。`util.inspect` 只把**当前路径上的环**标 `[Circular]`，有向无环图里的共享对象每条到达路径各打印一遍；DOM 节点经自有可枚举属性 `__reactFiber$…`/`__reactProps$…` 进入交叉引用极多的 Fiber 图，输出随**路径数**而非对象数增长。实测（2026-12-05）：纯 Node 里 33 个对象的 16 层 DAG → 42.6 万行；React 渲染 N 个 span 的节点：N=1 → 4 千行，N=20 → 10 万行 / 173ms，N=100 → 116 万行 / 135MB / 11.5s / 进程峰值 699MB，N=200 → 19.6s / 836MB，N≥400 → 仅这一步即超 1GB。
+2. **diff**：`createErrDiff` → `myersDiff`（`node:internal/assert/myers_diff`，每个编辑层克隆一个 `Int32Array(2·max+1)`，无悬殊提前退出）——内存随行数平方增长且在**堆外**（纯 Node：1.6 万行 → 5983MB / 12s，同期 `heapUsed` ≈10MB）。按此估算 10 万行的完整 trace ≈ 80GB，与 Jetsam 记录的 80.7GB 同量级。
+
+**12-03 修法为何无效**：① `--max-old-space-size=4096` 与本机 Node v22 默认堆顶 4.05GB 相同，是空操作，且失控内存在堆外；② `maxWorkers: 2` 漏了 p7 树（崩溃时该树 7 个 worker）；③ 「看门狗 = 控制者职责」——控制者等代理时处于 parked，从不采样；④ 清理命令全部静默失效（`pkill -9 -f "node (vitest"` 括号未转义 = 非法正则且报错被 `2>/dev/null` 吞；`kill -9 $!` 只杀 npx 外壳，vitest 主进程成孤儿继续带 worker 活着）。
+
+**修复（四层，用户 2026-12-05 批准）**：
+
+- **L2 包装器** `scripts/guarded-test.mjs`：独立进程组 + phys_footprint 3072MB/进程、6144MB/组 + 墙钟 1800s，越限 SIGKILL 整树、退出码 86、退出后清扫残留；`test` / `test:client` / `test:guard` / `parity` / `geometry` / `reachability` 已接入。提交：集成 `1a47f29`、p5 `3a75d18`、p6 `b697e4b`、p7 `b19899a`。
+- **L3 机器级看门狗** `scripts/test-watchdog.sh` + `test-watchdog-install.sh`：launchd `dev.agentinfra.test-watchdog`（StartInterval 5s 的一次性脚本，非常驻），只判定 vitest / Playwright 工具进程及其后代；已安装。管理：`bash scripts/test-watchdog-install.sh status | pause | resume | uninstall`；击杀记录 `~/.devanywhere-test-watchdog/watchdog.log`。
+- **L1 源头**：`src/m3x/tests` 下的 `node:assert/strict` 全量迁移为 vitest `expect`，oxlint `no-restricted-imports` 禁止该目录再导入 `node:assert`（范围含该目录下的 `.test.ts`——`nodeDrag.test.ts`、`viewmodels.test.ts` 按内容就是组件测试）。迁移用确定性 codemod（TypeScript AST，控制者执行，不交给代理手改），映射：`equal→toBe`、`deepEqual→toStrictEqual`（strict 语义，非更宽松的 `toEqual`）、`ok→toBeTruthy`、`ok(!x)→not.toBeTruthy`、`match→toMatch`、`throws→toThrow`，null/undefined 期望写作 `toBeNull/toBeUndefined`，message 转为 `expect` 的第二参；承担**类型收窄**的在场守卫（Node 的 `ok(value): asserts value` 有收窄副作用，vitest 匹配器没有）按 tsc 报错位点改写为 `if (!x) throw new Error(msg)`。同一基线文件在四棵树逐字节相同（合并零冲突）。迁移量：集成 536 处 / 12 文件、p5 749 处 / 18 文件、p6 831 处 / 17 文件、p7 841 处 / 16 文件（p5 的 `chatSupplements.test.tsx` 47 处与 p7 的 `wizard.test.tsx` 107 处属被杀代理的未提交现场，已同步改写、随各自批次提交）。提交：集成 `5f7ae52`、p5 `352f6ca`、p6 `1124e70`、p7 `2516a83`。
+- **L4 纪律与文档**：EXECUTION-RULES 规则四改写（8 条）；四棵树 `vitest.config.ts` 与四份 lane `env.sh` 中把堆顶称作守卫的注释纠正；本节落账。
+
+**验证（2026-12-05 本机实测，全部在包装器下进行）**：
+
+- **同一节点 A/B**（20 个 span 的 React 树，同一个 `#probe-root`）：`assert.equal(el, null)` → **exit 86，BREACH**（5.4s，峰值 1737MB / 上限 1024，worker RSS 2GB 时被杀）；`expect(el).toBeNull()` → exit 1（用例按设计失败），峰值 **91MB**；`expect(el).toStrictEqual(<div>)` → exit 1，峰值 **95MB**。1500 个 span 的树上两种 `expect` 形态 129–146MB。vitest 侧有界的源码依据（`@vitest/utils` 3.2.7 原件）：`stringify` 序列化深度上限 10、输出超 1 万字符则减半深度重试；对象 diff 走 `diff-sequences`（线性空间 Myers）；`deepClone` 对非 `[object Object]` 的值原样返回（不进入 Fiber 图）；pretty-format 的 DOMElement 插件只读 `attributes` 与 `childNodes`。
+- **包装器**：纯 Node O(n²) 失控 1.6s / 765MB 拦下（上限 500）；事故原命令 29.6s / worker footprint 3290MB 整树击杀、零残留；时限击杀与残留清扫各验证一次。本轮探针期间包装器再击杀 6 次——5 次是探针自己的 `util.inspect(depth:1000)` 计量步骤失控（这本身成了上面第一阶段 inspect 的证据），1 次是 node:assert 对照组——全部整树清掉、零残留。
+- **看门狗**：分类正例 3+1、反例 7；多树一次处理；伪造 vitest 标题的真实分配 7s 击杀（footprint 3465MB）；事故原命令绕过包装器启动 36s 整树击杀（footprint 4468MB，零幸存）；空闲 0.06s/次（≈1.2% 单核）。本轮探针全部止于包装器，看门狗零触发。
+- **迁移等价性**（车道数字取自迁移后提交态，在临时 worktree 复跑，不掺被杀代理的未提交现场）：
+
+  | 树 | m3x 测试迁移前 | 迁移后 | lint | typecheck |
+  |---|---|---|---|---|
+  | 集成 | 13 文件 / 185 过 | 13 文件 / 185 过 | 162 警告 / 0 错误 | 0 错误 |
+  | p5 | 20 文件 / 249 用例 / 248 过 | 同数同结果 | 162 / 0 | 0 错误 |
+  | p6 | 18 文件 / 256 过 | 18 文件 / 256 过 | 162 / 0 | 0 错误 |
+  | p7 | 17 文件 / 245 过 | 17 文件 / 245 过 | 164 / 0 | 0 错误 |
+
+  p5 两边的唯一败例都是 fixtureGate 首例（waitFor 默认 1s 的负载敏感抖动，既有口径），安静条件下单跑 **2/2**；p6 基线全量一次出现 255/1，败例是 CP5 议程④登记的 terminalPane rAF 负载钟差，迁移前后同一表达式，单跑 18/18。p7 的 164 是该车道自身基线（迁移前后按规则逐项计数相同）。集成树全量 test:client（最终态）**138 文件 / 1027 过**。oxlint 规则探针：`.test.ts` 与 `.test.tsx` 两种后缀、`node:assert/strict` 默认导入与 `node:assert` 具名导入均报错；范围外的遗留文件不受影响。
+- **阈值校准数据**：集成树正常全量 `test:client`（138 文件，maxWorkers 2）峰值 **229MB/进程、541MB/组、234s**——对 3072/6144/1800 的默认上限余量充足；车道恢复后继续从包装器汇总行采集。
+
+**待裁——未覆盖的残留面**：`src/m3x` 之外仍有 103 个遗留测试文件在用 `node:assert`（57 个 `.test.tsx`，其中 56 个渲染 React；「DOM 查询结果与 null/undefined 比较」的直接形态 12 处）。那是上游 fork 的代码，全量改写会造成永久合并冲突，本次未动；它们由 L2/L3 在进程级兜底（失控会被杀在 3GB，但一条失败断言仍会先吃掉数秒与数 GB）。是否迁移请裁定。
+
+**教训**：① 12-03 的「四道守卫已验证」没有一道被试着击穿过——此后守卫的验收标准是：用真实载荷去击穿它，并与对照组比较。② 迁移的等价性不能只看测试通过：p5 初稿迁移后测试全过，typecheck 却报 31 个「possibly null」，只有编译器看得见。③ codemod 自身有两个缺陷在落笔阶段被拦下（`deepEqual` 的大小写判错把数组断言映射成了 `toBe`；无参匹配器漏了闭括号）——靠的是写后解析自检与测试运行，而不是对 diff 的目视。
+
 ## 控制者合并窗口（2026-12-02，执行纪律 v1 规则一首次执行）
 
 两条被杀续跑批 commit 后，全量门禁由控制者串行执行（负载等待器探到 1min 负载 <8 后开窗；窗口首段 5min 均载 46→回落，parity 用时受尾窗影响但判定稳定）。代理批内任务级门禁数字见各自车道报告（不入库）；此处记控制者全量数字。
