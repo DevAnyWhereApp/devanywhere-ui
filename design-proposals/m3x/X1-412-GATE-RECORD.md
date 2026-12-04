@@ -154,6 +154,27 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 - parity 全量 **281 过 / 10 跳 / 96 败**（26.5m）——96 败仍精确 DEV-021 家族（零越界）；净增 24 过 = 新 `ov.login` 12/12 + `c21-setup` 12/12（代理侧）；keyboard.ts 壳级改动经全量诚实复验零新增偏离
 - geometry 免跑（本批零触及 stress/几何面，states 增量均为登录对账态）；design:check 过
 
+**12-05 恢复后首批（三车道在包装器 + 看门狗下恢复；调度口径变更）**：同一时刻至多**一条重门禁 + 一个实现代理**（研发并发 ≠ 门禁并发，见上节）。各车道全量门禁不再随批次即时跑，**并入该车道下一批之后合并跑**（两批共用一次全量；批次间由独立评审的任务级抽验兜底）。实现代理的 grep parity 与控制者的重门禁撞车时会被前置检查拒绝——代理侧先跑其余门禁、再以约 2 分钟间隔重试至多 25 分钟，仍被拒则如实标「未跑」交回由控制者补跑；简报明令禁用 `GATE_PRECHECK_FORCE`。
+
+**p6 批 5**（`2f0e276` / `9b6b213` / `3290b9c`，基线 `2eb8059`；GitHub 看板表面（ghRender 移植）+ Stats 第一方表面（DEC-10）+ 批 4 P2-1 顺手修，14 files +1585/−2）：
+- 独立评审 **APPROVED_WITH_FOLLOWUPS**（P0/P1 零；P2 × 1；P3 × 7）；评审抽验 board / stats / git 三个测试文件 **44/44**（9.2s，峰值 127MB），`src/modules/**`、generated、chat、settings、overlays、shell、App.tsx 各 0 行 diff。
+- **P2-1**（实现者报告自查段的 console 计数勘误：源码实测 info = 2 / warn = 2，报告写 4 / 3；方向无害）→ 报告勘误，不改代码。
+- **P3-1**（`npm test -- <文件>` 因脚本自带两个 glob，等于全量 + 该文件，车道被迫走裸 tsx 绕过包装器）→ **已修**：新增 `test:server:one`（集成 `e6b4846`、p6 `b7cf64e`；p6 实测单文件 2/2、13.7s、峰值 88MB / 组 183MB，经包装器）。p5 / p7 两树脚本块与集成树逐字相同，随合并带入。
+- **P3-2**（`plugins.service.test.ts` 本批新增用例沿用 `node:assert/strict`——服务端用例不含 React 渲染对象，崩溃机制不适用；风格债）→ 该文件下次改写时换 `expect`。
+- **P3-3 / P3-4 / P3-5 / P3-6**（IssueDialog 标题回填未剥引号；statuschip 恒 `ok` + 「Closed」文案；看板搜索大小写口径与 `GithubBoardPanel` 不一致；`BoardSurface` 的 `project` prop 未接线）→ 随 7.1 并轨（`ov.issue` 归一见 CP5 议程⑨）与第 7 期产品化一并裁定。
+- **P3-7**（产品模式 snack 缝，board / stats 同款）→ 第 7 期 7.5 并轨统一补（承批 3 / 批 4 同族项，归并不重复计债）。
+- 控制者全量 test:client / parity / geometry / design:check：**并入 p6 下一批（任务 7 压力档）之后合并跑**，数字届时补记于此。
+
+**p5 批 10a**（`8fcb3cb`，C03 模型库 + C04 命令弹窗对账过批准草案（sup-01 正式入库），11 files +1953/−9）：
+- 控制者全量 test:client **146 文件 / 1104 过**（峰值 231MB/进程、565MB/组、231s）。
+- 独立评审 **APPROVED_WITH_FOLLOWUPS**（P0/P1 零；P2 × 1；P3 × 4）；评审抽验 chatSupplements + supState **22/22**、fixtureGate **2/2**、design:check 过、lint 164 警告 / 0 错误、typecheck 过；逐字迁移经程序化 diff ×3（草案 CSS/DOM vs sup-01；测试常量 vs sup-01），唯二 DOM 实差 = onsubmit 豁免 + Q1 批准的 Kimi 胶囊。
+- **P2-1**（草案 `<form onsubmit="return false">` 在 React 组件里以 `onSubmit` + `preventDefault` 承接——已申报的逐字豁免，零对账影响，但按台账「每一处一行」口径应登记）→ 10b 步骤 0 以 **DEV-022** 登记进 `X1-412-DEVIATIONS.md` 文末「待用户决定」一节（台账现行规则：新条目先入该节、批准后移入上表），**待用户裁定**。
+- **P3-1**（实现者首跑 c03-modellib 4 例 parity 失败 = 负载敏感亚像素抖动，解释成立）→ 合并窗口口径：全量 parity 里 c03 / c04 的失败一律单跑隔离复核后再判。
+- **P3-2**（`--cw` / `--frame-r` / `--cc-syntax-*` 自定义属性两侧不等，判据外）→ 备案，不处理。
+- **P3-3**（「产品 DOM 全部逐字」应表述为「除 Q1 落定的 Kimi 胶囊外逐字」）→ 报告措辞，备案。
+- **P3-4**（`CommandResultSup.tsx:275` 的 `#i-${activeProvider}`：sprite 只有 `i-claude` / `i-zcode`，其它 provider 无符号）→ C04 产品接线批补 symbol 或降级规则。
+- 控制者全量 parity / geometry / design:check：**并入 10b 之后合并跑**，数字届时补记于此。
+
 ## CP5 议程（滚动收集，2026-12-02 开账）
 
 各评审/复核标注「留 CP5 议决」的事项集中在此，CP5（第 8 期收尾检查点）时逐项呈裁；来源随车道收口继续追加：
@@ -169,3 +190,4 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 9. **states.ts 同 id 登记撞车归一**（控制者裁定备案）：`ov.cost`（p5 5.8 与 p7 7.3 两树各登记一版）、`ov.issue`（p6 6.5 与 p7 7.3 两树各登记一版）——DOM 根契约相同，集成者合并时两 id 各自三/二选一保留、保留方 fixture states 同步归一；p6 的 `tools/board/IssueDialog.tsx` 最小版届时删除迁 p7 `overlays/IssueDialog.tsx` 并轨（其子计划自带「7.1 进来后并轨」注记）。**归一须连 designSetup+fixture 组合一起归一**（p7 批 3 评审 P3-④：两树 ov.issue 仅 root 同、designSetup 不同——p6 带 `openTool('board', PROJECTS[0]);` 前置，p7 仅 `openDlg('#dlgIssue');`）。
 10. **多层 DialogLayer 叠开的 Esc 双关 + 滚动锁泄漏**（p7 批 4 评审 P2-2，任务 9 前置项）：`SettingsDialog` 之上叠 `requestConfirm` 时一次 Esc 同关两层，且 `body.style.overflow` 按挂载顺序还原导致永久锁 `hidden`——修法 = `DialogLayer` 栈感知 Esc + 引用计数滚动锁；`DialogLayer.tsx` 属任务 1 原样移植产物，**任务 9（Settings 删除确认接线）开工前必修**，或 CP5 一并裁。证据链与修法详见 p7 批 4 评审报告（`lane7-review-batch4.md` P2-2 节）。
 11. **`src/modules/auth` 错误信封失配**（p7 批 5 评审 P2-1，**第 10 期入口切换前必修**）：`AuthContext.resolveApiErrorMessage` 把 `AppError` 信封对象（`{code,message,details}`）当 string 透传，旧壳 `LoginForm/SetupForm` 真实 401/400 时直接向 React 传对象 → 渲染崩溃。m3x 侧已由 `AuthGate.normalizeAuthError` 边界防御（批 5，单测钉死）；逻辑层本体修复（兼容 `string | {message?}`）+ 单测在 `src/modules/auth` 所有权窗口立项。证据链：p7 批 5 评审报告 P2-1 节。同批 P2-2（SettingsDialog 开「需要登录」不自动 reload，可能 401 死路）**归口任务 9**（`SettingsDialog` 所有权）。
+12. **集成归一：`SupStateId`（`src/m3x/shell/supState.ts`）三树分叉**（控制者备案，2026-12-05；非缺陷，是三条车道各自登记新状态的结果）：p5 已改成多行联合并追加 `c02-picker` / `c10-question` / `c10-elicitation` / `c03-modellib` / `c03-modellib-custom-only` / `c04-help` / `c04-status` / `c04-models` 八值（含一段「产品成立条件随后续施工补进 supStateFor」的注释）；p6 在单行联合上追加 `'c01-cli'`（含成立条件注释一行块）；p7 批 7 步骤 0 将在单行联合上追加 `'c28-wizard1' | 'c28-wizard2'`；集成树仍是 c24 四值原样。集成者以 p5 的多行形态为底，并入 p6 / p7 的值与注释块，三树的 `supStateFor` diff 取并集；归一后四树 `typecheck` + `supState.test` 复跑。同批连带：`DesignFixturePage.tsx` 的 override 三元链三树各加了分支，同样取并集。
