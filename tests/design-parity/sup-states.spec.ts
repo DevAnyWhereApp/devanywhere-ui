@@ -26,6 +26,12 @@ const EXPECTED: Array<[string, string | null]> = [
   ['c18-search-archived', '.sup-sv-archived'],
   ['c01-cli', '#trailNodeCli'],
   ['c29-layout', '.constellation.sup[data-proj="sup0"]'],
+  // 第二批补稿（一）（批 10a 迁移，2026-12-04 批准）：C03 模型库 + C04 命令结果弹窗。
+  ['c03-modellib', '#dlgModelLib .dlg'],
+  ['c03-modellib-custom-only', '#dlgModelLib .dlg'],
+  ['c04-help', '#dlgCmdHelp .dlg'],
+  ['c04-status', '#dlgCmdStatus .dlg'],
+  ['c04-models', '#dlgCmdModels .dlg'],
 ];
 
 test.beforeEach(async ({ page }) => {

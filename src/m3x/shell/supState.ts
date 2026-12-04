@@ -20,6 +20,11 @@
 // 挂着 AskUserQuestion / MCP elicitation 的待答请求」——依赖会话运行状态，随任务 9 的接线补进
 // supStateFor；第 5 期与 c02-picker 同款，只在固定装置经 override 生效。
 //
+// c03-modellib / c03-modellib-custom-only / c04-help / c04-status / c04-models（批 10a 登记进
+// SupStateId，批准草案 C03/C04 段 2026-12-04 整体批准）的产品成立条件是「模型库 / 命令结果弹窗
+// 被打开」——依赖命令面板与 /models 的接线，随后续施工补进 supStateFor；本期与 c02-picker 同款，
+// 只在固定装置经 override 生效（对话框层壳常挂，可见性由 #canvas[data-sup] 的切片规则决定）。
+//
 // 与导航引擎的关系：引擎对「会话不存在」的深链维持 L2（修复轮 3 N2 的既定口径，nav.test.tsx
 // 钉死；数据层「查找完成且为空」的信号不存在且禁止改旧数据层）——所以产品里 c24-chat 目前只在
 // 属性上成立（L2 的 #l0 隐藏，空态看不见），可见呈现随第 5 期 5.9「会话 404」接线。固定装置的
@@ -37,6 +42,11 @@ export type SupStateId =
   | 'c02-picker'
   | 'c10-question'
   | 'c10-elicitation'
+  | 'c03-modellib'
+  | 'c03-modellib-custom-only'
+  | 'c04-help'
+  | 'c04-status'
+  | 'c04-models'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

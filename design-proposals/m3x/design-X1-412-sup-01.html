@@ -1286,6 +1286,146 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-sup="c01-cli"] #trailNodeCli{display:inline-flex}
 /* C29：五个项目，等分网格 */
 #canvas[data-sup="c29-layout"] .constellation.sup .const-halo{display:none}
+
+/* ============================================================
+   第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（5 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c03-c06.html 的 C03/C04 段
+   经 §5.2 补稿通道整合（2026-12-04 用户整体批准）。C05/C06 段的施工在后续批。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出
+   （[data-sup] .sup 框架规则在上方第一批段里）。
+   ============================================================ */
+
+/* ---------- C03 / C04 共用：宽对话框顶栏修饰、搜索条与底栏 ---------- */
+.dlg-ic{width:38px;height:38px;border-radius:13px;background:var(--prim-cont);color:var(--on-prim-cont);display:grid;place-items:center;flex:none}
+.dlg-ic .ic{width:19px;height:19px}
+.dlg-head-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dlg-eyebrow{font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--on-surface-var);text-transform:uppercase}
+.dlg-sub{font-size:12.5px;line-height:1.55;color:var(--on-surface-var)}
+.cmd-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--outline-var);background:var(--surf-cont);font-size:12px;color:var(--on-surface-var)}
+.cmd-foot-tip{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.cmd-foot-tip .ic{width:15px;height:15px;flex:none}
+.sup-search{position:relative;flex:none}
+.sup-search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--on-surface-var);pointer-events:none}
+.sup-search .tfield{padding-left:36px}
+.ml-form .tfield::placeholder,.sup-search .tfield::placeholder{color:var(--on-surface-var);opacity:1}
+.dlg.wide.cmd-dlg-auto{height:auto;max-height:min(640px,100%)}
+
+/* ---------- C03 · 模型库（#dlgModelLib，复刻 .dlg.wide + .set-*） ---------- */
+#canvas[data-sup="c03-modellib"] #dlgModelLib,
+#canvas[data-sup="c03-modellib-custom-only"] #dlgModelLib{display:flex}
+#canvas[data-sup="c03-modellib"] .ml-mode-add,
+#canvas[data-sup="c03-modellib-custom-only"] .ml-mode-edit,
+#canvas[data-sup="c03-modellib"] .ml-builtins-list,
+#canvas[data-sup="c03-modellib-custom-only"] .ml-builtins-hidden,
+#canvas[data-sup="c03-modellib"] .ml-only-off,
+#canvas[data-sup="c03-modellib-custom-only"] .ml-only-on,
+#canvas[data-sup="c03-modellib"] .ml-custom-row-confirm,
+#canvas[data-sup="c03-modellib-custom-only"] .ml-custom-row-plain{display:flex}
+
+/* 复用的首字母占位块（同上方 C02 的 .pk-prov .mg；C03 的 .ppill 版本） */
+.ppill .mg{width:20px;height:20px;border-radius:7px;background:var(--surf-high);display:grid;place-items:center;font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--on-surface-var);flex:none}
+.ppill.on .mg{background:color-mix(in srgb,var(--on-prim-cont) 14%,transparent);color:inherit}
+
+.ml-grid{display:grid;grid-template-columns:minmax(256px,.86fr) minmax(0,1.14fr);gap:16px;align-items:start;margin-top:8px}
+.ml-form{flex-direction:column;gap:10px;padding:16px;border-radius:var(--sh-l);background:var(--surf-cont);border:1px solid var(--outline-var)}
+.ml-form-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ml-form-t{font-size:14.5px;font-weight:700;color:var(--on-surface)}
+.ml-form-d{font-size:12px;line-height:1.5;color:var(--on-surface-var);margin-top:2px}
+.ml-field{display:flex;flex-direction:column;gap:5px}
+.ml-fl{font-size:12px;font-weight:700;color:var(--on-surface-var)}
+.ml-help{font-size:12px;line-height:1.55;color:var(--on-surface-var)}
+.ml-notice{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--on-tert-cont);background:var(--tert-cont);border-radius:var(--sh-xs);padding:7px 10px}
+.ml-notice .ic{width:15px;height:15px;flex:none}
+.ml-err{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--on-err-cont);background:var(--err-cont);border-radius:var(--sh-xs);padding:7px 10px}
+.ml-err .ic{width:15px;height:15px;flex:none}
+.ml-lists{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ml-lists .set-row .rs,.cmd-active-bar .rs{line-height:1.55}
+.ml-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 6px}
+.ml-sec-head .set-sec{padding:0}
+.ml-sec-sub{font-size:12px;line-height:1.5;color:var(--on-surface-var);margin-top:2px}
+.ml-stack{flex-direction:column;gap:6px}
+.ml-custom{flex-direction:column;align-items:stretch;gap:8px;border:1.5px solid color-mix(in srgb,var(--primary) 42%,var(--outline-var));background:var(--surf-low);margin-bottom:0}
+.ml-custom-top{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.ml-custom-name{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ml-custom-acts{display:flex;align-items:center;gap:2px;flex:none}
+.ml-confirm{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--outline-var);font-size:12.5px;color:var(--on-surface-var)}
+.ml-confirm-acts{display:inline-flex;gap:6px;flex:none}
+.ml-dashed{align-items:center;gap:10px;padding:12px 14px;border:1.5px dashed var(--outline);border-radius:var(--sh-m);background:var(--surface);font-size:12.5px;line-height:1.5;color:var(--on-surface-var)}
+.ml-dashed .ic{width:17px;height:17px;flex:none;color:var(--on-surface-var)}
+.ml-readonly-group{flex-direction:column;gap:6px}
+.ml-readonly-group .set-row{margin-bottom:0}
+
+/* ---------- C04 · /help /status /models 命令结果弹窗 ---------- */
+#canvas[data-sup="c04-help"] #dlgCmdHelp,
+#canvas[data-sup="c04-status"] #dlgCmdStatus,
+#canvas[data-sup="c04-models"] #dlgCmdModels{display:flex}
+
+/* /help */
+.cmd-help-grid{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:16px;align-items:start}
+.cmd-help-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cmd-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cmd-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:var(--sh-m);background:var(--surf-cont);border:1px solid var(--outline-var);transition:border-color var(--ef-fast-d) var(--ef-fast)}
+.cmd-card:hover{border-color:var(--outline)}
+.cmd-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cmd-name{font-family:var(--font-mono);font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:var(--sh-xs);background:var(--prim-cont);color:var(--on-prim-cont)}
+.cmd-desc{font-size:13px;line-height:1.5;color:var(--on-surface-var)}
+.cmd-aside{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cmd-tip-card{border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-cont);padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.55;color:var(--on-surface-var)}
+.cmd-tip-card.prim{border-color:color-mix(in srgb,var(--primary) 34%,var(--outline-var));background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.cmd-tip-t{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:var(--on-surface)}
+.cmd-tip-t .ic{width:16px;height:16px;color:var(--primary)}
+.cmd-tip-card code{font-family:var(--font-mono);font-size:12px;background:var(--surf-high);color:var(--on-surface);padding:1px 6px;border-radius:6px}
+.cmd-empty{display:none;padding:28px 16px;text-align:center;border:1.5px dashed var(--outline);border-radius:var(--sh-m);font-size:13px;color:var(--on-surface-var)}
+.cmd-empty.show{display:block}
+
+/* /status */
+.cmd-health{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:var(--sh-l);background:var(--tert-cont);color:var(--on-tert-cont);border:1px solid color-mix(in srgb,var(--tertiary) 35%,transparent);margin-bottom:14px}
+.cmd-health-l{display:flex;align-items:center;gap:12px;min-width:0}
+.cmd-health-dot{width:10px;height:10px;border-radius:99px;background:var(--tertiary);flex:none;animation:pulse 2s var(--ef-def) infinite}
+.cmd-health-t{font-size:14px;font-weight:700}
+.cmd-health-s{font-size:12px;opacity:.9;margin-top:1px}
+.cmd-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cmd-metrics .set-row{margin-bottom:0}
+.cmd-metrics .mono{font-size:13px;font-weight:700;color:var(--on-surface);text-align:right;word-break:break-all}
+.statuschip.prim{background:var(--prim-cont);color:var(--on-prim-cont)}
+
+/* /models */
+.cmd-models-body{display:flex;flex-direction:column;gap:12px}
+.cmd-active-bar{margin-bottom:0}
+.cmd-model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cmd-mopt{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:var(--sh-m);border:1.5px solid var(--outline-var);background:var(--surface);text-align:left;min-width:0;transition:border-color var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast)}
+.cmd-mopt:hover{border-color:var(--outline)}
+.cmd-mopt:active{transform:scale(.985)}
+.cmd-mopt.sel{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.cmd-mopt-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cmd-mopt-title{font-size:14px;font-weight:700;color:var(--on-surface);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-mopt-r{display:inline-flex;align-items:center;gap:6px;flex:none}
+.cmd-mopt-r .ck{width:17px;height:17px;color:var(--primary)}
+.cmd-mopt-id{font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var);word-break:break-all}
+.cmd-mopt-desc{font-size:12.5px;line-height:1.55;color:var(--on-surface-var)}
+.cmd-mopt-tag{font-size:12px;font-weight:700;color:var(--on-prim-cont);margin-top:2px}
+.cmd-hint{font-size:12px;line-height:1.5;color:var(--on-surface-var)}
+
+/* ---------- 三档自适应（medium / compact；C05/C06 的两行归后续批） ---------- */
+#canvas[data-size="medium"] .cmd-help-grid{grid-template-columns:1fr}
+#canvas[data-size="medium"] .cmd-aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+#canvas[data-size="compact"] .dlg.wide.cmd-dlg-auto{height:100%;max-height:100%}
+#canvas[data-size="compact"] .set-head{flex-wrap:wrap}
+#canvas[data-size="compact"] #dlgModelLib .dlg-head-text{flex:1 1 calc(100% - 108px)}
+#canvas[data-size="compact"] #dlgModelLib #mlBackBtn{order:4}
+#canvas[data-size="compact"] .ml-provs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+#canvas[data-size="compact"] .ml-provs::-webkit-scrollbar{display:none}
+#canvas[data-size="compact"] .ml-provs .ppill{flex:none}
+#canvas[data-size="compact"] .ml-grid,
+#canvas[data-size="compact"] .cmd-help-grid,
+#canvas[data-size="compact"] .cmd-cards,
+#canvas[data-size="compact"] .cmd-metrics,
+#canvas[data-size="compact"] .cmd-model-grid,
+#canvas[data-size="compact"] .cmd-aside{grid-template-columns:1fr}
+#canvas[data-size="compact"] .cmd-foot{padding:10px 14px;gap:8px}
+#canvas[data-size="compact"] .cmd-mopt{min-height:48px}
+#canvas[data-size="compact"] .ml-custom-acts .icon-btn{width:44px;height:44px}
 </style>
 <style>
 /* 稿架 chrome（非产品，不进切片）：补稿状态切换器的分组标签 */
@@ -1300,7 +1440,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -2250,6 +2390,385 @@ input,textarea,select{font-family:inherit;color:inherit}
     </div>
   </div>
 </div><div class="snackbar" id="snackbar"><span id="snackText"></span><button id="snackClose">知道了</button></div>
+
+  <!-- ============ 第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（批准草案 c03-c06 逐字迁移，2026-12-04） ============ -->
+  <!-- ===== C03 主体：#dlgModelLib（.dlg.wide + .set-main/.set-head/.set-body + .pillbar/.ppill + .set-row） ===== -->
+  <div class="dialog-layer sup" id="dlgModelLib">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="模型库">
+      <div class="set-main">
+        <div class="set-head">
+          <span class="dlg-ic"><svg class="ic"><use href="#i-layers"/></svg></span>
+          <div class="dlg-head-text">
+            <h2>模型库</h2>
+            <div class="dlg-sub">添加提供者支持的模型 ID；内置模型保持只读锁定。</div>
+          </div>
+          <button class="btn btn-outlined sm" type="button" id="mlBackBtn"><svg class="ic s16"><use href="#i-back"/></svg>返回模型列表</button>
+          <button class="icon-btn" type="button" data-dlg-close="" aria-label="关闭模型库" title="关闭"><svg class="ic s20"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="set-body">
+          <!-- Provider 胶囊切换（锚点 5 项 + Q1 批准补齐 Kimi 共 6 项；与 C02 差异见说明面板） -->
+          <div class="pillbar ml-provs" role="tablist" aria-label="提供者">
+            <button class="ppill on" role="tab" aria-selected="true" data-ml-prov="claude"><svg class="ic s16"><use href="#i-claude"/></svg>Claude</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="codex"><span class="mg">Cx</span>Codex</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="cursor"><span class="mg">Cu</span>Cursor</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="opencode"><span class="mg">OC</span>OpenCode</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="zcode"><svg class="ic s16"><use href="#i-zcode"/></svg>ZCode</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="kimi"><span class="mg">K</span>Kimi</button>
+          </div>
+
+          <div class="ml-grid">
+            <!-- 左栏 A：添加自定义模型（c03-modellib） -->
+            <form class="sup ml-form ml-mode-add" onsubmit="return false">
+              <div class="ml-form-head">
+                <div>
+                  <div class="ml-form-t">添加自定义模型</div>
+                  <div class="ml-form-d">模型 ID 将按原文发送给 Claude。</div>
+                </div>
+              </div>
+              <label class="ml-field">
+                <span class="ml-fl">模型名称</span>
+                <input class="tfield" placeholder="例如：GPT-5.5 Pro" maxlength="80" aria-label="模型名称">
+              </label>
+              <label class="ml-field">
+                <span class="ml-fl">模型 ID</span>
+                <input class="tfield mono" placeholder="例如：claude-sonnet-4-6" maxlength="200" spellcheck="false" aria-label="模型 ID">
+                <span class="ml-help">使用提供者 CLI 接受的准确标识符，不能包含空格。</span>
+              </label>
+              <button class="btn btn-filled" type="submit" style="width:100%"><svg class="ic"><use href="#i-add"/></svg>添加模型</button>
+            </form>
+
+            <!-- 左栏 B：编辑自定义模型（c03-modellib-custom-only） -->
+            <form class="sup ml-form ml-mode-edit" onsubmit="return false">
+              <div class="ml-form-head">
+                <div>
+                  <div class="ml-form-t">编辑自定义模型</div>
+                  <div class="ml-form-d">模型 ID 将按原文发送给 Claude。</div>
+                </div>
+                <button class="icon-btn small" type="button" id="mlCancelEdit" aria-label="取消编辑" title="取消编辑"><svg class="ic s16"><use href="#i-close"/></svg></button>
+              </div>
+              <label class="ml-field">
+                <span class="ml-fl">模型名称</span>
+                <input class="tfield" value="Gateway Sonnet" maxlength="80" aria-label="模型名称">
+              </label>
+              <label class="ml-field">
+                <span class="ml-fl">模型 ID</span>
+                <input class="tfield mono" value="claude-sonnet-4-6" maxlength="200" spellcheck="false" aria-label="模型 ID">
+                <span class="ml-help">使用提供者 CLI 接受的准确标识符，不能包含空格。</span>
+              </label>
+              <div class="ml-notice" role="status"><svg class="ic"><use href="#i-check-circle"/></svg>Gateway Sonnet 已更新。</div>
+              <button class="btn btn-filled" type="submit" style="width:100%"><svg class="ic"><use href="#i-check"/></svg>保存更改</button>
+            </form>
+
+            <!-- 右栏：你的模型 + 内置模型 -->
+            <div class="ml-lists">
+              <section>
+                <div class="ml-sec-head">
+                  <div>
+                    <div class="set-sec">你的模型</div>
+                    <div class="ml-sec-sub">可编辑，保存在 auth.db</div>
+                  </div>
+                  <span class="statuschip off">2</span>
+                </div>
+
+                <!-- 仅使用我的模型开关：关闭态（c03-modellib） -->
+                <div class="set-row sup ml-only-off">
+                  <span class="rt">
+                    <span class="rn">仅使用我的模型</span>
+                    <span class="rs">在所有模型选择器中隐藏 Claude 的内置模型，并将您的第一个模型设为默认模型。在您添加模型之前，内置模型仍会显示。</span>
+                  </span>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="仅使用我的模型" data-ml-toggle-only="on"><span class="thumb"></span></button>
+                </div>
+
+                <!-- 仅使用我的模型开关：开启态（c03-modellib-custom-only） -->
+                <div class="set-row sup ml-only-on">
+                  <span class="rt">
+                    <span class="rn">仅使用我的模型</span>
+                    <span class="rs">已启用：所有模型选择器仅列出下方自定义模型，并以第一个为默认。</span>
+                  </span>
+                  <button class="switch on" type="button" role="switch" aria-checked="true" aria-label="仅使用我的模型" data-ml-toggle-only="off"><span class="thumb"></span></button>
+                </div>
+
+                <div class="ml-stack" style="display:flex">
+                  <!-- 自定义模型 1 -->
+                  <div class="set-row ml-custom">
+                    <div class="ml-custom-top">
+                      <span class="rt">
+                        <span class="ml-custom-name"><span class="rn">Gateway Sonnet</span><span class="statuschip ok">自定义</span></span>
+                        <span class="rs mono">claude-sonnet-4-6</span>
+                      </span>
+                      <span class="ml-custom-acts">
+                        <button class="icon-btn small" type="button" aria-label="编辑 Gateway Sonnet" title="编辑"><svg class="ic s16"><use href="#i-edit"/></svg></button>
+                        <button class="icon-btn small" type="button" aria-label="删除 Gateway Sonnet" title="删除"><svg class="ic s16"><use href="#i-delete"/></svg></button>
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- 自定义模型 2：c03-modellib 呈现行内二次确认，c03-modellib-custom-only 呈现常规态 -->
+                  <div class="set-row ml-custom sup ml-custom-row-confirm">
+                    <div class="ml-custom-top">
+                      <span class="rt">
+                        <span class="ml-custom-name"><span class="rn">Gateway Haiku</span><span class="statuschip ok">自定义</span></span>
+                        <span class="rs mono">claude-haiku-4-5-gw</span>
+                      </span>
+                    </div>
+                    <div class="ml-confirm">
+                      <span>从所有模型选择器中删除此模型？</span>
+                      <span class="ml-confirm-acts">
+                        <button class="btn btn-text sm" type="button">取消</button>
+                        <button class="btn btn-err sm" type="button">删除</button>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="set-row ml-custom sup ml-custom-row-plain">
+                    <div class="ml-custom-top">
+                      <span class="rt">
+                        <span class="ml-custom-name"><span class="rn">Gateway Haiku</span><span class="statuschip ok">自定义</span></span>
+                        <span class="rs mono">claude-haiku-4-5-gw</span>
+                      </span>
+                      <span class="ml-custom-acts">
+                        <button class="icon-btn small" type="button" aria-label="编辑 Gateway Haiku" title="编辑"><svg class="ic s16"><use href="#i-edit"/></svg></button>
+                        <button class="icon-btn small" type="button" aria-label="删除 Gateway Haiku" title="删除"><svg class="ic s16"><use href="#i-delete"/></svg></button>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div class="ml-sec-head">
+                  <div>
+                    <div class="set-sec">内置模型</div>
+                    <div class="ml-sec-sub">由 DevAnyWhere 维护，只读</div>
+                  </div>
+                  <span class="statuschip off sup ml-builtins-list">3</span>
+                </div>
+
+                <!-- 内置模型只读列表（c03-modellib） -->
+                <div class="sup ml-readonly-group ml-builtins-list">
+                  <div class="set-row">
+                    <span class="ic-l"><svg class="ic"><use href="#i-lock"/></svg></span>
+                    <span class="rt"><span class="rn">Claude Sonnet 4.5</span><span class="rs mono">claude-sonnet-4-5</span></span>
+                  </div>
+                  <div class="set-row">
+                    <span class="ic-l"><svg class="ic"><use href="#i-lock"/></svg></span>
+                    <span class="rt"><span class="rn">Claude Opus 4.1</span><span class="rs mono">claude-opus-4-1</span></span>
+                  </div>
+                  <div class="set-row">
+                    <span class="ic-l"><svg class="ic"><use href="#i-lock"/></svg></span>
+                    <span class="rt"><span class="rn">Claude Haiku 4.5</span><span class="rs mono">claude-haiku-4-5</span></span>
+                  </div>
+                </div>
+
+                <!-- 内置模型已隐藏提示（c03-modellib-custom-only） -->
+                <div class="sup ml-dashed ml-builtins-hidden" role="status">
+                  <svg class="ic"><use href="#i-info"/></svg>
+                  <span>开启“仅使用我的模型”时，这些模型不会出现在模型选择器中。</span>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="cmd-foot-tip"><svg class="ic"><use href="#i-info"/></svg><span>按 Esc 关闭弹窗。</span></span>
+          <button class="btn btn-filled sm" type="button" data-dlg-close="">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== C04 主体 1：#dlgCmdHelp（/help 命令结果弹窗） ===== -->
+  <div class="dialog-layer sup" id="dlgCmdHelp">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="帮助与快捷键">
+      <div class="set-main">
+        <div class="set-head">
+          <span class="dlg-ic"><svg class="ic"><use href="#i-slash"/></svg></span>
+          <div class="dlg-head-text">
+            <span class="dlg-eyebrow">命令中心</span>
+            <h2>/help · 帮助与快捷键</h2>
+            <div class="dlg-sub">无需离开聊天即可搜索内置命令、语法模式和命令用法。</div>
+          </div>
+          <button class="icon-btn" type="button" data-dlg-close="" aria-label="关闭命令结果弹窗" title="关闭"><svg class="ic s20"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="set-body">
+          <div class="cmd-help-grid">
+            <div class="cmd-help-main">
+              <div class="sup-search">
+                <svg class="ic"><use href="#i-search"/></svg>
+                <input class="tfield" id="helpSearch" placeholder="筛选命令…" aria-label="筛选命令">
+              </div>
+
+              <div class="cmd-cards" id="helpCards">
+                <div class="cmd-card" data-cmd="/models builtin 浏览当前提供者可用的模型"><div class="cmd-card-top"><code class="cmd-name">/models</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">浏览当前提供者可用的模型，或打开模型库管理自定义模型。</p></div>
+                <div class="cmd-card" data-cmd="/cost builtin 查看当前会话的 Token 用量"><div class="cmd-card-top"><code class="cmd-name">/cost</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">查看当前会话的 Token 用量与费用明细。</p></div>
+                <div class="cmd-card" data-cmd="/status builtin 查看运行时、版本、提供者和环境状态"><div class="cmd-card-top"><code class="cmd-name">/status</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">查看运行时、版本、提供者和环境状态。</p></div>
+                <div class="cmd-card" data-cmd="/memory builtin 打开项目的 CLAUDE.md 记忆文件"><div class="cmd-card-top"><code class="cmd-name">/memory</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">打开项目的 CLAUDE.md 记忆文件。</p></div>
+                <div class="cmd-card" data-cmd="/config builtin 打开设置和配置"><div class="cmd-card-top"><code class="cmd-name">/config</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">打开设置和配置。</p></div>
+                <div class="cmd-card" data-cmd="/help builtin 显示命令文档和语法"><div class="cmd-card-top"><code class="cmd-name">/help</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">显示命令文档和语法。</p></div>
+                <div class="cmd-card" data-cmd="/compact builtin 压缩当前会话上下文"><div class="cmd-card-top"><code class="cmd-name">/compact</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">压缩当前会话上下文，释放 Token 窗口。</p></div>
+                <div class="cmd-card" data-cmd="/review project 评审当前工作区变更"><div class="cmd-card-top"><code class="cmd-name">/review</code><span class="statuschip ok">project</span></div><p class="cmd-desc">评审当前分支改动并给出风险检查清单。</p></div>
+              </div>
+              <div class="cmd-empty" id="helpEmpty">没有匹配该筛选条件的命令。</div>
+            </div>
+
+            <aside class="cmd-aside" aria-label="命令语法与提示">
+              <div class="cmd-tip-card">
+                <div class="cmd-tip-t"><svg class="ic"><use href="#i-terminal"/></svg>语法</div>
+                <div><code>/command arg1 arg2</code></div>
+                <div><code>$ARGUMENTS</code> 传递全部参数。</div>
+                <div><code>$1</code>、<code>$2</code> 传递位置参数。</div>
+                <div><code>@file</code> 引入文件内容。</div>
+              </div>
+              <div class="cmd-tip-card prim">
+                <div class="cmd-tip-t"><svg class="ic"><use href="#i-sparkles"/></svg>快捷提示</div>
+                <p>在输入框键入 <code>/</code> 打开命令面板，然后用方向键和 <span class="kbd">Enter</span> 执行命令。</p>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="cmd-foot-tip"><svg class="ic"><use href="#i-info"/></svg><span>按 Esc 关闭弹窗。</span></span>
+          <button class="btn btn-filled sm" type="button" data-dlg-close="">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== C04 主体 2：#dlgCmdStatus（/status 命令结果弹窗） ===== -->
+  <div class="dialog-layer sup" id="dlgCmdStatus">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg wide cmd-dlg-auto" role="dialog" aria-modal="true" aria-label="系统状态">
+      <div class="set-main">
+        <div class="set-head">
+          <span class="dlg-ic"><svg class="ic"><use href="#i-history"/></svg></span>
+          <div class="dlg-head-text">
+            <span class="dlg-eyebrow">运行时健康</span>
+            <h2>/status · 系统状态</h2>
+            <div class="dlg-sub">版本、提供者、运行时和环境详情，一屏掌握。</div>
+          </div>
+          <button class="icon-btn" type="button" data-dlg-close="" aria-label="关闭命令结果弹窗" title="关闭"><svg class="ic s20"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="set-body">
+          <div class="cmd-health" role="status">
+            <div class="cmd-health-l">
+              <span class="cmd-health-dot" aria-hidden="true"></span>
+              <div>
+                <div class="cmd-health-t">运行时在线</div>
+                <div class="cmd-health-s">进程 #48291 响应正常</div>
+              </div>
+            </div>
+            <span class="statuschip ok">正常</span>
+          </div>
+
+          <div class="cmd-metrics">
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-layers"/></svg></span><span class="rt"><span class="rn">包名</span></span><span class="mono">devanywhere</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-check-circle"/></svg></span><span class="rt"><span class="rn">版本</span></span><span class="statuschip ok mono">v3.49.0</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-clock"/></svg></span><span class="rt"><span class="rn">运行时长</span></span><span class="mono">2h 18m</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-network"/></svg></span><span class="rt"><span class="rn">提供者</span></span><span class="statuschip prim">Claude</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-sparkles"/></svg></span><span class="rt"><span class="rn">模型</span></span><span class="mono">claude-sonnet-4-5</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-terminal"/></svg></span><span class="rt"><span class="rn">Node.js</span></span><span class="mono">v22.14.0</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-desktop"/></svg></span><span class="rt"><span class="rn">平台</span></span><span class="mono">darwin (arm64)</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-stats"/></svg></span><span class="rt"><span class="rn">内存</span></span><span class="mono">148 MB RSS</span></div>
+          </div>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="cmd-foot-tip"><svg class="ic"><use href="#i-info"/></svg><span>按 Esc 关闭弹窗。</span></span>
+          <button class="btn btn-filled sm" type="button" data-dlg-close="">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== C04 主体 3：#dlgCmdModels（/models 命令结果弹窗） ===== -->
+  <div class="dialog-layer sup" id="dlgCmdModels">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="选择模型">
+      <div class="set-main">
+        <div class="set-head">
+          <span class="dlg-ic"><svg class="ic"><use href="#i-sparkles"/></svg></span>
+          <div class="dlg-head-text">
+            <span class="dlg-eyebrow">模型选择</span>
+            <h2>/models · 选择模型</h2>
+            <div class="dlg-sub">选择此提供者应使用的模型。</div>
+          </div>
+          <button class="icon-btn" type="button" data-dlg-close="" aria-label="关闭命令结果弹窗" title="关闭"><svg class="ic s20"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="set-body cmd-models-body">
+          <div class="set-row cmd-active-bar">
+            <span class="ic-l"><svg class="ic"><use href="#i-claude"/></svg></span>
+            <span class="rt">
+              <span class="rs">当前模型 · Claude</span>
+              <span class="rn mono" id="cmdActiveModel">claude-sonnet-4-5</span>
+            </span>
+            <button class="btn btn-outlined sm" type="button" id="cmdManageModelsBtn"><svg class="ic s16"><use href="#i-add"/></svg>管理模型</button>
+          </div>
+
+          <!-- 超过 6 个模型时显示搜索框（锚点 showSearch = availableOptions.length > 6） -->
+          <div class="sup-search">
+            <svg class="ic"><use href="#i-search"/></svg>
+            <input class="tfield" id="modelSearch" placeholder="搜索 Claude 模型…" aria-label="搜索 Claude 模型">
+          </div>
+
+          <div class="cmd-model-grid" id="cmdModelGrid" role="listbox" aria-label="可选模型列表">
+            <button class="cmd-mopt sel" type="button" role="option" aria-selected="true" data-mval="claude-sonnet-4-5" data-mkey="claude sonnet 4.5 claude-sonnet-4-5 默认 编码与推理均衡">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude Sonnet 4.5">Claude Sonnet 4.5</span><span class="cmd-mopt-r"><svg class="ic ck"><use href="#i-check"/></svg></span></span>
+              <span class="cmd-mopt-id">claude-sonnet-4-5</span>
+              <span class="cmd-mopt-desc">默认 · 编码与推理均衡</span>
+              <span class="cmd-mopt-tag">当前选中</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-opus-4-1" data-mkey="claude opus 4.1 claude-opus-4-1 深度复杂任务 推理最强">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude Opus 4.1">Claude Opus 4.1</span><span class="cmd-mopt-r"></span></span>
+              <span class="cmd-mopt-id">claude-opus-4-1</span>
+              <span class="cmd-mopt-desc">深度复杂任务 · 推理最强</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-haiku-4-5" data-mkey="claude haiku 4.5 claude-haiku-4-5 轻量快速 极低延迟">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude Haiku 4.5">Claude Haiku 4.5</span><span class="cmd-mopt-r"></span></span>
+              <span class="cmd-mopt-id">claude-haiku-4-5</span>
+              <span class="cmd-mopt-desc">轻量快速 · 极低延迟</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-sonnet-4-6" data-mkey="gateway sonnet claude-sonnet-4-6 自定义">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Gateway Sonnet">Gateway Sonnet</span><span class="cmd-mopt-r"><span class="statuschip ok">自定义</span></span></span>
+              <span class="cmd-mopt-id">claude-sonnet-4-6</span>
+              <span class="cmd-mopt-desc">自定义网关模型</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-haiku-4-5-gw" data-mkey="gateway haiku claude-haiku-4-5-gw 自定义">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Gateway Haiku">Gateway Haiku</span><span class="cmd-mopt-r"><span class="statuschip ok">自定义</span></span></span>
+              <span class="cmd-mopt-id">claude-haiku-4-5-gw</span>
+              <span class="cmd-mopt-desc">自定义快速网关模型</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-sonnet-4-20250514" data-mkey="claude sonnet 4 claude-sonnet-4-20250514 上一代稳定版">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude Sonnet 4">Claude Sonnet 4</span><span class="cmd-mopt-r"></span></span>
+              <span class="cmd-mopt-id">claude-sonnet-4-20250514</span>
+              <span class="cmd-mopt-desc">上一代稳定版</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-3-7-sonnet-20250219" data-mkey="claude 3.7 sonnet claude-3-7-sonnet-20250219 兼容旧工作流">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude 3.7 Sonnet">Claude 3.7 Sonnet</span><span class="cmd-mopt-r"></span></span>
+              <span class="cmd-mopt-id">claude-3-7-sonnet-20250219</span>
+              <span class="cmd-mopt-desc">兼容旧工作流</span>
+            </button>
+          </div>
+          <div class="cmd-empty" id="modelEmpty">没有匹配该搜索条件的模型。</div>
+
+          <p class="cmd-hint" id="cmdModelHint">您的选择将保存在本次会话中，并作为新聊天的默认设置。</p>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="cmd-foot-tip"><svg class="ic"><use href="#i-info"/></svg><span>按 Esc 关闭弹窗。</span></span>
+          <button class="btn btn-filled sm" type="button" data-dlg-close="">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   
 </div>
 </div>
@@ -2365,6 +2884,39 @@ input,textarea,select{font-family:inherit;color:inherit}
   <li><b>待你定</b>：等分网格是最省心的做法，但比手摆的“一大两小”呆板。如果你想保留那种错落感，可以改成“按项目活跃度决定格子大小”的布局，那需要另出一版。</li>
   <li>项目数很多时（比如 30 个）格子会很小。这一页没有处理这种情况，需要你定：是让画布可平移缩放，还是只显示最近 / 星标的项目、其余收进 ⌘K。</li>
 </ul></div>
+<div data-note="c03-modellib"><h4>C03 · 模型库（常规态：<code>c03-modellib</code>）</h4>
+<ul>
+  <li><b>逻辑锚点</b>：<code>src/modules/chat/modals/ModelLibraryPanel.tsx</code>（消费方：<code>ProviderSelectionEmptyState</code> 与 <code>CommandResultModal</code> 的 <code>/models</code>）。</li>
+  <li><b>数据形状对照</b>：<code>PROVIDERS</code>（草案 5 项：claude/codex/cursor/opencode/zcode；批准落定 Q1 补齐 Kimi 共 6 项）→ <code>.pillbar &gt; .ppill</code>；添加表单（<code>model</code> maxLength 80 + <code>modelId</code> monospace maxLength 200 无空格）→ <code>.ml-form</code>；<code>customModels</code>（带 <code>recordId</code>、行内 <code>confirmDeleteRecordId</code> 二次确认）→ <code>.set-row.ml-custom</code> + <code>.ml-confirm</code>；<code>predefinedModels</code> → <code>.set-row</code> + <code>i-lock</code>；<code>onDone</code> → 顶栏「返回模型列表」。</li>
+  <li><b>对账通道</b>：<code>openSup('c03-modellib')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgModelLib .dlg'</code>（三档；compact 为全屏 sheet）。</li>
+  <li><b>疑虑落定（2026-12-04 批准）</b>：① 锚点 <code>PROVIDERS</code> 只有 5 项缺 <code>kimi</code>，而 <code>sup-01</code> C02 有 6 项含 Kimi——Q1 落定为补齐 6 项（本段已按 6 项迁入）；② 锚点用原生 checkbox 切 <code>CUSTOM_MODELS_ONLY</code>，本段统一为 SSOT <code>.switch</code>（实现期注意 <code>customModelsOnly.test.tsx</code> 的 role 查询）。</li>
+</ul></div>
+<div data-note="c03-modellib-custom-only"><h4>C03 · 模型库（仅我的模型与编辑态：<code>c03-modellib-custom-only</code>）</h4>
+<ul>
+  <li><b>覆盖分支</b>：锚点 #1513 特性 <code>CUSTOM_MODELS_ONLY === true &amp;&amp; customModels.length &gt; 0</code>（内置模型折叠为虚线提示卡）+ <code>editing !== null</code>（编辑自定义模型表单、取消编辑钮、<code>notice</code> 成功提示条）。</li>
+  <li><b>状态粒度</b>：常规态与「仅我的模型 + 编辑态」拆为 2 个状态，既覆盖 <code>customModelsOnly.test.tsx</code> 对应的视觉分支，又避免拆成 4 态碎片化。</li>
+  <li><b>疑虑落定（2026-12-04 批准）</b>：锚点 L94 读取了 <code>providerEffortLevels</code> 但 JSX 未渲染任何 UI——Q2 落定为留白不造 UI（按现行锚点不凭空加字段）。</li>
+</ul></div>
+<div data-note="c04-help"><h4>C04 · <code>/help</code> 命令结果弹窗（<code>c04-help</code>）</h4>
+<ul>
+  <li><b>逻辑锚点</b>：<code>CommandResultModal.tsx</code> 的 <code>HelpContent</code>（消费 <code>HelpCommandData.commands</code>，缺省回退 <code>FALLBACK_COMMANDS</code> 6 项）。</li>
+  <li><b>复用组件族</b>：<code>.dlg.wide</code> + <code>.set-main/.set-head/.set-body</code> + <code>.tfield</code> 搜索 + <code>.statuschip</code> namespace 徽标 + <code>.kbd</code> + 统一底栏 <code>.cmd-foot</code>。</li>
+  <li><b>对账通道</b>：<code>openSup('c04-help')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgCmdHelp .dlg'</code>（三档）。</li>
+  <li><b>疑虑落定（2026-12-04 批准）</b>：锚点 <code>HelpCommandData</code> 含 <code>content/format</code> 字段但 <code>HelpContent</code> 未使用，仅渲染 <code>commands</code> 列表；本段与锚点一致。</li>
+</ul></div>
+<div data-note="c04-status"><h4>C04 · <code>/status</code> 命令结果弹窗（<code>c04-status</code>）</h4>
+<ul>
+  <li><b>逻辑锚点</b>：<code>CommandResultModal.tsx</code> 的 <code>StatusContent</code>（消费 <code>StatusCommandData</code>：<code>pid</code>、<code>packageName</code>、<code>version</code>、<code>uptime</code>、<code>provider</code>、<code>model</code>、<code>nodeVersion</code>、<code>platform</code>、<code>memoryUsage.rssMb</code>）。</li>
+  <li><b>设计取舍</b>：旧代码用 4 列独立 <code>MetricCard</code>，长模型名在窄列容易折行；本段直接复用 SSOT <code>.set-row</code> 做 2 列网格（compact 退回 1 列），与既有 <code>#dlgCost</code>（<code>ov.cost</code>）的 <code>.set-row</code> 列表视觉同源，零新卡片族。</li>
+  <li><b>对账通道</b>：<code>openSup('c04-status')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgCmdStatus .dlg'</code>。</li>
+</ul></div>
+<div data-note="c04-models"><h4>C04 · <code>/models</code> 命令结果弹窗（<code>c04-models</code>）</h4>
+<ul>
+  <li><b>逻辑锚点</b>：<code>CommandResultModal.tsx</code> 的 <code>ModelsContent</code>（消费 <code>ModelCommandData</code> + <code>providerModelCatalog</code> + <code>onSelectProviderModel</code>）。</li>
+  <li><b>数据形状对照</b>：当前模型条（含「管理模型」→ 就地切入 C03 <code>ModelLibraryPanel</code>，本段点击可直跳体验）；模型数 &gt; 6 显示搜索框；2 列模型选卡（<code>label</code> / <code>value</code> / <code>description</code> / <code>isCustom</code> / 当前选中态 / 切换中态）；底部保存范围说明（会话级 vs 默认级）。</li>
+  <li><b>对账通道</b>：<code>openSup('c04-models')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgCmdModels .dlg'</code>。</li>
+  <li><b>疑虑落定（2026-12-04 批准）</b>：SSOT 已有 <code>#dlgCost</code>（440px 紧凑 <code>.dlg</code>），而 C04 其余三屏为宽对话框 <code>.dlg.wide</code>——<code>/cost</code> 保持既有 SSOT 不动，仅 C04 三屏共享宽壳。</li>
+</ul></div>
   </div>
 </aside>
 <script>
@@ -2393,7 +2945,13 @@ var SUPS={
   'c28-wizard1':{level:2},'c28-wizard2':{level:2},
   'c18-l1':{level:1},'c18-node-menu':{level:2},'c18-search-recent':{level:2,search:true},'c18-search-content':{level:2,search:true},'c18-search-archived':{level:2,search:true},
   'c01-cli':{level:0,pane:'pane-cli'},
-  'c29-layout':{level:2}
+  'c29-layout':{level:2},
+  /* 第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（批准草案 c03-c06 的 SUPS 表逐字，2026-12-04） */
+  'c03-modellib':{level:0,pane:'pane-chat'},
+  'c03-modellib-custom-only':{level:0,pane:'pane-chat'},
+  'c04-help':{level:0,pane:'pane-chat'},
+  'c04-status':{level:0,pane:'pane-chat'},
+  'c04-models':{level:0,pane:'pane-chat'}
 };
 function openSup(id){
   var s=SUPS[id]||{level:2};

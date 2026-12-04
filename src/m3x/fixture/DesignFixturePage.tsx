@@ -15,6 +15,8 @@ import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, type StressKind, type StressTran
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
 import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatState, ChatStressTranscriptState, ChatThinkingState, ConfirmState, CostState, FabMenuState, ModelMenuState, StressState, WorldState } from '@/m3x/fixture/states'
+import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
+import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -49,11 +51,13 @@ export default function DesignFixturePage() {
   const theme = oneOf(q.get('theme'), THEMES, 'spring')
   const state = q.get('state') ?? ''
   // C24 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 → level 1、c24-chat/c24-transcript → level 0；
-  // c02-picker → level 0，任务 5.2 登记；c10-question/c10-elicitation → level 0，任务 5.4 登记）
+  // c02-picker → level 0，任务 5.2 登记；c10-question/c10-elicitation → level 0，任务 5.4 登记；
+  // c03-modellib(-custom-only) / c04-help|status|models → level 0 pane-chat，批 10a 登记）
   const level: ZoomLevel =
     state.startsWith('l1.') || state === 'c24-l1' ? 1
     : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c02-picker'
-      || state === 'c10-question' || state === 'c10-elicitation' ? 0
+      || state === 'c10-question' || state === 'c10-elicitation'
+      || state.startsWith('c03-') || state.startsWith('c04-') ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
   // 任务 5.9 的转录压力档（l0.chat-stress）用独立白名单（几何 stress.spec 全档迭代 world 档，
@@ -166,10 +170,13 @@ export default function DesignFixturePage() {
     pane: nav.pane,
     // c02-picker（任务 5.2）：产品的「空会话无模型」成立条件随选择器逻辑接线（fixture 演示
     // 与 c24-chat 同款，走 URL 声明的状态名 override）。c10-*（任务 5.4）同款：产品成立条件
-    // 随任务 9 的会话接线，本期 override。
+    // 随任务 9 的会话接线，本期 override。c03-/c04-（批 10a）同款：产品成立条件随命令面板
+    // 与模型库的接线，本期 override。
     override: state === 'c24-chat' ? 'c24-chat'
       : state === 'c02-picker' ? 'c02-picker'
-      : state === 'c10-question' || state === 'c10-elicitation' ? state
+      : state === 'c10-question' || state === 'c10-elicitation'
+        || state === 'c03-modellib' || state === 'c03-modellib-custom-only'
+        || state === 'c04-help' || state === 'c04-status' || state === 'c04-models' ? state
       : undefined,
   })
 
@@ -327,6 +334,13 @@ export default function DesignFixturePage() {
           状态持有，不手写 class 冒充）；比对面 .dlg 的 DOM 由 CostDialog 直出（chatMsgActions.test
           的手抄对账覆盖）。 */}
       {state === 'ov.cost' && <CostState />}
+      {/* 批 10a 的 C03 模型库（c03-modellib / c03-modellib-custom-only）与 C04 命令结果三屏
+          （c04-help / c04-status / c04-models）：层壳常挂、零开合状态，可见性与分支由 data-sup
+          （上面的 override）的切片规则放出（sup-01 同机制）；对话框是 #canvas 直接子级
+          （sup-01 迁入段同位），比对根 = 各 .dlg。组件 DOM 由 chatSupplements.test 对批准草案
+          手抄逐树钉死。 */}
+      {(state === 'c03-modellib' || state === 'c03-modellib-custom-only') && <ModelLibrarySup />}
+      {(state === 'c04-help' || state === 'c04-status' || state === 'c04-models') && <CommandResultSup />}
     </CanvasRoot>
   )
 }

@@ -297,4 +297,35 @@ export const STATES: ParityState[] = [
     designSetup: "openNode(PROJECTS[0].sessions[0], PROJECTS[0], true); indStart('正在思考…');",
     interact: "window.M&&(window.M.running=false); window.ind&&window.ind.timer&&clearInterval(window.ind.timer); var ti=document.getElementById('indTime'); ti.textContent='0s'; var pp=document.querySelector('#indicator .morph-ind path'); pp.setAttribute('d','M12 2.6 21.4 12 12 21.4 2.6 12Z');",
   },
+  // ---------------- 第二批补稿（一）（批 10a；批准草案 C03/C04 段 2026-12-04 整体批准，sup-01 迁入段为事实源） ----------------
+  // 对话框态：root 取各 .dlg（遮罩与背后的设计侧 L0 演示转录 / App 侧空层不比；ov.confirm/ov.cost 同口径）。
+  // visibleOnly：.dlg 内的两状态分支（display:none 的另一半）不参与比对（任务 8 既有口径）。
+  // App 侧：固定装置常挂 ModelLibrarySup / CommandResultSup（组件零开合状态，DOM 两分支同挂），
+  // data-sup 走 URL 声明的状态名 override（c02-picker/c10-* 同款）。无 interact：比对根内没有需要
+  // 归一的元素（c02-picker 那套整画布归一集——bubbleDemoBtn/#l0 origin/.comp-tools——都不在 .dlg 里）。
+  {
+    // C03 常规态：添加表单 + 行内删确认 + 内置只读（ml-mode-add / ml-only-off / ml-builtins-list / ml-custom-row-confirm）。
+    id: 'c03-modellib', sizes: ['expanded', 'medium', 'compact'], root: '#dlgModelLib .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c03-modellib');", visibleOnly: true,
+  },
+  {
+    // C03 仅我的模型 + 编辑态：编辑表单 + 内置隐藏提示（ml-mode-edit / ml-only-on / ml-builtins-hidden / ml-custom-row-plain）。
+    id: 'c03-modellib-custom-only', sizes: ['expanded', 'medium', 'compact'], root: '#dlgModelLib .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c03-modellib-custom-only');", visibleOnly: true,
+  },
+  {
+    // C04 /help：命令搜索 + 语法侧栏。
+    id: 'c04-help', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCmdHelp .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c04-help');", visibleOnly: true,
+  },
+  {
+    // C04 /status：运行时健康横幅 + 8 项指标。
+    id: 'c04-status', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCmdStatus .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c04-status');", visibleOnly: true,
+  },
+  {
+    // C04 /models：当前模型条 + 搜索 + 模型网格。
+    id: 'c04-models', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCmdModels .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c04-models');", visibleOnly: true,
+  },
 ];
