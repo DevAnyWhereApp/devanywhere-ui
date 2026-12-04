@@ -2,11 +2,9 @@
 // 期望 HTML 串是从 SSOT renderL1 模板逐字符手抄的（React 序列化形态：<use> 带闭合标签）；
 // renderL1 没有随机值（补充说明 §2），不需要剥离。archived 变体本期不做（补充说明裁定 4：
 // 视图模型没有「已归档」字段，随第 7 期任务 7.8 一起加字段与样式）。
-import assert from 'node:assert/strict'
-
 import { fireEvent, render } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import demo from '@/m3x/generated/demo-data.json'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
@@ -81,32 +79,33 @@ const renderLayer = (p: ConstellationVM, tools: ReadonlyArray<ToolVM> = FIXED_TO
 // ---------------- 测试 ----------------
 
 test('ProjectLayer：#l1Body 骨架逐字符等于 SSOT renderL1（L2178-2208）+ 静态骨架（L1151-1157）', () => {
-  assert.equal(renderLayer(DUI), l1Body(DUI, FIXED_TOOLS))
+  expect(renderLayer(DUI)).toBe(l1Body(DUI, FIXED_TOOLS))
 })
 
 test('statuschip 三态：run→ok 运行中、attn→warn 需注意、idle→off 空闲（L2189）', () => {
   const html = renderLayer(DUI)
-  assert.ok(html.includes('<span class="statuschip ok">运行中</span>'), 'run → ok 运行中')
-  assert.ok(html.includes('<span class="statuschip warn">需注意</span>'), 'attn → warn 需注意')
-  assert.ok(html.includes('<span class="statuschip off">空闲</span>'), 'idle → off 空闲')
+  expect(html.includes('<span class="statuschip ok">运行中</span>'), 'run → ok 运行中').toBeTruthy()
+  expect(html.includes('<span class="statuschip warn">需注意</span>'), 'attn → warn 需注意').toBeTruthy()
+  expect(html.includes('<span class="statuschip off">空闲</span>'), 'idle → off 空闲').toBeTruthy()
 })
 
 test('.dashed 仅 stats（L2200 的 tool.dashed 分支）', () => {
   const html = renderLayer(DUI)
   const dashed = html.match(/<button class="tool-node[^"]*"/g) ?? []
-  assert.deepEqual(dashed, [
+  expect(dashed, '五个工具里只有 stats 带 dashed').toStrictEqual([
     '<button class="tool-node"',
     '<button class="tool-node"',
     '<button class="tool-node"',
     '<button class="tool-node"',
     '<button class="tool-node dashed"',
-  ], '五个工具里只有 stats 带 dashed')
+  ])
 })
 
 test('0 会话：#l1Sess 只有标题行「会话节点 · 0」+ C24 空态卡片（DOM 常在，显示由 data-sup 放出），无 big-node', () => {
   const empty: ConstellationVM = { ...DUI, sessions: [] }
-  assert.equal(
+  expect(
     renderLayer(empty),
+  ).toBe(
     '<div id="l1Body"><div class="sess-col" id="l1Sess"><div class="l1-col-t">会话节点 · 0</div>'
     // 空态卡片（任务 8，sup-01 L1488-1496）：DOM 逐元素等于补稿件标记；可见性归 s22-sup.css 的
     // #canvas[data-sup="c24-l1"] 规则（supState.ts），组件与样式分离。
@@ -132,18 +131,19 @@ test('big-node click → onOpenNode(sessionId)；tool-node click → onOpenTool(
   fireEvent.click(document.querySelector('[data-tool="git"]')!)
   fireEvent.click(document.querySelector('[data-tool="term"]')!)
 
-  assert.deepEqual(onOpenNode.mock.calls, [['dui-3'], ['dui-1']])
-  assert.deepEqual(onOpenTool.mock.calls, [['git'], ['term']])
+  expect(onOpenNode.mock.calls).toStrictEqual([['dui-3'], ['dui-1']])
+  expect(onOpenTool.mock.calls).toStrictEqual([['git'], ['term']])
 })
 
 test('FIXED_TOOLS 与 demo-data.json 的 TOOLS 字面量逐字段相等（SSOT L1910-1916 的固定副标题，真实分支/改动数随后续期接入）', () => {
   const tools = demo.TOOLS as ReadonlyArray<{ id: string; name: string; icon: string; a: number; s: string; dashed?: boolean }>
-  assert.equal(FIXED_TOOLS.length, tools.length)
+  expect(FIXED_TOOLS.length).toBe(tools.length)
   tools.forEach((t, i) => {
-    assert.deepEqual(
+    expect(
       FIXED_TOOLS[i],
-      { id: t.id, name: t.name, icon: t.icon, accent: t.a, sub: t.s, dashed: t.dashed ?? false },
       `TOOLS[${i}]（${t.id}）`,
+    ).toStrictEqual(
+      { id: t.id, name: t.name, icon: t.icon, accent: t.a, sub: t.s, dashed: t.dashed ?? false },
     )
   })
 })

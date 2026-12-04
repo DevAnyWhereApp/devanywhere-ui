@@ -8,7 +8,6 @@
 // - sup CLI 工具节点 / trailNodeCli / #pane-cli 三处追加的位置与门控语义；
 // - setPane('cli')：#pane-cli.on 写出、dock 高亮不受影响（TOOL_PANE 无 cli，updateDock 无匹配）；
 // - supState override='c01-cli' 如实设 data-sup；s22-sup.css 的 C01 放出规则在切片（display 语义）。
-import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -16,7 +15,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { Dock } from '@/m3x/shell/Dock'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
@@ -108,8 +107,9 @@ const noop = () => {}
 
 test('演示模式 DOM 与 sup-01 L1773-1781（.cliwrap 手抄）逐字符相等', () => {
   const html = renderToStaticMarkup(React.createElement(CliSurface, { demo: {} }))
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<div class="cliwrap">'
     + '<div class="cli-bar">'
     + '<span class="statuschip ok">已连接</span>'
@@ -138,21 +138,22 @@ test('演示模式 DOM 与 sup-01 L1773-1781（.cliwrap 手抄）逐字符相等
 test('绕过权限段仅 provider === "claude" 渲染（session.__provider 优先，回退全局选择）', () => {
   providerMock.provider = 'claude'
   render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
-  assert.ok(document.querySelector('.cli-bypass'), 'claude → 渲染整段 .cli-bypass')
-  assert.equal(
+  expect(document.querySelector('.cli-bypass'), 'claude → 渲染整段 .cli-bypass').toBeTruthy()
+  expect(
     document.querySelector('[role="switch"]')?.getAttribute('aria-checked'),
-    String(settingsMock.skipPermissions),
     '开关初值 = 偏好种子（getClaudeSettings().skipPermissions）',
+  ).toBe(
+    String(settingsMock.skipPermissions),
   )
   cleanup()
 
   render(<CliSurface session={session('zcode')} project={FAKE_PROJECT} />)
-  assert.equal(document.querySelector('.cli-bypass'), null, 'zcode → 不渲染')
+  expect(document.querySelector('.cli-bypass'), 'zcode → 不渲染').toBeNull()
   cleanup()
 
   // session 未带 __provider 时回退 readSelectedProvider（Shell.tsx:214 同款）
   render(<CliSurface session={session(undefined)} project={FAKE_PROJECT} />)
-  assert.ok(document.querySelector('.cli-bypass'), '全局选择 = claude → 渲染')
+  expect(document.querySelector('.cli-bypass'), '全局选择 = claude → 渲染').toBeTruthy()
 })
 
 test('断开钮 → disconnectFromShell({ suppressAutoConnect: true })（Shell.tsx handleDisconnectShell 锚点）', () => {
@@ -161,7 +162,7 @@ test('断开钮 → disconnectFromShell({ suppressAutoConnect: true })（Shell.t
   render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
   const btn = [...document.querySelectorAll('.cli-bar button')].find((b) => b.textContent === '断开')!
   fireEvent.click(btn)
-  assert.deepEqual(runtimeMock.disconnectCalls, [{ suppressAutoConnect: true }])
+  expect(runtimeMock.disconnectCalls).toStrictEqual([{ suppressAutoConnect: true }])
 })
 
 test('重启钮 → 摘链后 connectToShell({ forceRestart: true })（Shell.tsx:40 两段式锚点）', async () => {
@@ -178,7 +179,7 @@ test('重启钮 → 摘链后 connectToShell({ forceRestart: true })（Shell.tsx
     await act(async () => {
       vi.advanceTimersByTime(200)
     })
-    assert.deepEqual(runtimeMock.connectCalls, [{ forceRestart: true }])
+    expect(runtimeMock.connectCalls).toStrictEqual([{ forceRestart: true }])
   } finally {
     vi.useRealTimers()
   }
@@ -192,15 +193,15 @@ test('绕过开关：偏好翻转（aria-checked）+ 连接中翻转触发重启
     runtimeMock.connectCalls = []
     render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
     const sw = document.querySelector('[role="switch"]') as HTMLElement
-    assert.equal(sw.getAttribute('aria-checked'), 'true')
+    expect(sw.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(sw)
-    assert.equal(sw.getAttribute('aria-checked'), 'false', '偏好翻转')
+    expect(sw.getAttribute('aria-checked'), '偏好翻转').toBe('false')
     // 真壳里 useShellRuntime 的 isRestarting 效果此刻已断链：模拟 isConnected 落假后补连
     runtimeMock.isConnected = false
     await act(async () => {
       vi.advanceTimersByTime(200)
     })
-    assert.deepEqual(runtimeMock.connectCalls, [{ forceRestart: true }])
+    expect(runtimeMock.connectCalls).toStrictEqual([{ forceRestart: true }])
   } finally {
     vi.useRealTimers()
     settingsMock.skipPermissions = false
@@ -211,21 +212,21 @@ test('statuschip：已连接 = ok；重启中 = warn；断开 = off（SSOT 只�
   runtimeMock.isConnected = true
   const { container } = render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
   const chip = () => container.querySelector('.cli-bar .statuschip')!
-  assert.equal(chip().className, 'statuschip ok')
-  assert.equal(chip().textContent, '已连接')
+  expect(chip().className).toBe('statuschip ok')
+  expect(chip().textContent).toBe('已连接')
 
   runtimeMock.isConnected = false
   // 重启中：点重启即 isRestarting（内部状态）
   const btn = [...document.querySelectorAll('.cli-bar button')].find((b) => b.textContent === '重启')!
   fireEvent.click(btn)
-  assert.equal(chip().className, 'statuschip warn')
-  assert.equal(chip().textContent, '重启中...')
+  expect(chip().className).toBe('statuschip warn')
+  expect(chip().textContent).toBe('重启中...')
 
   cleanup()
   runtimeMock.isConnected = false
   render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
-  assert.equal(document.querySelector('.cli-bar .statuschip')!.className, 'statuschip off')
-  assert.equal(document.querySelector('.cli-bar .statuschip')!.textContent, '已断开')
+  expect(document.querySelector('.cli-bar .statuschip')!.className).toBe('statuschip off')
+  expect(document.querySelector('.cli-bar .statuschip')!.textContent).toBe('已断开')
 })
 
 // ---------------- 三处追加：pane-cli / trailNodeCli / sup CLI 工具节点 ----------------
@@ -234,45 +235,42 @@ test('ImmersiveLayer：#pane-cli 紧跟 #pane-term（sup-01 L1764→1765 同序�
   render(<ImmersiveLayer pane="cli" projName="devanywhere-ui" nodeName="修复 Chat 流式 Markdown 抖动" supCli />)
   const term = document.getElementById('pane-term')!
   const cli = document.getElementById('pane-cli')!
-  assert.equal(term.nextElementSibling, cli, '#pane-cli 位置 = #pane-term 之后、#pane-files 之前')
-  assert.equal(cli.className, 'l0pane on')
-  assert.equal(document.getElementById('pane-files')!.previousElementSibling, cli)
-  assert.equal(document.getElementById('trailNodeCli')?.textContent, 'CLI', 'supCli → trailNodeCli 渲染')
-  assert.equal(document.getElementById('trailNodeCli')?.className, 'sup trail-cur')
+  expect(term.nextElementSibling, '#pane-cli 位置 = #pane-term 之后、#pane-files 之前').toBe(cli)
+  expect(cli.className).toBe('l0pane on')
+  expect(document.getElementById('pane-files')!.previousElementSibling).toBe(cli)
+  expect(document.getElementById('trailNodeCli')?.textContent, 'supCli → trailNodeCli 渲染').toBe('CLI')
+  expect(document.getElementById('trailNodeCli')?.className).toBe('sup trail-cur')
   cleanup()
 
   render(<ImmersiveLayer pane="chat" projName="devanywhere-ui" nodeName="x" />)
-  assert.equal(document.getElementById('pane-cli')!.className, 'l0pane', 'pane 非 cli → 无 .on')
-  assert.equal(document.getElementById('trailNodeCli'), null, 'supCli 缺省 → trailNodeCli 不渲染（data-sup 缺席时 [data-sup] .sup 不生效，React 侧一并门控）')
+  expect(document.getElementById('pane-cli')!.className, 'pane 非 cli → 无 .on').toBe('l0pane')
+  expect(document.getElementById('trailNodeCli'), 'supCli 缺省 → trailNodeCli 不渲染（data-sup 缺席时 [data-sup] .sup 不生效，React 侧一并门控）').toBeNull()
 })
 
 test('sup CLI 工具节点：supCli 时渲染在 #l1Tools 末位（sup-01 L1501 原文）；缺省不渲染；click → onOpenTool("cli")', () => {
   const html = renderToStaticMarkup(
     <ProjectLayer project={DUI} tools={FIXED_TOOLS} onOpenNode={noop} onOpenTool={noop} supCli />,
   )
-  assert.ok(
-    html.includes(
+  expect(html.includes(
       '<button class="tool-node sup" data-tool="cli" style="--na:var(--a3)" title="CLI">'
       + '<span class="ring"></span>'
       + '<span class="tn-ic"><svg class="ic"><use href="#i-terminal"></use></svg></span>'
       + '<span class="tn-t">CLI</span>'
       + '<span class="tn-s">agent 命令行 · 会话名 · 绕过开关</span></button>',
-    ),
-    '节点标记与 sup-01 L1501 原文一致（.sup 门控类 + --na:var(--a3) + 逐字文案）',
-  )
-  assert.ok(
+    ), '节点标记与 sup-01 L1501 原文一致（.sup 门控类 + --na:var(--a3) + 逐字文案）').toBeTruthy()
+  expect(
     html.lastIndexOf('data-tool="cli"') > html.lastIndexOf('data-tool="stats"'),
     '#l1Tools 末位追加',
-  )
+  ).toBeTruthy()
   const bare = renderToStaticMarkup(
     <ProjectLayer project={DUI} tools={FIXED_TOOLS} onOpenNode={noop} onOpenTool={noop} />,
   )
-  assert.equal(bare.includes('data-tool="cli"'), false, '缺省不渲染（l1 既有对账不受影响）')
+  expect(bare.includes('data-tool="cli"'), '缺省不渲染（l1 既有对账不受影响）').toBe(false)
 
   const onOpenTool = vi.fn()
   render(<ProjectLayer project={DUI} tools={FIXED_TOOLS} onOpenNode={noop} onOpenTool={onOpenTool} supCli />)
   fireEvent.click(document.querySelector('[data-tool="cli"]')!)
-  assert.deepEqual(onOpenTool.mock.calls, [['cli']])
+  expect(onOpenTool.mock.calls).toStrictEqual([['cli']])
 })
 
 // ---------------- setPane('cli')：#pane-cli.on 写出；dock 高亮不受影响 ----------------
@@ -302,8 +300,8 @@ test('setPane("cli")：#pane-cli.on 写出；dock 五钮全灭（TOOL_PANE 无 c
   await act(async () => {
     fireEvent.click(document.getElementById('paneCliBtn')!)
   })
-  assert.equal(document.getElementById('pane-cli')!.classList.contains('on'), true, '#pane-cli.on（setPane 直写 + React 状态同值）')
-  assert.equal(document.querySelectorAll('#dock .dock-btn.on').length, 0, 'dock 高亮不受影响')
+  expect(document.getElementById('pane-cli')!.classList.contains('on'), '#pane-cli.on（setPane 直写 + React 状态同值）').toBe(true)
+  expect(document.querySelectorAll('#dock .dock-btn.on').length, 'dock 高亮不受影响').toBe(0)
 })
 
 // ---------------- supState：override='c01-cli' 如实设 data-sup ----------------
@@ -315,14 +313,15 @@ test('supState override：c01-cli 设 data-sup，缺省（条件不成立）摘�
     return null
   }
   render(<><div id="canvas" /><Probe override="c01-cli" /></>)
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-sup'), 'c01-cli')
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c01-cli')
   cleanup()
   document.body.innerHTML = ''
   render(<><div id="canvas" /><Probe /></>)
-  assert.equal(
+  expect(
     document.getElementById('canvas')!.hasAttribute('data-sup'),
-    false,
     'canvas 路由 + 项目非空 → 无补稿状态成立，属性摘除',
+  ).toBe(
+    false,
   )
 })
 
@@ -330,11 +329,11 @@ test('supState override：c01-cli 设 data-sup，缺省（条件不成立）摘�
 
 test('s22-sup.css：C01 的基线隐藏 + 四条放出规则在切片，类名与标记对得上', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s22-sup.css'), 'utf8')
-  assert.ok(css.includes('[data-sup] .sup{display:none}'), '补稿元素基线隐藏')
-  assert.ok(css.includes('#canvas[data-sup="c01-cli"] #l1Tools .tool-node.sup{display:flex}'), 'L1 CLI 工具节点放出')
-  assert.ok(css.includes('#canvas[data-sup="c01-cli"] #pane-cli.on{display:flex;animation:panein var(--sp-def-d) var(--sp-def) both}'), 'pane-cli 放出（panein）')
-  assert.ok(css.includes('#canvas[data-sup="c01-cli"] #trailNode{display:none}'), 'trail 末段切换：原节点隐藏')
-  assert.ok(css.includes('#canvas[data-sup="c01-cli"] #trailNodeCli{display:inline-flex}'), 'trail 末段切换：CLI 显示')
+  expect(css.includes('[data-sup] .sup{display:none}'), '补稿元素基线隐藏').toBeTruthy()
+  expect(css.includes('#canvas[data-sup="c01-cli"] #l1Tools .tool-node.sup{display:flex}'), 'L1 CLI 工具节点放出').toBeTruthy()
+  expect(css.includes('#canvas[data-sup="c01-cli"] #pane-cli.on{display:flex;animation:panein var(--sp-def-d) var(--sp-def) both}'), 'pane-cli 放出（panein）').toBeTruthy()
+  expect(css.includes('#canvas[data-sup="c01-cli"] #trailNode{display:none}'), 'trail 末段切换：原节点隐藏').toBeTruthy()
+  expect(css.includes('#canvas[data-sup="c01-cli"] #trailNodeCli{display:inline-flex}'), 'trail 末段切换：CLI 显示').toBeTruthy()
 })
 
 // ---------------- 清理 ----------------

@@ -260,6 +260,39 @@
       }
     },
     {
+      // Tests in src/m3x assert against React-rendered DOM nodes, and node:assert/strict builds its
+      // AssertionError eagerly: on failure it inspects `actual` with depth 1000 — which walks the whole
+      // React Fiber graph and prints every path through it — and then diffs that output with an O(n²)
+      // off-heap algorithm that no V8 heap limit sees. That is what froze the machine on 2026-12-03/04
+      // (design-proposals/m3x/X1-412-GATE-RECORD.md, 「12-04 二次崩溃根因」). vitest's `expect` formats
+      // failures in bounded form. Legacy tests outside src/m3x still use node:assert; they are covered
+      // by scripts/guarded-test.mjs and the machine-level watchdog instead.
+      "files": ["src/m3x/tests/**/*.test.ts", "src/m3x/tests/**/*.test.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:assert",
+                "message": "node:assert is banned in m3x tests: a failing assertion on a React-rendered DOM node freezes the machine (O(n²) off-heap error formatting). Use vitest's expect()."
+              },
+              {
+                "name": "node:assert/strict",
+                "message": "node:assert is banned in m3x tests: a failing assertion on a React-rendered DOM node freezes the machine (O(n²) off-heap error formatting). Use vitest's expect()."
+              },
+              {
+                "name": "node:assert/legacy",
+                "message": "node:assert is banned in m3x tests: a failing assertion on a React-rendered DOM node freezes the machine (O(n²) off-heap error formatting). Use vitest's expect()."
+              },
+              { "name": "assert", "message": "node:assert is banned in m3x tests. Use vitest's expect()." },
+              { "name": "assert/strict", "message": "node:assert is banned in m3x tests. Use vitest's expect()." }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["server/**/*.js", "server/**/*.ts"],
       "excludeFiles": ["server/**/*.d.ts"],
       "rules": {

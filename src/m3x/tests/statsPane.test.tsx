@@ -9,14 +9,13 @@
 //   失败/停用渲染三卡「—」+ console.warn（SSOT 未画错误态——缺口随任务 8 的 C27 补稿请用户定）；
 // - s11-stats.css 切片锚点（组件零样式）；
 // - ToolPanes 挂载冒烟（stats 路由 + demoStats → #pane-stats 有内容）。
-import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { cleanup, render, waitFor } from '@testing-library/react'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { StatsSurface } from '@/m3x/tools/stats/StatsSurface'
@@ -76,8 +75,9 @@ const STATS_PAYLOAD = {
 
 test('演示模式 DOM 与 SSOT L1503-1523（.statswrap 手抄，内联 width 逐值）逐字符相等', () => {
   const html = renderToStaticMarkup(React.createElement(StatsSurface, { demo: {} }))
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<div class="statswrap">'
     + '<div class="t-title">Project Stats</div>'
     + '<div class="t-body-s" style="color:var(--on-surface-var);margin:2px 0 14px">bundled-plugins/project-stats · 画布上的插件节点 · 数值为示意</div>'
@@ -106,8 +106,8 @@ test('演示模式 DOM 与 SSOT L1503-1523（.statswrap 手抄，内联 width �
 // ---------------- statsApi：URL 拼装单测（既有 rpc 代理的转发路径，plugins.routes.ts:37） ----------------
 
 test('statsRpcPath：project-stats rpc 的转发路径 = stats?path=<encodeURIComponent(projectPath)>', () => {
-  assert.equal(statsRpcPath('/repo/dir'), 'stats?path=%2Frepo%2Fdir')
-  assert.equal(statsRpcPath('/home/u/my app'), 'stats?path=%2Fhome%2Fu%2Fmy%20app')
+  expect(statsRpcPath('/repo/dir')).toBe('stats?path=%2Frepo%2Fdir')
+  expect(statsRpcPath('/home/u/my app')).toBe('stats?path=%2Fhome%2Fu%2Fmy%20app')
 })
 
 // ---------------- 产品模式：fetch 参数 + 成功渲染（mock api.plugins.rpc） ----------------
@@ -115,11 +115,11 @@ test('statsRpcPath：project-stats rpc 的转发路径 = stats?path=<encodeURICo
 test('产品模式成功：rpc 取数参数 path=projectPath + 三卡/五横条/两组行渲染', async () => {
   rpcSpy.mockResolvedValueOnce(jsonResponse(STATS_PAYLOAD))
   render(<StatsSurface projectPath="/repo/dir" />)
-  await waitFor(() => assert.equal(document.querySelectorAll('.stat-card').length, 3))
-  assert.deepEqual(rpcSpy.mock.calls[0], ['project-stats', 'GET', 'stats?path=%2Frepo%2Fdir'])
+  await waitFor(() => expect(document.querySelectorAll('.stat-card').length).toBe(3))
+  expect(rpcSpy.mock.calls[0]).toStrictEqual(['project-stats', 'GET', 'stats?path=%2Frepo%2Fdir'])
   // 三卡：千分位与体积格式化（fmtInt/fmtSize 的逐值锚点）
   const sv = [...document.querySelectorAll('.stat-card .sv')].map((el) => el.textContent)
-  assert.deepEqual(sv, ['1,247', '186,420', '42.6 MB'])
+  expect(sv).toStrictEqual(['1,247', '186,420', '42.6 MB'])
   // 五横条：top4 + 其他；percent 取整恰复现 58/22/9/6/5；accent 按 SSOT 位次 a1/a2/a4/a6/a3
   const bars = [...document.querySelectorAll('.hbar-row')].map((row) => ({
     name: row.querySelector('.hn')!.textContent,
@@ -127,7 +127,7 @@ test('产品模式成功：rpc 取数参数 path=projectPath + 三卡/五横条/
     accent: (row.querySelector('.hfill') as HTMLElement).style.background,
     hv: row.querySelector('.hv')!.textContent,
   }))
-  assert.deepEqual(bars, [
+  expect(bars).toStrictEqual([
     { name: 'TypeScript', width: '58%', accent: 'var(--a1)', hv: '58%' },
     { name: 'TSX', width: '22%', accent: 'var(--a2)', hv: '22%' },
     { name: 'CSS', width: '9%', accent: 'var(--a4)', hv: '9%' },
@@ -139,7 +139,7 @@ test('产品模式成功：rpc 取数参数 path=projectPath + 三卡/五横条/
     main: (row.querySelector('.lr-main') as HTMLElement).getAttribute('title'),
     sub: row.querySelector('.lr-sub')!.textContent,
   }))
-  assert.deepEqual(rows, [
+  expect(rows).toStrictEqual([
     { main: 'package-lock.json', sub: '963 KB' },
     { main: 'big-bundle.js', sub: '4.2 MB' },
     { main: 'server/index.ts', sub: '21 KB' },
@@ -156,29 +156,29 @@ test('产品模式失败：rpc 拒绝 → 三卡「—」+ console.warn（SSOT �
   render(<StatsSurface projectPath="/repo/dir" />)
   await waitFor(() => {
     const sv = [...document.querySelectorAll('.stat-card .sv')].map((el) => el.textContent)
-    assert.deepEqual(sv, ['—', '—', '—'])
+    expect(sv).toStrictEqual(['—', '—', '—'])
   })
-  assert.ok(warnSpy.mock.calls.length > 0, '失败路径有 console.warn')
-  assert.equal(document.querySelectorAll('.hbar-row').length, 0, '无数据不渲染横条（错误态随 C27 补稿）')
+  expect(warnSpy.mock.calls.length > 0, '失败路径有 console.warn').toBeTruthy()
+  expect(document.querySelectorAll('.hbar-row').length, '无数据不渲染横条（错误态随 C27 补稿）').toBe(0)
 })
 
 test('产品模式停用/缺项目路径（projectPath=null）：不发请求，三卡「—」', () => {
   const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
   render(<StatsSurface projectPath={null} />)
   const sv = [...document.querySelectorAll('.stat-card .sv')].map((el) => el.textContent)
-  assert.deepEqual(sv, ['—', '—', '—'])
-  assert.equal(rpcSpy.mock.calls.length, 0, '不发网络请求')
-  assert.equal(warnSpy.mock.calls.length, 0, '缺路径是静默空态（非失败，不 warn）')
+  expect(sv).toStrictEqual(['—', '—', '—'])
+  expect(rpcSpy.mock.calls.length, '不发网络请求').toBe(0)
+  expect(warnSpy.mock.calls.length, '缺路径是静默空态（非失败，不 warn）').toBe(0)
 })
 
 // ---------------- 切片锚点：样式全来自生成切片（组件零样式规则） ----------------
 
 test('s11-stats.css 切片锚点在场（三卡/横条/两组行的规则无 JS 参与）', () => {
   const s11 = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s11-stats.css'), 'utf8')
-  assert.ok(s11.includes('.statswrap{'), '.statswrap 在切片')
-  assert.ok(s11.includes('.stat-card .sv{'), '三卡数值规则在切片')
-  assert.ok(s11.includes('.hbar-row .hfill{'), '横条填充规则在切片（内联 width/accent 只供取值）')
-  assert.ok(s11.includes('.list-row .lr-sub{'), '两组行副文本规则在切片')
+  expect(s11.includes('.statswrap{'), '.statswrap 在切片').toBeTruthy()
+  expect(s11.includes('.stat-card .sv{'), '三卡数值规则在切片').toBeTruthy()
+  expect(s11.includes('.hbar-row .hfill{'), '横条填充规则在切片（内联 width/accent 只供取值）').toBeTruthy()
+  expect(s11.includes('.list-row .lr-sub{'), '两组行副文本规则在切片').toBeTruthy()
 })
 
 // ---------------- ToolPanes 挂载冒烟（stats 路由 + demoStats → #pane-stats 有内容） ----------------
@@ -196,8 +196,8 @@ test('ToolPanes：stats 路由 + demoStats → .statswrap 挂进 #pane-stats（P
       />
     </>,
   )
-  assert.ok(document.querySelector('#pane-stats .statswrap'), 'StatsSurface 经 PanePortal 挂进 #pane-stats')
-  assert.ok(document.querySelector('#pane-stats .stats-grid'), '三卡容器在 pane 里')
+  expect(document.querySelector('#pane-stats .statswrap'), 'StatsSurface 经 PanePortal 挂进 #pane-stats').toBeTruthy()
+  expect(document.querySelector('#pane-stats .stats-grid'), '三卡容器在 pane 里').toBeTruthy()
 })
 
 // ---------------- 清理 ----------------

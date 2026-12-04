@@ -3,13 +3,11 @@
 // L2273-2279 点击 + L2266-2272 updateDock 高亮）。
 // Esc 链十条顺序不可换：每条一个用例，前置态把十条的层都摆成「可命中」，断言只有目标层响应。
 // dock 高亮按「层级 × pane」全组合（2 × 6）钉住；档位 × 层级矩阵钉住「切换档位不改层级与 pane」。
-import assert from 'node:assert/strict'
-
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { Dock } from '@/m3x/shell/Dock'
@@ -78,7 +76,7 @@ const closeOnly = (sels: ReadonlyArray<string>) => {
 const expectUntouched = (except: ReadonlyArray<string>) => {
   for (const [sel, , cls] of LAYERS) {
     if (except.includes(sel)) continue
-    assert.equal(document.querySelector(sel)!.classList.contains(cls), true, `${sel} 不应被波及`)
+    expect(document.querySelector(sel)!.classList.contains(cls), `${sel} 不应被波及`).toBe(true)
   }
 }
 
@@ -88,26 +86,26 @@ test('⌘K：preventDefault + onPalette（⌘K 面板第 7 期，这里只到占
   const spies = makeSpies()
   installWith(spies)
   const e = press({ key: 'k', metaKey: true })
-  assert.equal(e.defaultPrevented, true)
-  assert.deepEqual(spies.onPalette.mock.calls.length, 1)
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(e.defaultPrevented).toBe(true)
+  expect(spies.onPalette.mock.calls.length).toStrictEqual(1)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 test('Ctrl+K：preventDefault + onPalette', () => {
   const spies = makeSpies()
   installWith(spies)
   const e = press({ key: 'k', ctrlKey: true })
-  assert.equal(e.defaultPrevented, true)
-  assert.deepEqual(spies.onPalette.mock.calls.length, 1)
+  expect(e.defaultPrevented).toBe(true)
+  expect(spies.onPalette.mock.calls.length).toStrictEqual(1)
 })
 
 test('Ctrl+Shift+Backquote（e.code）：preventDefault + onTermNew', () => {
   const spies = makeSpies()
   installWith(spies)
   const e = press({ key: '~', code: 'Backquote', ctrlKey: true, shiftKey: true })
-  assert.equal(e.defaultPrevented, true)
-  assert.deepEqual(spies.onTermNew.mock.calls.length, 1)
-  assert.equal(spies.onPalette.mock.calls.length, 0)
+  expect(e.defaultPrevented).toBe(true)
+  expect(spies.onTermNew.mock.calls.length).toStrictEqual(1)
+  expect(spies.onPalette.mock.calls.length).toBe(0)
 })
 
 test('Ctrl+Shift+F：#pane-term.on 时 preventDefault + onTermSearch', () => {
@@ -115,8 +113,8 @@ test('Ctrl+Shift+F：#pane-term.on 时 preventDefault + onTermSearch', () => {
   installWith(spies)
   document.body.innerHTML = '<div id="canvas"><section class="l0pane on" id="pane-term"></section></div>'
   const e = press({ key: 'F', ctrlKey: true, shiftKey: true })
-  assert.equal(e.defaultPrevented, true)
-  assert.deepEqual(spies.onTermSearch.mock.calls.length, 1)
+  expect(e.defaultPrevented).toBe(true)
+  expect(spies.onTermSearch.mock.calls.length).toStrictEqual(1)
 })
 
 test('Ctrl+Shift+F：#pane-term 不带 .on 时不拦截（终端内搜索第 6 期）', () => {
@@ -124,8 +122,8 @@ test('Ctrl+Shift+F：#pane-term 不带 .on 时不拦截（终端内搜索第 6 �
   installWith(spies)
   document.body.innerHTML = '<div id="canvas"><section class="l0pane" id="pane-term"></section></div>'
   const e = press({ key: 'f', ctrlKey: true, shiftKey: true })
-  assert.equal(e.defaultPrevented, false, '未命中不拦截')
-  assert.equal(spies.onTermSearch.mock.calls.length, 0)
+  expect(e.defaultPrevented, '未命中不拦截').toBe(false)
+  expect(spies.onTermSearch.mock.calls.length).toBe(0)
 })
 
 test('Esc 本身不 preventDefault（SSOT 原样）', () => {
@@ -135,9 +133,9 @@ test('Esc 本身不 preventDefault（SSOT 原样）', () => {
   // 层级 2 且无任何层打开：链走完什么都不做
   closeOnly(LAYERS.map(([sel]) => sel))
   const e = pressEsc()
-  assert.equal(e.defaultPrevented, false)
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
-  assert.equal(spies.backToL1.mock.calls.length, 0)
+  expect(e.defaultPrevented).toBe(false)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
+  expect(spies.backToL1.mock.calls.length).toBe(0)
 })
 
 // ---------------- Esc 链十条，逐条命中（顺序不可换） ----------------
@@ -147,10 +145,10 @@ test('Esc 链 ①：.menu.open → 只关最后一个，其余层与回调不动
   installWith(spies)
   mountChain('0')
   pressEsc()
-  assert.equal(document.querySelector('#menuB')!.classList.contains('open'), false, '最后一个菜单被关')
+  expect(document.querySelector('#menuB')!.classList.contains('open'), '最后一个菜单被关').toBe(false)
   expectUntouched(['#menuB'])
-  assert.equal(spies.backToL1.mock.calls.length, 0)
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(spies.backToL1.mock.calls.length).toBe(0)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 const CHAIN_BEFORE: Record<string, ReadonlyArray<string>> = {
@@ -172,10 +170,10 @@ test('Esc 链 ②：.fabmenu.open → 全关，.menu 已空才轮到它', () => 
   mountChain('0')
   closeOnly(CHAIN_BEFORE['②'])
   pressEsc()
-  assert.equal(document.querySelector('#fabA')!.classList.contains('open'), false, 'fabmenu 全关')
-  assert.equal(document.querySelector('#fabB')!.classList.contains('open'), false)
+  expect(document.querySelector('#fabA')!.classList.contains('open'), 'fabmenu 全关').toBe(false)
+  expect(document.querySelector('#fabB')!.classList.contains('open')).toBe(false)
   expectUntouched(['#menuA', '#menuB', '#fabA', '#fabB'])
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 test('Esc 链 ③：#searchview.open → 关（⌘K 面板第 7 期，现在查得到就按 SSOT 处理）', () => {
@@ -184,9 +182,9 @@ test('Esc 链 ③：#searchview.open → 关（⌘K 面板第 7 期，现在查�
   mountChain('0')
   closeOnly(CHAIN_BEFORE['③'])
   pressEsc()
-  assert.equal(document.querySelector('#searchview')!.classList.contains('open'), false)
+  expect(document.querySelector('#searchview')!.classList.contains('open')).toBe(false)
   expectUntouched([...CHAIN_BEFORE['③'], '#searchview'])
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 test('Esc 链 ④：.dialog-layer.open → 交给 onDialogClose（状态持有的对话框经状态关闭，键盘不再摘类）', () => {
@@ -195,11 +193,11 @@ test('Esc 链 ④：.dialog-layer.open → 交给 onDialogClose（状态持有�
   mountChain('0')
   closeOnly(CHAIN_BEFORE['④'])
   pressEsc()
-  assert.equal(spies.onDialogClose.mock.calls.length, 1, '第④条派发给状态关闭回调')
+  expect(spies.onDialogClose.mock.calls.length, '第④条派发给状态关闭回调').toBe(1)
   // 类不由键盘摘：持有它的 React 状态在重渲染时落到 DOM（App 里 = cancelDelete → open=false）
-  assert.equal(document.querySelector('#dlgA')!.classList.contains('open'), true)
+  expect(document.querySelector('#dlgA')!.classList.contains('open')).toBe(true)
   expectUntouched([...CHAIN_BEFORE['④']])
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 // 与真实壳同形的对话框持有者：状态在持有者组件里（App 里是 useCanvasActions 的 pendingDelete →
@@ -236,25 +234,25 @@ const StateHeldConfirm = ({ onDialogClose, dialogKey }: { onDialogClose: () => v
 test('Esc 链 ④（React 持有的 #dlgConfirm）：经状态关闭——onDialogClose 被调，重渲染/重挂载都不复活', async () => {
   const onDialogClose = vi.fn()
   const h = render(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="a" />)
-  assert.equal(document.querySelector('#dlgConfirm')!.classList.contains('open'), true, '前置：对话框开着')
+  expect(document.querySelector('#dlgConfirm')!.classList.contains('open'), '前置：对话框开着').toBe(true)
 
   // keydown 是原生监听（不走 React 合成事件），setOpen 的提交用 act 冲刷
   await act(async () => { pressEsc() })
   // 修复轮 1 I1（RED）：修复前键盘直接摘类，状态回调一次没被调——状态仍是「打开」
-  assert.equal(onDialogClose.mock.calls.length, 1, 'Esc 必须经状态关闭（onDialogClose）')
-  assert.equal(document.querySelector('#dlgConfirm')!.classList.contains('open'), false, '对话框关闭')
+  expect(onDialogClose.mock.calls.length, 'Esc 必须经状态关闭（onDialogClose）').toBe(1)
+  expect(document.querySelector('#dlgConfirm')!.classList.contains('open'), '对话框关闭').toBe(false)
 
   // 强制重渲染（真实壳里 WS 每 5s 的运行会话对账、任何导航/改档都会触发）：状态已关，不复活
   await act(async () => { h.rerender(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="a" />) })
-  assert.equal(document.querySelector('#dlgConfirm')!.classList.contains('open'), false, '重渲染后不复活')
+  expect(document.querySelector('#dlgConfirm')!.classList.contains('open'), '重渲染后不复活').toBe(false)
 
   // 重挂载对话框子树（key 变化 = React 按自己的状态重建 DOM 的极端情形）：持有它的状态已关，不复活
   await act(async () => { h.rerender(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="b" />) })
-  assert.equal(document.querySelector('#dlgConfirm')!.classList.contains('open'), false, '重挂载后不复活')
+  expect(document.querySelector('#dlgConfirm')!.classList.contains('open'), '重挂载后不复活').toBe(false)
 
   // 已关之后 Esc 落空：链上没有可关的层，不重复派发
   await act(async () => { pressEsc() })
-  assert.equal(onDialogClose.mock.calls.length, 1)
+  expect(onDialogClose.mock.calls.length).toBe(1)
 })
 
 // 第 6 期任务 1（任务 7 I1 先例的⑤）：终端搜索条是 React 状态（TerminalSurface 的搜索开合），
@@ -265,11 +263,11 @@ test('Esc 链 ⑤：#tmSearch.show → 交给 onTermSearchClose（React 持有�
   mountChain('0')
   closeOnly(CHAIN_BEFORE['⑤'])
   pressEsc()
-  assert.equal(spies.onTermSearchClose.mock.calls.length, 1, '第⑤条派发给状态关闭回调')
+  expect(spies.onTermSearchClose.mock.calls.length, '第⑤条派发给状态关闭回调').toBe(1)
   // 类不由键盘摘：持有它的 React 状态在重渲染时落到 DOM（重挂载/重渲染都不复活——terminalPane.test 复现）
-  assert.equal(document.querySelector('#tmSearch')!.classList.contains('show'), true)
+  expect(document.querySelector('#tmSearch')!.classList.contains('show')).toBe(true)
   expectUntouched([...CHAIN_BEFORE['⑤']])
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 test('Esc 链 ⑥：#indicator.show → 摘 show（indStop + snack 随第 7 期反馈层）', () => {
@@ -278,9 +276,9 @@ test('Esc 链 ⑥：#indicator.show → 摘 show（indStop + snack 随第 7 期�
   mountChain('0')
   closeOnly(CHAIN_BEFORE['⑥'])
   pressEsc()
-  assert.equal(document.querySelector('#indicator')!.classList.contains('show'), false)
+  expect(document.querySelector('#indicator')!.classList.contains('show')).toBe(false)
   expectUntouched([...CHAIN_BEFORE['⑥'], '#indicator'])
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 test('Esc 链 ⑦：气泡模式（data-bubble="1"）→ toCanvas({instant:true})；exitBubbles 随任务 8', () => {
@@ -289,8 +287,8 @@ test('Esc 链 ⑦：气泡模式（data-bubble="1"）→ toCanvas({instant:true}
   mountChain('0', true)
   closeOnly(CHAIN_BEFORE['⑦'])
   pressEsc()
-  assert.deepEqual(spies.toCanvas.mock.calls, [[{ instant: true }]])
-  assert.equal(spies.backToL1.mock.calls.length, 0)
+  expect(spies.toCanvas.mock.calls).toStrictEqual([[{ instant: true }]])
+  expect(spies.backToL1.mock.calls.length).toBe(0)
   expectUntouched([...CHAIN_BEFORE['⑦'], '#scrLogin', '#l1'])
 })
 
@@ -300,10 +298,10 @@ test('Esc 链 ⑧：#scrLogin.open → 关；层级 0 + #l1.show 在后也不轮
   mountChain('0')
   closeOnly(CHAIN_BEFORE['⑧'])
   pressEsc()
-  assert.equal(document.querySelector('#scrLogin')!.classList.contains('open'), false)
+  expect(document.querySelector('#scrLogin')!.classList.contains('open')).toBe(false)
   expectUntouched([...CHAIN_BEFORE['⑧'], '#scrLogin'])
-  assert.equal(spies.backToL1.mock.calls.length, 0, 'scrLogin 命中即返回，不落到层级分支')
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(spies.backToL1.mock.calls.length, 'scrLogin 命中即返回，不落到层级分支').toBe(0)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 test('Esc 链 ⑨：层级 0 且 #l1.show → backToL1（等同点 [data-trail="1"]：退场动画回 L1）', () => {
@@ -312,8 +310,8 @@ test('Esc 链 ⑨：层级 0 且 #l1.show → backToL1（等同点 [data-trail="
   mountChain('0')
   closeOnly(CHAIN_BEFORE['⑨'])
   pressEsc()
-  assert.deepEqual(spies.backToL1.mock.calls.length, 1)
-  assert.equal(spies.toCanvas.mock.calls.length, 0)
+  expect(spies.backToL1.mock.calls.length).toStrictEqual(1)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
   expectUntouched([...CHAIN_BEFORE['⑨'], '#l1'])
 })
 
@@ -324,8 +322,8 @@ test('Esc 链 ⑨b：层级 0 但 #l1 不带 show（深链直落）→ toCanvas(
   closeOnly(CHAIN_BEFORE['⑨b'])
   document.querySelector('#l1')!.classList.remove('show')
   pressEsc()
-  assert.deepEqual(spies.toCanvas.mock.calls, [[{ instant: false }]])
-  assert.equal(spies.backToL1.mock.calls.length, 0)
+  expect(spies.toCanvas.mock.calls).toStrictEqual([[{ instant: false }]])
+  expect(spies.backToL1.mock.calls.length).toBe(0)
 })
 
 test('Esc 链 ⑩：层级 1 → toCanvas({instant:false})', () => {
@@ -335,7 +333,7 @@ test('Esc 链 ⑩：层级 1 → toCanvas({instant:false})', () => {
   closeOnly(CHAIN_BEFORE['⑩'])
   document.querySelector('#l1')!.classList.remove('show')
   pressEsc()
-  assert.deepEqual(spies.toCanvas.mock.calls, [[{ instant: false }]])
+  expect(spies.toCanvas.mock.calls).toStrictEqual([[{ instant: false }]])
 })
 
 // ---------------- ImmersiveLayer：#l0 的壳容器（SSOT L1159-1174） ----------------
@@ -344,12 +342,10 @@ test('ImmersiveLayer DOM：#l0 = 顶栏（L0TrailTop）+ .l0-panes 六容器 + C
   const props = { projName: 'devanywhere-ui', nodeName: '修复 Chat 流式 Markdown 抖动' }
   const html = renderToStaticMarkup(<ImmersiveLayer pane="chat" {...props} />)
   // 顶栏复用任务 4 已逐元素对过 SSOT L1161-1173 的 L0TrailTop
-  assert.ok(html.startsWith(`<div id="l0">${renderToStaticMarkup(<L0TrailTop {...props} />)}`))
+  expect(html.startsWith(`<div id="l0">${renderToStaticMarkup(<L0TrailTop {...props} />)}`)).toBeTruthy()
   // 六个面板容器的顺序与 id 逐字符对照 SSOT L1177/1344/1347/1396/1470/1500；chat 带 on（SSOT L1177）。
   // 第 6 期任务 2（C01 补稿）：#pane-cli 在 #pane-term 之后追加（sup-01 L1765 同序，缺省无 on）。
-  assert.equal(
-    html.slice(html.indexOf('<div class="l0-panes">')),
-    '<div class="l0-panes">'
+  expect(html.slice(html.indexOf('<div class="l0-panes">'))).toBe('<div class="l0-panes">'
     + '<section class="l0pane on" id="pane-chat"></section>'
     + '<section class="l0pane" id="pane-term"></section>'
     + '<section class="l0pane" id="pane-cli"></section>'
@@ -357,18 +353,17 @@ test('ImmersiveLayer DOM：#l0 = 顶栏（L0TrailTop）+ .l0-panes 六容器 + C
     + '<section class="l0pane" id="pane-git"></section>'
     + '<section class="l0pane" id="pane-board"></section>'
     + '<section class="l0pane" id="pane-stats"></section>'
-    + '</div></div>',
-  )
+    + '</div></div>')
 })
 
 test('pane prop 驱动 .on（React 侧），children 只进 #pane-chat', () => {
   const { container } = render(
     <ImmersiveLayer pane="term" projName="p" nodeName="n"><div id="composer" /></ImmersiveLayer>,
   )
-  assert.equal(container.querySelector('#pane-chat')!.classList.contains('on'), false)
-  assert.equal(container.querySelector('#pane-term')!.classList.contains('on'), true)
-  assert.notEqual(container.querySelector('#pane-chat #composer'), null, 'children 落在 chat 面板里')
-  assert.equal(container.querySelector('#pane-term')!.childElementCount, 0, '其余容器仍是空容器')
+  expect(container.querySelector('#pane-chat')!.classList.contains('on')).toBe(false)
+  expect(container.querySelector('#pane-term')!.classList.contains('on')).toBe(true)
+  expect(container.querySelector('#pane-chat #composer'), 'children 落在 chat 面板里').not.toBeNull()
+  expect(container.querySelector('#pane-term')!.childElementCount, '其余容器仍是空容器').toBe(0)
 })
 
 // ---------------- Dock：DOM（L1538-1552）+ 点击派发（L2273-2279） ----------------
@@ -377,8 +372,9 @@ const noop = () => {}
 
 test('Dock DOM 逐字符对照 SSOT L1538-1552（.on 由 updateDock 驱动，静态骨架不带）', () => {
   const html = renderToStaticMarkup(<Dock onDock={noop} onFabAction={noop} />)
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<nav id="dock" data-full-bleed="" aria-label="工具 dock">'
     + '<button class="dock-btn" data-dock="canvas" title="画布（L2）"><svg class="ic"><use href="#i-layers"></use></svg>画布</button>'
     + '<button class="dock-btn" data-dock="term" title="终端"><svg class="ic"><use href="#i-sqterm"></use></svg>终端</button>'
@@ -402,10 +398,10 @@ test('Dock 五钮点击依次派发 onDock；fab 菜单项派发 onFabAction', (
   for (const k of ['canvas', 'term', 'files', 'git', 'board']) {
     fireEvent.click(document.querySelector(`[data-dock="${k}"]`)!)
   }
-  assert.deepEqual(onDock.mock.calls.map((c) => c[0]), ['canvas', 'term', 'files', 'git', 'board'])
+  expect(onDock.mock.calls.map((c) => c[0])).toStrictEqual(['canvas', 'term', 'files', 'git', 'board'])
   fireEvent.click(document.getElementById('dockFab')!)
   fireEvent.click(document.querySelector('#dockFabMenu [data-fm="project"]')!)
-  assert.deepEqual(onFabAction.mock.calls, [['project']])
+  expect(onFabAction.mock.calls).toStrictEqual([['project']])
 })
 
 // ---------------- 引擎接线：dock 高亮矩阵 / 档位 × 层级 / dock 点击驱动导航 ----------------
@@ -481,24 +477,22 @@ const PANES = ['chat', 'term', 'files', 'git', 'board', 'stats'] as const
 
 test('dock 高亮矩阵：层级 2 × pane 六种 —— canvas 钮恒亮，其余不亮（updateDock L2266-2272）', async () => {
   await mount()
-  assert.equal(canvasEl().getAttribute('data-level'), '2')
+  expect(canvasEl().getAttribute('data-level')).toBe('2')
   for (const pane of PANES) {
     await act(async () => nav().setPane(pane))
-    assert.deepEqual(dockOn(), ['canvas'], `pane=${pane} @ lv2`)
+    expect(dockOn(), `pane=${pane} @ lv2`).toStrictEqual(['canvas'])
   }
 })
 
 test('dock 高亮矩阵：层级 0 × pane 六种 —— pane 匹配的钮亮，canvas 灭；chat/stats 无匹配全灭', async () => {
   await mount()
   await act(async () => nav().openNode('dui-1', { instant: true }))
-  assert.equal(canvasEl().getAttribute('data-level'), '0')
-  assert.deepEqual(dockOn(), [], 'openNode 落 chat：无匹配钮')
+  expect(canvasEl().getAttribute('data-level')).toBe('0')
+  expect(dockOn(), 'openNode 落 chat：无匹配钮').toStrictEqual([])
   for (const pane of PANES) {
     await act(async () => nav().setPane(pane))
-    assert.deepEqual(
-      dockOn(),
+    expect(dockOn(), `pane=${pane} @ lv0`).toStrictEqual(
       pane === 'term' || pane === 'files' || pane === 'git' || pane === 'board' ? [pane] : [],
-      `pane=${pane} @ lv0`,
     )
   }
 })
@@ -506,37 +500,37 @@ test('dock 高亮矩阵：层级 0 × pane 六种 —— pane 匹配的钮亮，
 test('dock 点击（L2273-2279）：canvas → toCanvas；term → openTool + setPane（层级与 trail 随引擎）', async () => {
   await mount()
   fireEvent.click(document.querySelector('[data-dock="term"]')!)
-  assert.deepEqual(nav().route, { name: 'tool', projectId: 'dui', tool: 'terminal' })
-  assert.equal(canvasEl().getAttribute('data-level'), '0')
-  assert.deepEqual(dockOn(), ['term'])
-  assert.equal(document.getElementById('trailNode')!.textContent, 'Terminal')
+  expect(nav().route).toStrictEqual({ name: 'tool', projectId: 'dui', tool: 'terminal' })
+  expect(canvasEl().getAttribute('data-level')).toBe('0')
+  expect(dockOn()).toStrictEqual(['term'])
+  expect(document.getElementById('trailNode')!.textContent).toBe('Terminal')
   fireEvent.click(document.querySelector('[data-dock="canvas"]')!)
-  assert.deepEqual(nav().route, { name: 'canvas' })
-  assert.equal(canvasEl().getAttribute('data-level'), '2')
-  assert.deepEqual(dockOn(), ['canvas'])
+  expect(nav().route).toStrictEqual({ name: 'canvas' })
+  expect(canvasEl().getAttribute('data-level')).toBe('2')
+  expect(dockOn()).toStrictEqual(['canvas'])
 })
 
 test('档位 × 层级矩阵：compact ↔ expanded 的重渲染不改 data-level、pane 与 dock 高亮（Review Focus 5）', async () => {
   await mount()
   // L2 → 切 expanded
   await rerenderWith!('expanded')
-  assert.equal(canvasEl().getAttribute('data-level'), '2')
-  assert.deepEqual(paneOn(), ['pane-chat'])
-  assert.deepEqual(dockOn(), ['canvas'])
+  expect(canvasEl().getAttribute('data-level')).toBe('2')
+  expect(paneOn()).toStrictEqual(['pane-chat'])
+  expect(dockOn()).toStrictEqual(['canvas'])
   // L0 → compact 再放宽到 expanded（dock 的 display 交给切片 s12/s21，jsdom 不比）
   await rerenderWith!('compact')
   await act(async () => nav().openNode('dui-1', { instant: true }))
-  assert.equal(canvasEl().getAttribute('data-level'), '0')
+  expect(canvasEl().getAttribute('data-level')).toBe('0')
   await rerenderWith!('expanded')
-  assert.equal(canvasEl().getAttribute('data-level'), '0', '切档不改变层级（上位计划 §4.3）')
-  assert.deepEqual(paneOn(), ['pane-chat'], '.l0pane.on 保持不变')
-  assert.deepEqual(dockOn(), [], 'dock 高亮类不被档位重渲染重写')
+  expect(canvasEl().getAttribute('data-level'), '切档不改变层级（上位计划 §4.3）').toBe('0')
+  expect(paneOn(), '.l0pane.on 保持不变').toStrictEqual(['pane-chat'])
+  expect(dockOn(), 'dock 高亮类不被档位重渲染重写').toStrictEqual([])
   // L1 → 同样稳定
   await rerenderWith!('compact')
   await act(async () => nav().openProject('dui'))
   await rerenderWith!('expanded')
-  assert.equal(canvasEl().getAttribute('data-level'), '1')
-  assert.deepEqual(paneOn(), ['pane-chat'])
+  expect(canvasEl().getAttribute('data-level')).toBe('1')
+  expect(paneOn()).toStrictEqual(['pane-chat'])
 })
 
 // ---------------- 清理 ----------------

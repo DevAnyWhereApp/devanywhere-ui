@@ -8,14 +8,13 @@
 // - expanded 下点文件不设属性（SSOT 字面：仅 compact 设）；属性在场时 s08 切片规则两档同效（L516 无 data-size 作用域）；
 // - deriveCodeMirrorTheme 逐项断言（对账锚点 = .ed-code 四令牌 L522-525 + L521 容器令牌）；
 // - ToolPanes 挂载冒烟（files 路由 + demoFiles → #pane-files 有内容）。
-import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { FilesSurface } from '@/m3x/tools/files/FilesSurface'
@@ -34,8 +33,9 @@ vi.mock('@/modules/shell/hooks/useShellTerminal', () => ({
 
 test('演示模式 DOM 与 SSOT L1350-1393（.fileswrap 手抄）逐字符相等', () => {
   const html = renderToStaticMarkup(React.createElement(FilesSurface, { demo: {} }))
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<div class="fileswrap">'
     + '<div class="ftree">'
     + '<div class="fbar"><svg class="ic s16" style="color:var(--on-surface-var)"><use href="#i-folder-open"></use></svg><span class="htitle">devanywhere-ui</span></div>'
@@ -97,18 +97,18 @@ test('data-kg 折叠/展开：点击切换所在 .kgroup 的 .open（SSOT L2721 
     </div>,
   )
   // SSOT 初始：src/modules/chat open；composer 关
-  assert.equal(groupOf('chat').classList.contains('open'), true)
-  assert.equal(groupOf('composer').classList.contains('open'), false)
+  expect(groupOf('chat').classList.contains('open')).toBe(true)
+  expect(groupOf('composer').classList.contains('open')).toBe(false)
   // 点 chat 的 kg → chat 收起（composer 不受牵连）
   fireEvent.click(kgButton('chat'))
-  assert.equal(groupOf('chat').classList.contains('open'), false)
-  assert.equal(groupOf('composer').classList.contains('open'), false, '相邻组不受牵连')
+  expect(groupOf('chat').classList.contains('open')).toBe(false)
+  expect(groupOf('composer').classList.contains('open'), '相邻组不受牵连').toBe(false)
   // 再点 → 展开
   fireEvent.click(kgButton('chat'))
-  assert.equal(groupOf('chat').classList.contains('open'), true)
+  expect(groupOf('chat').classList.contains('open')).toBe(true)
   // 点 composer 的 kg → 关闭组展开
   fireEvent.click(kgButton('composer'))
-  assert.equal(groupOf('composer').classList.contains('open'), true)
+  expect(groupOf('composer').classList.contains('open')).toBe(true)
 })
 
 // ---------------- 交互：compact 打开文件 → data-files="editor"；#edBack 返回（L2726 + L2283） ----------------
@@ -124,19 +124,19 @@ test('compact 下点文件：data-files="editor" 写上 #canvas + .sel 迁移 + 
     </div>,
   )
   fireEvent.click(fileRow('src/modules/chat/MessageList.tsx'))
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-files'), 'editor', 'L2726：compact 打开文件设 data-files')
-  assert.equal(fileRow('src/modules/chat/StreamingMarkdown.tsx').classList.contains('sel'), false, '.sel 从初始行摘除')
-  assert.equal(fileRow('src/modules/chat/MessageList.tsx').classList.contains('sel'), true, '.sel 落到点击行')
+  expect(document.getElementById('canvas')!.getAttribute('data-files'), 'L2726：compact 打开文件设 data-files').toBe('editor')
+  expect(fileRow('src/modules/chat/StreamingMarkdown.tsx').classList.contains('sel'), '.sel 从初始行摘除').toBe(false)
+  expect(fileRow('src/modules/chat/MessageList.tsx').classList.contains('sel'), '.sel 落到点击行').toBe(true)
   const edFile = document.getElementById('edFile')!
-  assert.equal(edFile.textContent, 'src/modules/chat/MessageList.tsx')
-  assert.equal(edFile.getAttribute('title'), 'src/modules/chat/MessageList.tsx')
-  assert.ok(
+  expect(edFile.textContent).toBe('src/modules/chat/MessageList.tsx')
+  expect(edFile.getAttribute('title')).toBe('src/modules/chat/MessageList.tsx')
+  expect(
     infoSpy.mock.calls.some((call) => String(call[0]).includes('打开 src/modules/chat/MessageList.tsx（演示样例内容）')),
     'SSOT L2727 的 snack 文案走 console.info（snackbar 本体随第 7 期 7.5 并轨）',
-  )
+  ).toBeTruthy()
   // .editor 与 #edBack 在 DOM（切片规则放出，见下一条切片断言）
-  assert.ok(document.querySelector('.editor'))
-  assert.ok(document.getElementById('edBack'))
+  expect(document.querySelector('.editor')).toBeTruthy()
+  expect(document.getElementById('edBack')).toBeTruthy()
 })
 
 test('点 #edBack：data-files 属性移除回树（SSOT L2283；#edFile/.sel 不清——SSOT 返回语义）', () => {
@@ -148,11 +148,11 @@ test('点 #edBack：data-files 属性移除回树（SSOT L2283；#edFile/.sel �
     </div>,
   )
   fireEvent.click(fileRow('src/modules/chat/MessageList.tsx'))
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-files'), 'editor')
+  expect(document.getElementById('canvas')!.getAttribute('data-files')).toBe('editor')
   fireEvent.click(document.getElementById('edBack')!)
-  assert.equal(document.getElementById('canvas')!.hasAttribute('data-files'), false, 'L2283：返回即摘属性')
-  assert.equal(fileRow('src/modules/chat/MessageList.tsx').classList.contains('sel'), true, '选中行保留')
-  assert.equal(document.getElementById('edFile')!.textContent, 'src/modules/chat/MessageList.tsx', '#edFile 保留')
+  expect(document.getElementById('canvas')!.hasAttribute('data-files'), 'L2283：返回即摘属性').toBe(false)
+  expect(fileRow('src/modules/chat/MessageList.tsx').classList.contains('sel'), '选中行保留').toBe(true)
+  expect(document.getElementById('edFile')!.textContent, '#edFile 保留').toBe('src/modules/chat/MessageList.tsx')
 })
 
 test('expanded 下点文件：选中与 #edFile 更新照常，但不设 data-files（SSOT L2726 字面：仅 compact 设）', () => {
@@ -164,25 +164,26 @@ test('expanded 下点文件：选中与 #edFile 更新照常，但不设 data-fi
     </div>,
   )
   fireEvent.click(fileRow('src/shared/types.ts'))
-  assert.equal(fileRow('src/shared/types.ts').classList.contains('sel'), true)
-  assert.equal(
+  expect(fileRow('src/shared/types.ts').classList.contains('sel')).toBe(true)
+  expect(
     document.getElementById('canvas')!.hasAttribute('data-files'),
-    false,
     'expanded 打开文件不替换树（SSOT 字面行为）',
+  ).toBe(
+    false,
   )
   // 属性一旦在场（无论哪一档），s08 切片规则两档同效——规则本身不带 data-size 作用域（L516-517）
   const css = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s08-files.css'), 'utf8')
-  assert.ok(css.includes('#canvas[data-files="editor"] .ftree{display:none}'), '树隐藏规则在场（两档同效）')
-  assert.ok(css.includes('#canvas[data-files="editor"] .editor{display:flex}'), '编辑器放出规则在场（两档同效）')
-  assert.ok(!css.includes('[data-files="editor"][data-size'), '规则未被 compact 作用域收窄')
+  expect(css.includes('#canvas[data-files="editor"] .ftree{display:none}'), '树隐藏规则在场（两档同效）').toBeTruthy()
+  expect(css.includes('#canvas[data-files="editor"] .editor{display:flex}'), '编辑器放出规则在场（两档同效）').toBeTruthy()
+  expect(css.includes('[data-files="editor"][data-size'), '规则未被 compact 作用域收窄').not.toBeTruthy()
 })
 
 test('s08-files.css：.ed-back 仅 compact 档放出（L527-528），.ed-code 容器令牌与派生表对账锚点一致（L521）', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s08-files.css'), 'utf8')
-  assert.ok(css.includes('.ed-back{display:none}'))
-  assert.ok(css.includes('#canvas[data-size="compact"] .ed-back{display:grid}'), '返回钮仅 compact 可见')
+  expect(css.includes('.ed-back{display:none}')).toBeTruthy()
+  expect(css.includes('#canvas[data-size="compact"] .ed-back{display:grid}'), '返回钮仅 compact 可见').toBeTruthy()
   // 对账锚点逐值（L521）：容器 mono 12px/1.75 + 前景 on-surface——与 editorTheme 的映射表注释同源
-  assert.ok(css.includes('.ed-code{flex:1;overflow:auto;padding:12px 14px 24px;font-family:var(--font-mono);font-size:12px;line-height:1.75;white-space:pre;color:var(--on-surface)}'))
+  expect(css.includes('.ed-code{flex:1;overflow:auto;padding:12px 14px 24px;font-family:var(--font-mono);font-size:12px;line-height:1.75;white-space:pre;color:var(--on-surface)}')).toBeTruthy()
 })
 
 // ---------------- deriveCodeMirrorTheme：手写映射表逐项断言（Review Focus 1） ----------------
@@ -190,24 +191,24 @@ test('s08-files.css：.ed-back 仅 compact 档放出（L527-528），.ed-code �
 test('deriveCodeMirrorTheme 逐项断言：keyword→--secondary 粗体、string→--tertiary、comment/行号→--on-surface-var、正文 on-surface mono 12px/1.75', () => {
   const spec = codeMirrorThemeSpec(CSS_CODE_TOKENS)
   // L521 容器令牌（对账锚点）：.ed-code 的 mono 12px/1.75 + 前景
-  assert.deepEqual(spec['&'], {
+  expect(spec['&']).toStrictEqual({
     color: 'var(--on-surface)',
     fontFamily: 'var(--font-mono)',
     fontSize: '12px',
     lineHeight: '1.75',
   })
   // L523 .k：keyword → --secondary 粗体
-  assert.deepEqual(spec['.cm-keyword'], { color: 'var(--secondary)', fontWeight: '700' })
+  expect(spec['.cm-keyword']).toStrictEqual({ color: 'var(--secondary)', fontWeight: '700' })
   // L524 .s：string → --tertiary
-  assert.deepEqual(spec['.cm-string'], { color: 'var(--tertiary)' })
+  expect(spec['.cm-string']).toStrictEqual({ color: 'var(--tertiary)' })
   // L525 .c：comment → --on-surface-var 斜体
-  assert.deepEqual(spec['.cm-comment'], { color: 'var(--on-surface-var)', fontStyle: 'italic' })
+  expect(spec['.cm-comment']).toStrictEqual({ color: 'var(--on-surface-var)', fontStyle: 'italic' })
   // L522 .ln：行号 → --on-surface-var
-  assert.deepEqual(spec['.cm-lineNumbers .cm-gutterElement'], { color: 'var(--on-surface-var)' })
+  expect(spec['.cm-lineNumbers .cm-gutterElement']).toStrictEqual({ color: 'var(--on-surface-var)' })
 
   // 映射表包成 CodeMirror Extension（EditorView.theme + classHighlighter 高亮接管）
   const theme = deriveCodeMirrorTheme(CSS_CODE_TOKENS)
-  assert.ok(theme, 'deriveCodeMirrorTheme 返回非空 Extension')
+  expect(theme, 'deriveCodeMirrorTheme 返回非空 Extension').toBeTruthy()
 })
 
 // ---------------- ToolPanes 挂载冒烟（files 路由 + demoFiles → #pane-files 有内容） ----------------
@@ -244,8 +245,8 @@ test('ToolPanes：files 路由 + demoFiles → .fileswrap 挂进 #pane-files（P
       />
     </>,
   )
-  assert.ok(document.querySelector('#pane-files .fileswrap'), 'FilesSurface 经 PanePortal 挂进 #pane-files')
-  assert.ok(document.querySelector('#pane-files .ftree-list'), '树在 pane 里')
+  expect(document.querySelector('#pane-files .fileswrap'), 'FilesSurface 经 PanePortal 挂进 #pane-files').toBeTruthy()
+  expect(document.querySelector('#pane-files .ftree-list'), '树在 pane 里').toBeTruthy()
 })
 
 // ---------------- 清理 ----------------

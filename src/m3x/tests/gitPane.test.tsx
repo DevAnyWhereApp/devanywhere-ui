@@ -11,7 +11,6 @@
 // - data-gop 全家族（L2677-2684）每键派发到假 controller 对应动作（确认类键走既有 modals 外壳）；
 // - data-branch / data-act 分支菜单（L2671-2676：sel 迁移、#branchTxt、worktrees 跳视图、newbranch snack）；
 // - .chg 单选（L2685-2687，跨视图全部 .chg）；.chg .st 四态徽章映射表（L547-551）。
-import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -252,45 +251,54 @@ const chgRow = (key: string) =>
 // ---------------- 演示数据常量：与 VM 同构的字面量逐字段比对 ----------------
 
 test('DEMO_GIT = SSOT 字面量（更改 L1430-1435 / 历史 L1440-1442 / 分支 L1446-1451 / worktree L1454-1456 逐字段）', () => {
-  assert.equal(DEMO_GIT.branch, 'feat/terminal-v2')
-  assert.equal(DEMO_GIT.aheadBehind, '↑2↓1')
-  assert.equal(DEMO_GIT.remoteName, 'origin')
+  expect(DEMO_GIT.branch).toBe('feat/terminal-v2')
+  expect(DEMO_GIT.aheadBehind).toBe('↑2↓1')
+  expect(DEMO_GIT.remoteName).toBe('origin')
   // 更改：已暂存 1（TerminalPanel.tsx M +38 −6）+ 更改 3（A / M / U 未跟踪）
-  assert.deepEqual(DEMO_GIT.staged, [
+  expect(DEMO_GIT.staged).toStrictEqual([
     { path: 'src/modules/terminal/TerminalPanel.tsx', status: 'M', nums: '+38 −6' },
   ])
-  assert.deepEqual(DEMO_GIT.changes, [
+  expect(DEMO_GIT.changes).toStrictEqual([
     { path: 'src/modules/github-board/GithubBoardPanel.tsx', status: 'A' },
     { path: 'src/modules/chat/composer/SteeredMessageCard.tsx', status: 'M' },
     { path: 'scripts/e2e/machines.json', status: 'U', nums: '未跟踪' },
   ])
   // 历史：三提交各带相对时间
-  assert.deepEqual(DEMO_GIT.commits, [
+  expect(DEMO_GIT.commits).toStrictEqual([
     { hash: 'a3f21c7', message: 'fix: 流式渲染抖动（块级缓存）', date: '刚刚' },
     { hash: '8ce04d2', message: 'chore: 升级 Vite 依赖', date: '昨天' },
     { hash: '41c09ab', message: 'feat: GitHub Issues 看板 Phase 1', date: '3 天前' },
   ])
   // 分支：本地 3（当前 ↑2↓1 / main 落后 2 / github-board）+ 远程 2
-  assert.deepEqual(DEMO_GIT.localBranches, [
+  expect(
+    DEMO_GIT.localBranches,
+  ).toStrictEqual(
+    [
     { name: 'feat/terminal-v2', current: true, mark: '当前 · ↑2↓1', deletable: true, menuSub: '↑2↓1 origin' },
     { name: 'main', mark: '落后 2', switchable: true },
     { name: 'feat/github-board', switchable: true },
-  ])
-  assert.deepEqual(DEMO_GIT.remoteBranches, ['origin/main', 'origin/feat/github-board'])
+  ],
+  )
+  expect(DEMO_GIT.remoteBranches).toStrictEqual(['origin/main', 'origin/feat/github-board'])
   // worktree：main 主工作树/当前、feat-terminal-v2 可合并可移除、docs-site 锁定（打开 + 合并禁用）
-  assert.deepEqual(DEMO_GIT.worktrees, [
+  expect(
+    DEMO_GIT.worktrees,
+  ).toStrictEqual(
+    [
     { key: 'main', icon: 'i-folder', name: 'main', path: '…/devanywhere-ui', main: true, current: true },
     { key: 'feat-terminal-v2', icon: 'i-branch', name: 'feat/terminal-v2', path: '…/worktrees/feat-terminal-v2', current: true, canMerge: true, canRemove: true },
     { key: 'docs-site', icon: 'i-lock', name: 'docs-site', path: '…/worktrees/docs-site', locked: true, canOpen: true, canMerge: true, mergeDisabled: true },
-  ])
+  ],
+  )
 })
 
 // ---------------- 演示模式：DOM 与 SSOT L1399-1466（.gitwrap 手抄）逐字符相等 ----------------
 
 test('演示模式 DOM 与 SSOT L1399-1466（.gitwrap 手抄）逐字符相等', () => {
   const html = renderToStaticMarkup(React.createElement(GitSurface, { demo: DEMO_GIT }))
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<div class="gitwrap">'
     // ---- .git-bar（L1400-1423）----
     + '<div class="git-bar">'
@@ -370,20 +378,20 @@ test('演示模式 DOM 与 SSOT L1399-1466（.gitwrap 手抄）逐字符相等',
 
 test('s09-git.css：bgroup :active flex-grow（L537-539）与 commit-box 开合（L554-555）由切片承担', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s09-git.css'), 'utf8')
-  assert.ok(css.includes('.bgroup button:active{flex-grow:1.35}'), ':active flex-grow 动画在切片，无 JS 参与')
-  assert.ok(css.includes('.commit-box{flex:none;border-top:1px solid var(--outline-var);padding:10px 12px;display:none;flex-direction:column;gap:8px}'))
-  assert.ok(css.includes('.commit-box.show{display:flex}'))
+  expect(css.includes('.bgroup button:active{flex-grow:1.35}'), ':active flex-grow 动画在切片，无 JS 参与').toBeTruthy()
+  expect(css.includes('.commit-box{flex:none;border-top:1px solid var(--outline-var);padding:10px 12px;display:none;flex-direction:column;gap:8px}')).toBeTruthy()
+  expect(css.includes('.commit-box.show{display:flex}')).toBeTruthy()
   // .chg .st 四态徽章（L547-551）：M/A/D/U → m/a/d/u
-  assert.ok(css.includes('.chg .st.m{'), 'm 徽章规则在场')
-  assert.ok(css.includes('.chg .st.a{'), 'a 徽章规则在场')
-  assert.ok(css.includes('.chg .st.d{'), 'd 徽章规则在场')
-  assert.ok(css.includes('.chg .st.u{'), 'u 徽章规则在场')
+  expect(css.includes('.chg .st.m{'), 'm 徽章规则在场').toBeTruthy()
+  expect(css.includes('.chg .st.a{'), 'a 徽章规则在场').toBeTruthy()
+  expect(css.includes('.chg .st.d{'), 'd 徽章规则在场').toBeTruthy()
+  expect(css.includes('.chg .st.u{'), 'u 徽章规则在场').toBeTruthy()
 })
 
 // ---------------- .chg .st 徽章映射表（产品模式 status → class） ----------------
 
 test('STATUS_BADGE_CLASS：M/A/D/U → m/a/d/u（映射表进测试，L547-551）', () => {
-  assert.deepEqual(STATUS_BADGE_CLASS, { M: 'm', A: 'a', D: 'd', U: 'u' })
+  expect(STATUS_BADGE_CLASS).toStrictEqual({ M: 'm', A: 'a', D: 'd', U: 'u' })
 })
 
 // W2 相位漂移防复发（批 4 评审 P2-1 的防回归钉）：JSX 内插处必须单串模板字面量——
@@ -394,9 +402,9 @@ test('分支视图 sec-label「远程 · origin」是单一文本节点（W2 内
   fireEvent.click(viewButton('branches'))
   const label = [...document.querySelectorAll('#gview-branches .sec-label')]
     .find((el) => el.textContent!.startsWith('远程'))!
-  assert.equal(label.textContent, '远程 · origin')
-  assert.equal(label.childNodes.length, 1, '内插合一 = 单一文本节点（P2-1 防复发）')
-  assert.equal(label.childNodes[0]!.nodeType, 3)
+  expect(label.textContent).toBe('远程 · origin')
+  expect(label.childNodes.length, '内插合一 = 单一文本节点（P2-1 防复发）').toBe(1)
+  expect(label.childNodes[0]!.nodeType).toBe(3)
 })
 
 // ---------------- 交互：四视图切换互斥 + commit-box 仅 changes（switchGitView L2657-2661） ----------------
@@ -405,29 +413,29 @@ test('四视图切换互斥：bgroup .on 独占、四 gview 显隐、#commitBox.
   render(<GitSurface demo={DEMO_GIT} />)
   const commitBox = document.getElementById('commitBox')!
   // 初始 = changes
-  assert.equal(viewButton('changes').classList.contains('on'), true)
-  assert.equal(gview('changes').style.display, '')
-  assert.equal(gview('history').style.display, 'none')
-  assert.equal(commitBox.classList.contains('show'), true)
+  expect(viewButton('changes').classList.contains('on')).toBe(true)
+  expect(gview('changes').style.display).toBe('')
+  expect(gview('history').style.display).toBe('none')
+  expect(commitBox.classList.contains('show')).toBe(true)
   // history：on 迁移 + 显隐翻转 + commitBox 收起（switchGitView 后激活视图带内联 display:block）
   fireEvent.click(viewButton('history'))
-  assert.equal(viewButton('changes').classList.contains('on'), false)
-  assert.equal(viewButton('history').classList.contains('on'), true)
-  assert.equal(gview('changes').style.display, 'none')
-  assert.equal(gview('history').style.display, 'block', '激活视图内联 display:block（SSOT L2659）')
-  assert.equal(commitBox.classList.contains('show'), false, 'commit-box 仅 changes 视图显示')
+  expect(viewButton('changes').classList.contains('on')).toBe(false)
+  expect(viewButton('history').classList.contains('on')).toBe(true)
+  expect(gview('changes').style.display).toBe('none')
+  expect(gview('history').style.display, '激活视图内联 display:block（SSOT L2659）').toBe('block')
+  expect(commitBox.classList.contains('show'), 'commit-box 仅 changes 视图显示').toBe(false)
   // branches / worktrees 同语义
   fireEvent.click(viewButton('branches'))
-  assert.equal(gview('branches').style.display, 'block')
-  assert.equal(gview('history').style.display, 'none')
-  assert.equal(commitBox.classList.contains('show'), false)
+  expect(gview('branches').style.display).toBe('block')
+  expect(gview('history').style.display).toBe('none')
+  expect(commitBox.classList.contains('show')).toBe(false)
   fireEvent.click(viewButton('worktrees'))
-  assert.equal(gview('worktrees').style.display, 'block')
-  assert.equal(gview('branches').style.display, 'none')
+  expect(gview('worktrees').style.display).toBe('block')
+  expect(gview('branches').style.display).toBe('none')
   // 回 changes：commit-box 回来（回到初始标记形态，无内联 display）
   fireEvent.click(viewButton('changes'))
-  assert.equal(gview('changes').style.display, '')
-  assert.equal(commitBox.classList.contains('show'), true)
+  expect(gview('changes').style.display).toBe('')
+  expect(commitBox.classList.contains('show')).toBe(true)
 })
 
 // ---------------- 交互：分支菜单 data-branch / data-act（L2671-2676） ----------------
@@ -438,33 +446,33 @@ test('分支菜单：chip 开合、data-branch 切换（sel 迁移 + #branchTxt 
   const chip = document.getElementById('branchChip')!
   const menu = document.getElementById('branchMenu')!
   // 初始收起
-  assert.equal(menu.classList.contains('open'), false)
-  assert.equal(chip.getAttribute('aria-expanded'), 'false')
+  expect(menu.classList.contains('open')).toBe(false)
+  expect(chip.getAttribute('aria-expanded')).toBe('false')
   // 点 chip → .open + aria-expanded
   fireEvent.click(chip)
-  assert.equal(menu.classList.contains('open'), true)
-  assert.equal(chip.getAttribute('aria-expanded'), 'true')
+  expect(menu.classList.contains('open')).toBe(true)
+  expect(chip.getAttribute('aria-expanded')).toBe('true')
   // data-branch=main：sel 迁移 + #branchTxt 更新 + snack 原文 + 菜单收起
   const mainItem = menu.querySelector('[data-branch="main"]')! as HTMLElement
   fireEvent.click(mainItem)
-  assert.equal(menu.classList.contains('open'), false, 'L2672：选择后菜单收起')
-  assert.equal(mainItem.classList.contains('sel'), true)
-  assert.equal(menu.querySelector('[data-branch="feat/terminal-v2"]')!.classList.contains('sel'), false)
-  assert.equal(document.getElementById('branchTxt')!.textContent, 'main')
-  assert.ok(
+  expect(menu.classList.contains('open'), 'L2672：选择后菜单收起').toBe(false)
+  expect(mainItem.classList.contains('sel')).toBe(true)
+  expect(menu.querySelector('[data-branch="feat/terminal-v2"]')!.classList.contains('sel')).toBe(false)
+  expect(document.getElementById('branchTxt')!.textContent).toBe('main')
+  expect(
     infoSpy.mock.calls.some((call) => String(call[0]).includes('已切换分支：main')),
     'SSOT L2673 的 snack 文案走 console.info（snackbar 本体随第 7 期 7.5 并轨）',
-  )
+  ).toBeTruthy()
   // data-act=worktrees：跳工作树视图（L2674）
   fireEvent.click(chip)
   fireEvent.click(menu.querySelector('[data-act="worktrees"]')! as HTMLElement)
-  assert.equal(viewButton('worktrees').classList.contains('on'), true)
-  assert.equal(gview('worktrees').style.display, 'block')
-  assert.equal(document.getElementById('commitBox')!.classList.contains('show'), false)
+  expect(viewButton('worktrees').classList.contains('on')).toBe(true)
+  expect(gview('worktrees').style.display).toBe('block')
+  expect(document.getElementById('commitBox')!.classList.contains('show')).toBe(false)
   // data-act=newbranch：snack 原文（L2675）
   fireEvent.click(chip)
   fireEvent.click(menu.querySelector('[data-act="newbranch"]')! as HTMLElement)
-  assert.ok(infoSpy.mock.calls.some((call) => String(call[0]).includes('新建分支…')))
+  expect(infoSpy.mock.calls.some((call) => String(call[0]).includes('新建分支…'))).toBeTruthy()
 })
 
 // ---------------- 交互：.chg 单选（L2685-2687，跨视图全部 .chg） ----------------
@@ -472,16 +480,16 @@ test('分支菜单：chip 开合、data-branch 切换（sel 迁移 + #branchTxt 
 test('.chg 单选：点击迁移 .sel（changes 行与分支行同一互斥语义）', () => {
   render(<GitSurface demo={DEMO_GIT} />)
   // 初始：SSOT L1430 首条已暂存行 .sel
-  assert.equal(chgRow('src/modules/terminal/TerminalPanel.tsx').classList.contains('sel'), true)
+  expect(chgRow('src/modules/terminal/TerminalPanel.tsx').classList.contains('sel')).toBe(true)
   // 点更改区第二行 → sel 迁移
   fireEvent.click(chgRow('src/modules/github-board/GithubBoardPanel.tsx'))
-  assert.equal(chgRow('src/modules/terminal/TerminalPanel.tsx').classList.contains('sel'), false)
-  assert.equal(chgRow('src/modules/github-board/GithubBoardPanel.tsx').classList.contains('sel'), true)
+  expect(chgRow('src/modules/terminal/TerminalPanel.tsx').classList.contains('sel')).toBe(false)
+  expect(chgRow('src/modules/github-board/GithubBoardPanel.tsx').classList.contains('sel')).toBe(true)
   // 分支视图的 .chg 行同一互斥（SSOT 把 #pane-git 全部 .chg 绑进同一段单选）
   fireEvent.click(viewButton('branches'))
   fireEvent.click(chgRow('main'))
-  assert.equal(chgRow('main').classList.contains('sel'), true)
-  assert.equal(chgRow('src/modules/github-board/GithubBoardPanel.tsx').classList.contains('sel'), false)
+  expect(chgRow('main').classList.contains('sel')).toBe(true)
+  expect(chgRow('src/modules/github-board/GithubBoardPanel.tsx').classList.contains('sel')).toBe(false)
 })
 
 // ---------------- 产品模式：AI 提交首次接 generateCommitMessage（真实 controller + mock api） ----------------
@@ -491,16 +499,16 @@ test('AI 提交（mock api）成功：generateCommitMessage 填 textarea + #btnC
   const message = 'fix: 流式渲染抖动（settled/pending 块级缓存）'
   apiSpies.generateCommitMessage.mockResolvedValueOnce(jsonResponse({ message }))
   // controller 首拉完成后再点（等待真实数据层就位）
-  await waitFor(() => assert.equal(document.getElementById('branchTxt')!.textContent, 'feat/terminal-v2'))
+  await waitFor(() => expect(document.getElementById('branchTxt')!.textContent).toBe('feat/terminal-v2'))
   const textarea = document.querySelector('#commitBox textarea')! as HTMLTextAreaElement
   const btnCommit = document.getElementById('btnCommit')! as HTMLButtonElement
-  assert.equal(textarea.value, '', '初始为空')
-  assert.equal(btnCommit.disabled, true, '空信息时提交钮禁用')
+  expect(textarea.value, '初始为空').toBe('')
+  expect(btnCommit.disabled, '空信息时提交钮禁用').toBe(true)
   fireEvent.click(document.getElementById('aiCommit')!)
-  await waitFor(() => assert.equal(btnCommit.disabled, false, '填入信息后 disabled 解除'))
-  assert.equal(textarea.value, message, 'AI 信息填入 textarea')
+  await waitFor(() => expect(btnCommit.disabled, '填入信息后 disabled 解除').toBe(false))
+  expect(textarea.value, 'AI 信息填入 textarea').toBe(message)
   // 首次接 UI：generateCommitMessage 收到全部更改文件（api 形参 = projectId, files, provider）。
-  assert.deepEqual(apiSpies.generateCommitMessage.mock.calls[0]?.[1], [
+  expect(apiSpies.generateCommitMessage.mock.calls[0]?.[1]).toStrictEqual([
     'src/modules/terminal/TerminalPanel.tsx',
     'src/modules/chat/composer/SteeredMessageCard.tsx',
     'src/modules/github-board/GithubBoardPanel.tsx',
@@ -511,32 +519,32 @@ test('AI 提交（mock api）成功：generateCommitMessage 填 textarea + #btnC
 test('AI 提交失败路径：generateCommitMessage 返回 null → textarea 与按钮不动', async () => {
   renderProductReal()
   apiSpies.generateCommitMessage.mockResolvedValueOnce(jsonResponse({ error: '生成失败' }))
-  await waitFor(() => assert.equal(document.getElementById('branchTxt')!.textContent, 'feat/terminal-v2'))
+  await waitFor(() => expect(document.getElementById('branchTxt')!.textContent).toBe('feat/terminal-v2'))
   const textarea = document.querySelector('#commitBox textarea')! as HTMLTextAreaElement
   const btnCommit = document.getElementById('btnCommit')! as HTMLButtonElement
   fireEvent.click(document.getElementById('aiCommit')!)
   await act(async () => {
     await Promise.resolve()
   })
-  assert.equal(textarea.value, '', '失败路径不填 textarea')
-  assert.equal(btnCommit.disabled, true, '失败路径按钮状态不动')
+  expect(textarea.value, '失败路径不填 textarea').toBe('')
+  expect(btnCommit.disabled, '失败路径按钮状态不动').toBe(true)
 })
 
 test('textarea input ↔ #btnCommit.disabled；提交走 controller.commitChanges（mock api）', async () => {
   renderProductReal()
-  await waitFor(() => assert.equal(document.getElementById('branchTxt')!.textContent, 'feat/terminal-v2'))
+  await waitFor(() => expect(document.getElementById('branchTxt')!.textContent).toBe('feat/terminal-v2'))
   apiSpies.commit.mockResolvedValueOnce(jsonResponse({ success: true }))
   const textarea = document.querySelector('#commitBox textarea')! as HTMLTextAreaElement
   const btnCommit = document.getElementById('btnCommit')! as HTMLButtonElement
-  assert.equal(btnCommit.disabled, true)
+  expect(btnCommit.disabled).toBe(true)
   fireEvent.change(textarea, { target: { value: 'fix: 测试提交' } })
-  assert.equal(btnCommit.disabled, false, '有信息即可提交')
+  expect(btnCommit.disabled, '有信息即可提交').toBe(false)
   fireEvent.change(textarea, { target: { value: '   ' } })
-  assert.equal(btnCommit.disabled, true, '纯空白等同空（trim 口径）')
+  expect(btnCommit.disabled, '纯空白等同空（trim 口径）').toBe(true)
   fireEvent.change(textarea, { target: { value: 'fix: 测试提交' } })
   fireEvent.click(btnCommit)
-  await waitFor(() => assert.ok(apiSpies.commit.mock.calls.length > 0, '提交请求已发出'))
-  assert.deepEqual(apiSpies.commit.mock.calls[0]?.slice(1), [
+  await waitFor(() => expect(apiSpies.commit.mock.calls.length > 0, '提交请求已发出').toBeTruthy())
+  expect(apiSpies.commit.mock.calls[0]?.slice(1)).toStrictEqual([
     'fix: 测试提交',
     [
       'src/modules/terminal/TerminalPanel.tsx',
@@ -591,7 +599,7 @@ test('data-gop checkout / branchdel：切换直接调 switchBranch；删除走�
   const confirmBtn = await waitFor(() => {
     const btn = [...document.querySelectorAll('button')].find((b) =>
       /git:confirm\.action\.deleteBranch|删除分支/.test(b.textContent ?? ''))
-    assert.ok(btn, '确认弹窗出现（ConfirmActionModal）')
+    expect(btn, '确认弹窗出现（ConfirmActionModal）').toBeTruthy()
     return btn! as HTMLElement
   })
   fireEvent.click(confirmBtn)
@@ -615,7 +623,7 @@ test('data-gop merge / wtdel / wtopen：合并与移除走既有 modals 后调�
   const mergeBtn = await waitFor(() => {
     const btn = [...document.querySelectorAll('button')].find((b) =>
       /git:merge\.squashAndMerge|压缩并合并/.test(b.textContent ?? ''))
-    assert.ok(btn, '合并弹窗出现（MergeWorktreeModal）')
+    expect(btn, '合并弹窗出现（MergeWorktreeModal）').toBeTruthy()
     return btn! as HTMLElement
   })
   await act(async () => {
@@ -624,17 +632,17 @@ test('data-gop merge / wtdel / wtopen：合并与移除走既有 modals 后调�
   await waitFor(() => expect(wt.mergeWorktree).toHaveBeenCalled())
   const mergeMock = wt.mergeWorktree as unknown as { mock: { calls: unknown[][] } }
   const mergeArgs = mergeMock.mock.calls[0] as unknown[]
-  assert.equal(mergeArgs[0], '/repo/worktrees/feat-terminal-v2')
+  expect(mergeArgs[0]).toBe('/repo/worktrees/feat-terminal-v2')
   const options = mergeArgs[1] as { squash: boolean; message: string; removeAfterMerge: boolean }
-  assert.equal(typeof options.message, 'string')
-  assert.ok(options.message.length > 0, '提交信息非空（弹窗默认信息）')
-  assert.equal(options.squash, true)
+  expect(typeof options.message).toBe('string')
+  expect(options.message.length > 0, '提交信息非空（弹窗默认信息）').toBeTruthy()
+  expect(options.squash).toBe(true)
   // wtdel：feat-terminal-v2 行「移除」→ RemoveWorktreeModal → 提交 → removeWorktree(path, options)
   fireEvent.click(findGopIn('feat/terminal-v2', 'wtdel'))
   const removeBtn = await waitFor(() => {
     const btn = [...document.querySelectorAll('button')].find((b) =>
       /git:remove\.remove|移除$/.test((b.textContent ?? '').trim()))
-    assert.ok(btn, '移除弹窗出现（RemoveWorktreeModal）')
+    expect(btn, '移除弹窗出现（RemoveWorktreeModal）').toBeTruthy()
     return btn! as HTMLElement
   })
   await act(async () => {
@@ -643,8 +651,8 @@ test('data-gop merge / wtdel / wtopen：合并与移除走既有 modals 后调�
   await waitFor(() => expect(wt.removeWorktree).toHaveBeenCalled())
   const removeMock = wt.removeWorktree as unknown as { mock: { calls: unknown[][] } }
   const removeArgs = removeMock.mock.calls[0] as unknown[]
-  assert.equal(removeArgs[0], '/repo/worktrees/feat-terminal-v2')
-  assert.deepEqual(removeArgs[1], { force: false, deleteBranch: true })
+  expect(removeArgs[0]).toBe('/repo/worktrees/feat-terminal-v2')
+  expect(removeArgs[1]).toStrictEqual({ force: false, deleteBranch: true })
 })
 
 // ---------------- 产品模式：data-branch / data-act（假 controller） ----------------
@@ -657,13 +665,13 @@ test('data-branch（产品模式）：switchBranch 派发 + #branchTxt 更新；
   fireEvent.click(chip)
   fireEvent.click(document.querySelector('#branchMenu [data-branch="main"]')! as HTMLElement)
   expect(c.switchBranch).toHaveBeenCalledWith('main')
-  assert.equal(document.getElementById('branchTxt')!.textContent, 'main', '分支名乐观更新（SSOT L2673 语义）')
+  expect(document.getElementById('branchTxt')!.textContent, '分支名乐观更新（SSOT L2673 语义）').toBe('main')
   // data-act=newbranch（产品）：NewBranchModal → 填分支名 → 创建 → createBranch
   fireEvent.click(chip)
   fireEvent.click(document.querySelector('#branchMenu [data-act="newbranch"]')! as HTMLElement)
   const nameInput = await waitFor(() => {
     const input = document.getElementById('git-new-branch-name') as HTMLInputElement | null
-    assert.ok(input, '新建分支弹窗出现（NewBranchModal）')
+    expect(input, '新建分支弹窗出现（NewBranchModal）').toBeTruthy()
     return input!
   })
   fireEvent.change(nameInput, { target: { value: 'feat/next' } })
@@ -676,7 +684,7 @@ test('data-branch（产品模式）：switchBranch 派发 + #branchTxt 更新；
   fireEvent.click(document.getElementById('btnWtNew')!)
   const wtInput = await waitFor(() => {
     const input = document.getElementById('worktree-branch-name') as HTMLInputElement | null
-    assert.ok(input, '新建 worktree 弹窗出现（NewWorktreeModal）')
+    expect(input, '新建 worktree 弹窗出现（NewWorktreeModal）').toBeTruthy()
     return input!
   })
   fireEvent.change(wtInput, { target: { value: 'feat/wt-next' } })
@@ -691,13 +699,13 @@ test('data-branch（产品模式）：switchBranch 派发 + #branchTxt 更新；
 test('产品模式：status 字段映射 .chg .st 徽章（M/A/D/U），worktree 行从 WorktreeInfo 派生', async () => {
   renderProduct()
   // changes 视图：staged 1 + 未暂存 3，徽章按 FILE_STATUS_GROUPS 映射
-  await waitFor(() => assert.equal(document.querySelectorAll('#gview-changes .chg').length, 4))
+  await waitFor(() => expect(document.querySelectorAll('#gview-changes .chg').length).toBe(4))
   const stOf = (path: string) =>
     (chgRow(path).querySelector('.st') as HTMLElement).className.replace('st', '').trim()
-  assert.equal(stOf('src/modules/terminal/TerminalPanel.tsx'), 'm')
-  assert.equal(stOf('src/modules/chat/composer/SteeredMessageCard.tsx'), 'm')
-  assert.equal(stOf('src/modules/github-board/GithubBoardPanel.tsx'), 'a')
-  assert.equal(stOf('scripts/e2e/machines.json'), 'u')
+  expect(stOf('src/modules/terminal/TerminalPanel.tsx')).toBe('m')
+  expect(stOf('src/modules/chat/composer/SteeredMessageCard.tsx')).toBe('m')
+  expect(stOf('src/modules/github-board/GithubBoardPanel.tsx')).toBe('a')
+  expect(stOf('scripts/e2e/machines.json')).toBe('u')
   // worktrees 视图：main 无动作钮；feat-terminal-v2 合并+移除；docs-site 打开+合并禁用（锁定）
   fireEvent.click(viewButton('worktrees'))
   const rowActs = (rowKey: string) => {
@@ -709,24 +717,24 @@ test('产品模式：status 字段映射 .chg .st 徽章（M/A/D/U），worktree
     }
   }
   const main = rowActs('main')
-  assert.equal(main.open, true, '非当前工作树给「打开」（既有 WorktreesView 语义）')
-  assert.equal(main.merge, null, '主工作树不给合并')
-  assert.equal(main.remove, false, '主工作树不给移除')
+  expect(main.open, '非当前工作树给「打开」（既有 WorktreesView 语义）').toBe(true)
+  expect(main.merge, '主工作树不给合并').toBeNull()
+  expect(main.remove, '主工作树不给移除').toBe(false)
   const feat = rowActs('feat/terminal-v2')
-  assert.equal(feat.open, true, '非当前工作树给「打开」')
-  assert.equal(feat.merge!.style.opacity, '', '可合并工作树无禁用态（SSOT opacity 内联只在锁定行）')
-  assert.equal(feat.remove, true)
+  expect(feat.open, '非当前工作树给「打开」').toBe(true)
+  expect(feat.merge!.style.opacity, '可合并工作树无禁用态（SSOT opacity 内联只在锁定行）').toBe('')
+  expect(feat.remove).toBe(true)
   const docs = rowActs('docs-site')
-  assert.equal(docs.merge!.style.opacity, '0.45', '锁定工作树合并禁用态 = opacity:.45（SSOT L1456 原样，无 disabled 属性）')
-  assert.equal(docs.remove, false, '锁定工作树不给移除')
+  expect(docs.merge!.style.opacity, '锁定工作树合并禁用态 = opacity:.45（SSOT L1456 原样，无 disabled 属性）').toBe('0.45')
+  expect(docs.remove, '锁定工作树不给移除').toBe(false)
   // 分支视图：当前分支 ✓ + branchdel；其余行切换钮
   fireEvent.click(viewButton('branches'))
   const featRow = chgRow('feat/terminal-v2')
-  assert.equal((featRow.querySelector('.st') as HTMLElement).textContent, '✓')
-  assert.ok(featRow.querySelector('[data-gop="branchdel"]'))
+  expect((featRow.querySelector('.st') as HTMLElement).textContent).toBe('✓')
+  expect(featRow.querySelector('[data-gop="branchdel"]')).toBeTruthy()
   const mainRow = chgRow('main')
-  assert.equal((mainRow.querySelector('.st') as HTMLElement).textContent, '·')
-  assert.ok(mainRow.querySelector('[data-gop="checkout"]'))
+  expect((mainRow.querySelector('.st') as HTMLElement).textContent).toBe('·')
+  expect(mainRow.querySelector('[data-gop="checkout"]')).toBeTruthy()
 })
 
 // ---------------- ToolPanes 挂载冒烟（git 路由 + demoGit → #pane-git 有内容） ----------------
@@ -744,8 +752,8 @@ test('ToolPanes：git 路由 + demoGit → .gitwrap 挂进 #pane-git（PanePorta
       />
     </>,
   )
-  assert.ok(document.querySelector('#pane-git .gitwrap'), 'GitSurface 经 PanePortal 挂进 #pane-git')
-  assert.ok(document.querySelector('#pane-git #gviews'), '四视图按钮组在 pane 里')
+  expect(document.querySelector('#pane-git .gitwrap'), 'GitSurface 经 PanePortal 挂进 #pane-git').toBeTruthy()
+  expect(document.querySelector('#pane-git #gviews'), '四视图按钮组在 pane 里').toBeTruthy()
 })
 
 // ---------------- 清理 ----------------

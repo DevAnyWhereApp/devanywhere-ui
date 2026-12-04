@@ -1,8 +1,6 @@
-import assert from 'node:assert/strict'
-
 import { act, renderHook } from '@testing-library/react'
 import React from 'react'
-import { afterEach, beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { M3xThemeProvider } from '@/m3x/context/M3xThemeProvider'
@@ -35,53 +33,53 @@ afterEach(() => {
 })
 
 test('normalizeTheme：四套主题原样返回，其它一切都回退到 spring（旧壳的 light / dark / system 也在内）', () => {
-  for (const theme of THEMES) assert.equal(normalizeTheme(theme), theme)
+  for (const theme of THEMES) expect(normalizeTheme(theme)).toBe(theme)
   for (const legacy of ['light', 'dark', 'system', 'neon', '', null, undefined, 0, {}]) {
-    assert.equal(normalizeTheme(legacy), 'spring', `should migrate ${JSON.stringify(legacy)}`)
+    expect(normalizeTheme(legacy), `should migrate ${JSON.stringify(legacy)}`).toBe('spring')
   }
 })
 
 test('已保存的是新主题：直接采用，并且不回写（不是用户在本设备上做的选择就不该覆盖别的设备）', () => {
   seedStoredTheme('sky')
   const { result } = renderTheme()
-  assert.equal(result.current.theme, 'sky')
-  assert.equal(document.documentElement.getAttribute('data-theme'), 'sky')
-  assert.equal(storedTheme(), 'sky')
-  assert.ok(!document.body.classList.contains('theming'), '首帧不播过渡：页面刚出现时不该有全页过渡')
+  expect(result.current.theme).toBe('sky')
+  expect(document.documentElement.getAttribute('data-theme')).toBe('sky')
+  expect(storedTheme()).toBe('sky')
+  expect(document.body.classList.contains('theming'), '首帧不播过渡：页面刚出现时不该有全页过渡').not.toBeTruthy()
 })
 
 test('已保存的是旧壳的 dark：迁移为 spring，并把迁移结果写回偏好存储', () => {
   seedStoredTheme('dark')
   const { result } = renderTheme()
-  assert.equal(result.current.theme, 'spring')
-  assert.equal(document.documentElement.getAttribute('data-theme'), 'spring')
-  assert.equal(storedTheme(), 'spring')
+  expect(result.current.theme).toBe('spring')
+  expect(document.documentElement.getAttribute('data-theme')).toBe('spring')
+  expect(storedTheme()).toBe('spring')
 })
 
 test('从未设置过主题：采用 spring，但不往存储里写', () => {
   const { result } = renderTheme()
-  assert.equal(result.current.theme, 'spring')
-  assert.equal(storedTheme(), null)
+  expect(result.current.theme).toBe('spring')
+  expect(storedTheme()).toBeNull()
 })
 
 test('setTheme：换主题时写入存储，body 加 .theming，420ms 后移除（SSOT L2759–2766）', () => {
   const { result } = renderTheme()
   act(() => result.current.setTheme('lime'))
-  assert.equal(result.current.theme, 'lime')
-  assert.equal(document.documentElement.getAttribute('data-theme'), 'lime')
-  assert.equal(storedTheme(), 'lime')
-  assert.ok(document.body.classList.contains('theming'), 'the theme transition class is on during the switch')
+  expect(result.current.theme).toBe('lime')
+  expect(document.documentElement.getAttribute('data-theme')).toBe('lime')
+  expect(storedTheme()).toBe('lime')
+  expect(document.body.classList.contains('theming'), 'the theme transition class is on during the switch').toBeTruthy()
 
   act(() => vi.advanceTimersByTime(419))
-  assert.ok(document.body.classList.contains('theming'), 'still on just before the 420ms mark')
+  expect(document.body.classList.contains('theming'), 'still on just before the 420ms mark').toBeTruthy()
   act(() => vi.advanceTimersByTime(1))
-  assert.ok(!document.body.classList.contains('theming'), 'removed at 420ms')
+  expect(document.body.classList.contains('theming'), 'removed at 420ms').not.toBeTruthy()
 })
 
 test('别处写入的偏好（其它标签页或设备同步过来的）会被跟上', () => {
   seedStoredTheme('sky')
   const { result } = renderTheme()
   act(() => writeUserPreference('theme', 'lilac'))
-  assert.equal(result.current.theme, 'lilac')
-  assert.equal(document.documentElement.getAttribute('data-theme'), 'lilac')
+  expect(result.current.theme).toBe('lilac')
+  expect(document.documentElement.getAttribute('data-theme')).toBe('lilac')
 })

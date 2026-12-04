@@ -13,7 +13,6 @@
 // - Issue 卡点击打开 #dlgIssue 且三字段回填（L2703-2707：num/title/label；Esc/遮罩/关闭钮收回）；
 // - 产品模式消费 useGithubIssuesColumns（load/columns 接口面，逻辑层零改动）；
 // - s10-board.css / s06-chat.css / s15-dialogs.css 切片锚点（组件零样式）。
-import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -106,20 +105,20 @@ const mountBoard = (demo: { issueOpen?: boolean } = {}): void => {
 // ---------------- 演示数据常量：SSOT GH_O/GH_C（L2690-2691）逐字段比对 ----------------
 
 test('DEMO_BOARD = SSOT GH_O/GH_C 字面量（L2690-2691 逐字段）', () => {
-  assert.deepEqual(DEMO_BOARD.open, [
+  expect(DEMO_BOARD.open).toStrictEqual([
     { n: 214, t: '会话列表虚拟化', l: ['refactor'], a: 'bai', c: 8 },
     { n: 207, t: 'fix: run stop 后附件未回填输入框', l: ['bug'], a: 'bai', c: 3 },
     { n: 192, t: 'feat: i18n 第二语言 en', l: ['feature'], a: 'lin', c: 12 },
     { n: 188, t: 'chore: Tasks 内嵌 Shell 方案退役', l: ['chore'], a: 'bai', c: 1 },
     { n: 169, t: 'feat: 快速设置抽屉拖拽把手回归', l: ['feature'], a: 'lin', c: 5 },
   ])
-  assert.deepEqual(DEMO_BOARD.closed, [
+  expect(DEMO_BOARD.closed).toStrictEqual([
     { n: 169, t: 'feat: 快速设置抽屉拖拽把手回归', l: ['feature'], a: 'lin', c: 5 },
     { n: 136, t: 'fix: 流式 Markdown 抖动', l: ['bug'], a: 'bai', c: 2 },
     { n: 121, t: 'chore: Vite 7 升级', l: ['chore'], a: 'bai', c: 0 },
   ])
   // #dlgIssue 的静态默认字段（SSOT L1705-1706 原文）。
-  assert.deepEqual(DEMO_ISSUE, { num: '#214', state: 'Open', label: 'refactor', title: '会话列表虚拟化' })
+  expect(DEMO_ISSUE).toStrictEqual({ num: '#214', state: 'Open', label: 'refactor', title: '会话列表虚拟化' })
 })
 
 // ---------------- pickBoardIssues 纯函数：L2695-2698 四条 ----------------
@@ -127,42 +126,43 @@ test('DEMO_BOARD = SSOT GH_O/GH_C 字面量（L2690-2691 逐字段）', () => {
 test('pickBoardIssues：搜索 = 标题子串或 #num 前缀（裸数字不命中——L2696 字面）', () => {
   const open = DEMO_BOARD.open
   // 标题子串
-  assert.deepEqual(pickBoardIssues(open, '虚拟', '全部 label', '更新时间', false).map((x) => x.n), [214])
+  expect(pickBoardIssues(open, '虚拟', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([214])
   // #num 前缀：#2 命中 214/207，不命中 192/188/169
-  assert.deepEqual(pickBoardIssues(open, '#2', '全部 label', '更新时间', false).map((x) => x.n), [214, 207])
+  expect(pickBoardIssues(open, '#2', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([214, 207])
   // 裸数字 207 不命中（('#'+n).indexOf('207')===0 只认 # 前缀）
-  assert.deepEqual(pickBoardIssues(open, '207', '全部 label', '更新时间', false).map((x) => x.n), [])
+  expect(pickBoardIssues(open, '207', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([])
 })
 
 test('pickBoardIssues：label 过滤（「全部」前缀豁免——L2697 字面）', () => {
   const open = DEMO_BOARD.open
-  assert.deepEqual(pickBoardIssues(open, '', '全部 label', '更新时间', false).map((x) => x.n), [214, 207, 192, 188, 169])
-  assert.deepEqual(pickBoardIssues(open, '', 'bug', '更新时间', false).map((x) => x.n), [207])
-  assert.deepEqual(pickBoardIssues(DEMO_BOARD.closed, '', 'feature', '更新时间', false).map((x) => x.n), [169])
+  expect(pickBoardIssues(open, '', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([214, 207, 192, 188, 169])
+  expect(pickBoardIssues(open, '', 'bug', '更新时间', false).map((x) => x.n)).toStrictEqual([207])
+  expect(pickBoardIssues(DEMO_BOARD.closed, '', 'feature', '更新时间', false).map((x) => x.n)).toStrictEqual([169])
 })
 
 test('pickBoardIssues：三键排序（更新时间=编号降序、编号/评论=升序——L2698 字面）', () => {
   const open = DEMO_BOARD.open
   // 更新时间（缺省）：d=b.n-a.n（降序）
-  assert.deepEqual(pickBoardIssues(open, '', '全部 label', '更新时间', false).map((x) => x.n), [214, 207, 192, 188, 169])
+  expect(pickBoardIssues(open, '', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([214, 207, 192, 188, 169])
   // 编号：d=a.n-b.n（升序）
-  assert.deepEqual(pickBoardIssues(open, '', '全部 label', '编号', false).map((x) => x.n), [169, 188, 192, 207, 214])
+  expect(pickBoardIssues(open, '', '全部 label', '编号', false).map((x) => x.n)).toStrictEqual([169, 188, 192, 207, 214])
   // 评论：d=a.c-b.c（升序）
-  assert.deepEqual(pickBoardIssues(open, '', '全部 label', '评论', false).map((x) => x.n), [188, 207, 169, 214, 192])
+  expect(pickBoardIssues(open, '', '全部 label', '评论', false).map((x) => x.n)).toStrictEqual([188, 207, 169, 214, 192])
 })
 
 test('pickBoardIssues：方向翻转 = 逐键取反（asc ? -d : d——L2698 字面）', () => {
   const open = DEMO_BOARD.open
-  assert.deepEqual(pickBoardIssues(open, '', '全部 label', '更新时间', true).map((x) => x.n), [169, 188, 192, 207, 214])
-  assert.deepEqual(pickBoardIssues(open, '', '全部 label', '编号', true).map((x) => x.n), [214, 207, 192, 188, 169])
+  expect(pickBoardIssues(open, '', '全部 label', '更新时间', true).map((x) => x.n)).toStrictEqual([169, 188, 192, 207, 214])
+  expect(pickBoardIssues(open, '', '全部 label', '编号', true).map((x) => x.n)).toStrictEqual([214, 207, 192, 188, 169])
 })
 
 // ---------------- 演示模式：DOM 与 SSOT L1474-1497 + L1702-1712（手抄）逐字符相等 ----------------
 
 test('演示模式 DOM 与 SSOT L1474-1497（.ghwrap 手抄，含 ghCard 模板 L2692 逐字符串）逐字符相等', () => {
   const html = renderToStaticMarkup(React.createElement(BoardSurface, { demo: {} }))
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<div class="ghwrap">'
     // ---- .gh-toolbar（L1474-1482）----
     + '<div class="gh-toolbar">'
@@ -212,8 +212,9 @@ test('IssueDialog 单件 DOM 与 SSOT L1702-1712（#dlgIssue 手抄，静态默�
   const html = renderToStaticMarkup(React.createElement(IssueDialog, {
     num: '#214', state: 'Open', label: 'refactor', title: '会话列表虚拟化', onClose: () => {},
   }))
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<div class="dialog-layer" id="dlgIssue">'
     + '<div class="dlg-scrim" data-dlg-close=""></div>'
     + '<div class="dlg" role="dialog" aria-modal="true" aria-label="Issue 详情" style="width:min(600px,100%);max-height:min(640px,90%);overflow:auto">'
@@ -232,11 +233,11 @@ test('IssueDialog 单件 DOM 与 SSOT L1702-1712（#dlgIssue 手抄，静态默�
 test('ov.issue 装置（demo.issueOpen）：#dlgIssue 挂 #canvas 层且以 .open 直出（openDlg 同态）', () => {
   mountBoard({ issueOpen: true })
   const dlg = document.getElementById('dlgIssue')!
-  assert.ok(dlg, '对话框常驻 DOM（挂 #canvas——SSOT L1702 同层）')
-  assert.equal(dlg.parentElement!.id, 'canvas', 'portal 落位 = #canvas 直接子元素')
-  assert.equal(dlg.classList.contains('open'), true, '.open 直出（designSetup 的 openDlg 同态）')
-  assert.equal(document.getElementById('dlgIssueNum')!.textContent, '#214', '静态默认字段')
-  assert.ok(document.querySelector('#pane-board .ghwrap') === null, '本用例直接挂 BoardSurface（.ghwrap 的 pane 落位由冒烟用例钉）')
+  expect(dlg, '对话框常驻 DOM（挂 #canvas——SSOT L1702 同层）').toBeTruthy()
+  expect(dlg.parentElement!.id, 'portal 落位 = #canvas 直接子元素').toBe('canvas')
+  expect(dlg.classList.contains('open'), '.open 直出（designSetup 的 openDlg 同态）').toBe(true)
+  expect(document.getElementById('dlgIssueNum')!.textContent, '静态默认字段').toBe('#214')
+  expect(document.querySelector('#pane-board .ghwrap') === null, '本用例直接挂 BoardSurface（.ghwrap 的 pane 落位由冒烟用例钉）').toBeTruthy()
 })
 
 // ---------------- 交互：过滤/排序/方向/刷新（L2710-2714） ----------------
@@ -245,63 +246,63 @@ test('搜索与 label 过滤驱动两列重渲染 + 计数 #cntOpen/#cntClosed �
   mountBoard()
   const cntOpen = document.getElementById('cntOpen')!
   // W2 内插合一钉：计数内插处必须是单一文本节点（单串模板字面量）。
-  assert.equal(cntOpen.childNodes.length, 1, 'cntOpen 内插合一 = 单一文本节点（W2 防复发）')
-  assert.equal(cntOpen.textContent, ' · 5')
+  expect(cntOpen.childNodes.length, 'cntOpen 内插合一 = 单一文本节点（W2 防复发）').toBe(1)
+  expect(cntOpen.textContent).toBe(' · 5')
   const cards = () => document.querySelectorAll('#openList .gh-card').length
   const closedCards = () => document.querySelectorAll('#closedList .gh-card').length
   // 搜索子串
   const search = document.getElementById('ghSearch')! as HTMLInputElement
   fireEvent.change(search, { target: { value: '虚拟' } })
-  assert.equal(cards(), 1)
-  assert.equal(closedCards(), 0)
-  assert.equal(document.getElementById('cntOpen')!.textContent, ' · 1')
-  assert.equal(document.getElementById('cntClosed')!.textContent, ' · 0')
+  expect(cards()).toBe(1)
+  expect(closedCards()).toBe(0)
+  expect(document.getElementById('cntOpen')!.textContent).toBe(' · 1')
+  expect(document.getElementById('cntClosed')!.textContent).toBe(' · 0')
   // #num 前缀
   fireEvent.change(search, { target: { value: '#2' } })
-  assert.equal(cards(), 2)
+  expect(cards()).toBe(2)
   // label 过滤与搜索叠加
   fireEvent.change(document.getElementById('ghLabel')! as HTMLSelectElement, { target: { value: 'bug' } })
-  assert.equal(cards(), 1, '#207（bug）与 #214（refactor）中仅 bug 通过')
+  expect(cards(), '#207（bug）与 #214（refactor）中仅 bug 通过').toBe(1)
 })
 
 test('刷新不清空搜索与过滤（L2714）+ snack 原文走 console.info（7.5 并轨口径）', () => {
   const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
   mountBoard()
   fireEvent.change(document.getElementById('ghSearch')! as HTMLInputElement, { target: { value: '虚拟' } })
-  assert.equal(document.querySelectorAll('#openList .gh-card').length, 1)
+  expect(document.querySelectorAll('#openList .gh-card').length).toBe(1)
   fireEvent.click(document.getElementById('ghRefresh')!)
-  assert.equal((document.getElementById('ghSearch')! as HTMLInputElement).value, '虚拟', '搜索不清空')
-  assert.equal((document.getElementById('ghLabel')! as HTMLSelectElement).value, '全部 label', 'label 不清空')
-  assert.equal(document.querySelectorAll('#openList .gh-card').length, 1, '过滤结果保持')
-  assert.ok(
+  expect((document.getElementById('ghSearch')! as HTMLInputElement).value, '搜索不清空').toBe('虚拟')
+  expect((document.getElementById('ghLabel')! as HTMLSelectElement).value, 'label 不清空').toBe('全部 label')
+  expect(document.querySelectorAll('#openList .gh-card').length, '过滤结果保持').toBe(1)
+  expect(
     infoSpy.mock.calls.some((call) => String(call[0]).includes('已刷新（不清空搜索与过滤——与代码一致）')),
     'SSOT L2714 的 snack 文案走 console.info（snackbar 本体随第 7 期 7.5 并轨）',
-  )
+  ).toBeTruthy()
 })
 
 test('#ghDir 方向翻转：data-asc ↔ transform rotate(180deg) + 排序反转（L2713）', () => {
   mountBoard()
   const dir = document.getElementById('ghDir')! as HTMLElement
   const order = () => [...document.querySelectorAll('#openList .gh-card')].map((c) => (c as HTMLElement).dataset.num)
-  assert.deepEqual(order(), ['214', '207', '192', '188', '169'])
-  assert.equal(dir.getAttribute('data-asc'), '0')
-  assert.equal(dir.style.transform, '', '初始无内联 transform（SSOT 静态原样）')
+  expect(order()).toStrictEqual(['214', '207', '192', '188', '169'])
+  expect(dir.getAttribute('data-asc')).toBe('0')
+  expect(dir.style.transform, '初始无内联 transform（SSOT 静态原样）').toBe('')
   fireEvent.click(dir)
-  assert.equal(dir.getAttribute('data-asc'), '1')
-  assert.equal(dir.style.transform, 'rotate(180deg)')
-  assert.deepEqual(order(), ['169', '188', '192', '207', '214'], '更新时间键反向 = 编号升序')
+  expect(dir.getAttribute('data-asc')).toBe('1')
+  expect(dir.style.transform).toBe('rotate(180deg)')
+  expect(order(), '更新时间键反向 = 编号升序').toStrictEqual(['169', '188', '192', '207', '214'])
   fireEvent.click(dir)
-  assert.equal(dir.getAttribute('data-asc'), '0')
-  assert.equal(dir.style.transform, '', '回程清空内联 transform（L2713 字面 a ? \'\' : …）')
+  expect(dir.getAttribute('data-asc')).toBe('0')
+  expect(dir.style.transform, '回程清空内联 transform（L2713 字面 a ? \'\' : …）').toBe('')
 })
 
 test('#ghSort 三键切换：编号/评论排序生效（L2712）', () => {
   mountBoard()
   const order = () => [...document.querySelectorAll('#openList .gh-card')].map((c) => (c as HTMLElement).dataset.num)
   fireEvent.change(document.getElementById('ghSort')! as HTMLSelectElement, { target: { value: '编号' } })
-  assert.deepEqual(order(), ['169', '188', '192', '207', '214'])
+  expect(order()).toStrictEqual(['169', '188', '192', '207', '214'])
   fireEvent.change(document.getElementById('ghSort')! as HTMLSelectElement, { target: { value: '评论' } })
-  assert.deepEqual(order(), ['188', '207', '169', '214', '192'])
+  expect(order()).toStrictEqual(['188', '207', '169', '214', '192'])
 })
 
 // ---------------- 交互：Load 流程状态机（L2715-2718） ----------------
@@ -313,20 +314,20 @@ test('Load 流程（演示 1300ms）：show→禁用→收起 + snack 原文（L
     mountBoard()
     const bar = document.getElementById('ghLoadBar')!
     const btn = document.getElementById('ghLoad')! as HTMLButtonElement
-    assert.equal(bar.classList.contains('show'), false)
-    assert.equal(btn.disabled, false)
+    expect(bar.classList.contains('show')).toBe(false)
+    expect(btn.disabled).toBe(false)
     fireEvent.click(btn)
-    assert.equal(bar.classList.contains('show'), true, 'L2717：show')
-    assert.equal(btn.disabled, true, 'L2717：禁用')
+    expect(bar.classList.contains('show'), 'L2717：show').toBe(true)
+    expect(btn.disabled, 'L2717：禁用').toBe(true)
     act(() => {
       vi.advanceTimersByTime(1300)
     })
-    assert.equal(bar.classList.contains('show'), false, 'L2718：收起')
-    assert.equal(btn.disabled, false, 'L2718：恢复')
-    assert.ok(
+    expect(bar.classList.contains('show'), 'L2718：收起').toBe(false)
+    expect(btn.disabled, 'L2718：恢复').toBe(false)
+    expect(
       infoSpy.mock.calls.some((call) => String(call[0]).includes('已加载（演示数据 · perPage=30 · 波浪进度 = wavy progress）')),
       'SSOT L2718 的 snack 文案走 console.info',
-    )
+    ).toBeTruthy()
   } finally {
     vi.useRealTimers()
   }
@@ -345,12 +346,12 @@ test('Load 流程（RM 200ms）：prefers-reduced-motion 时走 200ms 档（RM?2
     act(() => {
       vi.advanceTimersByTime(199)
     })
-    assert.equal(bar.classList.contains('show'), true, '199ms 时仍在加载')
+    expect(bar.classList.contains('show'), '199ms 时仍在加载').toBe(true)
     act(() => {
       vi.advanceTimersByTime(1)
     })
-    assert.equal(bar.classList.contains('show'), false, '200ms 档收起')
-    assert.equal(btn.disabled, false)
+    expect(bar.classList.contains('show'), '200ms 档收起').toBe(false)
+    expect(btn.disabled).toBe(false)
   } finally {
     window.matchMedia = original
     vi.useRealTimers()
@@ -362,15 +363,15 @@ test('Load 流程（RM 200ms）：prefers-reduced-motion 时走 200ms 档（RM?2
 test('Issue 卡点击：#dlgIssue 打开且 num/title/label 三字段回填（L2704-2707）', () => {
   mountBoard()
   const dlg = document.getElementById('dlgIssue')!
-  assert.equal(dlg.classList.contains('open'), false, '初始收起')
+  expect(dlg.classList.contains('open'), '初始收起').toBe(false)
   const card = document.querySelector('#openList [data-num="192"]')! as HTMLElement
   fireEvent.click(card)
-  assert.equal(dlg.classList.contains('open'), true, 'openDlg 同态')
+  expect(dlg.classList.contains('open'), 'openDlg 同态').toBe(true)
   // L2704-2706：textContent = data-* 原值（num 不带 #，SSOT 字面行为）
-  assert.equal(document.getElementById('dlgIssueNum')!.textContent, '192')
-  assert.equal(document.getElementById('dlgIssueTitle')!.textContent, 'feat: i18n 第二语言 en')
-  assert.equal(document.getElementById('dlgIssueLabel')!.textContent, 'feature')
-  assert.equal(document.getElementById('dlgIssueState')!.textContent, 'Open')
+  expect(document.getElementById('dlgIssueNum')!.textContent).toBe('192')
+  expect(document.getElementById('dlgIssueTitle')!.textContent).toBe('feat: i18n 第二语言 en')
+  expect(document.getElementById('dlgIssueLabel')!.textContent).toBe('feature')
+  expect(document.getElementById('dlgIssueState')!.textContent).toBe('Open')
 })
 
 test('#dlgIssue 收起：Esc / 遮罩 / .dlg-actions 关闭钮（最小对话框三通道）', () => {
@@ -378,17 +379,17 @@ test('#dlgIssue 收起：Esc / 遮罩 / .dlg-actions 关闭钮（最小对话框
   const dlg = document.getElementById('dlgIssue')!
   // Esc（React 状态持有层 → Esc 必须经状态关闭，第 3 期任务 7 I1 裁定同款）
   fireEvent.click(document.querySelector('#openList [data-num="214"]')!)
-  assert.equal(dlg.classList.contains('open'), true)
+  expect(dlg.classList.contains('open')).toBe(true)
   fireEvent.keyDown(document, { key: 'Escape' })
-  assert.equal(dlg.classList.contains('open'), false, 'Esc 经状态关闭')
+  expect(dlg.classList.contains('open'), 'Esc 经状态关闭').toBe(false)
   // 遮罩（data-dlg-close 的 .dlg-scrim）
   fireEvent.click(document.querySelector('#closedList [data-num="136"]')!)
   fireEvent.click(dlg.querySelector('.dlg-scrim')!)
-  assert.equal(dlg.classList.contains('open'), false)
+  expect(dlg.classList.contains('open')).toBe(false)
   // 关闭钮（.dlg-actions 的 data-dlg-close）
   fireEvent.click(document.querySelector('#closedList [data-num="136"]')!)
   fireEvent.click(dlg.querySelector('.dlg-actions [data-dlg-close]')!)
-  assert.equal(dlg.classList.contains('open'), false)
+  expect(dlg.classList.contains('open')).toBe(false)
 })
 
 // ---------------- 产品模式：消费 useGithubIssuesColumns（load/columns 接口面） ----------------
@@ -399,14 +400,14 @@ test('产品模式：columns 数据渲染两列 + Load 派发 hook.load(owner/re
     [productIssue({ number: 260, title: 'fix: 产品列已关闭', state: 'closed', comments: 1 })],
   )
   const cards = () => [...document.querySelectorAll('#openList .gh-card')].map((c) => (c as HTMLElement).dataset.num)
-  assert.deepEqual(cards(), ['301'])
-  assert.equal(document.getElementById('cntOpen')!.textContent, ' · 1')
-  assert.equal(document.getElementById('cntClosed')!.textContent, ' · 1')
-  assert.equal(document.getElementById('dlgIssueNum')!.textContent, '#214', '初始字段 = 静态默认')
+  expect(cards()).toStrictEqual(['301'])
+  expect(document.getElementById('cntOpen')!.textContent).toBe(' · 1')
+  expect(document.getElementById('cntClosed')!.textContent).toBe(' · 1')
+  expect(document.getElementById('dlgIssueNum')!.textContent, '初始字段 = 静态默认').toBe('#214')
   fireEvent.click(document.querySelector('#openList [data-num="301"]')!)
-  assert.equal(document.getElementById('dlgIssueNum')!.textContent, '301')
-  assert.equal(document.getElementById('dlgIssueTitle')!.textContent, 'feat: 产品模式看板')
-  assert.equal(document.getElementById('dlgIssueLabel')!.textContent, 'feature')
+  expect(document.getElementById('dlgIssueNum')!.textContent).toBe('301')
+  expect(document.getElementById('dlgIssueTitle')!.textContent).toBe('feat: 产品模式看板')
+  expect(document.getElementById('dlgIssueLabel')!.textContent).toBe('feature')
   // Load：hook.load 收到 #ghRepo 的 owner/repo 解析
   fireEvent.click(document.getElementById('ghLoad')!)
   expect(fakeHook.load).toHaveBeenCalledWith('bai', 'devanywhere-ui')
@@ -414,24 +415,24 @@ test('产品模式：columns 数据渲染两列 + Load 派发 hook.load(owner/re
 
 test('产品模式：columns.isLoading → loadbar show + Load 禁用（加载中态直出）', () => {
   renderProduct([], [], true)
-  assert.equal(document.getElementById('ghLoadBar')!.classList.contains('show'), true)
-  assert.equal((document.getElementById('ghLoad')! as HTMLButtonElement).disabled, true)
+  expect(document.getElementById('ghLoadBar')!.classList.contains('show')).toBe(true)
+  expect((document.getElementById('ghLoad')! as HTMLButtonElement).disabled).toBe(true)
 })
 
 // ---------------- 切片锚点：样式全来自生成切片（组件零样式规则） ----------------
 
 test('s10-board.css / s06-chat.css / s15-dialogs.css 切片锚点在场（无 JS 参与）', () => {
   const s10 = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s10-board.css'), 'utf8')
-  assert.ok(s10.includes('.gh-banner.show{display:flex}'))
-  assert.ok(s10.includes('.gh-loadbar.show{display:flex}'))
-  assert.ok(s10.includes('.gh-card{'), 'ghCard 卡片规则在切片')
-  assert.ok(s10.includes('.lpill.alt{'), 'lpill 交替色在切片')
+  expect(s10.includes('.gh-banner.show{display:flex}')).toBeTruthy()
+  expect(s10.includes('.gh-loadbar.show{display:flex}')).toBeTruthy()
+  expect(s10.includes('.gh-card{'), 'ghCard 卡片规则在切片').toBeTruthy()
+  expect(s10.includes('.lpill.alt{'), 'lpill 交替色在切片').toBeTruthy()
   const s06 = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s06-chat.css'), 'utf8')
-  assert.ok(s06.includes('.wave-svg{display:block}'))
-  assert.ok(s06.includes('.wavy-label{'), 'wavy-label 规则在切片（波浪动画 CSS 承担）')
+  expect(s06.includes('.wave-svg{display:block}')).toBeTruthy()
+  expect(s06.includes('.wavy-label{'), 'wavy-label 规则在切片（波浪动画 CSS 承担）').toBeTruthy()
   const s15 = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s15-dialogs.css'), 'utf8')
-  assert.ok(s15.includes('.dialog-layer.open{display:flex}'))
-  assert.ok(s15.includes('.dlg-scrim{'))
+  expect(s15.includes('.dialog-layer.open{display:flex}')).toBeTruthy()
+  expect(s15.includes('.dlg-scrim{')).toBeTruthy()
 })
 
 // ---------------- ToolPanes 挂载冒烟（board 路由 + demoBoard → #pane-board 有内容） ----------------
@@ -449,8 +450,8 @@ test('ToolPanes：board 路由 + demoBoard → .ghwrap 挂进 #pane-board（Pane
       />
     </>,
   )
-  assert.ok(document.querySelector('#pane-board .ghwrap'), 'BoardSurface 经 PanePortal 挂进 #pane-board')
-  assert.ok(document.querySelector('#pane-board #ghCols'), '两列容器在 pane 里')
+  expect(document.querySelector('#pane-board .ghwrap'), 'BoardSurface 经 PanePortal 挂进 #pane-board').toBeTruthy()
+  expect(document.querySelector('#pane-board #ghCols'), '两列容器在 pane 里').toBeTruthy()
 })
 
 // ---------------- 清理 ----------------

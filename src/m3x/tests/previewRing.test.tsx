@@ -4,11 +4,9 @@
 // 无值属性写 =""）；unread-badge 的内联 --na 按「活 DOM 的 CSSOM 序列化形态」抄（React 经
 // style.setProperty 写入，冒号后加空格、补尾分号——orbitView.test 的 odDetail 同款注记）。
 // 交互走真实 controller 调用与 DOM 事件；spring 位置用假定时器驱动 rAF 帧观察（fake timers）。
-import assert from 'node:assert/strict'
-
 import { act, fireEvent, render } from '@testing-library/react'
 import { createRef } from 'react'
-import { afterEach, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { PreviewRing, type PreviewRingController } from '@/m3x/shell/PreviewRing'
 import { World } from '@/m3x/shell/World'
@@ -97,9 +95,9 @@ test('show() → .show 类 + 容器 --na + innerHTML 逐字符等于 prShowFor �
   show(controller, 'dui-1')
 
   const pr = ring()
-  assert.ok(pr.classList.contains('show'), '.show 类')
-  assert.equal(pr.style.getPropertyValue('--na'), 'var(--a1)', '容器 --na 取节点 accent')
-  assert.equal(pr.innerHTML, prTemplate(DUI.sessions[0], DUI))
+  expect(pr.classList.contains('show'), '.show 类').toBeTruthy()
+  expect(pr.style.getPropertyValue('--na'), '容器 --na 取节点 accent').toBe('var(--a1)')
+  expect(pr.innerHTML).toBe(prTemplate(DUI.sessions[0], DUI))
 })
 
 test('pr-meta 是星座名 p.name，不是 msgs 条数（与 od-meta 的评审易混点，L2071）', () => {
@@ -107,8 +105,8 @@ test('pr-meta 是星座名 p.name，不是 msgs 条数（与 od-meta 的评审�
   show(controller, 'dui-1')
 
   const html = ring().innerHTML
-  assert.ok(html.includes('<span class="node-msgs">devanywhere-ui</span>'), 'node-msgs 装星座名')
-  assert.ok(!html.includes('条</span>'), '没有「N 条」拼接（od-meta 才有）')
+  expect(html.includes('<span class="node-msgs">devanywhere-ui</span>'), 'node-msgs 装星座名').toBeTruthy()
+  expect(html.includes('条</span>'), '没有「N 条」拼接（od-meta 才有）').not.toBeTruthy()
 })
 
 test('statuschip 三态映射表逐态断言：run→ok 运行中 / attn→warn 需注意 / idle→off 空闲（L2072）', () => {
@@ -116,13 +114,13 @@ test('statuschip 三态映射表逐态断言：run→ok 运行中 / attn→warn 
   const pr = ring()
 
   show(controller, 'dui-1')
-  assert.ok(pr.innerHTML.includes('<span class="statuschip ok">运行中</span>'), 'run → ok 运行中')
+  expect(pr.innerHTML.includes('<span class="statuschip ok">运行中</span>'), 'run → ok 运行中').toBeTruthy()
 
   show(controller, 'dui-3')
-  assert.ok(pr.innerHTML.includes('<span class="statuschip warn">需注意</span>'), 'attn → warn 需注意')
+  expect(pr.innerHTML.includes('<span class="statuschip warn">需注意</span>'), 'attn → warn 需注意').toBeTruthy()
 
   show(controller, 'dui-2')
-  assert.ok(pr.innerHTML.includes('<span class="statuschip off">空闲</span>'), 'idle → off 空闲')
+  expect(pr.innerHTML.includes('<span class="statuschip off">空闲</span>'), 'idle → off 空闲').toBeTruthy()
 })
 
 test('unread-badge 条件渲染 + 内联 --na：非零才渲染（L2071），零时无徽标', () => {
@@ -130,23 +128,23 @@ test('unread-badge 条件渲染 + 内联 --na：非零才渲染（L2071），零
   const pr = ring()
 
   show(controller, 'dui-1')
-  assert.ok(pr.innerHTML.includes('<span class="unread-badge" style="--na: var(--a1);">3</span>'), 'unread=3 带内联 --na')
+  expect(pr.innerHTML.includes('<span class="unread-badge" style="--na: var(--a1);">3</span>'), 'unread=3 带内联 --na').toBeTruthy()
 
   show(controller, 'dui-2')
-  assert.ok(!pr.innerHTML.includes('unread-badge'), 'unread=0 无徽标')
+  expect(pr.innerHTML.includes('unread-badge'), 'unread=0 无徽标').not.toBeTruthy()
 })
 
 test('size=medium 时 show() no-op（L2066 档位守卫），未知 nodeId 也 no-op（nodeById 守卫）', () => {
   const medium = mountRing('medium')
   show(medium.controller, 'dui-1')
-  assert.ok(!ring().classList.contains('show'), 'medium 不呈现')
-  assert.equal(ring().innerHTML, '', '内容不写入')
+  expect(ring().classList.contains('show'), 'medium 不呈现').not.toBeTruthy()
+  expect(ring().innerHTML, '内容不写入').toBe('')
   medium.view.unmount()
 
   const expanded = mountRing()
   show(expanded.controller, 'nope')
-  assert.ok(!ring().classList.contains('show'), '未知 nodeId 不呈现')
-  assert.equal(ring().innerHTML, '', '内容不写入')
+  expect(ring().classList.contains('show'), '未知 nodeId 不呈现').not.toBeTruthy()
+  expect(ring().innerHTML, '内容不写入').toBe('')
 })
 
 test('data-pr-open click → onOpenNode(sessionId, projectId) 恰一次 + hide（类摘除）；data-pr-proj 同式 → onOpenProject', () => {
@@ -163,27 +161,27 @@ test('data-pr-open click → onOpenNode(sessionId, projectId) 恰一次 + hide�
   show(ref.current!, 'dui-1')
 
   fireEvent.click(document.querySelector('[data-pr-open]')!)
-  assert.deepEqual(onOpenNode.mock.calls, [['dui-1', 'dui']], 'onOpenNode 恰一次，参数 = (sessionId, projectId)')
-  assert.ok(!ring().classList.contains('show'), '两钮点击先 hide')
+  expect(onOpenNode.mock.calls, 'onOpenNode 恰一次，参数 = (sessionId, projectId)').toStrictEqual([['dui-1', 'dui']])
+  expect(ring().classList.contains('show'), '两钮点击先 hide').not.toBeTruthy()
 
   show(ref.current!, 'dui-1')
   fireEvent.click(document.querySelector('[data-pr-proj]')!)
-  assert.deepEqual(onOpenProject.mock.calls, [['dui']], 'onOpenProject 恰一次')
-  assert.ok(!ring().classList.contains('show'), '类摘除')
+  expect(onOpenProject.mock.calls, 'onOpenProject 恰一次').toStrictEqual([['dui']])
+  expect(ring().classList.contains('show'), '类摘除').not.toBeTruthy()
 })
 
 test('hideSoon 220ms 后 hide（L2097，fake timers）；重排定时器以最后一次为准', () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const { controller } = mountRing()
   show(controller, 'dui-1')
-  assert.ok(ring().classList.contains('show'))
+  expect(ring().classList.contains('show')).toBeTruthy()
 
   controller.hideSoon()
   act(() => { vi.advanceTimersByTime(219) })
-  assert.ok(ring().classList.contains('show'), '219ms 还在')
+  expect(ring().classList.contains('show'), '219ms 还在').toBeTruthy()
 
   act(() => { vi.advanceTimersByTime(1) })
-  assert.ok(!ring().classList.contains('show'), '220ms 摘除')
+  expect(ring().classList.contains('show'), '220ms 摘除').not.toBeTruthy()
 
   // 重排：第一次计时到 100ms 时再次 hideSoon，旧的被清掉
   show(controller, 'dui-1')
@@ -191,9 +189,9 @@ test('hideSoon 220ms 后 hide（L2097，fake timers）；重排定时器以最�
   act(() => { vi.advanceTimersByTime(100) })
   controller.hideSoon()
   act(() => { vi.advanceTimersByTime(219) })
-  assert.ok(ring().classList.contains('show'), '重排后 219ms 还在')
+  expect(ring().classList.contains('show'), '重排后 219ms 还在').toBeTruthy()
   act(() => { vi.advanceTimersByTime(1) })
-  assert.ok(!ring().classList.contains('show'), '重排后 220ms 摘除')
+  expect(ring().classList.contains('show'), '重排后 220ms 摘除').not.toBeTruthy()
 })
 
 test('pr 自身 mouseenter 清 hideSoon 定时器 / mouseleave hideSoon（L2100-2101，fake timers）', () => {
@@ -204,11 +202,11 @@ test('pr 自身 mouseenter 清 hideSoon 定时器 / mouseleave hideSoon（L2100-
   controller.hideSoon()
   fireEvent.mouseEnter(ring())
   act(() => { vi.advanceTimersByTime(500) })
-  assert.ok(ring().classList.contains('show'), '移入预览环本身：待摘定时器被清')
+  expect(ring().classList.contains('show'), '移入预览环本身：待摘定时器被清').toBeTruthy()
 
   fireEvent.mouseLeave(ring())
   act(() => { vi.advanceTimersByTime(220) })
-  assert.ok(!ring().classList.contains('show'), '移出预览环：220ms 后摘除')
+  expect(ring().classList.contains('show'), '移出预览环：220ms 后摘除').not.toBeTruthy()
 })
 
 test('hide() 立即摘类；hide 后再 show 位置重新初始化（可观察行为：style.left 被重写，L2098/L2078）', () => {
@@ -218,16 +216,16 @@ test('hide() 立即摘类；hide 后再 show 位置重新初始化（可观察�
 
   show(controller, 'dui-1')
   act(() => { vi.advanceTimersByTime(16) }) // spring 循环第一帧：写 left=620px / top=336px
-  assert.equal(ring().style.left, '620px', '首显定位 r0.width*0.62')
-  assert.equal(ring().style.top, '336px', '首显定位 r0.height*0.42')
+  expect(ring().style.left, '首显定位 r0.width*0.62').toBe('620px')
+  expect(ring().style.top, '首显定位 r0.height*0.42').toBe('336px')
 
   controller.hide()
-  assert.ok(!ring().classList.contains('show'), '立即摘类')
+  expect(ring().classList.contains('show'), '立即摘类').not.toBeTruthy()
   ring().style.left = '999px' // 模拟漂移：复位后是否重新初始化，看 left 是否被重写回 620
 
   show(controller, 'dui-1')
   act(() => { vi.advanceTimersByTime(16) })
-  assert.equal(ring().style.left, '620px', '重新 show 位置重新初始化（prHide 把 prX/prY 归零语义）')
+  expect(ring().style.left, '重新 show 位置重新初始化（prHide 把 prX/prY 归零语义）').toBe('620px')
 })
 
 test('外部摘 .show（nav 引擎 prHide 路径，useM3xNav 只摘类不复位）后再 show → 位置重新初始化（P2① 补偿分支 PreviewRing.tsx:123-126 直接钉住）', () => {
@@ -237,15 +235,15 @@ test('外部摘 .show（nav 引擎 prHide 路径，useM3xNav 只摘类不复位�
 
   show(controller, 'dui-1')
   act(() => { vi.advanceTimersByTime(16) })
-  assert.equal(ring().style.left, '620px')
+  expect(ring().style.left).toBe('620px')
   ring().style.left = '999px' // 漂移
   // 外部摘 .show（引擎 prHide：只摘类、不复位 spring 位置——与 controller.hide() 的归零路径不同源）
   ring().classList.remove('show')
-  assert.ok(!ring().classList.contains('show'))
+  expect(ring().classList.contains('show')).not.toBeTruthy()
 
   show(controller, 'dui-1')
   act(() => { vi.advanceTimersByTime(16) })
-  assert.equal(ring().style.left, '620px', 'show() 不可见时归零重初始化：left 被重写回 620')
+  expect(ring().style.left, 'show() 不可见时归零重初始化：left 被重写回 620').toBe('620px')
 })
 
 test('World 三级透传（World→Constellation→Node）+ World 内部闭环：真实 mouseenter 呈现预览环（SSOT L1966）', () => {
@@ -258,17 +256,17 @@ test('World 三级透传（World→Constellation→Node）+ World 内部闭环�
   )
 
   fireEvent.mouseEnter(nodeEl())
-  assert.ok(ring().classList.contains('show'), '节点 mouseenter → 预览环 .show')
-  assert.ok(ring().innerHTML.includes('<div class="pr-t" title="修复 Chat 流式 Markdown 抖动">'), '内容 = 悬停节点')
+  expect(ring().classList.contains('show'), '节点 mouseenter → 预览环 .show').toBeTruthy()
+  expect(ring().innerHTML.includes('<div class="pr-t" title="修复 Chat 流式 Markdown 抖动">'), '内容 = 悬停节点').toBeTruthy()
 
   fireEvent.mouseLeave(nodeEl())
-  assert.ok(ring().classList.contains('show'), 'mouseleave 走 hideSoon（220ms 后才摘）')
+  expect(ring().classList.contains('show'), 'mouseleave 走 hideSoon（220ms 后才摘）').toBeTruthy()
 })
 
 test('静态骨架：#previewRing 容器 aria-hidden="true"（SSOT L1138），detail 为空时无内容', () => {
   render(<PreviewRing projects={[DUI]} />)
   const pr = ring()
-  assert.equal(pr.getAttribute('aria-hidden'), 'true')
-  assert.equal(pr.innerHTML, '')
-  assert.ok(!pr.classList.contains('show'))
+  expect(pr.getAttribute('aria-hidden')).toBe('true')
+  expect(pr.innerHTML).toBe('')
+  expect(pr.classList.contains('show')).not.toBeTruthy()
 })
