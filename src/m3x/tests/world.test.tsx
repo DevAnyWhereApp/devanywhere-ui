@@ -1,9 +1,7 @@
 // src/m3x/tests/world.test.tsx —— 世界渲染 + 星尘（SSOT renderWorld L1979-2011 / nodeHTML L1922-1937 /
 // 星尘 IIFE L2885-2894）。期望 HTML 串是从 SSOT 模板逐字符手抄的（React 序列化形态：<use> 带闭合标签）；
 // 节点微漂的随机时长/delay 用确定性 rng（逐调用 0.5）钉值，全骨架比对时剥离。
-import assert from 'node:assert/strict'
-
-import { afterEach, beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { seededRandom } from '@/m3x/motion/seededRandom'
@@ -197,7 +195,7 @@ afterEach(() => {
 
 test('World：三星座九节点的骨架逐字符等于 SSOT renderWorld 模板（剥离随机微漂后）', () => {
   const actual = stripAnim(renderToStaticMarkup(<World constellations={WORLD} level={2} />))
-  assert.equal(actual, expectedWorldHtml())
+  expect(actual).toBe(expectedWorldHtml())
 })
 
 test('星座定位 4 值 + --ca 内联样式逐字符等于 VM（含小数宽度）', () => {
@@ -210,8 +208,8 @@ test('星座定位 4 值 + --ca 内联样式逐字符等于 VM（含小数宽度
       level={2}
     />,
   )
-  assert.ok(html.includes('<section class="constellation" data-proj="dui" style="left:3%;top:10%;width:52%;height:64%;--ca:var(--a1)">'))
-  assert.ok(html.includes('<section class="constellation" data-proj="p2p" style="left:35.33%;top:51.5%;width:29.33%;height:42.5%;--ca:var(--a5)">'))
+  expect(html.includes('<section class="constellation" data-proj="dui" style="left:3%;top:10%;width:52%;height:64%;--ca:var(--a1)">')).toBeTruthy()
+  expect(html.includes('<section class="constellation" data-proj="p2p" style="left:35.33%;top:51.5%;width:29.33%;height:42.5%;--ca:var(--a5)">')).toBeTruthy()
 })
 
 test('st class 三态映射 run/idle/attn；st-dot title 三态；unread-badge 非零才渲染', () => {
@@ -219,18 +217,18 @@ test('st class 三态映射 run/idle/attn；st-dot title 三态；unread-badge �
     renderToStaticMarkup(<World constellations={[{ ...DUI, sessions: [vm({ id: 'x', title: 't', provider: 'claude', st: 'idle', ...n })] }]} level={2} />)
 
   const run = one({ st: 'run', unread: 3 })
-  assert.ok(run.includes('class="node run"'), 'run class')
-  assert.ok(run.includes('<span class="st-dot" title="运行中"></span>'))
-  assert.ok(run.includes('<span class="unread-badge">3</span>'))
+  expect(run.includes('class="node run"'), 'run class').toBeTruthy()
+  expect(run.includes('<span class="st-dot" title="运行中"></span>')).toBeTruthy()
+  expect(run.includes('<span class="unread-badge">3</span>')).toBeTruthy()
 
   const attn = one({ st: 'attn', unread: 2 })
-  assert.ok(attn.includes('class="node attn"'), 'attn class')
-  assert.ok(attn.includes('<span class="st-dot" title="需注意"></span>'))
+  expect(attn.includes('class="node attn"'), 'attn class').toBeTruthy()
+  expect(attn.includes('<span class="st-dot" title="需注意"></span>')).toBeTruthy()
 
   const idle = one({ st: 'idle' })
-  assert.ok(idle.includes('class="node idle"'), 'idle class')
-  assert.ok(idle.includes('<span class="st-dot" title="空闲"></span>'))
-  assert.ok(!idle.includes('unread-badge'), 'unread=0 不渲染 unread-badge')
+  expect(idle.includes('class="node idle"'), 'idle class').toBeTruthy()
+  expect(idle.includes('<span class="st-dot" title="空闲"></span>')).toBeTruthy()
+  expect(idle.includes('unread-badge'), 'unread=0 不渲染 unread-badge').not.toBeTruthy()
 })
 
 test('节点微漂：animation-duration=(7.5+r*5)s、animation-delay=-r*8s，按 [duration, delay] 顺序取数', () => {
@@ -240,7 +238,7 @@ test('节点微漂：animation-duration=(7.5+r*5)s、animation-delay=-r*8s，按
     <World constellations={[{ ...DUI, sessions: [DUI.sessions[0]] }]} level={2} rng={() => seq[i++] ?? 0.5} />,
   )
   // (7.5+0.1*5).toFixed(1)='8.0'；(-0.2*8).toFixed(1)='-1.6'；duration 在 delay 之前（SSOT 取数顺序）
-  assert.ok(html.includes('style="left:5%;top:16%;--na:var(--a1);animation-duration:8.0s;animation-delay:-1.6s"'), html.slice(0, 400))
+  expect(html.includes('style="left:5%;top:16%;--na:var(--a1);animation-duration:8.0s;animation-delay:-1.6s"'), html.slice(0, 400)).toBeTruthy()
 })
 
 test('随机数消费：Stars 恰 136 次（每星 [left,top,delay,duration]）、World 恰每节点 2 次、先星后节点', () => {
@@ -248,10 +246,10 @@ test('随机数消费：Stars 恰 136 次（每星 [left,top,delay,duration]）�
   const starSeq = [0.1, 0.2, 0.3, 0.4]
   let si = 0
   const stars = renderToStaticMarkup(<Stars rng={() => starSeq[si++] ?? 0.5} />)
-  assert.ok(
+  expect(
     stars.includes('<span class="star" style="left:10.0%;top:20.0%;animation-delay:1.5s;animation-duration:5.6s"></span>'),
     stars,
-  )
+  ).toBeTruthy()
 
   let calls = 0
   const counting = () => {
@@ -259,11 +257,11 @@ test('随机数消费：Stars 恰 136 次（每星 [left,top,delay,duration]）�
     return 0.5
   }
   renderToStaticMarkup(<Stars rng={counting} />)
-  assert.equal(calls, 34 * 4, 'Stars 恰取 34×4 次')
+  expect(calls, 'Stars 恰取 34×4 次').toBe(34 * 4)
 
   calls = 0
   renderToStaticMarkup(<World constellations={WORLD} level={2} rng={counting} />)
-  assert.equal(calls, 9 * 2, 'World 恰每节点取 2 次')
+  expect(calls, 'World 恰每节点取 2 次').toBe(9 * 2)
 
   // 顺序钉：预算 136 恰好用完时节点才取数 → 星尘先于节点
   let budget = 136
@@ -272,11 +270,12 @@ test('随机数消费：Stars 恰 136 次（每星 [left,top,delay,duration]）�
     budget--
     return 0.5
   }
-  assert.throws(
+  expect(
     () => renderToStaticMarkup(<><Stars rng={budgeted} /><World constellations={WORLD} level={2} rng={budgeted} /></>),
+  ).toThrow(
     /节点先于星尘/,
   )
-  assert.equal(budget, 0, '星尘恰好用满 136 的预算')
+  expect(budget, '星尘恰好用满 136 的预算').toBe(0)
 })
 
 test('seededRandom：同 id 两次调用序列逐值相等；不同 id 序列不同；值域 [0,1)', () => {
@@ -284,22 +283,22 @@ test('seededRandom：同 id 两次调用序列逐值相等；不同 id 序列不
   const b = seededRandom('dui-1')
   const seqA = [a(), a(), a(), a()]
   const seqB = [b(), b(), b(), b()]
-  assert.deepEqual(seqA, seqB)
+  expect(seqA).toStrictEqual(seqB)
 
   const c = seededRandom('dui-2')
   const seqC = [c(), c(), c(), c()]
-  assert.notDeepEqual(seqA, seqC)
+  expect(seqA).not.toStrictEqual(seqC)
 
   for (const v of [...seqA, ...seqC]) {
-    assert.ok(v >= 0 && v < 1, `值域 [0,1): ${v}`)
+    expect(v >= 0 && v < 1, `值域 [0,1): ${v}`).toBeTruthy()
   }
 })
 
 test('星座轨道条：nav#constRail 是 #world 首位子元素，chip 序号/星座名/节点数逐字符等于 SSOT buildRail', () => {
   const html = renderToStaticMarkup(<World constellations={WORLD} level={2} />)
-  assert.ok(html.startsWith('<div id="world"><nav id="constRail" aria-label="星座快速跳转">'), '轨道条是 #world 的首位子元素')
+  expect(html.startsWith('<div id="world"><nav id="constRail" aria-label="星座快速跳转">'), '轨道条是 #world 的首位子元素').toBeTruthy()
   for (let i = 0; i < WORLD.length; i++) {
-    assert.ok(html.includes(railChip(WORLD[i], i)), `chip ${i}`)
+    expect(html.includes(railChip(WORLD[i], i)), `chip ${i}`).toBeTruthy()
   }
 })
 
@@ -314,10 +313,10 @@ test('轨道条色点：挂载后 .cd 的内联 background 等于星座 --ca 的
     const world = container.querySelector('#world')!
     const bands = world.querySelectorAll('.constellation')
     const dots = world.querySelectorAll<HTMLElement>('.crail-chip .cd')
-    assert.equal(dots.length, WORLD.length)
+    expect(dots.length).toBe(WORLD.length)
     dots.forEach((cd, i) => {
       const expected = getComputedStyle(bands[i]).getPropertyValue('--ca').trim()
-      assert.equal(cd.style.background, expected, `chip ${i} 的色点取同一计算属性`)
+      expect(cd.style.background, `chip ${i} 的色点取同一计算属性`).toBe(expected)
     })
     await act(async () => root.unmount())
   } finally {
@@ -355,17 +354,17 @@ test('轨道条色点语义（SSOT L2963-2964）：constellations 变化→以�
     const arr1 = [P2P, EB]
     const dots = () => Array.from(container.querySelectorAll<HTMLElement>('.crail-chip .cd')).map((d) => d.style.background)
     await act(async () => root.render(<World constellations={arr1} level={2} />))
-    assert.deepEqual(dots(), [THEME_CA.spring, THEME_CA.spring], '首挂按当时（spring）计算样式取色')
+    expect(dots(), '首挂按当时（spring）计算样式取色').toStrictEqual([THEME_CA.spring, THEME_CA.spring])
 
     // 主题单独切换：重渲染发生（effect 会跑），但 constellations 未变 → 不重建，色点保持
     theme = 'sky'
     await act(async () => root.render(<World constellations={arr1} level={2} />))
-    assert.deepEqual(dots(), [THEME_CA.spring, THEME_CA.spring], '主题单独变化不重建')
+    expect(dots(), '主题单独变化不重建').toStrictEqual([THEME_CA.spring, THEME_CA.spring])
 
     // constellations 变化 → 以「重建那一刻」（sky）的计算样式重取全部色点
     const arr2 = [...arr1]
     await act(async () => root.render(<World constellations={arr2} level={2} />))
-    assert.deepEqual(dots(), [THEME_CA.sky, THEME_CA.sky], '数组变化以当时计算样式重建')
+    expect(dots(), '数组变化以当时计算样式重建').toStrictEqual([THEME_CA.sky, THEME_CA.sky])
 
     await act(async () => root.unmount())
   } finally {
@@ -376,9 +375,9 @@ test('轨道条色点语义（SSOT L2963-2964）：constellations 变化→以�
 
 test('reduced-motion：matchMedia=reduce 时 Stars 返回 null，World 节点不带微漂内联样式', () => {
   stubReduce(true)
-  assert.equal(renderToStaticMarkup(<Stars />), '')
+  expect(renderToStaticMarkup(<Stars />)).toBe('')
   const html = renderToStaticMarkup(<World constellations={WORLD} level={2} />)
-  assert.ok(!html.includes('animation-duration'), 'RM 下不写 animation-duration')
-  assert.ok(!html.includes('animation-delay'), 'RM 下不写 animation-delay')
-  assert.ok(html.includes('<div id="world">'), '世界本体照常渲染')
+  expect(html.includes('animation-duration'), 'RM 下不写 animation-duration').not.toBeTruthy()
+  expect(html.includes('animation-delay'), 'RM 下不写 animation-delay').not.toBeTruthy()
+  expect(html.includes('<div id="world">'), '世界本体照常渲染').toBeTruthy()
 })

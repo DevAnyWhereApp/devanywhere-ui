@@ -1,12 +1,10 @@
 // src/m3x/tests/nav.test.tsx —— 缩放层级状态机 + trail + URL 路由（useM3xNav，任务 4）。
 // SSOT 出处：缩放状态机 L2150–2272（zoomShow/zoomHide/openProject/openNode/openTool/toCanvas/trail 绑定/setPane）、
 // URL 表（REFACTOR-PLAN §4.3）。过渡时序用假定时器钉住；层级唯一真值是 #canvas 的 data-level（补充说明 §1.5）。
-import assert from 'node:assert/strict'
-
 import { act, render } from '@testing-library/react'
 import { useEffect } from 'react'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
-import { afterEach, beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { L0TrailTop, L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
@@ -111,11 +109,11 @@ const trail2Btn = () => document.querySelector('#l1 [data-trail="2"]') as HTMLBu
 
 /** 三层的 show/zpre 与 data-level 一致（补充说明 §1.5 的不变量）。 */
 const assertConsistent = (lv: '0' | '1' | '2') => {
-  assert.equal(level(), lv)
-  assert.equal(l0().classList.contains('show'), lv === '0', `l0.show @ lv${lv}`)
-  assert.equal(l0().classList.contains('zpre'), false, `l0 无残留 zpre @ lv${lv}`)
-  assert.equal(l1().classList.contains('show'), lv === '1', `l1.show @ lv${lv}`)
-  assert.equal(l1().classList.contains('zpre'), false, `l1 无残留 zpre @ lv${lv}`)
+  expect(level()).toBe(lv)
+  expect(l0().classList.contains('show'), `l0.show @ lv${lv}`).toBe(lv === '0')
+  expect(l0().classList.contains('zpre'), `l0 无残留 zpre @ lv${lv}`).toBe(false)
+  expect(l1().classList.contains('show'), `l1.show @ lv${lv}`).toBe(lv === '1')
+  expect(l1().classList.contains('zpre'), `l1 无残留 zpre @ lv${lv}`).toBe(false)
 }
 
 beforeEach(() => {
@@ -130,29 +128,29 @@ const mockRect = (el: Element, r: { left: number; top: number; width: number; he
 
 test('URL / → lv2：data-level=2，l0/l1 都不显示', async () => {
   const { nav } = await mount(['/'])
-  assert.deepEqual(nav.route, { name: 'canvas' })
-  assert.equal(nav.level, 2)
+  expect(nav.route).toStrictEqual({ name: 'canvas' })
+  expect(nav.level).toBe(2)
   assertConsistent('2')
 })
 
 test('URL /project/dui → lv1 且选中 dui：l1.show，#l1ProjName 文本与 title 都是项目名', async () => {
   const { nav } = await mount(['/project/dui'])
-  assert.deepEqual(nav.route, { name: 'project', projectId: 'dui' })
-  assert.equal(nav.level, 1)
+  expect(nav.route).toStrictEqual({ name: 'project', projectId: 'dui' })
+  expect(nav.level).toBe(1)
   assertConsistent('1')
   const name = document.getElementById('l1ProjName')!
-  assert.equal(name.textContent, 'devanywhere-ui')
-  assert.equal(name.getAttribute('title'), 'devanywhere-ui')
+  expect(name.textContent).toBe('devanywhere-ui')
+  expect(name.getAttribute('title')).toBe('devanywhere-ui')
 })
 
 test('URL /session/dui-1 → lv0 instant：l0 直落显示（无入场预备态），l1 的隐形 flythrough 由 720ms 定时器收尾', async () => {
   vi.useFakeTimers()
   try {
     await mount([{ pathname: '/session/dui-1', state: { idx: 0 } }])
-    assert.equal(level(), '0')
-    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), 'l0 showInstant：立即显示且无 zpre')
-    assert.equal(document.getElementById('trailNode')!.textContent, '修复 Chat 流式 Markdown 抖动')
-    assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
+    expect(level()).toBe('0')
+    expect(l0().classList.contains('show') && !l0().classList.contains('zpre'), 'l0 showInstant：立即显示且无 zpre').toBeTruthy()
+    expect(document.getElementById('trailNode')!.textContent).toBe('修复 Chat 流式 Markdown 抖动')
+    expect(document.getElementById('trailProj')!.textContent).toBe('devanywhere-ui')
     // SSOT L2221-2222 原样：instant 也会让 l1 走一遍「先进后出」（被不透明的 l0 盖住，只剩收尾定时器）
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('0')
@@ -165,12 +163,12 @@ test('URL /project/dui/terminal → lv0 pane=term，trailNode 是工具名', asy
   vi.useFakeTimers()
   try {
     await mount(['/project/dui/terminal'])
-    assert.deepEqual(nav().route, { name: 'tool', projectId: 'dui', tool: 'terminal' })
-    assert.equal(level(), '0')
-    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), '工具直落 l0 showInstant')
-    assert.equal(nav().pane, 'term')
-    assert.equal(document.getElementById('trailNode')!.textContent, 'Terminal')
-    assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
+    expect(nav().route).toStrictEqual({ name: 'tool', projectId: 'dui', tool: 'terminal' })
+    expect(level()).toBe('0')
+    expect(l0().classList.contains('show') && !l0().classList.contains('zpre'), '工具直落 l0 showInstant').toBeTruthy()
+    expect(nav().pane).toBe('term')
+    expect(document.getElementById('trailNode')!.textContent).toBe('Terminal')
+    expect(document.getElementById('trailProj')!.textContent).toBe('devanywhere-ui')
     // l1 的隐形 flythrough 收尾（同 /session 直落，SSOT L2221-2222 / L2238-2239 原样）
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('0')
@@ -181,8 +179,8 @@ test('URL /project/dui/terminal → lv0 pane=term，trailNode 是工具名', asy
 
 test('URL /?settings=appearance：路由落到 canvas，query 不被路由吃掉', async () => {
   const { nav, search } = await mount(['/?settings=appearance'])
-  assert.deepEqual(nav.route, { name: 'canvas' })
-  assert.equal(search, '?settings=appearance')
+  expect(nav.route).toStrictEqual({ name: 'canvas' })
+  expect(search).toBe('?settings=appearance')
   assertConsistent('2')
 })
 
@@ -201,11 +199,11 @@ test('后退逐层退出：lv0 →back→ lv1（trail 语义 50%/45%）→back�
     await act(async () => vi.advanceTimersByTime(720)) // 直落的 l1 flythrough 收尾
     assertConsistent('0')
     await act(async () => h.go(-1))
-    assert.equal(level(), '1', '后退立即置 data-level（不等动画）')
-    assert.equal(l1().style.transformOrigin, '50% 45%', '后退到 L1 等同点 trail=1（zoomShow 50/45）')
+    expect(level(), '后退立即置 data-level（不等动画）').toBe('1')
+    expect(l1().style.transformOrigin, '后退到 L1 等同点 trail=1（zoomShow 50/45）').toBe('50% 45%')
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('1')
-    assert.equal(document.getElementById('l1ProjName')!.textContent, 'devanywhere-ui')
+    expect(document.getElementById('l1ProjName')!.textContent).toBe('devanywhere-ui')
 
     await act(async () => h.go(-1))
     await act(async () => vi.advanceTimersByTime(720))
@@ -222,7 +220,7 @@ test('history 空时后退不动作：第一条记录上 go(-1) 层级不变', a
     assertConsistent('2')
     await act(async () => h.go(-1))
     assertConsistent('2')
-    assert.equal(vi.getTimerCount(), 0, '没有动画被排出来')
+    expect(vi.getTimerCount(), '没有动画被排出来').toBe(0)
   } finally {
     vi.useRealTimers()
   }
@@ -237,7 +235,7 @@ test('前进 instant：后退到 lv1 再 go(1)，l0 无入场预备态地直落'
     assertConsistent('1')
     await act(async () => h.go(1))
     // instant 的判定特征：l0 立即有 .show 且没有 .zpre（此刻若是动画入场，必然挂着 zpre）
-    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), '前进按 instant 处理')
+    expect(l0().classList.contains('show') && !l0().classList.contains('zpre'), '前进按 instant 处理').toBeTruthy()
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('0')
   } finally {
@@ -252,9 +250,9 @@ test('openProject：push /project/dui，动画入场，缺省 origin 50%/40%', a
   try {
     await mount(['/'])
     await act(async () => nav().openProject('dui'))
-    assert.deepEqual(nav().route, { name: 'project', projectId: 'dui' })
-    assert.equal(level(), '1')
-    assert.equal(l1().style.transformOrigin, '50% 40%')
+    expect(nav().route).toStrictEqual({ name: 'project', projectId: 'dui' })
+    expect(level()).toBe('1')
+    expect(l1().style.transformOrigin).toBe('50% 40%')
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('1')
   } finally {
@@ -267,12 +265,12 @@ test('openNode：push /session/dui-1，2→0 时 l1 先进后出（flythrough）
   try {
     await mount(['/'])
     await act(async () => nav().openNode('dui-1'))
-    assert.deepEqual(nav().route, { name: 'session', sessionId: 'dui-1' })
-    assert.equal(level(), '0')
-    assert.equal(nav().pane, 'chat')
+    expect(nav().route).toStrictEqual({ name: 'session', sessionId: 'dui-1' })
+    expect(level()).toBe('0')
+    expect(nav().pane).toBe('chat')
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('0')
-    assert.equal(document.getElementById('trailNode')!.textContent, '修复 Chat 流式 Markdown 抖动')
+    expect(document.getElementById('trailNode')!.textContent).toBe('修复 Chat 流式 Markdown 抖动')
   } finally {
     vi.useRealTimers()
   }
@@ -283,11 +281,11 @@ test('openTool：接受 SSOT tid（term）与 URL 名（terminal）两种拼法�
   try {
     await mount(['/'])
     await act(async () => nav().openTool('term', 'dui'))
-    assert.deepEqual(nav().route, { name: 'tool', projectId: 'dui', tool: 'terminal' })
-    assert.equal(nav().pane, 'term')
+    expect(nav().route).toStrictEqual({ name: 'tool', projectId: 'dui', tool: 'terminal' })
+    expect(nav().pane).toBe('term')
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('0')
-    assert.equal(document.getElementById('trailNode')!.textContent, 'Terminal')
+    expect(document.getElementById('trailNode')!.textContent).toBe('Terminal')
   } finally {
     vi.useRealTimers()
   }
@@ -299,12 +297,12 @@ test('trail=2 点击：从 lv1 push / 并播退场动画；trail=1 点击：从 
     await mount(HISTORY, 2)
     // lv0 → trail=1 → lv1
     await act(async () => trail1Btn().click())
-    assert.deepEqual(nav().route, { name: 'project', projectId: 'dui' })
+    expect(nav().route).toStrictEqual({ name: 'project', projectId: 'dui' })
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('1')
     // lv1 → trail=2 → lv2
     await act(async () => trail2Btn().click())
-    assert.deepEqual(nav().route, { name: 'canvas' })
+    expect(nav().route).toStrictEqual({ name: 'canvas' })
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('2')
   } finally {
@@ -335,12 +333,12 @@ test('过渡中再导航 ②：L1→L0 后 100ms 内 →L1（trail=1），l1 的
     await act(async () => nav().openProject('dui'))
     await act(async () => nav().openNode('dui-1'))
     // 此刻 l1 处于「已 show + zpre、待 720ms 摘除」的退场预备态
-    assert.ok(l1().classList.contains('show') && l1().classList.contains('zpre'))
+    expect(l1().classList.contains('show') && l1().classList.contains('zpre')).toBeTruthy()
     await act(async () => vi.advanceTimersByTime(100))
     await act(async () => trail1Btn().click())
     await act(async () => vi.advanceTimersByTime(1000))
     assertConsistent('1')
-    assert.equal(l0().style.transformOrigin, '50% 50%', 'l0 退场按 SSOT 缺省 origin')
+    expect(l0().style.transformOrigin, 'l0 退场按 SSOT 缺省 origin').toBe('50% 50%')
   } finally {
     vi.useRealTimers()
   }
@@ -369,8 +367,8 @@ test('过渡中再导航 ④：L0→L1→L2 各间隔 100ms，终态 lv2、两�
     await act(async () => vi.advanceTimersByTime(100))
     // 中间态只钉 data-level 与 l1 的稳定显示（l0 的退场定时器还没走完，show 还挂着——终态才要求一致；
     // l1 的「退场预备态恢复」在 ② 里钉）
-    assert.equal(level(), '1')
-    assert.ok(l1().classList.contains('show') && !l1().classList.contains('zpre'), 'l1 从退场预备态恢复为稳定显示')
+    expect(level()).toBe('1')
+    expect(l1().classList.contains('show') && !l1().classList.contains('zpre'), 'l1 从退场预备态恢复为稳定显示').toBeTruthy()
     await act(async () => nav().toCanvas())
     await act(async () => vi.advanceTimersByTime(1000))
     assertConsistent('2')
@@ -392,19 +390,19 @@ test('origin：openProject 无 originEl 缺省 50%/40%；有 originEl 按其中�
     // 中心 (900, 450)：ox=90、oy=90，无需钳制（每次先 instant 回 L2，让 l1 重新入场）
     mockRect(originEl, { left: 860, top: 430, width: 80, height: 40 })
     await act(async () => nav().openProject('dui', originEl))
-    assert.equal(l1().style.transformOrigin, '90% 90%')
+    expect(l1().style.transformOrigin).toBe('90% 90%')
 
     // 中心 (1500, 1000)：ox=150、oy=200 → 钳到 92/92
     await act(async () => nav().toCanvas({ instant: true }))
     mockRect(originEl, { left: 1460, top: 980, width: 80, height: 40 })
     await act(async () => nav().openProject('dui', originEl))
-    assert.equal(l1().style.transformOrigin, '92% 92%')
+    expect(l1().style.transformOrigin).toBe('92% 92%')
 
     // 中心 (-200, -100)：都钳到下限 8
     await act(async () => nav().toCanvas({ instant: true }))
     mockRect(originEl, { left: -240, top: -120, width: 80, height: 40 })
     await act(async () => nav().openProject('dui', originEl))
-    assert.equal(l1().style.transformOrigin, '8% 8%')
+    expect(l1().style.transformOrigin).toBe('8% 8%')
   } finally {
     vi.useRealTimers()
   }
@@ -420,7 +418,7 @@ test('origin：openNode 相对 canvas（不是 world）计算节点中心并钳�
     // 中心 (640, 100)：ox=50、oy=12.5
     mockRect(node, { left: 560, top: 80, width: 160, height: 40 })
     await act(async () => nav().openNode('dui-1'))
-    assert.equal(l0().style.transformOrigin, '50% 12.5%')
+    expect(l0().style.transformOrigin).toBe('50% 12.5%')
   } finally {
     vi.useRealTimers()
   }
@@ -448,7 +446,7 @@ test('RM：zoomHide 的摘除定时器在 30ms 触发；非 RM 在 720ms', async
     await act(async () => nav().openProject('dui'))
     await act(async () => nav().toCanvas())
     await act(async () => vi.advanceTimersByTime(29))
-    assert.ok(l1().classList.contains('show'), '29ms 时还在退场预备态')
+    expect(l1().classList.contains('show'), '29ms 时还在退场预备态').toBeTruthy()
     await act(async () => vi.advanceTimersByTime(1))
     assertConsistent('2')
 
@@ -457,7 +455,7 @@ test('RM：zoomHide 的摘除定时器在 30ms 触发；非 RM 在 720ms', async
     await act(async () => nav().openProject('dui'))
     await act(async () => nav().toCanvas())
     await act(async () => vi.advanceTimersByTime(30))
-    assert.ok(l1().classList.contains('show'), '非 RM 30ms 不摘除')
+    expect(l1().classList.contains('show'), '非 RM 30ms 不摘除').toBeTruthy()
     await act(async () => vi.advanceTimersByTime(690))
     assertConsistent('2')
   } finally {
@@ -470,11 +468,11 @@ test('RM：zoomHide 的摘除定时器在 30ms 触发；非 RM 在 720ms', async
 
 test('setPane：返回的 pane 状态被驱动（.l0pane 容器随任务 7 移植，这里不依赖它）', async () => {
   await mount(['/project/dui/terminal'])
-  assert.equal(nav().pane, 'term')
+  expect(nav().pane).toBe('term')
   await act(async () => nav().setPane('files'))
-  assert.equal(nav().pane, 'files')
+  expect(nav().pane).toBe('files')
   await act(async () => nav().setPane('chat'))
-  assert.equal(nav().pane, 'chat')
+  expect(nav().pane).toBe('chat')
 })
 
 // ---------------- 修复轮 1（评审 I1 / I2） ----------------
@@ -490,15 +488,17 @@ test('修复轮 1 I1：POP 回到首条（无 idx）历史记录按后退处理�
     assertConsistent('1')
     // 首条记录没有 idx：只可能是后退（它在栈底）→ 必须播退场动画（§4.3）
     await act(async () => h.go(-1))
-    assert.equal(level(), '2', '后退立即置 data-level')
-    assert.ok(l1().classList.contains('show') && l1().classList.contains('zpre'),
-      'l1 应处于退场预备态（播退场动画）；按 instant 处理会直接摘成无 show/zpre')
+    expect(level(), '后退立即置 data-level').toBe('2')
+    expect(
+      l1().classList.contains('show') && l1().classList.contains('zpre'),
+      'l1 应处于退场预备态（播退场动画）；按 instant 处理会直接摘成无 show/zpre',
+    ).toBeTruthy()
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('2')
     // 无 idx 记录的 idxRef 已归位到 0：此后前进到 idx1 仍按 instant 直落
     await act(async () => h.go(1))
-    assert.equal(level(), '1')
-    assert.ok(l1().classList.contains('show') && !l1().classList.contains('zpre'), '前进到项目按 instant 直落')
+    expect(level()).toBe('1')
+    expect(l1().classList.contains('show') && !l1().classList.contains('zpre'), '前进到项目按 instant 直落').toBeTruthy()
   } finally {
     vi.useRealTimers()
   }
@@ -514,10 +514,10 @@ test('修复轮 1 I2：会话不在已加载列表里（列表非空）→ 解�
     // 旧数据层的深链查找完成（App 的 composeConstellations 把合成条目 + 会话拼进 VM 列表）：
     // 引擎的重放必须还挂着，且按 instant 进会话
     await rerenderWith(VMS)
-    assert.equal(level(), '0', '解析结果到达后重放进入会话')
-    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), '重放按 instant（无入场预备态）')
-    assert.equal(document.getElementById('trailNode')!.textContent, '修复 Chat 流式 Markdown 抖动')
-    assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
+    expect(level(), '解析结果到达后重放进入会话').toBe('0')
+    expect(l0().classList.contains('show') && !l0().classList.contains('zpre'), '重放按 instant（无入场预备态）').toBeTruthy()
+    expect(document.getElementById('trailNode')!.textContent).toBe('修复 Chat 流式 Markdown 抖动')
+    expect(document.getElementById('trailProj')!.textContent).toBe('devanywhere-ui')
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('0')
   } finally {
@@ -539,17 +539,17 @@ test('修复轮 1 I2：composeConstellations——深链解析的合成项目不
   const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
 
   const composed = composeConstellations([p2pProject], synth, session, opts)
-  assert.deepEqual(composed.map((c) => c.id), ['p2p', 'dui'])
-  assert.equal(composed[1].sessions.length, 1)
-  assert.equal(composed[1].sessions[0].id, 'dui-1')
-  assert.equal(composed[1].sessions[0].title, 'settled/pending 双段缓存')
+  expect(composed.map((c) => c.id)).toStrictEqual(['p2p', 'dui'])
+  expect(composed[1].sessions.length).toBe(1)
+  expect(composed[1].sessions[0].id).toBe('dui-1')
+  expect(composed[1].sessions[0].title).toBe('settled/pending 双段缓存')
 
   // 会话的所属项目已在分页里：不注入第二条
   const inList = composeConstellations([duiProject, p2pProject], synth, session, opts)
-  assert.deepEqual(inList.map((c) => c.id), ['dui', 'p2p'])
+  expect(inList.map((c) => c.id)).toStrictEqual(['dui', 'p2p'])
 
   // 无解析结果（selectedProject/selectedSession 缺省）：原样返回
-  assert.deepEqual(composeConstellations([p2pProject], null, null, opts).map((c) => c.id), ['p2p'])
+  expect(composeConstellations([p2pProject], null, null, opts).map((c) => c.id)).toStrictEqual(['p2p'])
 })
 
 // ---------------- 修复轮 2（复审 I2 主场景 + Minor 注释重复） ----------------
@@ -572,14 +572,14 @@ const duiOldSession: ProjectSession = {
 test('修复轮 2 I2：composeConstellations 主场景——项目已加载、会话超出首屏分页：把会话补进该项目的 sessions（不造重复星座）；会话已在首屏时不重复注入', () => {
   const opts = { isRunning: () => false, attention: new Set<string>(), layout: { nodes: {}, projects: {} } }
   const composed = composeConstellations([duiRaw, p2pRaw], duiRaw, duiOldSession, opts)
-  assert.deepEqual(composed.map((c) => c.id), ['dui', 'p2p'], '不造重复星座')
-  assert.deepEqual(composed[0].sessions.map((s) => s.id), ['dui-1', 'dui-old'])
-  assert.equal(composed[0].sessions[1].title, '分页外的旧会话')
-  assert.equal(composed[0].sessions[0].title, '首屏第一条')
+  expect(composed.map((c) => c.id), '不造重复星座').toStrictEqual(['dui', 'p2p'])
+  expect(composed[0].sessions.map((s) => s.id)).toStrictEqual(['dui-1', 'dui-old'])
+  expect(composed[0].sessions[1].title).toBe('分页外的旧会话')
+  expect(composed[0].sessions[0].title).toBe('首屏第一条')
 
   // 会话已在首屏（普通深链命中 / ws 已补）：不重复注入
   const dup = composeConstellations([duiRaw, p2pRaw], duiRaw, { ...duiOldSession, id: 'dui-1' }, opts)
-  assert.deepEqual(dup[0].sessions.map((s) => s.id), ['dui-1'])
+  expect(dup[0].sessions.map((s) => s.id)).toStrictEqual(['dui-1'])
 })
 
 test('修复轮 2 I2：主场景端到端——解析结果（selectedProject=已加载项目 + selectedSession）到达后立刻 instant 落 L0，不等下一轮数据刷新', async () => {
@@ -592,10 +592,10 @@ test('修复轮 2 I2：主场景端到端——解析结果（selectedProject=�
     await act(async () => vi.advanceTimersByTime(720)) // 解析前会话不可见：先按未知落 L2（fallback 挂起）
     assertConsistent('2')
     await rerenderWith(post)
-    assert.equal(level(), '0', '解析完成立刻 instant 落 L0')
-    assert.ok(l0().classList.contains('show') && !l0().classList.contains('zpre'), '重放按 instant（无入场预备态）')
-    assert.equal(document.getElementById('trailNode')!.textContent, '分页外的旧会话')
-    assert.equal(document.getElementById('trailProj')!.textContent, 'devanywhere-ui')
+    expect(level(), '解析完成立刻 instant 落 L0').toBe('0')
+    expect(l0().classList.contains('show') && !l0().classList.contains('zpre'), '重放按 instant（无入场预备态）').toBeTruthy()
+    expect(document.getElementById('trailNode')!.textContent).toBe('分页外的旧会话')
+    expect(document.getElementById('trailProj')!.textContent).toBe('devanywhere-ui')
     await act(async () => vi.advanceTimersByTime(720))
     assertConsistent('0')
   } finally {
@@ -615,9 +615,9 @@ test('修复轮 3 N1：并入基底以 projects 里对应的项目为源——se
     sessions: [], sessionMeta: { hasMore: false, total: 0 },
   }
   const composed = composeConstellations([duiRaw, p2pRaw], synth, duiOldSession, opts)
-  assert.deepEqual(composed.map((c) => c.id), ['dui', 'p2p'])
-  assert.deepEqual(composed[0].sessions.map((s) => s.id), ['dui-1', 'dui-old'], '原有首屏会话不被快照条目挤掉')
-  assert.equal(composed[0].sessions[1].title, '分页外的旧会话')
+  expect(composed.map((c) => c.id)).toStrictEqual(['dui', 'p2p'])
+  expect(composed[0].sessions.map((s) => s.id), '原有首屏会话不被快照条目挤掉').toStrictEqual(['dui-1', 'dui-old'])
+  expect(composed[0].sessions[1].title).toBe('分页外的旧会话')
 })
 
 test('修复轮 3 N2：查找失败的占位条目（hook L994–999，无 createdAt/lastActivity 键）不是会话证据——不注入，引擎维持 L2', () => {
@@ -625,9 +625,9 @@ test('修复轮 3 N2：查找失败的占位条目（hook L994–999，无 creat
   // 与 hook L994–999 同构：只有四个键，没有 createdAt / lastActivity
   const placeholder: ProjectSession = { id: 'dui-ghost', __provider: 'claude', __projectId: 'dui', summary: '' }
   const composed = composeConstellations([duiRaw, p2pRaw], duiRaw, placeholder, opts)
-  assert.deepEqual(composed.map((c) => c.id), ['dui', 'p2p'])
-  assert.deepEqual(composed[0].sessions.map((s) => s.id), ['dui-1'], '占位不得成为幽灵会话')
-  assert.ok(!composed.some((c) => c.sessions.some((s) => s.id === 'dui-ghost')))
+  expect(composed.map((c) => c.id)).toStrictEqual(['dui', 'p2p'])
+  expect(composed[0].sessions.map((s) => s.id), '占位不得成为幽灵会话').toStrictEqual(['dui-1'])
+  expect(composed.some((c) => c.sessions.some((s) => s.id === 'dui-ghost'))).not.toBeTruthy()
 })
 
 test('修复轮 3 N2：端到端——未知会话 id 的占位到达后层级保持 L2（不落 L0 幽灵会话）', async () => {
@@ -641,9 +641,9 @@ test('修复轮 3 N2：端到端——未知会话 id 的占位到达后层级�
     await act(async () => vi.advanceTimersByTime(720)) // 解析前按未知落 L2（fallback 挂起）
     assertConsistent('2')
     await rerenderWith(post)
-    assert.equal(level(), '2', '占位不是会话：维持 L2（引擎未知 id 口径）')
+    expect(level(), '占位不是会话：维持 L2（引擎未知 id 口径）').toBe('2')
     assertConsistent('2')
-    assert.ok(!post.some((c) => c.sessions.some((s) => s.id === 'dui-ghost')), 'VM 列表里没有多出来的占位会话')
+    expect(post.some((c) => c.sessions.some((s) => s.id === 'dui-ghost')), 'VM 列表里没有多出来的占位会话').not.toBeTruthy()
   } finally {
     vi.useRealTimers()
   }

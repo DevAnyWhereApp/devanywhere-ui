@@ -3,11 +3,9 @@
 // 逐字符手抄的（React 序列化形态：<use> 带闭合标签、无值属性写 =""）；详情态由真实 click 驱动
 // 组件内部 state（l1.project「走引擎」同一纪律，不手写 class 冒充）；panein 重启只写 style，
 // 不进比对（对账里由 harness 的 freeze() 经 getAnimations().finish() 推到终态）。
-import assert from 'node:assert/strict'
-
 import { fireEvent, render } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 
 import { OrbitView } from '@/m3x/shell/OrbitView'
 import { FIXED_TOOLS, type ConstellationVM, type NodeVM, type ToolVM } from '@/m3x/viewmodels'
@@ -95,36 +93,36 @@ beforeEach(() => {
 // ---------------- 测试 ----------------
 
 test('OrbitView：#orbit 骨架逐字符等于 SSOT renderOrbit（L2103-2132）+ 静态骨架（L1123-1129）', () => {
-  assert.equal(renderToStaticMarkup(<OrbitView constellations={[DUI]} />), orbitHtml([DUI]))
+  expect(renderToStaticMarkup(<OrbitView constellations={[DUI]} />)).toBe(orbitHtml([DUI]))
 })
 
 test('orb-node 逐元素：st class、run 加 lg、--na、title、unread-badge 非零才渲染（L2109-2114）', () => {
   const html = renderToStaticMarkup(<OrbitView constellations={[DUI]} />)
-  assert.ok(html.includes('<button class="orb-node run lg" data-orb="dui-1" style="--na:var(--a1)" title="修复 Chat 流式 Markdown 抖动">'), 'run → lg 追加')
-  assert.ok(html.includes('<button class="orb-node idle" data-orb="dui-2" style="--na:var(--a2)" title="升级 Vite 到 7.0">'), 'idle 无 lg')
-  assert.ok(html.includes('<button class="orb-node attn" data-orb="dui-3" style="--na:var(--a3)" title="重构 Quick Settings 抽屉">'), 'attn 无 lg')
-  assert.equal((html.match(/unread-badge/g) ?? []).length, 2, 'dui-1（3）与 dui-3（2）有徽标，dui-2（0）没有')
+  expect(html.includes('<button class="orb-node run lg" data-orb="dui-1" style="--na:var(--a1)" title="修复 Chat 流式 Markdown 抖动">'), 'run → lg 追加').toBeTruthy()
+  expect(html.includes('<button class="orb-node idle" data-orb="dui-2" style="--na:var(--a2)" title="升级 Vite 到 7.0">'), 'idle 无 lg').toBeTruthy()
+  expect(html.includes('<button class="orb-node attn" data-orb="dui-3" style="--na:var(--a3)" title="重构 Quick Settings 抽屉">'), 'attn 无 lg').toBeTruthy()
+  expect((html.match(/unread-badge/g) ?? []).length, 'dui-1（3）与 dui-3（2）有徽标，dui-2（0）没有').toBe(2)
 })
 
 test('orb-tools 五件：icon / accent / title=`名 · sub` 逐字符等于 SSOT TOOLS 字面量（L2117-2119）', () => {
   const html = renderToStaticMarkup(<OrbitView constellations={[DUI]} />)
-  assert.ok(html.includes('<div class="orb-tools">'))
-  for (const t of FIXED_TOOLS) assert.ok(html.includes(orbTool(t)), `工具 ${t.id}`)
-  assert.equal((html.match(/class="orb-tool"/g) ?? []).length, 5, '每项目五枚工具')
+  expect(html.includes('<div class="orb-tools">')).toBeTruthy()
+  for (const t of FIXED_TOOLS) expect(html.includes(orbTool(t)), `工具 ${t.id}`).toBeTruthy()
+  expect((html.match(/class="orb-tool"/g) ?? []).length, '每项目五枚工具').toBe(5)
 })
 
 test('orb-node click → 详情面板：.empty 移除、容器 --na、innerHTML 逐字符等于 orbitDetail（L2133-2145）、空态文案消失', () => {
   render(<OrbitView constellations={[DUI]} />)
   const d = document.getElementById('orbitDetail')!
-  assert.ok(d.classList.contains('empty'), '初始空态')
+  expect(d.classList.contains('empty'), '初始空态').toBeTruthy()
 
   fireEvent.click(document.querySelector('[data-orb="dui-1"]')!)
 
-  assert.ok(!d.classList.contains('empty'), '.empty 移除')
-  assert.equal(d.style.getPropertyValue('--na'), 'var(--a1)', '容器 --na 取节点 accent')
-  assert.equal(d.innerHTML, odDetail(DUI.sessions[0], DUI))
-  assert.ok(!d.textContent!.includes('轨道视图 = 空间画布的一维投影'), '空态文案消失')
-  assert.ok(d.querySelector('[data-od-open]')!.textContent!.includes('zoom 进入'), 'od-open 按钮与文案')
+  expect(d.classList.contains('empty'), '.empty 移除').not.toBeTruthy()
+  expect(d.style.getPropertyValue('--na'), '容器 --na 取节点 accent').toBe('var(--a1)')
+  expect(d.innerHTML).toBe(odDetail(DUI.sessions[0], DUI))
+  expect(d.textContent!.includes('轨道视图 = 空间画布的一维投影'), '空态文案消失').not.toBeTruthy()
+  expect(d.querySelector('[data-od-open]')!.textContent!.includes('zoom 进入'), 'od-open 按钮与文案').toBeTruthy()
 })
 
 test('statuschip 三态映射表逐态断言：run→ok 运行中 / attn→warn 需注意 / idle→off 空闲（L2140）', () => {
@@ -132,13 +130,13 @@ test('statuschip 三态映射表逐态断言：run→ok 运行中 / attn→warn 
   const d = document.getElementById('orbitDetail')!
 
   fireEvent.click(document.querySelector('[data-orb="dui-1"]')!)
-  assert.ok(d.innerHTML.includes('<span class="statuschip ok">运行中</span>'), 'run → ok 运行中')
+  expect(d.innerHTML.includes('<span class="statuschip ok">运行中</span>'), 'run → ok 运行中').toBeTruthy()
 
   fireEvent.click(document.querySelector('[data-orb="dui-3"]')!)
-  assert.ok(d.innerHTML.includes('<span class="statuschip warn">需注意</span>'), 'attn → warn 需注意')
+  expect(d.innerHTML.includes('<span class="statuschip warn">需注意</span>'), 'attn → warn 需注意').toBeTruthy()
 
   fireEvent.click(document.querySelector('[data-orb="dui-2"]')!)
-  assert.ok(d.innerHTML.includes('<span class="statuschip off">空闲</span>'), 'idle → off 空闲')
+  expect(d.innerHTML.includes('<span class="statuschip off">空闲</span>'), 'idle → off 空闲').toBeTruthy()
 })
 
 test('od-open click → onOpenNode(sessionId, projectId) 恰一次（L2143 的 openNode(n,p)）', () => {
@@ -148,7 +146,7 @@ test('od-open click → onOpenNode(sessionId, projectId) 恰一次（L2143 的 o
   fireEvent.click(document.querySelector('[data-orb="dui-1"]')!)
   fireEvent.click(document.querySelector('[data-od-open]')!)
 
-  assert.deepEqual(onOpenNode.mock.calls, [['dui-1', 'dui']])
+  expect(onOpenNode.mock.calls).toStrictEqual([['dui-1', 'dui']])
 })
 
 test('orb-tool click → onOpenTool(toolId, 第一个星座 id)（L2130 的 openTool(id, PROJECTS[0])）', () => {
@@ -158,9 +156,9 @@ test('orb-tool click → onOpenTool(toolId, 第一个星座 id)（L2130 的 open
   fireEvent.click(document.querySelector('[data-orbtool="git"]')!)
   fireEvent.click(document.querySelector('[data-orbtool="term"]')!)
 
-  assert.deepEqual(onOpenTool.mock.calls, [['git', 'dui'], ['term', 'dui']])
+  expect(onOpenTool.mock.calls).toStrictEqual([['git', 'dui'], ['term', 'dui']])
 })
 
 test('0 项目：#orbitRow 无行（轨道壳与空态详情照留，L2104 的 row 原样）', () => {
-  assert.equal(renderToStaticMarkup(<OrbitView constellations={[]} />), orbitHtml([]))
+  expect(renderToStaticMarkup(<OrbitView constellations={[]} />)).toBe(orbitHtml([]))
 })

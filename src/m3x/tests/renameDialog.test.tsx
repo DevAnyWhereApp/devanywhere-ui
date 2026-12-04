@@ -3,11 +3,9 @@
 // 且全选（autofocus+select，sup-02 openSup 同款）；保存（Enter / #renameSave）走既有 renameSessionPure
 // 消费链恰一次；空草稿 / 失败分支对齐纯函数既有语义（失败保留对话框）；取消 / scrim / Esc 关闭不保存；
 // 接线：Node 菜单 rename → 对话框开且预填该节点标题（Node.tsx article title 同口径：title（项目名））。
-import assert from 'node:assert/strict'
-
 import { act, fireEvent, render } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import type { TFunction } from 'i18next'
 
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
@@ -52,8 +50,9 @@ const t = ((key: string, fallback?: string) => fallback ?? key) as unknown as TF
 
 test('#dlgRename DOM 与 sup-02 L544-555 逐属性对齐（renderToStaticMarkup = 手抄期望串）', () => {
   const html = renderToStaticMarkup(<RenameDialog open title={PREFILL} />)
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     // 手抄自 sup-02 L544-555，序列化形态按 renderToStaticMarkup 约定（同 nodeMenu.test 的手抄约定）：
     // data-dlg-close 裸属性 → data-dlg-close=""；void 元素 <input> 带自闭合；input 的 value 被
     // 序列化器挪到末尾（属性集与 sup-02 逐个一致，HTML 属性顺序无语义）。
@@ -72,23 +71,23 @@ test('#dlgRename DOM 与 sup-02 L544-555 逐属性对齐（renderToStaticMarkup 
     + '</div>'
     + '<div class="dlg-actions"><button class="btn btn-text" data-dlg-close="">取消</button><button class="btn btn-filled" id="renameSave">保存</button></div>'
     + '</div>'
-    + '</div>',
-  )
+    + '</div>')
+  
 })
 
 test('关态：.dialog-layer 不带 open（display:none 由切片 CSS 承担，DOM 其余部分不变）', () => {
   const html = renderToStaticMarkup(<RenameDialog title={PREFILL} />)
-  assert.ok(html.startsWith('<div class="dialog-layer" id="dlgRename">'), html)
-  assert.ok(!html.includes('dialog-layer open'))
+  expect(html.startsWith('<div class="dialog-layer" id="dlgRename">'), html).toBeTruthy()
+  expect(html.includes('dialog-layer open')).not.toBeTruthy()
 })
 
 test('打开即预填当前标题并全选（autofocus + select，sup-02 openSup 的 focus+select 同款）', () => {
   render(<RenameDialog open title={PREFILL} />)
   const field = document.getElementById('renameField') as HTMLInputElement
-  assert.equal(field.value, PREFILL, '预填当前标题')
-  assert.equal(document.activeElement, field, '焦点在输入框')
-  assert.equal(field.selectionStart, 0, '全选起点')
-  assert.equal(field.selectionEnd, field.value.length, '全选终点')
+  expect(field.value, '预填当前标题').toBe(PREFILL)
+  expect(document.activeElement, '焦点在输入框').toBe(field)
+  expect(field.selectionStart, '全选起点').toBe(0)
+  expect(field.selectionEnd, '全选终点').toBe(field.value.length)
 })
 
 test('组件级动作：Enter 与 #renameSave 各派发一次 onSave（带编辑后的草稿）；Esc 只派发 onCancel', () => {
@@ -99,19 +98,19 @@ test('组件级动作：Enter 与 #renameSave 各派发一次 onSave（带编辑
 
   fireEvent.change(field, { target: { value: '新草稿' } })
   fireEvent.keyDown(field, { key: 'Enter' })
-  assert.deepEqual(onSave.mock.calls, [['新草稿']], 'Enter → onSave(草稿) 恰一次')
-  assert.equal(onCancel.mock.calls.length, 0)
+  expect(onSave.mock.calls, 'Enter → onSave(草稿) 恰一次').toStrictEqual([['新草稿']])
+  expect(onCancel.mock.calls.length).toBe(0)
 
   fireEvent.click(document.getElementById('renameSave')!)
-  assert.deepEqual(onSave.mock.calls, [['新草稿'], ['新草稿']], '#renameSave → onSave 恰一次')
+  expect(onSave.mock.calls, '#renameSave → onSave 恰一次').toStrictEqual([['新草稿'], ['新草稿']])
 
   fireEvent.keyDown(field, { key: 'Escape' })
-  assert.deepEqual(onCancel.mock.calls, [[]], 'Esc → onCancel（不保存）')
-  assert.equal(onSave.mock.calls.length, 2)
+  expect(onCancel.mock.calls, 'Esc → onCancel（不保存）').toStrictEqual([[]])
+  expect(onSave.mock.calls.length).toBe(2)
 
   fireEvent.click(document.querySelector('#dlgRename .dlg-scrim')!)
   fireEvent.click(view.container.querySelector('.dlg-actions .btn-text')!)
-  assert.equal(onCancel.mock.calls.length, 3, 'scrim 与取消钮各一次 onCancel')
+  expect(onCancel.mock.calls.length, 'scrim 与取消钮各一次 onCancel').toBe(3)
 })
 
 // ---------------- B. 接线（Node 菜单 rename → useCanvasActions → renameSessionPure 既有链） ----------------
@@ -182,9 +181,9 @@ const openRenameViaMenu = async () => {
 test('接线：Node 菜单 rename → 对话框开且预填该节点标题（title（项目名），Node article title 同口径）', async () => {
   await renderHarness(defaultDeps())
   await openRenameViaMenu()
-  assert.equal(renameDlg().classList.contains('open'), true, '对话框已开')
-  assert.equal(renameField().value, PREFILL, '预填该节点标题')
-  assert.equal(document.activeElement, renameField(), '焦点在输入框')
+  expect(renameDlg().classList.contains('open'), '对话框已开').toBe(true)
+  expect(renameField().value, '预填该节点标题').toBe(PREFILL)
+  expect(document.activeElement, '焦点在输入框').toBe(renameField())
 })
 
 test('保存（#renameSave）走 renameSessionPure 恰一次：trim 后调 api，onRenamed 收到 trimmed，成功后关', async () => {
@@ -197,9 +196,9 @@ test('保存（#renameSave）走 renameSessionPure 恰一次：trim 后调 api�
   await act(async () => {
     fireEvent.click(document.getElementById('renameSave')!)
   })
-  assert.deepEqual(renameSession.mock.calls, [['dui-1', PREFILL]], 'renameSessionPure → api.renameSession 恰一次（trim 后）')
-  assert.deepEqual(onRenamed.mock.calls, [['dui-1', PREFILL]], '成功后回调 onRenamed（数据层刷新注入）')
-  assert.equal(renameDlg().classList.contains('open'), false, '成功后关闭')
+  expect(renameSession.mock.calls, 'renameSessionPure → api.renameSession 恰一次（trim 后）').toStrictEqual([['dui-1', PREFILL]])
+  expect(onRenamed.mock.calls, '成功后回调 onRenamed（数据层刷新注入）').toStrictEqual([['dui-1', PREFILL]])
+  expect(renameDlg().classList.contains('open'), '成功后关闭').toBe(false)
 })
 
 test('Enter 保存与保存钮同一条链：恰一次调用、成功后关', async () => {
@@ -210,8 +209,8 @@ test('Enter 保存与保存钮同一条链：恰一次调用、成功后关', as
   await act(async () => {
     fireEvent.keyDown(renameField(), { key: 'Enter' })
   })
-  assert.deepEqual(renameSession.mock.calls, [['dui-1', PREFILL]], 'Enter → 同一条 renameSessionPure 链')
-  assert.equal(renameDlg().classList.contains('open'), false, '成功后关闭')
+  expect(renameSession.mock.calls, 'Enter → 同一条 renameSessionPure 链').toStrictEqual([['dui-1', PREFILL]])
+  expect(renameDlg().classList.contains('open'), '成功后关闭').toBe(false)
 })
 
 test('空草稿：不调 api、对话框收尾关闭（纯函数 onEmptyDraft 语义），onRenamed 不回调', async () => {
@@ -224,9 +223,9 @@ test('空草稿：不调 api、对话框收尾关闭（纯函数 onEmptyDraft �
   await act(async () => {
     fireEvent.click(document.getElementById('renameSave')!)
   })
-  assert.equal(renameSession.mock.calls.length, 0, '空草稿不调 api')
-  assert.equal(onRenamed.mock.calls.length, 0)
-  assert.equal(renameDlg().classList.contains('open'), false, '收尾关闭（onEmptyDraft = 侧栏 setActiveRename(null) 同款）')
+  expect(renameSession.mock.calls.length, '空草稿不调 api').toBe(0)
+  expect(onRenamed.mock.calls.length).toBe(0)
+  expect(renameDlg().classList.contains('open'), '收尾关闭（onEmptyDraft = 侧栏 setActiveRename(null) 同款）').toBe(false)
 })
 
 test('失败（!ok）：alert 走既有分支、对话框保留（可改后重试），api 恰一次', async () => {
@@ -240,10 +239,10 @@ test('失败（!ok）：alert 走既有分支、对话框保留（可改后重�
   await act(async () => {
     fireEvent.click(document.getElementById('renameSave')!)
   })
-  assert.deepEqual(renameSession.mock.calls, [['dui-1', PREFILL]], 'api 恰一次')
-  assert.deepEqual(alertSpy.mock.calls, [['messages.renameSessionFailed']], '失败 alert 走纯函数既有文案')
-  assert.equal(onRenamed.mock.calls.length, 0, '失败不回调数据层刷新')
-  assert.equal(renameDlg().classList.contains('open'), true, '失败保留对话框')
+  expect(renameSession.mock.calls, 'api 恰一次').toStrictEqual([['dui-1', PREFILL]])
+  expect(alertSpy.mock.calls, '失败 alert 走纯函数既有文案').toStrictEqual([['messages.renameSessionFailed']])
+  expect(onRenamed.mock.calls.length, '失败不回调数据层刷新').toBe(0)
+  expect(renameDlg().classList.contains('open'), '失败保留对话框').toBe(true)
 })
 
 test('取消 / scrim / Esc 关闭不保存；换目标重开时草稿重置为新目标标题', async () => {
@@ -253,19 +252,19 @@ test('取消 / scrim / Esc 关闭不保存；换目标重开时草稿重置为�
   // 取消钮
   await openRenameViaMenu()
   fireEvent.click(renameDlg().querySelector('.dlg-actions .btn-text')!)
-  assert.equal(renameDlg().classList.contains('open'), false, '取消关闭')
+  expect(renameDlg().classList.contains('open'), '取消关闭').toBe(false)
   // scrim
   await openRenameViaMenu()
   fireEvent.click(document.getElementById('renameScrim')!)
-  assert.equal(renameDlg().classList.contains('open'), false, 'scrim 关闭')
+  expect(renameDlg().classList.contains('open'), 'scrim 关闭').toBe(false)
   // Esc（输入框上，sup-02 field keydown 同款）
   await openRenameViaMenu()
   fireEvent.keyDown(renameField(), { key: 'Escape' })
-  assert.equal(renameDlg().classList.contains('open'), false, 'Esc 关闭')
-  assert.equal(renameSession.mock.calls.length, 0, '三种关闭都不保存')
+  expect(renameDlg().classList.contains('open'), 'Esc 关闭').toBe(false)
+  expect(renameSession.mock.calls.length, '三种关闭都不保存').toBe(0)
 
   // 重开（同目标）：草稿重置为预填值，不带上次编辑残留
   fireEvent.change(renameField(), { target: { value: '残留草稿' } })
   await openRenameViaMenu()
-  assert.equal(renameField().value, PREFILL, '重开重置草稿')
+  expect(renameField().value, '重开重置草稿').toBe(PREFILL)
 })
