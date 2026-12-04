@@ -1,6 +1,4 @@
-import assert from 'node:assert/strict';
-
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
 import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 import {
@@ -23,23 +21,23 @@ import {
 
 test('映射表逐条等于 SSOT 代码令牌', () => {
   // .ed-code .k（L523）：color=--secondary、font-weight:700
-  assert.deepEqual(PRISM_TO_SSOT.keyword, { token: '--secondary', fontWeight: '700' });
+  expect(PRISM_TO_SSOT.keyword).toStrictEqual({ token: '--secondary', fontWeight: '700' });
   // .ed-code .s（L524）：color=--tertiary
-  assert.deepEqual(PRISM_TO_SSOT.string, { token: '--tertiary' });
+  expect(PRISM_TO_SSOT.string).toStrictEqual({ token: '--tertiary' });
   // .ed-code .c（L525）：color=--on-surface-var、font-style:italic
-  assert.deepEqual(PRISM_TO_SSOT.comment, { token: '--on-surface-var', fontStyle: 'italic' });
+  expect(PRISM_TO_SSOT.comment).toStrictEqual({ token: '--on-surface-var', fontStyle: 'italic' });
   // .ed-code .ln（L522）：color=--on-surface-var
-  assert.deepEqual(PRISM_TO_SSOT['line-number'], { token: '--on-surface-var' });
+  expect(PRISM_TO_SSOT['line-number']).toStrictEqual({ token: '--on-surface-var' });
   // 正文色 = .ed-code（L521）的 color
-  assert.deepEqual(PRISM_TO_SSOT.default, { token: '--on-surface' });
+  expect(PRISM_TO_SSOT.default).toStrictEqual({ token: '--on-surface' });
 });
 
 test('映射表的值全部是 SSOT 令牌引用，不带任何裸色值', () => {
   for (const [family, ref] of Object.entries(PRISM_TO_SSOT)) {
-    assert.match(ref.token, /^--[\w-]+$/, `${family} 的令牌名不是 CSS 变量引用`);
+    expect(ref.token, `${family} 的令牌名不是 CSS 变量引用`).toMatch(/^--[\w-]+$/);
     for (const prop of Object.keys(ref)) {
       if (prop === 'token') continue;
-      assert.ok(['fontWeight', 'fontStyle'].includes(prop), `${family} 出现了意外的装饰属性 ${prop}`);
+      expect(['fontWeight', 'fontStyle'].includes(prop), `${family} 出现了意外的装饰属性 ${prop}`).toBeTruthy();
     }
   }
 });
@@ -48,16 +46,16 @@ test('oneLight 的每个 token 族都能折到 SSOT 令牌（未列出的并入�
   const tokenFamilies = Object.keys(oneLight).filter(
     (key) => !key.includes('[') && !key.includes(':') && !key.includes(' ') && key !== 'default',
   );
-  assert.ok(tokenFamilies.includes('keyword') && tokenFamilies.includes('comment'), 'sanity：族键取到了');
+  expect(tokenFamilies.includes('keyword') && tokenFamilies.includes('comment'), 'sanity：族键取到了').toBeTruthy();
   // 折叠规则由产出的样式见证：每个 token 族的 color 都以 var(-- 打头（下一个测试逐条核）
 });
 
 test('明暗两套经 buildSyntaxTheme 产出：:root 与 .dark 两块都接到 SSOT 令牌', () => {
   const theme = buildSyntaxTheme(SSOT_SYNTAX_SHEETS.light, SSOT_SYNTAX_SHEETS.dark);
   const blocks = theme.css.split('\n');
-  assert.equal(blocks.length, 2, '注入 CSS = :root 一块 + .dark 一块');
-  assert.ok(blocks[0].startsWith(':root{'), '第一块是 :root');
-  assert.ok(blocks[1].startsWith('.dark{'), '第二块是 .dark');
+  expect(blocks.length, '注入 CSS = :root 一块 + .dark 一块').toBe(2);
+  expect(blocks[0].startsWith(':root{'), '第一块是 :root').toBeTruthy();
+  expect(blocks[1].startsWith('.dark{'), '第二块是 .dark').toBeTruthy();
 
   for (const block of blocks) {
     const body = block.slice(block.indexOf('{') + 1, block.lastIndexOf('}'));
@@ -66,14 +64,15 @@ test('明暗两套经 buildSyntaxTheme 产出：:root 与 .dark 两块都接到 
       if (!declaration.trim()) continue;
       values.push(declaration.slice(declaration.indexOf(':') + 1));
     }
-    assert.ok(values.length > 0, `${block.slice(0, 6)} 块里有声明`);
+    expect(values.length > 0, `${block.slice(0, 6)} 块里有声明`).toBeTruthy();
     // 注入 CSS 含 -- 变量引用：SSOT 令牌打头（兜底的 prism 值只在旧壳作用域生效），
     // 即不硬编码色值——聊天代码块的颜色全部来自令牌。
     for (const value of values) {
-      assert.match(
+      expect(
         value,
-        /^var\(--(secondary|tertiary|on-surface|on-surface-var|surf-cont|surf-high|outline-var|font-mono)\b/,
         `声明值不是 SSOT 令牌引用：${value}`,
+      ).toMatch(
+        /^var\(--(secondary|tertiary|on-surface|on-surface-var|surf-cont|surf-high|outline-var|font-mono)\b/,
       );
     }
   }
@@ -88,12 +87,12 @@ test('聊天代码块实际用到的选择器：颜色全部 var(-- 化', () => 
   // token 族（keyword / string / comment 及其余所有族）
   for (const family of ['keyword', 'string', 'comment', 'punctuation', 'function', 'operator']) {
     const color = chatSurfaceColor(family);
-    assert.ok(color, `${family} 族有 color`);
-    assert.match(color!, /^var\(--cc-syntax-\d+\)$|^var\(--[\w-]+/, `${family}.color 是变量引用`);
+    expect(color, `${family} 族有 color`).toBeTruthy();
+    expect(color!, `${family}.color 是变量引用`).toMatch(/^var\(--cc-syntax-\d+\)$|^var\(--[\w-]+/);
   }
   // 基础规则：pre 背景走 surf-cont（SSOT L298）
   const pre = (theme.style as PrismStyleSheet)['pre[class*="language-"]'];
-  assert.match(pre.background, /^var\(--cc-syntax-\d+\)$|^var\(--surf-cont\b/, 'pre 背景是变量引用');
+  expect(pre.background, 'pre 背景是变量引用').toMatch(/^var\(--cc-syntax-\d+\)$|^var\(--surf-cont\b/);
 });
 
 test('明暗两套各自的解析结果与产出的两套 SSOT 表逐值相等（机制不变性）', () => {
@@ -101,7 +100,7 @@ test('明暗两套各自的解析结果与产出的两套 SSOT 表逐值相等�
   // 否则主题切换会漂移。这里从 m3x 侧再钉一遍（第 3 期的断言族）。
   const parseDeclarations = (css: string, blockSelector: string): Map<string, string> => {
     const block = new RegExp(`${blockSelector}\\{([^}]*)\\}`).exec(css);
-    assert.ok(block, `expected a ${blockSelector} block`);
+    if (!block) throw new Error(`expected a ${blockSelector} block`);
     const declarations = new Map<string, string>();
     for (const declaration of block[1].split(';')) {
       if (!declaration.trim()) continue;
@@ -129,6 +128,6 @@ test('明暗两套各自的解析结果与产出的两套 SSOT 表逐值相等�
   };
 
   const theme = buildSyntaxTheme(SSOT_SYNTAX_SHEETS.light, SSOT_SYNTAX_SHEETS.dark);
-  assert.deepEqual(resolve(theme.style, parseDeclarations(theme.css, ':root')), SSOT_SYNTAX_SHEETS.light);
-  assert.deepEqual(resolve(theme.style, parseDeclarations(theme.css, '\\.dark')), SSOT_SYNTAX_SHEETS.dark);
+  expect(resolve(theme.style, parseDeclarations(theme.css, ':root'))).toStrictEqual(SSOT_SYNTAX_SHEETS.light);
+  expect(resolve(theme.style, parseDeclarations(theme.css, '\\.dark'))).toStrictEqual(SSOT_SYNTAX_SHEETS.dark);
 });

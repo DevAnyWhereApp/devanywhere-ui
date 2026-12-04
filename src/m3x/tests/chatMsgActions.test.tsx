@@ -5,12 +5,10 @@
 // 逻辑消费（子计划 Interfaces）：MessageCopyControl 的复制/格式逻辑与 copied 态（2s 超时）、
 // copyTextToClipboard；Esc 经 onDialogClose 的状态关闭是第 3 期裁定用例同款
 // （keyboard.test 的 StateHeldConfirm 同款：重渲染/重挂载不复活）。
-import assert from 'node:assert/strict'
-
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { Composer } from '@/m3x/chat/composer/Composer'
 import { CostDialog } from '@/m3x/chat/CostDialog'
@@ -93,17 +91,17 @@ afterEach(() => {
 // ---------------- 静息 DOM 契约 ----------------
 
 test('MsgActions 静息 DOM 与 SSOT L1193–1194 手抄逐树相等（data-copy 两钮、title/aria 逐字）', () => {
-  assert.equal(rendered(<MsgActions md={MD_DEMO} />), hand(SSOT_MSG_ACTIONS_HTML));
+  expect(rendered(<MsgActions md={MD_DEMO} />)).toBe(hand(SSOT_MSG_ACTIONS_HTML));
 });
 
 test('CostDialog DOM 与 SSOT L1716–1725 手抄逐树相等（role/aria、五行 set-row、契约内联、关闭钮）', () => {
   // 比对 .dlg 子树（parity 状态 ov.cost 的比对根同口径：#dlgCost .dlg）
-  assert.equal(rendered(<CostDialog open />, '.dlg'), hand(SSOT_COST_DLG_HTML));
+  expect(rendered(<CostDialog open />, '.dlg')).toBe(hand(SSOT_COST_DLG_HTML));
   // 层壳：open → .dialog-layer.open（状态持有），scrim 带契约 data-dlg-close
   const host = document.createElement('div');
   host.innerHTML = renderToStaticMarkup(<CostDialog open />);
-  assert.equal(host.firstElementChild!.className, 'dialog-layer open');
-  assert.equal(host.querySelector('.dlg-scrim')!.getAttribute('data-dlg-close'), '');
+  expect(host.firstElementChild!.className).toBe('dialog-layer open');
+  expect(host.querySelector('.dlg-scrim')!.getAttribute('data-dlg-close')).toBe('');
 });
 
 // ---------------- copied 态（2s 复位） ----------------
@@ -122,7 +120,7 @@ test('复制成功（md）：按钮进 copied 态——title/aria 换「已复�
   await act(async () => { fireEvent.click(container.querySelector('[data-copy="md"]')!); });
   expectCopied(container, 'md', '已复制 Markdown');
   // 复制载荷 = md 原文
-  assert.deepEqual(vi.mocked(copyTextToClipboard).mock.calls[0]?.[0], MD_DEMO);
+  expect(vi.mocked(copyTextToClipboard).mock.calls[0]?.[0]).toStrictEqual(MD_DEMO);
 });
 
 test('copied 态 2s 复位（MessageCopyControl 的 COPY_SUCCESS_TIMEOUT_MS 同值）：title/aria 与 icon 都回静息', async () => {
@@ -131,21 +129,21 @@ test('copied 态 2s 复位（MessageCopyControl 的 COPY_SUCCESS_TIMEOUT_MS 同�
   await act(async () => { fireEvent.click(container.querySelector('[data-copy="md"]')!); });
   expectCopied(container, 'md', '已复制 Markdown');
   await act(async () => { vi.advanceTimersByTime(2000); });
-  assert.equal(renderedOf(container), hand(SSOT_MSG_ACTIONS_HTML), '2s 后整树回静息（与手抄逐树相等）');
+  expect(renderedOf(container), '2s 后整树回静息（与手抄逐树相等）').toBe(hand(SSOT_MSG_ACTIONS_HTML));
 });
 
 test('复制失败（copyTextToClipboard=false）：不进 copied 态', async () => {
   vi.mocked(copyTextToClipboard).mockResolvedValue(false);
   const { container } = render(<MsgActions md={MD_DEMO} />);
   await act(async () => { fireEvent.click(container.querySelector('[data-copy="md"]')!); });
-  assert.equal(renderedOf(container), hand(SSOT_MSG_ACTIONS_HTML));
+  expect(renderedOf(container)).toBe(hand(SSOT_MSG_ACTIONS_HTML));
 });
 
 test('复制成功（text）：载荷经纯文本转换（反引号剥离）、title 换「已复制纯文本」', async () => {
   vi.mocked(copyTextToClipboard).mockResolvedValue(true);
   const { container } = render(<MsgActions md={MD_DEMO} />);
   await act(async () => { fireEvent.click(container.querySelector('[data-copy="text"]')!); });
-  assert.equal(vi.mocked(copyTextToClipboard).mock.calls[0]?.[0], '收到。先看一下 StreamingMarkdown 的渲染路径，定位每次全量重渲染的位置。');
+  expect(vi.mocked(copyTextToClipboard).mock.calls[0]?.[0]).toBe('收到。先看一下 StreamingMarkdown 的渲染路径，定位每次全量重渲染的位置。');
   expectCopied(container, 'text', '已复制纯文本');
 });
 
@@ -157,13 +155,13 @@ test('copy-seg（formatPicker）：入口钮「选择复制格式」开段（.co
   const trigger = () => container.querySelector('[data-format-picker]')!;
   await act(async () => { fireEvent.click(trigger()); });
   const seg = container.querySelector('.copy-seg.show');
-  assert.ok(seg, '段开（.copy-seg.show 在场）');
+  if (!seg) throw new Error('段开（.copy-seg.show 在场）');
   // 静息两钮不进段；段内两格式（产品 i18n copyAsMarkdown/copyAsText 的 zh 文案逐字）
-  assert.deepEqual([...seg.querySelectorAll('button')].map((b) => b.textContent), ['复制为 Markdown', '复制为纯文本']);
+  expect([...seg.querySelectorAll('button')].map((b) => b.textContent)).toStrictEqual(['复制为 Markdown', '复制为纯文本']);
   await act(async () => { fireEvent.click(seg.querySelectorAll('button')[1]); });
-  assert.equal(vi.mocked(copyTextToClipboard).mock.calls[0]?.[0], '收到。先看一下 StreamingMarkdown 的渲染路径，定位每次全量重渲染的位置。');
+  expect(vi.mocked(copyTextToClipboard).mock.calls[0]?.[0]).toBe('收到。先看一下 StreamingMarkdown 的渲染路径，定位每次全量重渲染的位置。');
   expectCopied(container, 'text', '已复制纯文本');
-  assert.equal(container.querySelector('.copy-seg'), null, '选择后段关闭');
+  expect(container.querySelector('.copy-seg'), '选择后段关闭').toBeNull();
 });
 
 test('copy-seg：选 Markdown 复制 md 原文并关段；段外点击关段（MessageCopyControl 的 outside 同款）', async () => {
@@ -172,14 +170,14 @@ test('copy-seg：选 Markdown 复制 md 原文并关段；段外点击关段（M
   await act(async () => { fireEvent.click(container.querySelector('[data-format-picker]')!); });
   const seg = container.querySelector('.copy-seg.show')!;
   await act(async () => { fireEvent.click(seg.querySelectorAll('button')[0]); });
-  assert.deepEqual(vi.mocked(copyTextToClipboard).mock.calls[0]?.[0], MD_DEMO);
+  expect(vi.mocked(copyTextToClipboard).mock.calls[0]?.[0]).toStrictEqual(MD_DEMO);
   expectCopied(container, 'md', '已复制 Markdown');
-  assert.equal(container.querySelector('.copy-seg'), null);
+  expect(container.querySelector('.copy-seg')).toBeNull();
   // 再开段，document mousedown 落在段外 → 关（不动 copied 态）
   await act(async () => { fireEvent.click(container.querySelector('[data-format-picker]')!); });
-  assert.ok(container.querySelector('.copy-seg.show'));
+  expect(container.querySelector('.copy-seg.show')).toBeTruthy();
   await act(async () => { fireEvent.mouseDown(document.body); });
-  assert.equal(container.querySelector('.copy-seg'), null, 'outside 关段');
+  expect(container.querySelector('.copy-seg'), 'outside 关段').toBeNull();
 });
 
 // ---------------- tokenChip / 斜杠 /cost 菜单项 → #dlgCost ----------------
@@ -198,21 +196,21 @@ const CostWiring = () => {
 test('tokenChip 点击开 #dlgCost（SSOT L2553 语义），scrim/关闭钮经状态关闭', async () => {
   const h = render(<CostWiring />);
   await act(async () => { fireEvent.click(document.getElementById('tokenChip')!); });
-  assert.ok(document.querySelector('#dlgCost')!.classList.contains('open'), 'tokenChip → dlg 开');
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), 'tokenChip → dlg 开').toBeTruthy();
   await act(async () => { fireEvent.click(document.querySelector('#dlgCost .dlg-scrim')!); });
-  assert.equal(document.querySelector('#dlgCost')!.classList.contains('open'), false, 'scrim → 状态关闭');
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), 'scrim → 状态关闭').toBe(false);
   await act(async () => { fireEvent.click(document.getElementById('tokenChip')!); });
   await act(async () => { fireEvent.click(document.querySelector('#dlgCost [data-dlg-close].btn')!); });
-  assert.equal(document.querySelector('#dlgCost')!.classList.contains('open'), false, '关闭钮 → 状态关闭');
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '关闭钮 → 状态关闭').toBe(false);
   void h;
 });
 
 test('/cost 菜单项（data-cost）开 #dlgCost（SSOT L2555–2558 语义）：斜杠菜单经 anchor 开合后点 /cost', async () => {
   render(<CostWiring />);
   await act(async () => { fireEvent.click(document.getElementById('btnSlash')!); });
-  assert.ok(document.getElementById('slashMenu')!.classList.contains('open'), '前置：菜单开');
+  expect(document.getElementById('slashMenu')!.classList.contains('open'), '前置：菜单开').toBeTruthy();
   await act(async () => { fireEvent.click(document.querySelector('#slashMenu [data-cost]')!); });
-  assert.ok(document.querySelector('#dlgCost')!.classList.contains('open'), '/cost 菜单项 → dlg 开');
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '/cost 菜单项 → dlg 开').toBeTruthy();
 });
 
 // ---------------- Esc 经 onDialogClose（第 3 期裁定用例同款） ----------------
@@ -238,24 +236,24 @@ const StateHeldCost = ({ onDialogClose, dialogKey }: { onDialogClose: () => void
 test('Esc 经 onDialogClose 关 #dlgCost 且状态不失配：重渲染/重挂载不复活，已关再 Esc 不重复派发', async () => {
   const onDialogClose = vi.fn();
   const h = render(<StateHeldCost onDialogClose={onDialogClose} dialogKey="a" />);
-  assert.ok(document.querySelector('#dlgCost')!.classList.contains('open'), '前置：对话框开着');
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '前置：对话框开着').toBeTruthy();
 
   // keydown 是原生监听（不走 React 合成事件），setOpen 的提交用 act 冲刷
   await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  assert.equal(onDialogClose.mock.calls.length, 1, 'Esc 必须经状态关闭（onDialogClose）');
-  assert.equal(document.querySelector('#dlgCost')!.classList.contains('open'), false, '对话框关闭');
+  expect(onDialogClose.mock.calls.length, 'Esc 必须经状态关闭（onDialogClose）').toBe(1);
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '对话框关闭').toBe(false);
 
   // 强制重渲染：状态已关，不复活
   await act(async () => { h.rerender(<StateHeldCost onDialogClose={onDialogClose} dialogKey="a" />); });
-  assert.equal(document.querySelector('#dlgCost')!.classList.contains('open'), false, '重渲染后不复活');
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '重渲染后不复活').toBe(false);
 
   // 重挂载对话框子树（key 变化）：持有它的状态已关，不复活
   await act(async () => { h.rerender(<StateHeldCost onDialogClose={onDialogClose} dialogKey="b" />); });
-  assert.equal(document.querySelector('#dlgCost')!.classList.contains('open'), false, '重挂载后不复活');
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '重挂载后不复活').toBe(false);
 
   // 已关之后 Esc 落空：链上没有可关的层，不重复派发
   await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  assert.equal(onDialogClose.mock.calls.length, 1);
+  expect(onDialogClose.mock.calls.length).toBe(1);
 });
 
 // ---------------- 工具 ----------------
@@ -264,7 +262,7 @@ const renderedOf = (container: HTMLElement): string => serialize(container.first
 
 const expectCopied = (container: HTMLElement, format: 'md' | 'text', copiedText: string): void => {
   const btn = container.querySelector(`[data-copy="${format}"]`)!;
-  assert.equal(btn.getAttribute('title'), copiedText, `title → ${copiedText}`);
-  assert.equal(btn.getAttribute('aria-label'), copiedText, 'aria-label 同步');
-  assert.equal(btn.querySelector('use')!.getAttribute('href'), '#i-check', 'copied 态 icon = #i-check');
+  expect(btn.getAttribute('title'), `title → ${copiedText}`).toBe(copiedText);
+  expect(btn.getAttribute('aria-label'), 'aria-label 同步').toBe(copiedText);
+  expect(btn.querySelector('use')!.getAttribute('href'), 'copied 态 icon = #i-check').toBe('#i-check');
 };

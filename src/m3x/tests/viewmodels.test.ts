@@ -1,8 +1,6 @@
 // @vitest-environment node
 // src/m3x/tests/viewmodels.test.ts —— §4.4 每条映射规则一测；演示数据经映射后与 SSOT 数据字面量
 // 逐字段相等（这条测试把「渲染层只吃 VM」与「SSOT 数据即 VM 形状」焊死）。
-import assert from 'node:assert/strict'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -109,49 +107,49 @@ describe('§4.4 节点映射（toNodeVM）', () => {
   const base = { isRunning: false, needsAttention: false, accent: 0 as AccentIndex }
 
   it('title 取 title ?? name ?? summary，全空则空串', () => {
-    assert.equal(toNodeVM({ id: 's', title: '标题' }, base).title, '标题')
-    assert.equal(toNodeVM({ id: 's', name: '名字' }, base).title, '名字')
-    assert.equal(toNodeVM({ id: 's', summary: '摘要' }, base).title, '摘要')
-    assert.equal(toNodeVM({ id: 's' }, base).title, '')
+    expect(toNodeVM({ id: 's', title: '标题' }, base).title).toBe('标题')
+    expect(toNodeVM({ id: 's', name: '名字' }, base).title).toBe('名字')
+    expect(toNodeVM({ id: 's', summary: '摘要' }, base).title).toBe('摘要')
+    expect(toNodeVM({ id: 's' }, base).title).toBe('')
   })
 
   it('provider 取 provider ?? __provider，两者皆缺为空串', () => {
-    assert.equal(toNodeVM({ id: 's', provider: 'claude' }, base).provider, 'claude')
-    assert.equal(toNodeVM({ id: 's', __provider: 'kimi' }, base).provider, 'kimi')
-    assert.equal(toNodeVM({ id: 's', provider: 'claude', __provider: 'zcode' }, base).provider, 'claude')
-    assert.equal(toNodeVM({ id: 's' }, base).provider, '')
+    expect(toNodeVM({ id: 's', provider: 'claude' }, base).provider).toBe('claude')
+    expect(toNodeVM({ id: 's', __provider: 'kimi' }, base).provider).toBe('kimi')
+    expect(toNodeVM({ id: 's', provider: 'claude', __provider: 'zcode' }, base).provider).toBe('claude')
+    expect(toNodeVM({ id: 's' }, base).provider).toBe('')
   })
 
   it('icon 按 PROV_IC[p] || "i-chat"：claude/zcode 有专名，kimi 等回退 i-chat', () => {
-    assert.equal(toNodeVM({ id: 's', provider: 'claude' }, base).icon, 'i-claude')
-    assert.equal(toNodeVM({ id: 's', provider: 'zcode' }, base).icon, 'i-zcode')
-    assert.equal(toNodeVM({ id: 's', provider: 'kimi' }, base).icon, 'i-chat')
-    assert.equal(toNodeVM({ id: 's' }, base).icon, 'i-chat')
+    expect(toNodeVM({ id: 's', provider: 'claude' }, base).icon).toBe('i-claude')
+    expect(toNodeVM({ id: 's', provider: 'zcode' }, base).icon).toBe('i-zcode')
+    expect(toNodeVM({ id: 's', provider: 'kimi' }, base).icon).toBe('i-chat')
+    expect(toNodeVM({ id: 's' }, base).icon).toBe('i-chat')
   })
 
   it('st 三态真值表：isRunning 优先，其次 attention，否则 idle', () => {
-    assert.equal(toNodeVM({ id: 's' }, { ...base, isRunning: true, needsAttention: true }).st, 'run')
-    assert.equal(toNodeVM({ id: 's' }, { ...base, isRunning: true, needsAttention: false }).st, 'run')
-    assert.equal(toNodeVM({ id: 's' }, { ...base, isRunning: false, needsAttention: true }).st, 'attn')
-    assert.equal(toNodeVM({ id: 's' }, { ...base, isRunning: false, needsAttention: false }).st, 'idle')
+    expect(toNodeVM({ id: 's' }, { ...base, isRunning: true, needsAttention: true }).st).toBe('run')
+    expect(toNodeVM({ id: 's' }, { ...base, isRunning: true, needsAttention: false }).st).toBe('run')
+    expect(toNodeVM({ id: 's' }, { ...base, isRunning: false, needsAttention: true }).st).toBe('attn')
+    expect(toNodeVM({ id: 's' }, { ...base, isRunning: false, needsAttention: false }).st).toBe('idle')
   })
 
   it('msgs = messageCount，缺省 0；unread 来自会话上的派生计数，缺省 0', () => {
-    assert.equal(toNodeVM({ id: 's', messageCount: 42, unread: 3 }, base).msgs, 42)
-    assert.equal(toNodeVM({ id: 's', messageCount: 42, unread: 3 }, base).unread, 3)
-    assert.equal(toNodeVM({ id: 's' }, base).msgs, 0)
-    assert.equal(toNodeVM({ id: 's' }, base).unread, 0)
+    expect(toNodeVM({ id: 's', messageCount: 42, unread: 3 }, base).msgs).toBe(42)
+    expect(toNodeVM({ id: 's', messageCount: 42, unread: 3 }, base).unread).toBe(3)
+    expect(toNodeVM({ id: 's' }, base).msgs).toBe(0)
+    expect(toNodeVM({ id: 's' }, base).unread).toBe(0)
   })
 
   it('summary 空串兜底；accent 与 pos 由 ctx 传入，pos 缺省为 SSOT 首个落位 (12,18)', () => {
-    assert.equal(toNodeVM({ id: 's', summary: '第三章草稿' }, base).summary, '第三章草稿')
-    assert.equal(toNodeVM({ id: 's' }, base).summary, '')
+    expect(toNodeVM({ id: 's', summary: '第三章草稿' }, base).summary).toBe('第三章草稿')
+    expect(toNodeVM({ id: 's' }, base).summary).toBe('')
     const vm = toNodeVM({ id: 's' }, { ...base, accent: 4, pos: { nx: 46, ny: 60 } })
-    assert.equal(vm.accent, 4)
-    assert.equal(vm.nx, 46)
-    assert.equal(vm.ny, 60)
-    assert.equal(toNodeVM({ id: 's' }, base).nx, 12)
-    assert.equal(toNodeVM({ id: 's' }, base).ny, 18)
+    expect(vm.accent).toBe(4)
+    expect(vm.nx).toBe(46)
+    expect(vm.ny).toBe(60)
+    expect(toNodeVM({ id: 's' }, base).nx).toBe(12)
+    expect(toNodeVM({ id: 's' }, base).ny).toBe(18)
   })
 })
 
@@ -169,7 +167,7 @@ describe('nextNodePlacement（SSOT L2299 公式，n = push 后的会话数）', 
       [7, 15, 51, 1], // 63 % 60 = 3；91 % 58 = 33
     ]
     for (const [n, nx, ny, a] of table) {
-      assert.deepEqual(nextNodePlacement(n), { nx, ny, a }, `n=${n}`)
+      expect(nextNodePlacement(n), `n=${n}`).toStrictEqual({ nx, ny, a })
     }
   })
 })
@@ -181,17 +179,17 @@ describe('placeProject（C29 补稿 L1443/L2363 + DEC-05：total≤3 手摆槽�
     s: { x: number; y: number; w: number; h: number; a: number },
     x: number, y: number, w: number, h: number, a: number,
   ) => {
-    assert.ok(Math.abs(s.x - x) <= 0.01, `${label} x=${s.x} 期望 ${x}`)
-    assert.ok(Math.abs(s.y - y) <= 0.01, `${label} y=${s.y} 期望 ${y}`)
-    assert.ok(Math.abs(s.w - w) <= 0.01, `${label} w=${s.w} 期望 ${w}`)
-    assert.ok(Math.abs(s.h - h) <= 0.01, `${label} h=${s.h} 期望 ${h}`)
-    assert.equal(s.a, a, `${label} a=${s.a} 期望 ${a}`)
+    expect(Math.abs(s.x - x) <= 0.01, `${label} x=${s.x} 期望 ${x}`).toBeTruthy()
+    expect(Math.abs(s.y - y) <= 0.01, `${label} y=${s.y} 期望 ${y}`).toBeTruthy()
+    expect(Math.abs(s.w - w) <= 0.01, `${label} w=${s.w} 期望 ${w}`).toBeTruthy()
+    expect(Math.abs(s.h - h) <= 0.01, `${label} h=${s.h} 期望 ${h}`).toBeTruthy()
+    expect(s.a, `${label} a=${s.a} 期望 ${a}`).toBe(a)
   }
 
   it('total≤3：index 0/1/2 逐字段等于 SSOT 写死的三个槽位（含 a:0/a:1/a:3）', () => {
-    assert.deepEqual(placeProject(0, 3), { x: 3, y: 10, w: 52, h: 64, a: 0 })
-    assert.deepEqual(placeProject(1, 3), { x: 59, y: 6, w: 38, h: 44, a: 1 })
-    assert.deepEqual(placeProject(2, 3), { x: 58, y: 58, w: 39, h: 34, a: 3 })
+    expect(placeProject(0, 3)).toStrictEqual({ x: 3, y: 10, w: 52, h: 64, a: 0 })
+    expect(placeProject(1, 3)).toStrictEqual({ x: 59, y: 6, w: 38, h: 44, a: 1 })
+    expect(placeProject(2, 3)).toStrictEqual({ x: 58, y: 58, w: 39, h: 34, a: 3 })
   })
 
   it('total=4：2×2，全部 index 进网格（w=45.5、h=42.5、间距 3）', () => {
@@ -225,7 +223,7 @@ describe('placeProject（C29 补稿 L1443/L2363 + DEC-05：total≤3 手摆槽�
         expectSlot(`t${total} #${i}`, placeProject(i, total), xs[i % 3], ys[Math.floor(i / 3)], 29.33, 27.33, i % 6)
       }
       const last = placeProject(total - 1, total)
-      assert.ok(Math.abs(last.y + last.h - 94) <= 0.01, `total=${total} 末行底边 ${last.y + last.h} ≠ 94`)
+      expect(Math.abs(last.y + last.h - 94) <= 0.01, `total=${total} 末行底边 ${last.y + last.h} ≠ 94`).toBeTruthy()
     }
   })
 
@@ -247,14 +245,14 @@ describe('placeProject（C29 补稿 L1443/L2363 + DEC-05：total≤3 手摆槽�
     expectSlot('t30 #0', placeProject(0, 30), 3, 6, 13.17, 15.2, 0)
     const last = placeProject(29, 30)
     expectSlot('t30 #29', last, 83.83, 78.8, 13.17, 15.2, 5)
-    assert.ok(Math.abs(last.y + last.h - 94) <= 0.01, `末行底边 ${last.y + last.h} ≠ 94`)
-    assert.ok(Math.abs(last.x + last.w - 97) <= 0.01, `末列右边 ${last.x + last.w} ≠ 97`)
+    expect(Math.abs(last.y + last.h - 94) <= 0.01, `末行底边 ${last.y + last.h} ≠ 94`).toBeTruthy()
+    expect(Math.abs(last.x + last.w - 97) <= 0.01, `末列右边 ${last.x + last.w} ≠ 97`).toBeTruthy()
   })
 
   it('网格 a = index % 6 循环 0-5（demo 全局连续序号取余的延续）', () => {
     const expected = [3, 4, 5, 0, 1, 2]
     expected.forEach((a, i) => {
-      assert.equal(placeProject(i + 3, 9).a, a, `index=${i + 3}`)
+      expect(placeProject(i + 3, 9).a, `index=${i + 3}`).toBe(a)
     })
   })
 
@@ -265,14 +263,14 @@ describe('placeProject（C29 补稿 L1443/L2363 + DEC-05：total≤3 手摆槽�
     for (let total = 4; total <= 40; total++) {
       const slots = Array.from({ length: total }, (_, i) => placeProject(i, total))
       for (const s of slots) {
-        assert.ok(
+        expect(
           s.x >= 3 - 0.01 && s.y >= 6 - 0.01 && s.x + s.w <= 97 + 0.01 && s.y + s.h <= 94 + 0.01,
           `total=${total} 越界: ${JSON.stringify(s)}`,
-        )
+        ).toBeTruthy()
       }
       for (let i = 0; i < slots.length; i++) {
         for (let j = i + 1; j < slots.length; j++) {
-          assert.ok(!overlaps(slots[i], slots[j]), `total=${total} #${i}/#{j} 相交: ${JSON.stringify([slots[i], slots[j]])}`)
+          expect(overlaps(slots[i], slots[j]), `total=${total} #${i}/#{j} 相交: ${JSON.stringify([slots[i], slots[j]])}`).not.toBeTruthy()
         }
       }
     }
@@ -281,15 +279,15 @@ describe('placeProject（C29 补稿 L1443/L2363 + DEC-05：total≤3 手摆槽�
 
 describe('acc 与 TOOL_META / toToolVM（SSOT L1910-1921）', () => {
   it("acc(k) = 'var(--aN)'，N = k%6 循环", () => {
-    assert.equal(acc(0), 'var(--a1)')
-    assert.equal(acc(2), 'var(--a3)')
-    assert.equal(acc(3), 'var(--a4)')
-    assert.equal(acc(5), 'var(--a6)')
-    assert.equal(acc(6), 'var(--a1)')
+    expect(acc(0)).toBe('var(--a1)')
+    expect(acc(2)).toBe('var(--a3)')
+    expect(acc(3)).toBe('var(--a4)')
+    expect(acc(5)).toBe('var(--a6)')
+    expect(acc(6)).toBe('var(--a1)')
   })
 
   it('TOOL_META 是 SSOT 静态三件的原值表', () => {
-    assert.deepEqual(TOOL_META, {
+    expect(TOOL_META).toStrictEqual({
       term: { icon: 'i-sqterm', accent: 1 },
       files: { icon: 'i-folder', accent: 4 },
       git: { icon: 'i-branch', accent: 5 },
@@ -299,13 +297,17 @@ describe('acc 与 TOOL_META / toToolVM（SSOT L1910-1921）', () => {
   })
 
   it('toToolVM：名字/图标/accent/dashed 来自 SSOT 字面量，sub 由调用方传入', () => {
-    assert.deepEqual(toToolVM('term', 'v2 · 2 个标签 · zsh/bash'), {
+    expect(
+      toToolVM('term', 'v2 · 2 个标签 · zsh/bash'),
+    ).toStrictEqual(
+      {
       id: 'term', name: 'Terminal', icon: 'i-sqterm', accent: 1, sub: 'v2 · 2 个标签 · zsh/bash', dashed: false,
-    })
-    assert.deepEqual(toToolVM('stats', 'bundled 插件节点'), {
+    },
+    )
+    expect(toToolVM('stats', 'bundled 插件节点')).toStrictEqual({
       id: 'stats', name: 'Stats', icon: 'i-stats', accent: 3, sub: 'bundled 插件节点', dashed: true,
     })
-    assert.deepEqual(toToolVM('board', 'GitHub Issues · Open 5 · Closed 3').name, '看板')
+    expect(toToolVM('board', 'GitHub Issues · Open 5 · Closed 3').name).toStrictEqual('看板')
   })
 })
 
@@ -321,19 +323,15 @@ describe('toConstellationVM（星座 = 项目）', () => {
       ],
     }
     const vm = toConstellationVM(p, 0, { isRunning: () => false, attention: new Set() })
-    assert.deepEqual(
-      { x: vm.x, y: vm.y, w: vm.w, h: vm.h, accent: vm.accent },
+    expect({ x: vm.x, y: vm.y, w: vm.w, h: vm.h, accent: vm.accent }).toStrictEqual(
       { x: 3, y: 10, w: 52, h: 64, accent: 0 },
     )
-    assert.equal(vm.id, 'dui')
-    assert.equal(vm.name, 'devanywhere-ui')
-    assert.deepEqual(
-      vm.sessions.map((s) => [s.id, s.accent, s.nx, s.ny]),
-      [
+    expect(vm.id).toBe('dui')
+    expect(vm.name).toBe('devanywhere-ui')
+    expect(vm.sessions.map((s) => [s.id, s.accent, s.nx, s.ny])).toStrictEqual([
         ['a1', 0, 12, 18], // n=0（压入前该项目有 0 个会话）
         ['a2', 1, 21, 31], // n=1
-      ],
-    )
+      ])
   })
 
   // 补充说明 §1.1 裁定 1：SSOT L2299-2300 的 a/nx/ny 先于 p.sessions.push 求值，
@@ -350,14 +348,11 @@ describe('toConstellationVM（星座 = 项目）', () => {
       ],
     }
     const vm = toConstellationVM(p, 0, { isRunning: () => false, attention: new Set() })
-    assert.deepEqual(
-      vm.sessions.map((s) => [s.id, s.accent, s.nx, s.ny]),
-      [
+    expect(vm.sessions.map((s) => [s.id, s.accent, s.nx, s.ny])).toStrictEqual([
         ['a1', nextNodePlacement(0).a, nextNodePlacement(0).nx, nextNodePlacement(0).ny],
         ['a2', nextNodePlacement(1).a, nextNodePlacement(1).nx, nextNodePlacement(1).ny],
         ['a3', nextNodePlacement(2).a, nextNodePlacement(2).nx, nextNodePlacement(2).ny],
-      ],
-    )
+      ])
   })
 
   it('已有项目取持久化：layout.projects / layout.nodes 覆盖缺省值', () => {
@@ -372,8 +367,8 @@ describe('toConstellationVM（星座 = 项目）', () => {
       projects: { p2p: { x: 12, y: 20, w: 30, h: 40, a: 2 } },
     }
     const vm = toConstellationVM(p, 1, { isRunning: () => false, attention: new Set(), layout })
-    assert.deepEqual({ x: vm.x, y: vm.y, w: vm.w, h: vm.h, accent: vm.accent }, { x: 12, y: 20, w: 30, h: 40, accent: 2 })
-    assert.deepEqual({ nx: vm.sessions[0].nx, ny: vm.sessions[0].ny, accent: vm.sessions[0].accent }, { nx: 54, ny: 60, accent: 0 })
+    expect({ x: vm.x, y: vm.y, w: vm.w, h: vm.h, accent: vm.accent }).toStrictEqual({ x: 12, y: 20, w: 30, h: 40, accent: 2 })
+    expect({ nx: vm.sessions[0].nx, ny: vm.sessions[0].ny, accent: vm.sessions[0].accent }).toStrictEqual({ nx: 54, ny: 60, accent: 0 })
   })
 
   it('st 语义经 isRunning / attention 回调进入节点（run > attn > idle）', () => {
@@ -392,7 +387,7 @@ describe('toConstellationVM（星座 = 项目）', () => {
       isRunning: (id) => id === 's-run' || id === 's-both',
       attention: new Set(['s-attn', 's-both']),
     })
-    assert.deepEqual(vm.sessions.map((s) => s.st), ['run', 'attn', 'run', 'idle'])
+    expect(vm.sessions.map((s) => s.st)).toStrictEqual(['run', 'attn', 'run', 'idle'])
   })
 })
 
@@ -453,10 +448,10 @@ describe('画布布局偏好（LAYOUT_KEY）', () => {
   })
 
   it("LAYOUT_KEY = 'm3xCanvasLayout'，未设置时 readLayout 返回空布局且不写存储", async () => {
-    assert.equal(LAYOUT_KEY, 'm3xCanvasLayout')
+    expect(LAYOUT_KEY).toBe('m3xCanvasLayout')
     const listener = vi.fn()
     subscribeToUserPreferences(listener)
-    assert.deepEqual(readLayout(), { nodes: {}, projects: {} })
+    expect(readLayout()).toStrictEqual({ nodes: {}, projects: {} })
     await vi.advanceTimersByTimeAsync(500)
     expect(listener).not.toHaveBeenCalled()
     expect(readUserPreference<unknown>(LAYOUT_KEY as never, null)).toBeNull()
@@ -470,25 +465,22 @@ describe('画布布局偏好（LAYOUT_KEY）', () => {
       projects: { dui: { x: 3, y: 10, w: 52, h: 64, a: 0 } },
     }
     saveLayout(next)
-    assert.equal(listener.mock.calls.length, 1)
-    assert.deepEqual(readLayout(), next)
+    expect(listener.mock.calls.length).toBe(1)
+    expect(readLayout()).toStrictEqual(next)
     // 深拷贝：改返回值不连带改镜像
     readLayout().nodes['dui-1']!.nx = 99
-    assert.deepEqual(readLayout(), next)
+    expect(readLayout()).toStrictEqual(next)
 
     saveLayout({ ...next }) // JSON 相等 → 跳过
-    assert.equal(listener.mock.calls.length, 1, '相等值不该重复通知')
+    expect(listener.mock.calls.length, '相等值不该重复通知').toBe(1)
     saveLayout({ nodes: {}, projects: {} })
-    assert.equal(listener.mock.calls.length, 2)
-    assert.deepEqual(readLayout(), { nodes: {}, projects: {} })
+    expect(listener.mock.calls.length).toBe(2)
+    expect(readLayout()).toStrictEqual({ nodes: {}, projects: {} })
   })
 
   it('布局真的存进了偏好镜像（readUserPreference 可读回）', () => {
     const next: CanvasLayout = { nodes: { n1: { nx: 1, ny: 2, a: 3 } }, projects: {} }
     saveLayout(next)
-    assert.deepEqual(
-      readUserPreference<unknown>(LAYOUT_KEY as never, null),
-      next,
-    )
+    expect(readUserPreference<unknown>(LAYOUT_KEY as never, null)).toStrictEqual(next)
   })
 })

@@ -1,7 +1,5 @@
-import assert from 'node:assert/strict';
-
 import { renderToStaticMarkup } from 'react-dom/server';
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
 
 import { ChatPane } from '@/m3x/chat/ChatPane';
 import { Transcript, type TranscriptMessage } from '@/m3x/chat/Transcript';
@@ -158,15 +156,16 @@ test('Transcript(chatDemo) 与 SSOT L1181–1253 手抄 DOM 逐元素相等', ()
     <Transcript messages={CHAT_DEMO_MESSAGES} hasMore onLoadEarlier={() => {}} />,
   );
   const rendered = parse(html).firstElementChild;
-  assert.ok(rendered, 'Transcript 渲染出根元素');
-  assert.equal(`${rendered.tagName.toLowerCase()}#${rendered.id}.${rendered.className}`, 'div#transcript.chat-inner');
+  if (!rendered) throw new Error('Transcript 渲染出根元素');
+  expect(`${rendered.tagName.toLowerCase()}#${rendered.id}.${rendered.className}`).toBe('div#transcript.chat-inner');
 
   const renderedSerialized = serializeChildren(rendered);
   const expectedSerialized = serializeChildren(parse(SSOT_TRANSCRIPT_HTML));
-  assert.equal(
+  expect(
     renderedSerialized,
-    expectedSerialized,
     `经真实渲染路径的转录 DOM 与 SSOT 手抄标记不等。\n${firstDiffContext(renderedSerialized, expectedSerialized)}`,
+  ).toBe(
+    expectedSerialized,
   );
 });
 
@@ -177,24 +176,25 @@ test('u-actions 两钮的 title/aria 逐字', () => {
   const root = parse(html);
   const fork = root.querySelector('[data-uact="fork"]');
   const resend = root.querySelector('[data-uact="resend"]');
-  assert.equal(fork?.getAttribute('title'), 'Fork 此消息为新会话分支');
-  assert.equal(fork?.getAttribute('aria-label'), 'Fork');
-  assert.equal(resend?.getAttribute('title'), '编辑并重发');
-  assert.equal(resend?.getAttribute('aria-label'), '编辑并重发');
+  expect(fork?.getAttribute('title')).toBe('Fork 此消息为新会话分支');
+  expect(fork?.getAttribute('aria-label')).toBe('Fork');
+  expect(resend?.getAttribute('title')).toBe('编辑并重发');
+  expect(resend?.getAttribute('aria-label')).toBe('编辑并重发');
 });
 
 test('空会话渲染 C02 选择器入口（.sup-picker 标记按补稿 L1544）', () => {
   const html = renderToStaticMarkup(<ChatPane messages={[]} />);
   const root = parse(html);
   const picker = root.querySelector('.sup-picker');
-  assert.ok(picker, '空会话渲染 .sup-picker');
+  if (!picker) throw new Error('空会话渲染 .sup-picker');
   // 逐元素等于补稿标记（.sup-picker 的孩子 = .pk）
   const pickerSerialized = serialize(picker.firstElementChild as Element);
   const pickerExpected = serialize(parse(SUP01_PICKER_HTML).firstElementChild as Element);
-  assert.equal(
+  expect(
     pickerSerialized,
-    pickerExpected,
     `.sup-picker 的 DOM 与补稿 L1544 不等。\n${firstDiffContext(pickerSerialized, pickerExpected)}`,
+  ).toBe(
+    pickerExpected,
   );
 });
 
@@ -207,14 +207,14 @@ test('sessionMissing：chat-scroll 内渲染 sup-empty-chat 卡（sup-01 L1523 �
   );
   const root = parse(html);
   const card = root.querySelector('.sup-empty-chat');
-  assert.ok(card, '404 分支渲染 .sup-empty-chat 卡');
-  assert.equal(card?.getAttribute('role'), 'status');
+  expect(card, '404 分支渲染 .sup-empty-chat 卡').toBeTruthy();
+  expect(card?.getAttribute('role')).toBe('status');
   // 文案逐字取自补稿（EmptyStates 组件已逐字对过，这里钉分支挂载点与文档序：卡在 #transcript 之前）
-  assert.equal(card?.querySelector('.e-t')?.textContent, '找不到这个会话');
+  expect(card?.querySelector('.e-t')?.textContent).toBe('找不到这个会话');
   const scroll = root.querySelector('#chatScroll');
-  assert.ok(scroll && scroll.firstElementChild === card, '卡是 chat-scroll 的第一个孩子（sup-01 文档序）');
+  expect(scroll && scroll.firstElementChild === card, '卡是 chat-scroll 的第一个孩子（sup-01 文档序）').toBeTruthy();
   const back = card?.querySelector('.btn-filled');
-  assert.ok(back, '「返回画布」钮在场');
+  expect(back, '「返回画布」钮在场').toBeTruthy();
 });
 
 test('缺省（无 sessionMissing）：不渲染 sup-empty-chat 卡——产品会话视图零 .sup 泄漏', () => {
@@ -222,8 +222,8 @@ test('缺省（无 sessionMissing）：不渲染 sup-empty-chat 卡——产品�
     <ChatPane messages={CHAT_DEMO_MESSAGES} hasMore emptyPicker={false} />,
   );
   const root = parse(html);
-  assert.equal(root.querySelector('.sup-empty-chat'), null, '无 404 卡');
-  assert.equal(root.querySelector('.sup-picker'), null, 'emptyPicker=false 时选择器也不渲染');
+  expect(root.querySelector('.sup-empty-chat'), '无 404 卡').toBeNull();
+  expect(root.querySelector('.sup-picker'), 'emptyPicker=false 时选择器也不渲染').toBeNull();
 });
 
 // ---------------- 批 8（批 7 评审 P2-1）：连续用户消息逐条渲染 ----------------
@@ -240,9 +240,9 @@ test('连续两条 user 消息渲染为两条独立 .msg-user 转录行（第二
   );
   const root = parse(html);
   const userRows = [...root.querySelectorAll('#transcript > .msg-user')];
-  assert.equal(userRows.length, 2, '相邻两条 user 消息应产出两条独立 .msg-user 行');
-  assert.ok(userRows[0]?.textContent?.includes('第一条连发用户消息'), '第一条用户消息文本在场');
-  assert.ok(userRows[1]?.textContent?.includes('第二条连发用户消息'), '第二条用户消息文本在场');
+  expect(userRows.length, '相邻两条 user 消息应产出两条独立 .msg-user 行').toBe(2);
+  expect(userRows[0]?.textContent?.includes('第一条连发用户消息'), '第一条用户消息文本在场').toBeTruthy();
+  expect(userRows[1]?.textContent?.includes('第二条连发用户消息'), '第二条用户消息文本在场').toBeTruthy();
 });
 
 test('混合序列：连续 user 逐条成行，相邻非 user（assistant/tool）仍合并为单一 .msg-ai 行', () => {
@@ -264,14 +264,15 @@ test('混合序列：连续 user 逐条成行，相邻非 user（assistant/tool�
   const html = renderToStaticMarkup(<Transcript messages={mixed} />);
   const root = parse(html);
   const children = [...root.querySelectorAll('#transcript > *')];
-  assert.deepEqual(
+  expect(
     children.map((el) => el.className),
-    ['msg-user', 'msg-user', 'msg-ai', 'msg-user', 'msg-user'],
     'user 每条独立成 .msg-user，相邻非 user 侧仍合并为单个 .msg-ai',
+  ).toStrictEqual(
+    ['msg-user', 'msg-user', 'msg-ai', 'msg-user', 'msg-user'],
   );
   const userRows = children.filter((el) => el.className === 'msg-user');
-  assert.ok(userRows[0]?.textContent?.includes('连续用户 A'));
-  assert.ok(userRows[1]?.textContent?.includes('连续用户 B'));
-  assert.ok(userRows[2]?.textContent?.includes('连续用户 C'));
-  assert.ok(userRows[3]?.textContent?.includes('连续用户 D'));
+  expect(userRows[0]?.textContent?.includes('连续用户 A')).toBeTruthy();
+  expect(userRows[1]?.textContent?.includes('连续用户 B')).toBeTruthy();
+  expect(userRows[2]?.textContent?.includes('连续用户 C')).toBeTruthy();
+  expect(userRows[3]?.textContent?.includes('连续用户 D')).toBeTruthy();
 });

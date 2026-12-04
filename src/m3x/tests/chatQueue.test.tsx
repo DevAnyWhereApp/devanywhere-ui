@@ -9,11 +9,9 @@
 // ④ 定时四档数据语义：SCHEDULE_CHOICES 逐字等于 SSOT L1288–1291 的 data-sched / mi-t / 图标
 //    （菜单本体随任务 5.7 的 splitbtn，本任务只供菜单项数据语义）。
 // 序列化口径与 chatPerm 同族：元素逐个展开，同一元素的文本孩子合并归一（对账 harness skeleton 同款）。
-import assert from 'node:assert/strict';
-
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { AttachRow } from '@/m3x/chat/queue/AttachRow';
 import { QueueCard } from '@/m3x/chat/queue/QueueCard';
@@ -75,7 +73,7 @@ const firstDiffContext = (a: string, b: string): string => {
 const assertSameTree = (html: string, ssotHtml: string, label: string): void => {
   const got = serialize(parse(html));
   const want = serialize(parse(ssotHtml));
-  assert.equal(got, want, `${label} DOM 与 SSOT 手抄不等：\n${firstDiffContext(got, want)}`);
+  expect(got, `${label} DOM 与 SSOT 手抄不等：\n${firstDiffContext(got, want)}`).toBe(want);
 };
 
 // ---------------- QueueCard（SSOT L1262） ----------------
@@ -83,32 +81,32 @@ const assertSameTree = (html: string, ssotHtml: string, label: string): void => 
 test('QueueCard DOM 逐字等于 SSOT L1262（静息：无 .show）', () => {
   const html = renderToStaticMarkup(<QueueCard message="排队中 · 修复 Chat 流式 Markdown 抖动（续）" />);
   assertSameTree(html, SSOT_QCARD_HTML, 'QueueCard');
-  assert.equal(html.includes('qcard show'), false, '静息态不带 .show');
+  expect(html.includes('qcard show'), '静息态不带 .show').toBe(false);
 });
 
 test('QueueCard visible → .show（class-即-状态，SSOT L2494/L2533 同款）；取消 = prop 摘类', () => {
   const h = render(<QueueCard message="排队中 · 修复 Chat 流式 Markdown 抖动（续）" visible />);
-  assert.equal(document.getElementById('qcard')!.classList.contains('show'), true, '呈现态带 .show');
+  expect(document.getElementById('qcard')!.classList.contains('show'), '呈现态带 .show').toBe(true);
   // 取消不是组件内部状态：接线层把 prop 摘掉，类跟着落（状态持有层语义，Esc 链纪律同族）
   h.rerender(<QueueCard message="排队中 · 修复 Chat 流式 Markdown 抖动（续）" visible={false} />);
-  assert.equal(document.getElementById('qcard')!.classList.contains('show'), false, '摘 prop 即取消');
+  expect(document.getElementById('qcard')!.classList.contains('show'), '摘 prop 即取消').toBe(false);
 });
 
 test('QueueCard 文案由 prop 驱动（排队换文案不换卡——useChatComposerState 排队语义的显示半边）', () => {
   const h = render(<QueueCard message={'排队中 · 第一条'} visible />);
-  assert.equal(document.getElementById('qMsg')!.textContent, '排队中 · 第一条');
+  expect(document.getElementById('qMsg')!.textContent).toBe('排队中 · 第一条');
   h.rerender(<QueueCard message={'排队中 · 第一条\n\n第二条'} visible />);
-  assert.equal(document.getElementById('qMsg')!.textContent, '排队中 · 第一条\n\n第二条');
+  expect(document.getElementById('qMsg')!.textContent).toBe('排队中 · 第一条\n\n第二条');
 });
 
 test('qSteer 点击 → onSteer 恰一次（SSOT L2540：摘 show + 建 steer-card 由接线层做）', () => {
   const onSteer = vi.fn();
   render(<QueueCard message="排队中 · 修复 Chat 流式 Markdown 抖动（续）" visible onSteer={onSteer} />);
   fireEvent.click(document.getElementById('qSteer')!);
-  assert.equal(onSteer.mock.calls.length, 1);
+  expect(onSteer.mock.calls.length).toBe(1);
   // 类不被组件自己摘：转向的呈现（qcard 收起 + steerArea 出卡）归持有层（SSOT 同一 handler 里两件事，
   // 组件只报「转向被点了」）
-  assert.equal(document.getElementById('qcard')!.classList.contains('show'), true);
+  expect(document.getElementById('qcard')!.classList.contains('show')).toBe(true);
 });
 
 // ---------------- SteerCard（SSOT L2544 注入模板） ----------------
@@ -120,8 +118,8 @@ test('SteerCard DOM 逐字等于 SSOT L2544 的注入模板（缺省文案 发�
 
 test('SteerCard 文案可换（SSOT L2546 的 1.5s 读达改写由接线层驱动，组件收 text prop）', () => {
   const html = renderToStaticMarkup(<SteerCard text="· 将在下一个工具调用边界读取" />);
-  assert.equal(html.includes('· 将在下一个工具调用边界读取'), true);
-  assert.equal(html.includes('发送中…'), false);
+  expect(html.includes('· 将在下一个工具调用边界读取')).toBe(true);
+  expect(html.includes('发送中…')).toBe(false);
 });
 
 // ---------------- AttachRow（SSOT L1276 / L2552） ----------------
@@ -133,34 +131,31 @@ test('AttachRow DOM 逐字等于 SSOT L1276（静息 display:none；单 chip + c
 
 test('AttachRow visible → 内联 display:flex（SSOT L2552 btnAttach 的落法，class 不参与）', () => {
   const html = renderToStaticMarkup(<AttachRow visible attachments={['src/fixture/stream.json']} />);
-  assert.equal((parse(html).querySelector('#attRow') as HTMLElement).style.display, 'flex');
+  expect((parse(html).querySelector('#attRow') as HTMLElement).style.display).toBe('flex');
 });
 
 test('AttachRow 移除钮回调带 index；多附件渲染多 chip（chip x 词表不变）', () => {
   const onRemove = vi.fn();
   render(<AttachRow attachments={['a.json', 'b.png']} onRemove={onRemove} />);
   const buttons = document.querySelectorAll('#attRow .chip.x .cx');
-  assert.equal(buttons.length, 2);
+  expect(buttons.length).toBe(2);
   fireEvent.click(buttons[1]);
-  assert.deepEqual(onRemove.mock.calls, [[1]]);
+  expect(onRemove.mock.calls).toStrictEqual([[1]]);
 });
 
 test('附件为空 → 行仍在（display:none 的空 att-row：SSOT 静息 DOM 的空态形状）', () => {
   const html = renderToStaticMarkup(<AttachRow attachments={[]} />);
-  assert.equal((parse(html).querySelector('#attRow') as HTMLElement).style.display, 'none');
-  assert.equal(parse(html).querySelectorAll('.chip.x').length, 0);
+  expect((parse(html).querySelector('#attRow') as HTMLElement).style.display).toBe('none');
+  expect(parse(html).querySelectorAll('.chip.x').length).toBe(0);
 });
 
 // ---------------- 定时四档数据语义（SSOT L1288–1291；菜单本体随任务 5.7） ----------------
 
 test('SCHEDULE_CHOICES 四档逐字等于 SSOT L1288–1291（data-sched / mi-t / 图标）', () => {
-  assert.deepEqual(
-    SCHEDULE_CHOICES.map(({ sched, label, icon }) => ({ sched, label, icon })),
-    [
+  expect(SCHEDULE_CHOICES.map(({ sched, label, icon }) => ({ sched, label, icon }))).toStrictEqual([
       { sched: '10 秒后发送', label: '10 秒后', icon: 'i-clock' },
       { sched: '30 秒后发送', label: '30 秒后', icon: 'i-clock' },
       { sched: '1 分钟后发送', label: '1 分钟后', icon: 'i-clock' },
       { sched: '自定义时间', label: '自定义时间…', icon: 'i-edit' },
-    ],
-  );
+    ]);
 });

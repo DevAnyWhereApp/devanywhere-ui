@@ -6,13 +6,12 @@
 //    推进与跳过 = 空 answers）；问卷表单提交/取消。决策语义对齐逻辑层 AskUserQuestionPanel /
 //    McpElicitationPanel（src/modules/chat/tools/InteractiveRenderers，原样不动）。
 // 序列化口径与对账 harness 的 skeleton 同族：元素逐个展开，文本孩子合并归一（同 skeleton 的 own）。
-import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { PermCard } from '@/m3x/chat/perm/PermCard';
 import { QuestionPanel } from '@/m3x/chat/perm/QuestionPanel';
@@ -127,10 +126,10 @@ const firstDiffContext = (a: string, b: string): string => {
 
 const assertSameDom = (appHtml: string, expectedHostHtml: string, label: string): void => {
   const rendered = parse(appHtml).firstElementChild;
-  assert.ok(rendered, `${label} 渲染出根元素`);
+  if (!rendered) throw new Error(`${label} 渲染出根元素`);
   const app = serialize(rendered);
   const expected = serialize(parse(expectedHostHtml).firstElementChild as Element);
-  assert.equal(app, expected, `${label} 的 DOM 与 SSOT/补稿手抄标记不等。\n${firstDiffContext(app, expected)}`);
+  expect(app, `${label} 的 DOM 与 SSOT/补稿手抄标记不等。\n${firstDiffContext(app, expected)}`).toBe(expected);
 };
 
 // ---------------- ① PermCard ----------------
@@ -151,26 +150,27 @@ test('PermCard(visible+pop) 与 SSOT L1263–1273 手抄 DOM 逐元素相等（s
 
   const { container } = render(<PermCard {...PERM_PROPS} />);
   const card = container.querySelector('.permcard');
-  assert.ok(card, '渲染出 .permcard');
-  assert.equal(card.id, 'permPending', '#permPending 是 DOM 契约 id');
-  assert.ok(card.classList.contains('pop'), 'pop class 在（showPerm 进场动画）');
-  assert.equal((card as HTMLElement).style.display, 'block', '内联 display:block（showPerm 同款，进 W1 骨架）');
+  if (!card) throw new Error('渲染出 .permcard');
+  expect(card.id, '#permPending 是 DOM 契约 id').toBe('permPending');
+  expect(card.classList.contains('pop'), 'pop class 在（showPerm 进场动画）').toBeTruthy();
+  expect((card as HTMLElement).style.display, '内联 display:block（showPerm 同款，进 W1 骨架）').toBe('block');
 });
 
 test('PermCard 静息态：display:none 内联（SSOT 静态标记同款）、无 pop', () => {
   const { container } = render(<PermCard {...PERM_PROPS} visible={false} pop={false} />);
   const card = container.querySelector('.permcard') as HTMLElement;
-  assert.equal(card.className, 'permcard');
-  assert.equal(card.style.display, 'none');
+  expect(card.className).toBe('permcard');
+  expect(card.style.display).toBe('none');
 });
 
 test('批准/拒绝/记住三动作各回调恰一次，data-perm 语义齐备', () => {
   const onDecide = vi.fn();
   const { container, getByText } = render(<PermCard {...PERM_PROPS} onDecide={onDecide} />);
   const actions = container.querySelector('.perm-actions');
-  assert.ok(actions, '.perm-actions 在');
-  assert.deepEqual(
+  if (!actions) throw new Error('.perm-actions 在');
+  expect(
     [...actions.querySelectorAll('[data-perm]')].map((b) => b.getAttribute('data-perm')),
+  ).toStrictEqual(
     ['deny', 'once', 'remember'],
   );
 
@@ -183,34 +183,34 @@ test('批准/拒绝/记住三动作各回调恰一次，data-perm 语义齐备',
 });
 
 const expectCalls = (mock: ReturnType<typeof vi.fn>, count: number, arg: string): void => {
-  assert.equal(mock.mock.calls.length, count, `第 ${count} 次回调缺失`);
-  assert.equal(mock.mock.calls[count - 1]?.[0], arg, `第 ${count} 次回调载荷 = ${arg}`);
+  expect(mock.mock.calls.length, `第 ${count} 次回调缺失`).toBe(count);
+  expect(mock.mock.calls[count - 1]?.[0], `第 ${count} 次回调载荷 = ${arg}`).toBe(arg);
 };
 
 test('perm-x 点按开合 .open（class-即-状态）并翻转 aria-expanded；切片规则在位', () => {
   const { container } = render(<PermCard {...PERM_PROPS} />);
   const card = container.querySelector('.permcard') as HTMLElement;
   const toggle = card.querySelector('.perm-x') as HTMLElement;
-  assert.ok(toggle.hasAttribute('data-perm-toggle'), 'data-perm-toggle 语义在');
-  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  expect(toggle.hasAttribute('data-perm-toggle'), 'data-perm-toggle 语义在').toBeTruthy();
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
   fireEvent.click(toggle);
-  assert.ok(card.classList.contains('open'), '点按后展开（.permcard.open）');
-  assert.equal(toggle.getAttribute('aria-expanded'), 'true', 'aria-expanded 翻转为 true');
+  expect(card.classList.contains('open'), '点按后展开（.permcard.open）').toBeTruthy();
+  expect(toggle.getAttribute('aria-expanded'), 'aria-expanded 翻转为 true').toBe('true');
   fireEvent.click(toggle);
-  assert.ok(!card.classList.contains('open'), '再点收起');
-  assert.equal(toggle.getAttribute('aria-expanded'), 'false', 'aria-expanded 翻回 false');
+  expect(card.classList.contains('open'), '再点收起').not.toBeTruthy();
+  expect(toggle.getAttribute('aria-expanded'), 'aria-expanded 翻回 false').toBe('false');
 
   // perm-input 显隐与 perm-x 图标旋转是切片的规则（SSOT L370 / L368–369 原样切出）：
-  assert.ok(CHAT_SLICE.includes('.permcard.open .perm-input{display:block}'));
-  assert.ok(CHAT_SLICE.includes('.permcard.open .perm-x .ic{transform:rotate(180deg)}'));
-  assert.ok(CHAT_SLICE.includes('.perm-input{display:none;'), '静息隐藏规则在位');
+  expect(CHAT_SLICE.includes('.permcard.open .perm-input{display:block}')).toBeTruthy();
+  expect(CHAT_SLICE.includes('.permcard.open .perm-x .ic{transform:rotate(180deg)}')).toBeTruthy();
+  expect(CHAT_SLICE.includes('.perm-input{display:none;'), '静息隐藏规则在位').toBeTruthy();
 });
 
 test('pop 动画 class 是切片规则（.permcard.pop → popin）；comp-top 直子卡全宽', () => {
-  assert.ok(CHAT_SLICE.includes('.permcard.pop{animation:popin'));
-  assert.ok(CHAT_SLICE.includes('@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.97)}'));
-  assert.ok(CHAT_SLICE.includes('.comp-top>.permcard,.comp-top>.qcard,.comp-top>.steer-card{width:100%}'));
+  expect(CHAT_SLICE.includes('.permcard.pop{animation:popin')).toBeTruthy();
+  expect(CHAT_SLICE.includes('@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.97)}')).toBeTruthy();
+  expect(CHAT_SLICE.includes('.comp-top>.permcard,.comp-top>.qcard,.comp-top>.steer-card{width:100%}')).toBeTruthy();
 });
 
 // ---------------- ② QuestionPanel（补稿 c10-question） ----------------
@@ -250,24 +250,24 @@ test('选项提交：单选互斥、aria 翻转、逐题推进、提交 = allow 
   const group = getByRole('radiogroup', { name: '选项' });
   const opt1 = getByText('浏览器录屏逐帧对比').closest('button') as HTMLElement;
   const opt2 = getByText('Performance 面板采样').closest('button') as HTMLElement;
-  assert.equal(opt1.getAttribute('aria-checked'), 'true');
-  assert.equal(opt1.className, 'qp-opt sel');
+  expect(opt1.getAttribute('aria-checked')).toBe('true');
+  expect(opt1.className).toBe('qp-opt sel');
 
   fireEvent.click(opt2);
-  assert.equal(opt2.getAttribute('aria-checked'), 'true', '选中项 aria-checked 翻转');
-  assert.equal(opt1.getAttribute('aria-checked'), 'false', '单选互斥（原选中撤下）');
-  assert.equal(opt2.className, 'qp-opt sel');
-  assert.ok(group.getAttribute('role') === 'radiogroup');
+  expect(opt2.getAttribute('aria-checked'), '选中项 aria-checked 翻转').toBe('true');
+  expect(opt1.getAttribute('aria-checked'), '单选互斥（原选中撤下）').toBe('false');
+  expect(opt2.className).toBe('qp-opt sel');
+  expect(group.getAttribute('role') === 'radiogroup').toBeTruthy();
 
   // 逐题推进：下一题 → 第 2 / 2 题，主钮变提交
   fireEvent.click(getByText('下一题'));
-  assert.equal(container.querySelector('.qp-step')?.textContent, '第 2 / 2 题');
+  expect(container.querySelector('.qp-step')?.textContent).toBe('第 2 / 2 题');
   fireEvent.click(getByText('写入周报'));
   const submit = getByText('提交');
   fireEvent.click(submit);
 
-  assert.equal(onDecide.mock.calls.length, 1, '提交回调恰一次');
-  assert.deepEqual(onDecide.mock.calls[0]?.[0], {
+  expect(onDecide.mock.calls.length, '提交回调恰一次').toBe(1);
+  expect(onDecide.mock.calls[0]?.[0]).toStrictEqual({
     allow: true,
     answers: { '验证抖动修复，你想用哪种方式？': 'Performance 面板采样', '结果怎么归档？': '写入周报' },
   });
@@ -279,12 +279,12 @@ test('跳过 = allow + 空 answers（旧面板 handleSkip 同语义）；头部�
     <QuestionPanel questions={QUESTION_DEMO} onDecide={onDecide} />,
   );
   fireEvent.click(getByText('跳过'));
-  assert.deepEqual(onDecide.mock.calls[0]?.[0], { allow: true, answers: {} });
+  expect(onDecide.mock.calls[0]?.[0]).toStrictEqual({ allow: true, answers: {} });
 
   const headSkip = getByTitle('跳过全部');
   fireEvent.click(headSkip);
-  assert.deepEqual(onDecide.mock.calls[1]?.[0], { allow: true, answers: {} }, '头部 ✕ = 跳过全部');
-  assert.equal(onDecide.mock.calls.length, 2);
+  expect(onDecide.mock.calls[1]?.[0], '头部 ✕ = 跳过全部').toStrictEqual({ allow: true, answers: {} });
+  expect(onDecide.mock.calls.length).toBe(2);
 });
 
 test('multiSelect 题多选并存（qp-opt.multi 方形标）；other 翻转 aria-expanded 并入答案', () => {
@@ -295,25 +295,25 @@ test('multiSelect 题多选并存（qp-opt.multi 方形标）；other 翻转 ari
       onDecide={onDecide}
     />,
   );
-  assert.equal(container.querySelector('.qp-opts')?.getAttribute('role'), 'group', '多选容器 role=group');
+  expect(container.querySelector('.qp-opts')?.getAttribute('role'), '多选容器 role=group').toBe('group');
 
   const jia = getByText('甲').closest('button') as HTMLElement;
   const yi = getByText('乙').closest('button') as HTMLElement;
   fireEvent.click(jia);
   fireEvent.click(yi);
-  assert.ok(jia.className.includes('sel') && jia.className.includes('multi'), 'multi 方形标 class');
-  assert.ok(yi.className.includes('sel'), '多选并存');
+  expect(jia.className.includes('sel') && jia.className.includes('multi'), 'multi 方形标 class').toBeTruthy();
+  expect(yi.className.includes('sel'), '多选并存').toBeTruthy();
 
   const other = container.querySelector('.qp-other') as HTMLElement;
-  assert.equal(other.getAttribute('aria-expanded'), 'false');
+  expect(other.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(other);
-  assert.equal(other.getAttribute('aria-expanded'), 'true', 'other 展开翻转');
+  expect(other.getAttribute('aria-expanded'), 'other 展开翻转').toBe('true');
   const input = container.querySelector('.qp-other + .qp-field input') as HTMLInputElement;
-  assert.ok(input, 'other 展开出输入行');
+  expect(input, 'other 展开出输入行').toBeTruthy();
   fireEvent.change(input, { target: { value: '都要，按周汇总' } });
 
   fireEvent.click(getByText('提交'));
-  assert.deepEqual(onDecide.mock.calls[0]?.[0], {
+  expect(onDecide.mock.calls[0]?.[0]).toStrictEqual({
     allow: true,
     answers: { '选哪些？': '甲, 乙, 都要，按周汇总' },
   });
@@ -328,17 +328,17 @@ test('单选开「其他」清空本题已选（不送「选项A, 自写文本�
   );
   const opt1 = getByText('浏览器录屏逐帧对比').closest('button') as HTMLElement;
   fireEvent.click(opt1);
-  assert.equal(opt1.getAttribute('aria-checked'), 'true', '先选中选项 1');
+  expect(opt1.getAttribute('aria-checked'), '先选中选项 1').toBe('true');
 
   const other = container.querySelector('.qp-other') as HTMLElement;
   fireEvent.click(other);
-  assert.equal(other.getAttribute('aria-expanded'), 'true', '「其他」展开');
-  assert.equal(opt1.getAttribute('aria-checked'), 'false', '开「其他」清空本题已选');
+  expect(other.getAttribute('aria-expanded'), '「其他」展开').toBe('true');
+  expect(opt1.getAttribute('aria-checked'), '开「其他」清空本题已选').toBe('false');
 
   const input = container.querySelector('.qp-other + .qp-field input') as HTMLInputElement;
   fireEvent.change(input, { target: { value: '自写文本' } });
   fireEvent.click(getByText('提交'));
-  assert.deepEqual(onDecide.mock.calls[0]?.[0], {
+  expect(onDecide.mock.calls[0]?.[0]).toStrictEqual({
     allow: true,
     answers: { '验证抖动修复，你想用哪种方式？': '自写文本' },
   });
@@ -356,16 +356,17 @@ test('跨题「其他」不丢：第 1 题自写文本 → 步进不残留展开
 
   fireEvent.click(getByText('下一题'));
   // otherActive/otherTexts 按题存储：步进后第 2 题不残留第 1 题的展开态
-  assert.equal(container.querySelector('.qp-other + .qp-field input'), null, '第 2 题无残留输入行');
-  assert.equal(
+  expect(container.querySelector('.qp-other + .qp-field input'), '第 2 题无残留输入行').toBeNull();
+  expect(
     (container.querySelector('.qp-other') as HTMLElement).getAttribute('aria-expanded'),
-    'false',
     '第 2 题的「其他」收起',
+  ).toBe(
+    'false',
   );
 
   fireEvent.click(getByText('提交'));
-  assert.equal(onDecide.mock.calls.length, 1, '提交回调恰一次');
-  assert.deepEqual(onDecide.mock.calls[0]?.[0], {
+  expect(onDecide.mock.calls.length, '提交回调恰一次').toBe(1);
+  expect(onDecide.mock.calls[0]?.[0]).toStrictEqual({
     allow: true,
     answers: { '验证抖动修复，你想用哪种方式？': '都要，按周汇总' },
   });
@@ -407,12 +408,12 @@ test('表单提交：文本改写 / seg 单选 / switch 翻转按 key 收进 con
   fireEvent.click(getByText('读写'));
   const switchBtn = getByLabelText('issue 写入');
   fireEvent.click(switchBtn);
-  assert.equal(switchBtn.getAttribute('aria-checked'), 'true', 'switch 翻转');
-  assert.equal(container.querySelector('.seg2 .on')?.textContent, '读写', 'seg 选中位移');
+  expect(switchBtn.getAttribute('aria-checked'), 'switch 翻转').toBe('true');
+  expect(container.querySelector('.seg2 .on')?.textContent, 'seg 选中位移').toBe('读写');
 
   fireEvent.click(getByText('提交'));
-  assert.equal(onDecide.mock.calls.length, 1, '提交回调恰一次');
-  assert.deepEqual(onDecide.mock.calls[0]?.[0], {
+  expect(onDecide.mock.calls.length, '提交回调恰一次').toBe(1);
+  expect(onDecide.mock.calls[0]?.[0]).toStrictEqual({
     allow: true,
     content: { org: 'dev-org-1', repo: 'devanywhere-ui', scope: '读写', issueWrite: true },
   });
@@ -424,18 +425,18 @@ test('取消：头部 ✕ 与 footer「拒绝」各回调恰一次（allow:false
     <ElicitationPanel {...ELICITATION_PROPS} onDecide={onDecide} />,
   );
   fireEvent.click(getByTitle('拒绝'));
-  assert.deepEqual(onDecide.mock.calls[0]?.[0], { allow: false });
+  expect(onDecide.mock.calls[0]?.[0]).toStrictEqual({ allow: false });
   fireEvent.click(getByText('拒绝'));
-  assert.deepEqual(onDecide.mock.calls[1]?.[0], { allow: false });
-  assert.equal(onDecide.mock.calls.length, 2);
+  expect(onDecide.mock.calls[1]?.[0]).toStrictEqual({ allow: false });
+  expect(onDecide.mock.calls.length).toBe(2);
 });
 
 // ---------------- ④ 切片门控（s22-sup 原样切出） ----------------
 
 test('qpanel 的 data-sup 门控与 compact 适配是切片规则（CSS 一字不改）', () => {
-  assert.ok(SUP_SLICE.includes('#canvas[data-sup="c10-question"] .composer,#canvas[data-sup="c10-elicitation"] .composer{display:none}'));
-  assert.ok(SUP_SLICE.includes('#canvas[data-sup="c10-question"] .sup-qpanel-question,#canvas[data-sup="c10-elicitation"] .sup-qpanel-elicitation{display:block}'));
-  assert.ok(SUP_SLICE.includes('.qp-card{background:var(--surf-low);border:1.5px solid color-mix(in srgb,var(--primary) 38%,var(--outline-var))'));
-  assert.ok(SUP_SLICE.includes('#canvas[data-size="compact"] .qpanel{padding:8px 12px 10px}'));
-  assert.ok(SUP_SLICE.includes('[data-sup] .sup{display:none}'), '静息隐藏门控在位');
+  expect(SUP_SLICE.includes('#canvas[data-sup="c10-question"] .composer,#canvas[data-sup="c10-elicitation"] .composer{display:none}')).toBeTruthy();
+  expect(SUP_SLICE.includes('#canvas[data-sup="c10-question"] .sup-qpanel-question,#canvas[data-sup="c10-elicitation"] .sup-qpanel-elicitation{display:block}')).toBeTruthy();
+  expect(SUP_SLICE.includes('.qp-card{background:var(--surf-low);border:1.5px solid color-mix(in srgb,var(--primary) 38%,var(--outline-var))')).toBeTruthy();
+  expect(SUP_SLICE.includes('#canvas[data-size="compact"] .qpanel{padding:8px 12px 10px}')).toBeTruthy();
+  expect(SUP_SLICE.includes('[data-sup] .sup{display:none}'), '静息隐藏门控在位').toBeTruthy();
 });
