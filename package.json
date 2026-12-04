@@ -39,6 +39,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p server/tsconfig.json",
     "test": "node scripts/guarded-test.mjs -- tsx --tsconfig server/tsconfig.json --test \"server/**/*.test.ts\" \"server/**/*.test.js\"",
     "test:client": "node scripts/guarded-test.mjs -- vitest run",
+    "test:server:one": "node scripts/guarded-test.mjs -- tsx --tsconfig server/tsconfig.json --test",
     "test:guard": "node scripts/guarded-test.mjs",
     "lint": "oxlint src/ server/",
     "lint:server": "oxlint server/",
