@@ -12,7 +12,10 @@
 // orphaned under launchd — gets SIGKILL and the wrapper exits with code 86.
 //
 // Limits come from flags, then GUARDED_TEST_* environment variables, then these defaults:
-//   --timeout-s     1800  wall clock for the whole run
+//   --timeout-s     1800  wall clock for the whole run; 5400 when the command is a Playwright run
+//                         (a full parity suite is ~411 cases at ~25s each on 4 workers — 45 minutes
+//                         and up, X1-412-GATE-RECORD.md 2026-12-05 — so 1800 would kill every full
+//                         run while it is still making progress)
 //   --footprint-mb  3072  per process; phys_footprint on macOS (includes compressed pages —
 //                         RSS alone is not enough, the kernel squeezes a runaway's RSS while
 //                         its ledger keeps growing), RSS elsewhere
@@ -33,6 +36,15 @@ const envNum = (name, fallback) => {
 const usage = () =>
   err('usage: node scripts/guarded-test.mjs [--timeout-s N] [--footprint-mb N] [--group-mb N] [--grace-s N] -- <command> [args...]')
 
+// Only used when neither the flag nor GUARDED_TEST_TIMEOUT_S sets the wall clock, so a caller can
+// still tighten or loosen it from the environment. Forms matched: `playwright test …`,
+// `npx playwright test …`, `node …/playwright test …` (npm scripts put node_modules/.bin on PATH).
+const PLAYWRIGHT_TIMEOUT_S = 5400
+const looksLikePlaywright = (command) =>
+  command.slice(0, 3).some(
+    (a, i) => /(^|[/\\])playwright(\.c?js)?$/.test(a) && (i === 0 || /^(node|npx)$/i.test(command[i - 1])),
+  )
+
 const parseArgs = (argv) => {
   const opts = {
     timeoutS: envNum('GUARDED_TEST_TIMEOUT_S', 1800),
@@ -41,6 +53,7 @@ const parseArgs = (argv) => {
     pollMs: envNum('GUARDED_TEST_POLL_MS', 1000),
     graceS: envNum('GUARDED_TEST_GRACE_S', 10),
   }
+  let timeoutGiven = Number(process.env.GUARDED_TEST_TIMEOUT_S) > 0
   let i = 0
   for (; i < argv.length; i++) {
     const a = argv[i]
@@ -56,7 +69,10 @@ const parseArgs = (argv) => {
       i++
       break
     }
-    if (a === '--timeout-s') opts.timeoutS = take()
+    if (a === '--timeout-s') {
+      opts.timeoutS = take()
+      timeoutGiven = true
+    }
     else if (a === '--footprint-mb') opts.footprintMB = take()
     else if (a === '--group-mb') opts.groupMB = take()
     else if (a === '--grace-s') opts.graceS = take()
@@ -65,7 +81,9 @@ const parseArgs = (argv) => {
       process.exit(0)
     } else break
   }
-  return { opts, command: argv.slice(i) }
+  const command = argv.slice(i)
+  if (!timeoutGiven && looksLikePlaywright(command)) opts.timeoutS = PLAYWRIGHT_TIMEOUT_S
+  return { opts, command }
 }
 
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)

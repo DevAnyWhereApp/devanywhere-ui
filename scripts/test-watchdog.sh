@@ -14,11 +14,16 @@
 # A tree is SIGKILLed when
 #   * a process exceeds the footprint limit (phys_footprint includes compressed pages — the kernel
 #     squeezes a runaway's RSS while its ledger keeps growing, so an RSS-only limit can be evaded),
-#   * a non-watch runner exceeds the age limit,
+#   * a non-watch runner exceeds the age limit (AGE_S; PW_AGE_S for the Playwright runner),
 #   * a Playwright browser has been orphaned (parent is launchd) for longer than the orphan limit.
 # Editors, dev servers, agent runtimes and shells are never classified on their own.
 #
-# Tunables (environment, or edit the installed copy): FOOTPRINT_MB=3072, AGE_S=1800, ORPHAN_S=120.
+# Tunables (environment, or edit the installed copy): FOOTPRINT_MB=3072, AGE_S=1800, PW_AGE_S=5400,
+# ORPHAN_S=120. PW_AGE_S applies to the Playwright runner alone: a full parity suite is ~411 cases
+# at ~25s each on 4 workers (45 minutes and up), so the generic 1800s would kill every full run while
+# it is still making progress. It matches PLAYWRIGHT_TIMEOUT_S in scripts/guarded-test.mjs — the
+# wrapper fires first on a guarded run (its clock starts a few seconds earlier), the watchdog is the
+# line behind it for runners started without the wrapper.
 # Pause:     touch ~/.devanywhere-test-watchdog/pause        Resume: rm that file
 # Dry run:   DEVANYWHERE_TEST_WATCHDOG_DRY_RUN=1 — report what would be killed, kill nothing.
 # Debug:     DEVANYWHERE_TEST_WATCHDOG_DEBUG=1 — print every classified process (pid ppid class rssKB ageS watch).
@@ -26,6 +31,7 @@ set -u
 
 FOOTPRINT_MB="${DEVANYWHERE_TEST_WATCHDOG_FOOTPRINT_MB:-3072}"
 AGE_S="${DEVANYWHERE_TEST_WATCHDOG_AGE_S:-1800}"
+PW_AGE_S="${DEVANYWHERE_TEST_WATCHDOG_PW_AGE_S:-5400}"
 ORPHAN_S="${DEVANYWHERE_TEST_WATCHDOG_ORPHAN_S:-120}"
 DRY_RUN="${DEVANYWHERE_TEST_WATCHDOG_DRY_RUN:-0}"
 DEBUG="${DEVANYWHERE_TEST_WATCHDOG_DEBUG:-0}"
@@ -125,13 +131,14 @@ ${classified}}"
   [ -z "${classified}" ] && return 1
 
   local breach_pid="" breach_reason=""
-  local _ pid ppid cls rss age watch
+  local _ pid ppid cls rss age watch age_s
   while read -r _ pid ppid cls rss age watch; do
     [ -n "${breach_pid}" ] && break
     case "${cls}" in
       vitest|worker|pw)
-        if [ "${watch}" = "0" ] && [ "${age}" -gt "${AGE_S}" ]; then
-          breach_pid="${pid}"; breach_reason="age ${age}s > ${AGE_S}s (${cls})"
+        age_s="${AGE_S}"; [ "${cls}" = "pw" ] && age_s="${PW_AGE_S}"
+        if [ "${watch}" = "0" ] && [ "${age}" -gt "${age_s}" ]; then
+          breach_pid="${pid}"; breach_reason="age ${age}s > ${age_s}s (${cls})"
         fi ;;
       browser)
         if [ "${ppid}" = "1" ] && [ "${age}" -gt "${ORPHAN_S}" ]; then
