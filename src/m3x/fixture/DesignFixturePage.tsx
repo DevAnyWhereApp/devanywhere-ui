@@ -10,11 +10,11 @@ import { L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
-import { useSupState } from '@/m3x/shell/supState'
+import { useSupState, type SupStateId } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, LoginState, ModelMenuState, SettingsState, SetupState, SnackbarState, StressState, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, LoginState, ModelMenuState, SettingsState, SetupState, SnackbarState, StressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
@@ -139,12 +139,19 @@ export default function DesignFixturePage() {
   }, [state, constellations, nav])
 
   // 补稿件状态属性（任务 8）：对 C24 状态由成立条件算出（c24-chat 用 URL 声明的状态名 override，
-  // 见上面对星座列表的注释）；其余状态四个条件都为假，属性保持摘除——设计侧 SSOT 没有 data-sup。
+  // 见上面对星座列表的注释）；C28 向导两态（第 7 期任务 6）同样经 override 透传——WizardDialog
+  // 固定装置态自身也直写同一值（子组件 effect 先于父组件 useSupState 运行，同值覆盖无冲突）；
+  // 其余状态四个条件都为假，属性保持摘除——设计侧 SSOT 没有 data-sup。
   useSupState({
     projects: constellations,
     route: nav.route,
     pane: nav.pane,
-    override: state === 'c24-chat' ? 'c24-chat' : undefined,
+    override:
+      state === 'c24-chat'
+        ? 'c24-chat'
+        : state === 'c28-wizard1' || state === 'c28-wizard2'
+          ? (state as SupStateId)
+          : undefined,
   })
   // C21 首账户初始化（第 7 期任务 5，PROP-007）：在 useSupState 之后同序写入 data-sup="c21-setup"，
   // 驱动 s22-sup.css 放出 #scrLogin .login-card.sup（与 AuthGate 产品态同一机制）。
@@ -266,6 +273,9 @@ export default function DesignFixturePage() {
       {/* 登录屏与 C21 首账户初始化（第 7 期任务 5）：SSOT L1731–1741 / sup-01 L2210–2220。 */}
       {state === 'ov.login' && <LoginState />}
       {state === 'c21-setup' && <SetupState />}
+      {/* C28 新建项目向导两态（第 7 期任务 6）：sup-01 L2223–2252；data-sup 由 WizardDialog 按步骤写入。 */}
+      {state === 'c28-wizard1' && <WizardStep1State />}
+      {state === 'c28-wizard2' && <WizardStep2State />}
     </CanvasRoot>
   )
 }

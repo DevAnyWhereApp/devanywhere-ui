@@ -7,6 +7,7 @@ import { CostDialog } from '@/m3x/overlays/CostDialog'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { LoginScreen } from '@/m3x/overlays/LoginScreen'
+import { WizardDialog } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
@@ -450,3 +451,33 @@ export const LoginState = () => <LoginScreen open mode="login" version="3.49.0" 
 // 补稿 sup-01 L2210–2220：C21 首账户初始化（c21-setup，第 7 期任务 5）。#canvas[data-sup="c21-setup"]
 // 由 DesignFixturePage 同步写入，驱动 s22-sup.css 放出 .login-card.sup；版本号喂补稿字面量 '3.49.0'。
 export const SetupState = () => <LoginScreen open mode="setup" version="3.49.0" />
+
+// 补稿 sup-01 L2223–2252：C28 新建项目向导两态（c28-wizard1 / c28-wizard2，第 7 期任务 6）。
+// demo 喂补稿字面量同值且禁止发任何网络请求；#canvas[data-sup] 由 WizardDialog 按步骤写入。
+export const WizardStep1State = () => (
+  <WizardDialog
+    open
+    onClose={() => {}}
+    demo={{
+      step: 1,
+      workspaceType: 'new',
+      workspacePath: '~/Documents/DevAnyWhereApp/devanywhere-ui',
+      githubUrl: '',
+      tokenMode: 'none',
+    }}
+  />
+)
+
+export const WizardStep2State = () => (
+  <WizardDialog
+    open
+    onClose={() => {}}
+    demo={{
+      step: 2,
+      workspaceType: 'new',
+      workspacePath: '~/Documents/DevAnyWhereApp/devanywhere-ui',
+      githubUrl: 'https://github.com/username/repository',
+      tokenMode: 'none',
+    }}
+  />
+)

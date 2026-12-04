@@ -67,6 +67,8 @@ export type CanvasActionsDeps = {
   /** 画布布局偏好（DEC-05）：读 / 写均为注入——App 传 viewmodels 的 readLayout/saveLayout。 */
   loadLayout: () => CanvasLayout
   saveLayout: (next: CanvasLayout) => void
+  /** 任务 7.6（新建项目向导）：画布 FAB 菜单「project」项打开向导（App 传 openWizard）。 */
+  onNewProject?: () => void
   /** deleteSessionPure 的告警文案走 i18n；缺省 i18next 全局 t（m3x 入口已 init），测试传假 t。 */
   t?: TFunction
 }
@@ -197,7 +199,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
       return
     }
     if (k === 'project') {
-      // 新建项目向导（C28）随第 7 期进来，回调占位（裁定 5）。
+      deps.onNewProject?.()
       return
     }
     // terminal：openTool + setPane 随第 6 期（工具节点）进来，回调占位（裁定 5）。

@@ -249,4 +249,15 @@ export const STATES: ParityState[] = [
     id: 'c21-setup', sizes: ['expanded', 'medium', 'compact'], root: '#scrLogin',
     designUrl: SUP01_URL, designSetup: "openSup('c21-setup');", visibleOnly: true,
   },
+  // ---------------- C28 新建项目向导（第 7 期任务 6；补稿 sup-01 L2223–2252 的 #dlgWizard） ----------------
+  // 只比 .dlg（scrim 半透明，与 ov.worktree/ov.settings.* 同款口径）；visibleOnly:true 跳过补稿内另一屏的
+  // display:none 元素（c28-wizard1 下隐藏 .wz-2/.wz-acts-2，c28-wizard2 下隐藏 .wz-1/.wz-acts-1）。
+  {
+    id: 'c28-wizard1', sizes: ['expanded', 'medium', 'compact'], root: '#dlgWizard .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c28-wizard1');", visibleOnly: true,
+  },
+  {
+    id: 'c28-wizard2', sizes: ['expanded', 'medium', 'compact'], root: '#dlgWizard .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c28-wizard2');", visibleOnly: true,
+  },
 ];

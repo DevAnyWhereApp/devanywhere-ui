@@ -10,7 +10,10 @@ import { CostDialog, type SessionUsage } from '@/m3x/overlays/CostDialog'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
+import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
+import type { SupStateId } from '@/m3x/shell/supState'
+import type { WizardStep } from '@/shared/types'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
@@ -66,10 +69,9 @@ const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs)
 // Esc 链第⑧条（#scrLogin.open）按裁定④在产品侧为 no-op：真实鉴权门不可 Esc 退出。
 const onScrLoginEscNoop = () => {}
 
-// dock FAB 菜单的两个占位回调（SSOT fabAction L2314-2324 的 dock 分支，补充说明 §1.2「这里只到回调」）：
-// project → 新建项目向导（第 7 期 C28）；terminal → 新建终端标签（第 6 期 TM.tabs；openTool+setPane
-// 已在 onDockFabAction 里按 SSOT 接好）。
-const onNewProjectRequest = () => {}
+// dock FAB 菜单的终端标签占位回调（SSOT fabAction L2314-2324 的 dock 分支）：
+// project 已在任务 7.6 接通新建项目向导（C28）；terminal → 新建终端标签（第 6 期 TM.tabs；
+// openTool+setPane 已在 onDockFabAction 里按 SSOT 接好）。
 const onNewTerminalRequest = () => {}
 
 // 键盘的三个占位回调（补充说明 §1.3「占位回调」）：⌘K 面板第 7 期、Ctrl+Shift+` 的终端标签与
@@ -128,7 +130,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     return route.name === 'session' ? route.sessionId : undefined
   }, [pathname])
 
-  const { projects, selectedProject, selectedSession, sidebarSharedProps, registerOptimisticSession } = useProjectsState({
+  const { projects, selectedProject, selectedSession, sidebarSharedProps, registerOptimisticSession, refreshProjectsSilently } = useProjectsState({
     sessionId,
     navigate,
     subscribe,
@@ -159,11 +161,37 @@ function M3xWorkspace({ size }: { size: Size }) {
   const nav = useM3xNav(constellations)
   const sel = trailOf(constellations, nav.route)
 
+  // 顶层对话框状态机（第 7 期任务 1）：Esc 链第④条先关 useDialogs 里最上层开着的对话框
+  // （settings→wizard→worktree→issue→cost，SSOT DOM 顺序）；全关落空再回退到 #dlgConfirm 的
+  // 状态关闭（canvas.cancelDelete）。
+  const dialogs = useDialogs()
+
+  // 任务 7.6（新建项目向导 C28）：画布 FAB / dock FAB / 空态「新建项目」与「添加现有工作区」
+  // 四处入口统一经 openWizard 打开同一向导（「添加现有工作区」预选 existing）；wizardStep 由
+  // WizardDialog 的 onStepChange 上报，喂下面 useSupState 的 override。
+  const [wizardInitialType, setWizardInitialType] = useState<WizardWorkspaceType>('new')
+  const [wizardStep, setWizardStep] = useState<WizardStep>(1)
+  const openWizard = (workspaceType: WizardWorkspaceType = 'new') => {
+    setWizardInitialType(workspaceType)
+    setWizardStep(1)
+    dialogs.openDialog('wizard')
+  }
+
   // 补稿件状态属性（任务 8，补充说明 §1.1 裁定 1 / PROP-007）：某个 C24 状态成立时在 #canvas
   // 上如实设 data-sup、不成立时摘掉——s22-sup.css 的全部状态规则以它为作用域，CSS 一字不改。
   // 引擎对「会话不存在」深链维持 L2（既定口径），所以 c24-chat 在产品里目前只在属性上成立，
   // 可见呈现随第 5 期 5.9「会话 404」。
-  useSupState({ projects: constellations, route: nav.route, pane: nav.pane })
+  // 任务 7.6：向导打开期间 data-sup 单写者归 useSupState（override = 当前向导步骤的 c28 状态）——
+  // 抗 projects 5s 对账重渲染（useSupState 重跑时仍写 override 值），关闭（undefined）后如实回到
+  // c24 计算态。SupStateId 目前只含 c24 四值，c28 两值在其之外，调用点 cast（扩 SupStateId 属
+  // shell 文件、非本批所有权，随批申报）。
+  const wizardSup = dialogs.isOpen('wizard') ? (wizardStep === 1 ? 'c28-wizard1' : 'c28-wizard2') : undefined
+  useSupState({
+    projects: constellations,
+    route: nav.route,
+    pane: nav.pane,
+    override: wizardSup as SupStateId | undefined,
+  })
 
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
   // 的产出在路由离开后仍留在 DOM——openProject/openTool 只摘 #l1 的 .show，从不清内容；W4 trail2
@@ -199,6 +227,8 @@ function M3xWorkspace({ size }: { size: Size }) {
     notify: showSnackbar,
     loadLayout: readLayout,
     saveLayout,
+    // 任务 7.6：画布 FAB 菜单「新建项目」接通向导。
+    onNewProject: () => openWizard('new'),
   })
 
   // 装饰随机按 DEV-009：产品运行时用按 id 播种的伪随机源（重渲染不跳变）
@@ -216,25 +246,20 @@ function M3xWorkspace({ size }: { size: Size }) {
     nav.setPane(k)
   }
 
-  // dock FAB 菜单（fabAction L2314-2324）：session 同画布 FAB 的新建会话；project/terminal 见上面的占位
+  // dock FAB 菜单（fabAction L2314-2324）：session 同画布 FAB 的新建会话；project 接新建项目向导；terminal 占位
   const onDockFabAction = (k: FabAction) => {
     if (k === 'session') {
       void canvas.newSessionNode()
       return
     }
     if (k === 'project') {
-      onNewProjectRequest()
+      openWizard('new')
       return
     }
     nav.openTool('term')
     nav.setPane('term')
     onNewTerminalRequest()
   }
-
-  // 顶层对话框状态机（第 7 期任务 1）：Esc 链第④条先关 useDialogs 里最上层开着的对话框
-  // （settings→wizard→worktree→issue→cost，SSOT DOM 顺序）；全关落空再回退到 #dlgConfirm 的
-  // 状态关闭（canvas.cancelDelete）。各对话框的挂载随任务 2/3/6 接入。
-  const dialogs = useDialogs()
 
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
   // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onDialogClose = Esc 链
@@ -294,7 +319,8 @@ function M3xWorkspace({ size }: { size: Size }) {
             setLayoutVersion((v) => v + 1)
           }}
           onFabAction={canvas.onFabAction}
-          onNewProject={onNewProjectRequest}
+          onNewProject={() => openWizard('new')}
+          onAddWorkspace={() => openWizard('existing')}
         />
       </div>
       {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）= 任务 6 的 ProjectLayer。
@@ -336,6 +362,18 @@ function M3xWorkspace({ size }: { size: Size }) {
         open={dialogs.isOpen('settings')}
         initialTab={dialogs.settingsTab}
         onClose={() => dialogs.closeDialog('settings')}
+      />
+      {/* 新建项目向导（第 7 期任务 6，sup-01 L2223–2252）：四处入口（画布/FAB/dock/空态）统一经
+          openWizard 打开；「添加现有工作区」预选 existing；创建成功后静默刷新项目列表。
+          onStepChange 上报步骤给 useSupState 的 override（data-sup 单写者口径，见上方注）。 */}
+      <WizardDialog
+        open={dialogs.isOpen('wizard')}
+        initialWorkspaceType={wizardInitialType}
+        onStepChange={setWizardStep}
+        onClose={() => dialogs.closeDialog('wizard')}
+        onProjectCreated={() => {
+          void refreshProjectsSilently()
+        }}
       />
       {/* 新建 worktree 对话框（第 7 期任务 3，SSOT L1685–1698）：产品入口 = git 面板的 btnWtNew
           （SSOT L2688；git 面板属第 6 期——本树未并轨，入口未触发属登记表现状，固定装置可开）。

@@ -44,10 +44,28 @@ test('N02 3.9 判据：0 项目时能走到「新建项目」这个动作', asyn
   await expect(page.locator('.sup-empty-canvas')).toBeVisible();
   const newProject = page.locator('.sup-empty-canvas .btn-filled');
   await expect(newProject).toHaveText(/新建项目/);
-  await newProject.click(); // 向导本体在第 7 期（C28）；这里断言动作可达、不抛错
-  // FAB 菜单的项目动作同样可达
+  await newProject.click(); // 第 7 期任务 6（C28）：直达新建项目向导第一步
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c28-wizard1');
+  await expect(page.locator('#dlgWizard')).toHaveClass(/open/);
+  await expect(page.locator('#dlgWizard .wz-1')).toBeVisible();
+  await expect(page.locator('#dlgWizard .wz-type[role="radio"]').nth(1)).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#dlgWizard')).toHaveCount(0);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c24-l2');
+
+  // 次按钮「添加现有工作区」→ 同一向导预选「现有工作区」
+  await page.locator('.sup-empty-canvas .btn-outlined').click();
+  await expect(page.locator('#dlgWizard .wz-type[role="radio"]').nth(0)).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#dlgWizard')).toHaveCount(0);
+
+  // FAB 菜单的项目动作同样直达向导
   await page.locator('#cvFab').click();
   await expect(page.locator('#cvFabMenu [data-fm="project"]')).toBeVisible();
+  await page.locator('#cvFabMenu [data-fm="project"]').click();
+  await expect(page.locator('#dlgWizard .wz-1')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#dlgWizard')).toHaveCount(0);
 });
 
 test('N03 键盘路径：Tab 到 FAB → Enter 开菜单 → Esc 关 → 画布层 Esc 不抛错', async ({ page }) => {
