@@ -1,12 +1,10 @@
 // src/m3x/tests/nodeMenu.test.tsx —— 任务 5：节点菜单（bindNode L1938-1966）、FAB 菜单（bindFab
 // L2283-2292 + 外点关闭）、删除确认链与新建会话节点（newSessionNode L2294-2312 的产品化）。
 // 重命名/删除的纯函数（抽自 useSidebarController L993-1027 / L802-835）也在本文件测（假 api）。
-import assert from 'node:assert/strict'
-
 import { act, fireEvent, render } from '@testing-library/react'
 import { useEffect } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { TFunction } from 'i18next'
 
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
@@ -145,39 +143,39 @@ afterEach(() => {
 test('菜单开合互斥：开 A 再开 B，A 的菜单被关掉（其余 [data-nodemenu].open 全关）', () => {
   renderWorld([DUI])
   fireEvent.click(moreBtn('dui-1'))
-  assert.ok(menuEl('dui-1').classList.contains('open'), 'A 开')
+  expect(menuEl('dui-1').classList.contains('open'), 'A 开').toBeTruthy()
   fireEvent.click(moreBtn('dui-2'))
-  assert.ok(menuEl('dui-2').classList.contains('open'), 'B 开')
-  assert.equal(menuEl('dui-1').classList.contains('open'), false, 'A 被关掉')
+  expect(menuEl('dui-2').classList.contains('open'), 'B 开').toBeTruthy()
+  expect(menuEl('dui-1').classList.contains('open'), 'A 被关掉').toBe(false)
 })
 
 test('aria-expanded 与 .open 始终一致（toggle 自己 + 关掉的另一个也复位）', () => {
   renderWorld([DUI])
   fireEvent.click(moreBtn('dui-1'))
-  assert.equal(moreBtn('dui-1').getAttribute('aria-expanded'), 'true')
-  assert.equal(menuEl('dui-1').classList.contains('open'), true)
+  expect(moreBtn('dui-1').getAttribute('aria-expanded')).toBe('true')
+  expect(menuEl('dui-1').classList.contains('open')).toBe(true)
   // 再点一次：关自己
   fireEvent.click(moreBtn('dui-1'))
-  assert.equal(moreBtn('dui-1').getAttribute('aria-expanded'), 'false')
-  assert.equal(menuEl('dui-1').classList.contains('open'), false)
+  expect(moreBtn('dui-1').getAttribute('aria-expanded')).toBe('false')
+  expect(menuEl('dui-1').classList.contains('open')).toBe(false)
   // 开 A 开 B：A 关掉时 aria-expanded 同步复位（SSOT 只摘 class 的原型缺陷不照搬，见报告）
   fireEvent.click(moreBtn('dui-1'))
   fireEvent.click(moreBtn('dui-2'))
-  assert.equal(moreBtn('dui-1').getAttribute('aria-expanded'), 'false')
-  assert.equal(menuEl('dui-1').classList.contains('open'), false)
-  assert.equal(moreBtn('dui-2').getAttribute('aria-expanded'), 'true')
-  assert.equal(menuEl('dui-2').classList.contains('open'), true)
+  expect(moreBtn('dui-1').getAttribute('aria-expanded')).toBe('false')
+  expect(menuEl('dui-1').classList.contains('open')).toBe(false)
+  expect(moreBtn('dui-2').getAttribute('aria-expanded')).toBe('true')
+  expect(menuEl('dui-2').classList.contains('open')).toBe(true)
 })
 
 test('click 命中 .node-more / .menu 内部时不触发 onOpenNode；点节点本体触发并带 (nodeId, projectId)', () => {
   const onOpenNode = vi.fn()
   renderWorld([DUI], { onOpenNode })
   fireEvent.click(moreBtn('dui-1'))
-  assert.equal(onOpenNode.mock.calls.length, 0, 'node-more 上不触发')
+  expect(onOpenNode.mock.calls.length, 'node-more 上不触发').toBe(0)
   fireEvent.click(menuEl('dui-1').querySelector('.menu-sep')!)
-  assert.equal(onOpenNode.mock.calls.length, 0, 'menu 内部不触发')
+  expect(onOpenNode.mock.calls.length, 'menu 内部不触发').toBe(0)
   fireEvent.click(nodeEl('dui-1'))
-  assert.deepEqual(onOpenNode.mock.calls, [['dui-1', 'dui']])
+  expect(onOpenNode.mock.calls).toStrictEqual([['dui-1', 'dui']])
 })
 
 test('el._moved 为真时不触发 onOpenNode（拖动语义留给任务 4.3）', () => {
@@ -186,10 +184,10 @@ test('el._moved 为真时不触发 onOpenNode（拖动语义留给任务 4.3）'
   const el = nodeEl('dui-1') as HTMLElement & { _moved?: boolean }
   el._moved = true
   fireEvent.click(el)
-  assert.equal(onOpenNode.mock.calls.length, 0)
+  expect(onOpenNode.mock.calls.length).toBe(0)
   el._moved = false
   fireEvent.click(el)
-  assert.equal(onOpenNode.mock.calls.length, 1)
+  expect(onOpenNode.mock.calls.length).toBe(1)
 })
 
 test('dblclick 仅 compact 档触发 onBubbleRequest（size() 读 #canvas[data-size]）', () => {
@@ -197,10 +195,10 @@ test('dblclick 仅 compact 档触发 onBubbleRequest（size() 读 #canvas[data-s
   renderWorld([DUI], { onBubbleRequest })
   const canvas = document.getElementById('canvas')!
   fireEvent.dblClick(nodeEl('dui-1'))
-  assert.equal(onBubbleRequest.mock.calls.length, 0, 'expanded 不触发')
+  expect(onBubbleRequest.mock.calls.length, 'expanded 不触发').toBe(0)
   canvas.setAttribute('data-size', 'compact')
   fireEvent.dblClick(nodeEl('dui-1'))
-  assert.deepEqual(onBubbleRequest.mock.calls, [['dui-1', 'dui']])
+  expect(onBubbleRequest.mock.calls).toStrictEqual([['dui-1', 'dui']])
 })
 
 test('data-nact 四动作各自派发到正确的回调，且菜单先关、aria-expanded 复位', () => {
@@ -211,28 +209,28 @@ test('data-nact 四动作各自派发到正确的回调，且菜单先关、aria
   renderWorld([DUI], { onOpenNode, onRenameRequest, onBubbleRequest, onNodeMenuAction })
 
   const expectClosed = () => {
-    assert.equal(menuEl('dui-1').classList.contains('open'), false, '菜单已关')
-    assert.equal(moreBtn('dui-1').getAttribute('aria-expanded'), 'false', 'aria 复位')
+    expect(menuEl('dui-1').classList.contains('open'), '菜单已关').toBe(false)
+    expect(moreBtn('dui-1').getAttribute('aria-expanded'), 'aria 复位').toBe('false')
   }
 
   fireEvent.click(moreBtn('dui-1'))
   fireEvent.click(actBtn('dui-1', 'open'))
-  assert.deepEqual(onOpenNode.mock.calls, [['dui-1', 'dui']])
+  expect(onOpenNode.mock.calls).toStrictEqual([['dui-1', 'dui']])
   expectClosed()
 
   fireEvent.click(moreBtn('dui-1'))
   fireEvent.click(actBtn('dui-1', 'rename'))
-  assert.deepEqual(onRenameRequest.mock.calls, [['dui-1', 'dui']])
+  expect(onRenameRequest.mock.calls).toStrictEqual([['dui-1', 'dui']])
   expectClosed()
 
   fireEvent.click(moreBtn('dui-1'))
   fireEvent.click(actBtn('dui-1', 'bubble'))
-  assert.deepEqual(onBubbleRequest.mock.calls, [['dui-1', 'dui']])
+  expect(onBubbleRequest.mock.calls).toStrictEqual([['dui-1', 'dui']])
   expectClosed()
 
   fireEvent.click(moreBtn('dui-1'))
   fireEvent.click(actBtn('dui-1', 'delete'))
-  assert.deepEqual(onNodeMenuAction.mock.calls, [['delete', 'dui-1', 'dui']])
+  expect(onNodeMenuAction.mock.calls).toStrictEqual([['delete', 'dui-1', 'dui']])
   expectClosed()
 })
 
@@ -241,8 +239,9 @@ test('data-nact 四动作各自派发到正确的回调，且菜单先关、aria
 test('FAB DOM 逐字符对照 SSOT L1128-1135（cv anchor）', () => {
   // renderToStaticMarkup 序列化形态：<use> 带闭合标签（同 world.test 的手抄约定）
   const html = renderToStaticMarkup(<FabMenu anchor="cv" />)
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<div class="cv-fab anchor">'
     + '<button class="fab" id="cvFab" aria-expanded="false" aria-label="新建"><svg class="ic"><use href="#i-add"></use></svg></button>'
     + '<div class="fabmenu" id="cvFabMenu">'
@@ -258,11 +257,11 @@ test('FAB 开合：点 #cvFab 切换 .open + aria-expanded；再点收起', () =
   const fab = document.getElementById('cvFab') as HTMLElement
   const menu = document.getElementById('cvFabMenu') as HTMLElement
   fireEvent.click(fab)
-  assert.equal(menu.classList.contains('open'), true)
-  assert.equal(fab.getAttribute('aria-expanded'), 'true')
+  expect(menu.classList.contains('open')).toBe(true)
+  expect(fab.getAttribute('aria-expanded')).toBe('true')
   fireEvent.click(fab)
-  assert.equal(menu.classList.contains('open'), false)
-  assert.equal(fab.getAttribute('aria-expanded'), 'false')
+  expect(menu.classList.contains('open')).toBe(false)
+  expect(fab.getAttribute('aria-expanded')).toBe('false')
 })
 
 test('FAB 互斥：两个 anchor 的菜单，开 A 关 B（.fabmenu.open 互斥）', () => {
@@ -277,10 +276,10 @@ test('FAB 互斥：两个 anchor 的菜单，开 A 关 B（.fabmenu.open 互斥�
   const cvFab = document.getElementById('cvFab') as HTMLElement
   const dockFab = document.getElementById('dockFab') as HTMLElement
   fireEvent.click(cvFab)
-  assert.equal(document.getElementById('cvFabMenu')!.classList.contains('open'), true)
+  expect(document.getElementById('cvFabMenu')!.classList.contains('open')).toBe(true)
   fireEvent.click(dockFab)
-  assert.equal(document.getElementById('dockFabMenu')!.classList.contains('open'), true)
-  assert.equal(document.getElementById('cvFabMenu')!.classList.contains('open'), false, 'cv 被关掉')
+  expect(document.getElementById('dockFabMenu')!.classList.contains('open')).toBe(true)
+  expect(document.getElementById('cvFabMenu')!.classList.contains('open'), 'cv 被关掉').toBe(false)
 })
 
 test('click-outside 关 FAB 菜单；点击 .fabmenu 内部不关；三个 fm-item 派发 onAction', () => {
@@ -291,18 +290,18 @@ test('click-outside 关 FAB 菜单；点击 .fabmenu 内部不关；三个 fm-it
 
   fireEvent.click(fab)
   fireEvent.click(document.body)
-  assert.equal(menu.classList.contains('open'), false, '外点关闭')
+  expect(menu.classList.contains('open'), '外点关闭').toBe(false)
 
   fireEvent.click(fab)
   fireEvent.click(menu)
-  assert.equal(menu.classList.contains('open'), true, '菜单容器内点击不关')
+  expect(menu.classList.contains('open'), '菜单容器内点击不关').toBe(true)
 
   const items = [...menu.querySelectorAll<HTMLElement>('.fm-item')]
-  assert.deepEqual(items.map((b) => b.getAttribute('data-fm')), ['session', 'project', 'terminal'])
+  expect(items.map((b) => b.getAttribute('data-fm'))).toStrictEqual(['session', 'project', 'terminal'])
   for (const [i, k] of ['session', 'project', 'terminal'].entries()) {
     fireEvent.click(items[i])
-    assert.deepEqual(onAction.mock.calls.at(-1), [k as FabAction], `fm-item ${k} 派发`)
-    assert.equal(menu.classList.contains('open'), false, '动作执行后全关（fabAction 语义）')
+    expect(onAction.mock.calls.at(-1), `fm-item ${k} 派发`).toStrictEqual([k as FabAction])
+    expect(menu.classList.contains('open'), '动作执行后全关（fabAction 语义）').toBe(false)
     if (i < 2) fireEvent.click(fab) // 重新打开供下一个用例
   }
 })
@@ -317,21 +316,21 @@ test('菜单 delete 打开 #dlgConfirm，取消关闭且不调 api；确认调�
   fireEvent.click(moreBtn('dui-1'))
   fireEvent.click(actBtn('dui-1', 'delete'))
   const dlg = document.getElementById('dlgConfirm')!
-  assert.equal(dlg.classList.contains('open'), true, '确认对话框已打开')
+  expect(dlg.classList.contains('open'), '确认对话框已打开').toBe(true)
 
   fireEvent.click(dlg.querySelector('.btn-text')!) // 取消
   // 第 7 期任务 1 起容器由 DialogLayer 承载：关闭 = open=false 不渲染（不再只是摘类）
-  assert.equal(document.getElementById('dlgConfirm'), null, '取消关闭')
-  assert.equal(deleteSession.mock.calls.length, 0, '取消不调 api')
+  expect(document.getElementById('dlgConfirm'), '取消关闭').toBeNull()
+  expect(deleteSession.mock.calls.length, '取消不调 api').toBe(0)
 
   fireEvent.click(moreBtn('dui-1'))
   fireEvent.click(actBtn('dui-1', 'delete'))
   await act(async () => {
     await captured!.confirmDelete()
   })
-  assert.deepEqual(deleteSession.mock.calls, [['dui-1', true]], 'deleteSessionPure → api.deleteSession(id, hardDelete)')
-  assert.deepEqual(onSessionDeleted.mock.calls, [['dui-1']], '成功后回调 onSessionDeleted（数据层摘除）')
-  assert.equal(document.getElementById('dlgConfirm'), null, '确认后关闭')
+  expect(deleteSession.mock.calls, 'deleteSessionPure → api.deleteSession(id, hardDelete)').toStrictEqual([['dui-1', true]])
+  expect(onSessionDeleted.mock.calls, '成功后回调 onSessionDeleted（数据层摘除）').toStrictEqual([['dui-1']])
+  expect(document.getElementById('dlgConfirm'), '确认后关闭').toBeNull()
   void rerenderWith
 })
 
@@ -346,9 +345,9 @@ test('删除失败（!ok）时 alert 走既有分支、onSessionDeleted 不回�
   await act(async () => {
     await captured!.confirmDelete()
   })
-  assert.equal(deleteSession.mock.calls.length, 1)
-  assert.deepEqual(alertSpy.mock.calls, [['messages.deleteSessionFailed']])
-  assert.ok(errSpy.mock.calls.some((c) => String(c[0]).includes('[Sidebar] Failed to delete session')))
+  expect(deleteSession.mock.calls.length).toBe(1)
+  expect(alertSpy.mock.calls).toStrictEqual([['messages.deleteSessionFailed']])
+  expect(errSpy.mock.calls.some((c) => String(c[0]).includes('[Sidebar] Failed to delete session'))).toBeTruthy()
 })
 
 // ---------------- D. 新建会话节点（newSessionNode L2294-2312 产品化） ----------------
@@ -361,8 +360,8 @@ test('新建会话：目标项目 = L2 时的 projects[0]（不是当前打开�
   await act(async () => {
     await captured!.newSessionNode()
   })
-  assert.deepEqual(createSession.mock.calls, [[{ provider: 'claude', projectPath: '/demo/dui' }]])
-  assert.equal(registerSession.mock.calls[0][0].project.projectId, 'dui')
+  expect(createSession.mock.calls).toStrictEqual([[{ provider: 'claude', projectPath: '/demo/dui' }]])
+  expect(registerSession.mock.calls[0][0].project.projectId).toBe('dui')
 })
 
 test('新建会话：route 在会话上时目标 = 该会话所属项目', async () => {
@@ -372,7 +371,7 @@ test('新建会话：route 在会话上时目标 = 该会话所属项目', async
   await act(async () => {
     await captured!.newSessionNode()
   })
-  assert.equal(registerSession.mock.calls[0][0].project.projectId, 'p2p')
+  expect(registerSession.mock.calls[0][0].project.projectId).toBe('p2p')
 })
 
 // 任务 7.5（统一反馈）：新建会话成功弹 snack「已新建「<标题>」」（notify 注入，App 传 showSnackbar）；
@@ -385,7 +384,7 @@ test('新建会话：成功弹 notify「已新建「新会话 · 第 1 号」」
   await act(async () => {
     await captured!.newSessionNode()
   })
-  assert.deepEqual(notify.mock.calls, [['已新建「新会话 · 第 1 号」']], '成功才弹，文案含标题')
+  expect(notify.mock.calls, '成功才弹，文案含标题').toStrictEqual([['已新建「新会话 · 第 1 号」']])
 
   const notifyFail = vi.fn()
   const createSessionFail = vi.fn(async () => ({ ok: false, sessionId: null, status: 500 }))
@@ -393,7 +392,7 @@ test('新建会话：成功弹 notify「已新建「新会话 · 第 1 号」」
   await act(async () => {
     await captured!.newSessionNode()
   })
-  assert.equal(notifyFail.mock.calls.length, 0, '创建失败不弹成功 snack')
+  expect(notifyFail.mock.calls.length, '创建失败不弹成功 snack').toBe(0)
 })
 
 test('新建会话：nextNodePlacement 收到压入前的会话数（3 → n=3），saveLayout 收到含新坐标的新对象、不改入参', async () => {
@@ -410,13 +409,13 @@ test('新建会话：nextNodePlacement 收到压入前的会话数（3 → n=3�
   await act(async () => {
     await captured!.newSessionNode()
   })
-  assert.equal(savedLayouts.length, 1)
+  expect(savedLayouts.length).toBe(1)
   // n = 压入前的会话数 = 3：nextNodePlacement(3) = {nx:39, ny:57, a:3}
-  assert.deepEqual(savedLayouts[0].nodes['new-9'], nextNodePlacement(3))
-  assert.deepEqual(savedLayouts[0].nodes['dui-1'], { nx: 5, ny: 16, a: 0 }, '既有节点保留')
-  assert.deepEqual(savedLayouts[0].projects.dui, { x: 3, y: 10, w: 52, h: 64, a: 0 }, '项目布局保留')
-  assert.equal('new-9' in initial.nodes, false, 'loadLayout 的返回对象不被原地改写')
-  assert.equal(registerSession.mock.calls[0][0].summary, '新会话 · 第 1 号', '标题从 1 起')
+  expect(savedLayouts[0].nodes['new-9']).toStrictEqual(nextNodePlacement(3))
+  expect(savedLayouts[0].nodes['dui-1'], '既有节点保留').toStrictEqual({ nx: 5, ny: 16, a: 0 })
+  expect(savedLayouts[0].projects.dui, '项目布局保留').toStrictEqual({ x: 3, y: 10, w: 52, h: 64, a: 0 })
+  expect('new-9' in initial.nodes, 'loadLayout 的返回对象不被原地改写').toBe(false)
+  expect(registerSession.mock.calls[0][0].summary, '标题从 1 起').toBe('新会话 · 第 1 号')
 })
 
 test('新建会话：会话进入 VM 后新节点带 .settle，520ms 后摘掉', async () => {
@@ -436,13 +435,13 @@ test('新建会话：会话进入 VM 后新节点带 .settle，520ms 后摘掉',
   })
   await rerenderWith([withNew])
   const el = document.querySelector<HTMLElement>('#world [data-node="new-9"]')!
-  assert.ok(el, '新节点已渲染')
-  assert.equal(el.classList.contains('settle'), true, '新节点带 .settle')
+  expect(el, '新节点已渲染').toBeTruthy()
+  expect(el.classList.contains('settle'), '新节点带 .settle').toBe(true)
 
   act(() => {
     vi.advanceTimersByTime(520)
   })
-  assert.equal(el.classList.contains('settle'), false, '520ms 后摘掉')
+  expect(el.classList.contains('settle'), '520ms 后摘掉').toBe(false)
 })
 
 test('新建会话：标题跨项目连续递增（第 1 号 → 第 2 号）', async () => {
@@ -454,8 +453,8 @@ test('新建会话：标题跨项目连续递增（第 1 号 → 第 2 号）', 
   await act(async () => {
     await captured!.newSessionNode()
   })
-  assert.equal(registerSession.mock.calls[0][0].summary, '新会话 · 第 1 号')
-  assert.equal(registerSession.mock.calls[1][0].summary, '新会话 · 第 2 号')
+  expect(registerSession.mock.calls[0][0].summary).toBe('新会话 · 第 1 号')
+  expect(registerSession.mock.calls[1][0].summary).toBe('新会话 · 第 2 号')
 })
 
 test('新建会话失败（createSession !ok 或无 id）：不登记、不写布局', async () => {
@@ -466,9 +465,9 @@ test('新建会话失败（createSession !ok 或无 id）：不登记、不写�
   await act(async () => {
     await captured!.newSessionNode()
   })
-  assert.equal(registerSession.mock.calls.length, 0)
-  assert.equal(saveLayout.mock.calls.length, 0)
-  assert.ok(errSpy.mock.calls.length > 0, '失败留有 console.error')
+  expect(registerSession.mock.calls.length).toBe(0)
+  expect(saveLayout.mock.calls.length).toBe(0)
+  expect(errSpy.mock.calls.length > 0, '失败留有 console.error').toBeTruthy()
 })
 
 // ---------------- E. 纯函数（抽自 useSidebarController L993-1027 / L802-835） ----------------
@@ -481,11 +480,11 @@ test('renameSessionPure 成功：trim 后调 api，onSuccess 收到 trimmed，on
   const onSuccess = vi.fn()
   const onSettled = vi.fn()
   const result = await renameSessionPure({ renameSession }, { sessionId: 's1', summary: '  新标题  ', t, onEmptyDraft, onSuccess, onSettled })
-  assert.deepEqual(renameSession.mock.calls, [['s1', '新标题']])
-  assert.deepEqual(onSuccess.mock.calls, [['新标题']])
-  assert.deepEqual(onSettled.mock.calls, [[]])
-  assert.equal(onEmptyDraft.mock.calls.length, 0)
-  assert.deepEqual(result, { kind: 'renamed', summary: '新标题' })
+  expect(renameSession.mock.calls).toStrictEqual([['s1', '新标题']])
+  expect(onSuccess.mock.calls).toStrictEqual([['新标题']])
+  expect(onSettled.mock.calls).toStrictEqual([[]])
+  expect(onEmptyDraft.mock.calls.length).toBe(0)
+  expect(result).toStrictEqual({ kind: 'renamed', summary: '新标题' })
 })
 
 test('renameSessionPure 空草稿：不调 api、onEmptyDraft 收尾、无 onSettled', async () => {
@@ -493,10 +492,10 @@ test('renameSessionPure 空草稿：不调 api、onEmptyDraft 收尾、无 onSet
   const onEmptyDraft = vi.fn()
   const onSettled = vi.fn()
   const result = await renameSessionPure({ renameSession }, { sessionId: 's1', summary: '   ', t, onEmptyDraft, onSuccess: () => {}, onSettled })
-  assert.equal(renameSession.mock.calls.length, 0)
-  assert.deepEqual(onEmptyDraft.mock.calls, [[]])
-  assert.equal(onSettled.mock.calls.length, 0)
-  assert.deepEqual(result, { kind: 'empty-draft' })
+  expect(renameSession.mock.calls.length).toBe(0)
+  expect(onEmptyDraft.mock.calls).toStrictEqual([[]])
+  expect(onSettled.mock.calls.length).toBe(0)
+  expect(result).toStrictEqual({ kind: 'empty-draft' })
 })
 
 test('renameSessionPure 失败两分支：!ok → alert Failed；抛错 → alert Error；onSettled 都收尾', async () => {
@@ -507,17 +506,17 @@ test('renameSessionPure 失败两分支：!ok → alert Failed；抛错 → aler
     { renameSession: async () => new Response('no', { status: 403 }) },
     { sessionId: 's1', summary: 'x', t, onEmptyDraft: () => {}, onSuccess: () => {}, onSettled: () => {} },
   )
-  assert.deepEqual(alertSpy.mock.calls, [['messages.renameSessionFailed']])
-  assert.ok(errSpy.mock.calls.some((c) => String(c[0]).includes('[Sidebar] Failed to rename session')))
-  assert.deepEqual(failed, { kind: 'failed', status: 403 })
+  expect(alertSpy.mock.calls).toStrictEqual([['messages.renameSessionFailed']])
+  expect(errSpy.mock.calls.some((c) => String(c[0]).includes('[Sidebar] Failed to rename session'))).toBeTruthy()
+  expect(failed).toStrictEqual({ kind: 'failed', status: 403 })
 
   alertSpy.mockClear()
   const errored = await renameSessionPure(
     { renameSession: async () => { throw new Error('network') } },
     { sessionId: 's1', summary: 'x', t, onEmptyDraft: () => {}, onSuccess: () => {}, onSettled: () => {} },
   )
-  assert.deepEqual(alertSpy.mock.calls, [['messages.renameSessionError']])
-  assert.deepEqual(errored, { kind: 'error' })
+  expect(alertSpy.mock.calls).toStrictEqual([['messages.renameSessionError']])
+  expect(errored).toStrictEqual({ kind: 'error' })
   void errored
 })
 
@@ -532,9 +531,9 @@ test('deleteSessionPure 成功：api.deleteSession(id, hardDelete) → onSession
     onRemoved: () => { order.push('removed') },
     reloadArchived: async () => { order.push('archived') },
   })
-  assert.deepEqual(deleteSession.mock.calls, [['s1', true]])
-  assert.deepEqual(order, ['deleted', 'removed', 'archived'])
-  assert.deepEqual(result, { kind: 'deleted' })
+  expect(deleteSession.mock.calls).toStrictEqual([['s1', true]])
+  expect(order).toStrictEqual(['deleted', 'removed', 'archived'])
+  expect(result).toStrictEqual({ kind: 'deleted' })
 })
 
 test('deleteSessionPure 失败：硬删与归档走各自的 alert 文案，onSessionDeleted 不回调', async () => {
@@ -546,15 +545,15 @@ test('deleteSessionPure 失败：硬删与归档走各自的 alert 文案，onSe
     { deleteSession: async () => new Response('boom', { status: 500 }) },
     { sessionId: 's1', hardDelete: true, t, onSessionDeleted, onRemoved: () => {}, reloadArchived: async () => {} },
   )
-  assert.deepEqual(alertSpy.mock.calls, [['messages.deleteSessionFailed']])
-  assert.equal(onSessionDeleted.mock.calls.length, 0)
-  assert.deepEqual(hard, { kind: 'failed', status: 500 })
+  expect(alertSpy.mock.calls).toStrictEqual([['messages.deleteSessionFailed']])
+  expect(onSessionDeleted.mock.calls.length).toBe(0)
+  expect(hard).toStrictEqual({ kind: 'failed', status: 500 })
 
   alertSpy.mockClear()
   await deleteSessionPure(
     { deleteSession: async () => new Response('boom', { status: 500 }) },
     { sessionId: 's1', hardDelete: false, t, onSessionDeleted, onRemoved: () => {}, reloadArchived: async () => {} },
   )
-  assert.deepEqual(alertSpy.mock.calls, [['Failed to archive session. Please try again.']])
-  assert.ok(errSpy.mock.calls.some((c) => String(c[0]).includes('[Sidebar] Failed to archive session')))
+  expect(alertSpy.mock.calls).toStrictEqual([['Failed to archive session. Please try again.']])
+  expect(errSpy.mock.calls.some((c) => String(c[0]).includes('[Sidebar] Failed to archive session'))).toBeTruthy()
 })

@@ -3,11 +3,9 @@
 // 纯函数逐值表格 + Node pointer 层交互（jsdom 没有 PointerEvent 构造器：裸 MouseEvent 派发同类型名
 // ——两侧处理器都只读 clientX/button/target，SSOT 同款不判构造器；drag-frames 的浏览器侧用真
 // PointerEvent）+ useCanvasActions.onNodeMoved 合并落盘（accent 取当前 VM 值、一次写入）。
-import assert from 'node:assert/strict'
-
 import { act, render } from '@testing-library/react'
 import { createElement, useEffect } from 'react'
-import { afterEach, beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { Node, type NodeProps } from '@/m3x/shell/Node'
 import { World } from '@/m3x/shell/World'
@@ -92,9 +90,9 @@ afterEach(() => {
 // ---------------- A. 纯函数（阈值常量 / clamp / px↔%） ----------------
 
 test('阈值常量 = SSOT 原值：DRAG_THRESHOLD_PX 6（L2025）、LONG_PRESS_MS 450（L2055）、LONG_PRESS_CANCEL_PX 8（L2056）', () => {
-  assert.equal(DRAG_THRESHOLD_PX, 6)
-  assert.equal(LONG_PRESS_MS, 450)
-  assert.equal(LONG_PRESS_CANCEL_PX, 8)
+  expect(DRAG_THRESHOLD_PX).toBe(6)
+  expect(LONG_PRESS_MS).toBe(450)
+  expect(LONG_PRESS_CANCEL_PX).toBe(8)
 })
 
 test('clampDragPos 逐值表格（L2027-2028 原式：nx∈[-40, fieldW-nodeW+40]，ny∈[-24, fieldH-nodeH+24]）', () => {
@@ -109,21 +107,22 @@ test('clampDragPos 逐值表格（L2027-2028 原式：nx∈[-40, fieldW-nodeW+40
     [295, 732, 0, 0, 400, 800, 145, 92, { nx: 295, ny: 732 }],   // 恰在上右界
   ]
   for (const [ox, oy, dx, dy, fieldW, fieldH, nodeW, nodeH, expected] of rows) {
-    assert.deepEqual(
+    expect(
       clampDragPos(ox, oy, dx, dy, fieldW, fieldH, nodeW, nodeH),
-      expected,
       `ox=${ox} oy=${oy} dx=${dx} dy=${dy}`,
+    ).toStrictEqual(
+      expected,
     )
   }
 })
 
 test('dragPxToLayoutPos：0→0、100/400→25、33.333…→round2 两位（与 placeProject 同口径）、字段 0→null', () => {
-  assert.deepEqual(dragPxToLayoutPos(0, 0, 400, 800), { nx: 0, ny: 0 })
-  assert.deepEqual(dragPxToLayoutPos(100, 400, 400, 800), { nx: 25, ny: 50 })
-  assert.deepEqual(dragPxToLayoutPos(100, 58, 300, 800), { nx: 33.33, ny: 7.25 }, '100/300*100=33.333… → 33.33')
-  assert.deepEqual(dragPxToLayoutPos(133.3333333, 400, 400, 800), { nx: 33.33, ny: 50 })
-  assert.equal(dragPxToLayoutPos(10, 10, 0, 800), null, '字段宽 0 → null')
-  assert.equal(dragPxToLayoutPos(10, 10, 400, 0), null, '字段高 0 → null')
+  expect(dragPxToLayoutPos(0, 0, 400, 800)).toStrictEqual({ nx: 0, ny: 0 })
+  expect(dragPxToLayoutPos(100, 400, 400, 800)).toStrictEqual({ nx: 25, ny: 50 })
+  expect(dragPxToLayoutPos(100, 58, 300, 800), '100/300*100=33.333… → 33.33').toStrictEqual({ nx: 33.33, ny: 7.25 })
+  expect(dragPxToLayoutPos(133.3333333, 400, 400, 800)).toStrictEqual({ nx: 33.33, ny: 50 })
+  expect(dragPxToLayoutPos(10, 10, 0, 800), '字段宽 0 → null').toBeNull()
+  expect(dragPxToLayoutPos(10, 10, 400, 0), '字段高 0 → null').toBeNull()
 })
 
 // ---------------- B. 档位矩阵（仅 expanded 可拖；目标/button 守卫） ----------------
@@ -136,11 +135,11 @@ test('档位矩阵：medium / compact 下 pointerdown+move(≥6px) 不进入拖�
     stubRects(el)
     pointerDown(el, 148, 174) // 节点中心
     pointerMove(188, 198)     // +40/+24
-    assert.equal(el.classList.contains('dragging'), false, `${size} 无 .dragging`)
-    assert.equal(el.style.left, '12%', `${size} 保留 % 初值（不写 px）`)
-    assert.equal(el.style.transition, '', `${size} 不动 transition`)
+    expect(el.classList.contains('dragging'), `${size} 无 .dragging`).toBe(false)
+    expect(el.style.left, `${size} 保留 % 初值（不写 px）`).toBe('12%')
+    expect(el.style.transition, `${size} 不动 transition`).toBe('')
     pointerUp(188, 198)
-    assert.equal(onSaveNodePosition.mock.calls.length, 0, `${size} 不落盘`)
+    expect(onSaveNodePosition.mock.calls.length, `${size} 不落盘`).toBe(0)
     view.unmount()
   }
 })
@@ -153,20 +152,20 @@ test('目标守卫（L2017）：pointerdown 命中 .node-more / .menu 内部不�
 
   pointerDown(el.querySelector('.node-more')!, 148, 174)
   pointerMove(188, 198)
-  assert.equal(el.classList.contains('dragging'), false, '.node-more 上不拖')
+  expect(el.classList.contains('dragging'), '.node-more 上不拖').toBe(false)
   pointerUp(188, 198)
 
   pointerDown(el.querySelector('[data-nact="open"]')!, 148, 174)
   pointerMove(188, 198)
-  assert.equal(el.classList.contains('dragging'), false, '.menu 内部不拖')
+  expect(el.classList.contains('dragging'), '.menu 内部不拖').toBe(false)
   pointerUp(188, 198)
 
   pointerDown(el, 148, 174, 2) // 右键
   pointerMove(188, 198)
-  assert.equal(el.classList.contains('dragging'), false, 'button≠0 忽略')
+  expect(el.classList.contains('dragging'), 'button≠0 忽略').toBe(false)
   pointerUp(188, 198)
 
-  assert.equal(onSaveNodePosition.mock.calls.length, 0)
+  expect(onSaveNodePosition.mock.calls.length).toBe(0)
   view.unmount()
 })
 
@@ -182,29 +181,30 @@ test('拖动交互：down+move(+40,+24) → .dragging + transition none + px 位
 
   pointerDown(el, 148, 174)
   pointerMove(188, 198) // +40/+24
-  assert.equal(el.classList.contains('dragging'), true, '.dragging（L2026）')
-  assert.equal(el.style.transition, 'none', '拖动中 transition none（L2026）')
-  assert.equal(el.style.left, '88px', 'px 位置 = ox+40（覆盖 % 初值）')
-  assert.equal(el.style.top, '152px', 'px 位置 = oy+24')
-  assert.equal((el as MovableArticle)._moved, true, 'el._moved = true（click 抑制，L2026）')
-  assert.equal(preview.hide.mock.calls.length, 1, 'mm 里 preview?.hide() 恰一次（SSOT prHide）')
+  expect(el.classList.contains('dragging'), '.dragging（L2026）').toBe(true)
+  expect(el.style.transition, '拖动中 transition none（L2026）').toBe('none')
+  expect(el.style.left, 'px 位置 = ox+40（覆盖 % 初值）').toBe('88px')
+  expect(el.style.top, 'px 位置 = oy+24').toBe('152px')
+  expect((el as MovableArticle)._moved, 'el._moved = true（click 抑制，L2026）').toBe(true)
+  expect(preview.hide.mock.calls.length, 'mm 里 preview?.hide() 恰一次（SSOT prHide）').toBe(1)
 
   pointerUp(188, 198)
-  assert.equal(el.classList.contains('dragging'), false, 'up 摘 .dragging（L2035）')
-  assert.equal(el.style.transition, '', '恢复 transition（L2035）')
-  assert.equal(el.classList.contains('settle'), true, '加 .settle（L2036）')
-  assert.deepEqual(
+  expect(el.classList.contains('dragging'), 'up 摘 .dragging（L2035）').toBe(false)
+  expect(el.style.transition, '恢复 transition（L2035）').toBe('')
+  expect(el.classList.contains('settle'), '加 .settle（L2036）').toBe(true)
+  expect(
     onSaveNodePosition.mock.calls,
-    [['dui-1', 'dui', 22, 19]],
     'up 且 moved 落盘恰一次：88/400*100=22、152/800*100=19',
+  ).toStrictEqual(
+    [['dui-1', 'dui', 22, 19]],
   )
 
   act(() => { vi.advanceTimersByTime(60) })
-  assert.equal((el as MovableArticle)._moved, false, '60ms 后清 _moved（L2038）')
-  assert.equal(el.classList.contains('settle'), true, '520ms 未到 settle 还在')
+  expect((el as MovableArticle)._moved, '60ms 后清 _moved（L2038）').toBe(false)
+  expect(el.classList.contains('settle'), '520ms 未到 settle 还在').toBe(true)
 
   act(() => { vi.advanceTimersByTime(460) })
-  assert.equal(el.classList.contains('settle'), false, '520ms 摘 .settle（L2037，RM 同处理）')
+  expect(el.classList.contains('settle'), '520ms 摘 .settle（L2037，RM 同处理）').toBe(false)
 })
 
 test('阈值边界（L2025 |dx|+|dy|<6 不算拖）：累计 5px 不拖不落盘；恰 6px 算拖', () => {
@@ -215,10 +215,10 @@ test('阈值边界（L2025 |dx|+|dy|<6 不算拖）：累计 5px 不拖不落盘
   pointerDown(el1, 148, 174)
   pointerMove(151, 174) // dx=3
   pointerMove(153, 174) // dx=5（自 startX 起算）
-  assert.equal(el1.classList.contains('dragging'), false, '<6px 不进入拖动态')
+  expect(el1.classList.contains('dragging'), '<6px 不进入拖动态').toBe(false)
   pointerUp(153, 174)
-  assert.equal(onSave1.mock.calls.length, 0, '<6px 不落盘')
-  assert.equal((el1 as MovableArticle)._moved, undefined, '<6px 不置 _moved')
+  expect(onSave1.mock.calls.length, '<6px 不落盘').toBe(0)
+  expect((el1 as MovableArticle)._moved, '<6px 不置 _moved').toBe(undefined)
   view1.unmount()
 
   const onSave2 = vi.fn()
@@ -227,9 +227,9 @@ test('阈值边界（L2025 |dx|+|dy|<6 不算拖）：累计 5px 不拖不落盘
   stubRects(el2)
   pointerDown(el2, 148, 174)
   pointerMove(154, 174) // dx=6（条件是 <6 才忽略）
-  assert.equal(el2.classList.contains('dragging'), true, '恰 6px 算拖')
+  expect(el2.classList.contains('dragging'), '恰 6px 算拖').toBe(true)
   pointerUp(154, 174)
-  assert.equal(onSave2.mock.calls.length, 1, '拖了就落盘')
+  expect(onSave2.mock.calls.length, '拖了就落盘').toBe(1)
   view2.unmount()
 })
 
@@ -240,9 +240,9 @@ test('拖动 clamp 进交互：move 超出字段右界 → px 钉在 fieldW-node
   stubRects(el)
   pointerDown(el, 148, 174)
   pointerMove(148 + 1000, 174 + 40) // 远超右界
-  assert.equal(el.style.left, '295px', 'clamp 到右界')
+  expect(el.style.left, 'clamp 到右界').toBe('295px')
   pointerUp(1148, 214)
-  assert.deepEqual(onSaveNodePosition.mock.calls, [['dui-1', 'dui', 73.75, 21]], '295/400*100=73.75、168/800*100=21')
+  expect(onSaveNodePosition.mock.calls, '295/400*100=73.75、168/800*100=21').toStrictEqual([['dui-1', 'dui', 73.75, 21]])
 })
 
 // ---------------- D. 长按（仅 compact；armLongPress L2045-2061） ----------------
@@ -253,9 +253,9 @@ test('长按：compact + pointerdown + 450ms → onBubbleRequest 恰一次（SSO
   mountNode('compact', { onBubbleRequest })
   pointerDown(nodeEl(), 100, 100)
   act(() => { vi.advanceTimersByTime(449) })
-  assert.equal(onBubbleRequest.mock.calls.length, 0, '449ms 未发')
+  expect(onBubbleRequest.mock.calls.length, '449ms 未发').toBe(0)
   act(() => { vi.advanceTimersByTime(1) })
-  assert.deepEqual(onBubbleRequest.mock.calls, [['dui-1', 'dui']], '450ms 发射（L2055）')
+  expect(onBubbleRequest.mock.calls, '450ms 发射（L2055）').toStrictEqual([['dui-1', 'dui']])
 })
 
 test('长按取消：提前抬起不触发；移动 >8px 取消；恰 8px 不取消（L2056 严格大于）', () => {
@@ -266,7 +266,7 @@ test('长按取消：提前抬起不触发；移动 >8px 取消；恰 8px 不取
   pointerDown(nodeEl(), 100, 100)
   pointerUp(100, 100) // 抬起 → clear
   act(() => { vi.advanceTimersByTime(1000) })
-  assert.equal(onBubble1.mock.calls.length, 0, '抬起取消')
+  expect(onBubble1.mock.calls.length, '抬起取消').toBe(0)
   view1.unmount()
 
   const onBubble2 = vi.fn()
@@ -274,7 +274,7 @@ test('长按取消：提前抬起不触发；移动 >8px 取消；恰 8px 不取
   pointerDown(nodeEl(), 100, 100)
   pointerMove(106, 103) // |dx|+|dy| = 9 > 8 → cancel
   act(() => { vi.advanceTimersByTime(1000) })
-  assert.equal(onBubble2.mock.calls.length, 0, '移动 >8px 取消')
+  expect(onBubble2.mock.calls.length, '移动 >8px 取消').toBe(0)
   view2.unmount()
 
   const onBubble3 = vi.fn()
@@ -282,7 +282,7 @@ test('长按取消：提前抬起不触发；移动 >8px 取消；恰 8px 不取
   pointerDown(nodeEl(), 100, 100)
   pointerMove(105, 103) // 8 → 不取消
   act(() => { vi.advanceTimersByTime(450) })
-  assert.equal(onBubble3.mock.calls.length, 1, '恰 8px 不取消')
+  expect(onBubble3.mock.calls.length, '恰 8px 不取消').toBe(1)
   view3.unmount()
 })
 
@@ -293,7 +293,7 @@ test('长按档位矩阵：expanded / medium 不触发（仅 compact，L2048）�
     const view = mountNode(size, { onBubbleRequest })
     pointerDown(nodeEl(), 100, 100)
     act(() => { vi.advanceTimersByTime(450) })
-    assert.equal(onBubbleRequest.mock.calls.length, 0, `${size} 长按不触发`)
+    expect(onBubbleRequest.mock.calls.length, `${size} 长按不触发`).toBe(0)
     view.unmount()
     vi.useRealTimers()
   }
@@ -303,7 +303,7 @@ test('长按档位矩阵：expanded / medium 不触发（仅 compact，L2048）�
   mountNode('compact', { onBubbleRequest })
   pointerDown(nodeEl().querySelector('.node-more')!, 100, 100)
   act(() => { vi.advanceTimersByTime(450) })
-  assert.equal(onBubbleRequest.mock.calls.length, 0, '.node-more 目标不触发')
+  expect(onBubbleRequest.mock.calls.length, '.node-more 目标不触发').toBe(0)
 })
 
 test('_lpBound 一次性绑定守卫（L2046 照搬）：重复按压仍各一发，不重复绑定', () => {
@@ -315,8 +315,8 @@ test('_lpBound 一次性绑定守卫（L2046 照搬）：重复按压仍各一�
   pointerUp(100, 100)
   pointerDown(el, 100, 100) // 第二次按压
   act(() => { vi.advanceTimersByTime(450) })
-  assert.equal(onBubbleRequest.mock.calls.length, 1, '每次按压至多一发（无重复绑定）')
-  assert.equal(el._lpBound, true, '_lpBound 守卫置位')
+  expect(onBubbleRequest.mock.calls.length, '每次按压至多一发（无重复绑定）').toBe(1)
+  expect(el._lpBound, '_lpBound 守卫置位').toBe(true)
 })
 
 // ---------------- E. World 三级透传（接线登记表：onSaveNodePosition 有真实消费者） ----------------
@@ -335,7 +335,7 @@ test('World → Constellation → Node 透传 onSaveNodePosition：真实拖动 
   pointerDown(el, 148, 174)
   pointerMove(188, 198)
   pointerUp(188, 198)
-  assert.deepEqual(onSaveNodePosition.mock.calls, [['dui-1', 'dui', 22, 19]], '透传到位，落盘 = px→%')
+  expect(onSaveNodePosition.mock.calls, '透传到位，落盘 = px→%').toStrictEqual([['dui-1', 'dui', 22, 19]])
 })
 
 // ---------------- F. useCanvasActions.onNodeMoved（合并写入 / accent 保留 / 浅克隆纪律） ----------------
@@ -382,13 +382,13 @@ test('onNodeMoved 合并写入：accent 取当前 VM 值保留、既有 nodes/pr
 
   captured!.onNodeMoved('dui-1', 'dui', 22, 19)
 
-  assert.equal(saved.length, 1, 'saveLayout 一次写入（writeUserPreference 是服务端同步请求）')
-  assert.deepEqual(saved[0].nodes['dui-1'], { nx: 22, ny: 19, a: 3 }, 'accent 取当前 VM 值（3），位置 = 落盘 %')
-  assert.deepEqual(saved[0].nodes['dui-2'], { nx: 52, ny: 4, a: 1 }, '既有节点浅合并保留')
-  assert.deepEqual(saved[0].projects, { dui: { x: 3, y: 10, w: 52, h: 64, a: 0 } }, 'projects 不动')
-  assert.deepEqual(initial.nodes['dui-1'], { nx: 5, ny: 16, a: 0 }, 'loadLayout() 返回值未被原地改写（裁定 6）')
-  assert.deepEqual(initial.nodes['dui-2'], { nx: 52, ny: 4, a: 1 })
-  assert.deepEqual(initial.projects, { dui: { x: 3, y: 10, w: 52, h: 64, a: 0 } })
+  expect(saved.length, 'saveLayout 一次写入（writeUserPreference 是服务端同步请求）').toBe(1)
+  expect(saved[0].nodes['dui-1'], 'accent 取当前 VM 值（3），位置 = 落盘 %').toStrictEqual({ nx: 22, ny: 19, a: 3 })
+  expect(saved[0].nodes['dui-2'], '既有节点浅合并保留').toStrictEqual({ nx: 52, ny: 4, a: 1 })
+  expect(saved[0].projects, 'projects 不动').toStrictEqual({ dui: { x: 3, y: 10, w: 52, h: 64, a: 0 } })
+  expect(initial.nodes['dui-1'], 'loadLayout() 返回值未被原地改写（裁定 6）').toStrictEqual({ nx: 5, ny: 16, a: 0 })
+  expect(initial.nodes['dui-2']).toStrictEqual({ nx: 52, ny: 4, a: 1 })
+  expect(initial.projects).toStrictEqual({ dui: { x: 3, y: 10, w: 52, h: 64, a: 0 } })
 })
 
 test('onNodeMoved accent 兜底链：无布局条目时取 VM accent（i%6 路径）；VM 与布局都没有时落 0', async () => {
@@ -407,10 +407,10 @@ test('onNodeMoved accent 兜底链：无布局条目时取 VM accent（i%6 路�
   })
 
   captured!.onNodeMoved('fresh-1', 'dui', 30, 40)
-  assert.deepEqual(saved[0].nodes['fresh-1'], { nx: 30, ny: 40, a: 4 }, '无布局条目 → accent 取 VM 值')
+  expect(saved[0].nodes['fresh-1'], '无布局条目 → accent 取 VM 值').toStrictEqual({ nx: 30, ny: 40, a: 4 })
 
   captured!.onNodeMoved('ghost', 'dui', 1, 2)
-  assert.equal(saved.length, 2)
-  assert.deepEqual(saved[1].nodes['ghost'], { nx: 1, ny: 2, a: 0 }, 'VM 与布局都无 → 落 0')
-  assert.deepEqual(saved[1].nodes['fresh-1'], { nx: 30, ny: 40, a: 4 }, '跨调用浅合并保留')
+  expect(saved.length).toBe(2)
+  expect(saved[1].nodes['ghost'], 'VM 与布局都无 → 落 0').toStrictEqual({ nx: 1, ny: 2, a: 0 })
+  expect(saved[1].nodes['fresh-1'], '跨调用浅合并保留').toStrictEqual({ nx: 30, ny: 40, a: 4 })
 })

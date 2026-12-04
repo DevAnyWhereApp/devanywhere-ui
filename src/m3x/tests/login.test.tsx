@@ -9,11 +9,9 @@
 // 4. 提交链：登录空拦截 / auth.login 调用 / 失败 → showSnackbar（#snackbar.show）/ 成功 → children；
 //    初始化校验（空/用户名<3/密码<6/不一致）→ showSnackbar / auth.register 调用 / 失败 → showSnackbar / 成功 → children + data-sup 清理；
 // 5. Esc ⑧：在登录屏时按 Esc 只命中 onScrLoginEsc 回调，不摘 .open、不解除鉴权门、不落层级分支（裁定④）。
-import assert from 'node:assert/strict'
-
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 type AuthActionResult = { success: true } | { success: false; error: string }
 type MockAuthState = {
@@ -84,8 +82,9 @@ afterEach(() => {
 
 test('登录卡 DOM 逐元素对照 SSOT L1731–1741（去动态值，静态中文逐字）', () => {
   const html = renderToStaticMarkup(<LoginScreen open mode="login" version="3.49.0" />)
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<section id="scrLogin" class="open">'
     + '<div class="login-card">'
     + '<div class="login-brand"><div class="cv-logo"><svg class="ic"><use href="#i-logo"></use></svg></div><div class="bn">DevAnyWhere</div></div>'
@@ -102,8 +101,9 @@ test('登录卡 DOM 逐元素对照 SSOT L1731–1741（去动态值，静态中
 
 test('C21 初始化卡 DOM 逐元素对照 sup-01 L2210–2220（.login-card.sup / .login-steps / 三字段 / 创建并进入）', () => {
   const html = renderToStaticMarkup(<LoginScreen open mode="setup" version="3.49.0" />)
-  assert.equal(
+  expect(
     html,
+  ).toBe(
     '<section id="scrLogin" class="open">'
     + '<div class="login-card sup" role="main">'
     + '<div class="login-brand"><div class="cv-logo"><svg class="ic"><use href="#i-logo"></use></svg></div><div class="bn">DevAnyWhere</div></div>'
@@ -124,22 +124,22 @@ test('眼睛切换：点击 .icon-btn.trail 切换密码显隐（登录卡与初
   const { rerender } = render(<LoginScreen open mode="login" version="3.49.0" />)
   const passInput = document.getElementById('loginPass') as HTMLInputElement
   const eyeBtn = document.querySelector<HTMLButtonElement>('#scrLogin .field .icon-btn.trail')!
-  assert.equal(passInput.type, 'password')
-  assert.equal(eyeBtn.getAttribute('aria-label'), '显示密码')
+  expect(passInput.type).toBe('password')
+  expect(eyeBtn.getAttribute('aria-label')).toBe('显示密码')
 
   fireEvent.click(eyeBtn)
-  assert.equal(passInput.type, 'text')
-  assert.equal(eyeBtn.getAttribute('aria-label'), '隐藏密码')
+  expect(passInput.type).toBe('text')
+  expect(eyeBtn.getAttribute('aria-label')).toBe('隐藏密码')
 
   fireEvent.click(eyeBtn)
-  assert.equal(passInput.type, 'password')
+  expect(passInput.type).toBe('password')
 
   rerender(<LoginScreen open mode="setup" version="3.49.0" />)
   const setupPass = document.getElementById('setupPass') as HTMLInputElement
   const setupEye = document.querySelector<HTMLButtonElement>('#scrLogin .field .icon-btn.trail')!
-  assert.equal(setupPass.type, 'password')
+  expect(setupPass.type).toBe('password')
   fireEvent.click(setupEye)
-  assert.equal(setupPass.type, 'text')
+  expect(setupPass.type).toBe('text')
 })
 
 // ---------------- 2. AuthGate 门序三态矩阵（同 ProtectedRoute.tsx:14-31） ----------------
@@ -151,9 +151,9 @@ test('门序矩阵 ①：isLoading=true → 渲染 AuthLoadingScreen（优先级
       <div data-testid="workspace">Workspace</div>
     </AuthGate>,
   )
-  assert.notEqual(queryByTestId('auth-loading-screen'), null, '加载态呈现 AuthLoadingScreen')
-  assert.equal(document.getElementById('scrLogin'), null, '加载态不渲染登录屏')
-  assert.equal(queryByTestId('workspace'), null, '加载态不穿透 children')
+  expect(queryByTestId('auth-loading-screen'), '加载态呈现 AuthLoadingScreen').not.toBeNull()
+  expect(document.getElementById('scrLogin'), '加载态不渲染登录屏').toBeNull()
+  expect(queryByTestId('workspace'), '加载态不穿透 children').toBeNull()
 })
 
 test('门序矩阵 ②：isLoading=false, needsSetup=true → #scrLogin.open + C21 初始化卡 + #canvas[data-sup="c21-setup"]', () => {
@@ -163,14 +163,14 @@ test('门序矩阵 ②：isLoading=false, needsSetup=true → #scrLogin.open + C
       <div data-testid="workspace">Workspace</div>
     </AuthGate>,
   )
-  assert.equal(queryByTestId('auth-loading-screen'), null)
-  assert.equal(queryByTestId('workspace'), null)
+  expect(queryByTestId('auth-loading-screen')).toBeNull()
+  expect(queryByTestId('workspace')).toBeNull()
   const scrLogin = document.getElementById('scrLogin')
-  assert.notEqual(scrLogin, null)
-  assert.equal(scrLogin!.classList.contains('open'), true)
-  assert.notEqual(document.querySelector('#scrLogin .login-card.sup'), null, '呈现 C21 初始化卡')
-  assert.notEqual(document.getElementById('setupGo'), null)
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-sup'), 'c21-setup', 'PROP-007：#canvas 设 data-sup="c21-setup"')
+  expect(scrLogin).not.toBeNull()
+  expect(scrLogin!.classList.contains('open')).toBe(true)
+  expect(document.querySelector('#scrLogin .login-card.sup'), '呈现 C21 初始化卡').not.toBeNull()
+  expect(document.getElementById('setupGo')).not.toBeNull()
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), 'PROP-007：#canvas 设 data-sup="c21-setup"').toBe('c21-setup')
 })
 
 test('门序矩阵 ②b：needsSetup 优先于 user（同 ProtectedRoute.tsx:25-31 门序）', () => {
@@ -180,9 +180,9 @@ test('门序矩阵 ②b：needsSetup 优先于 user（同 ProtectedRoute.tsx:25-
       <div data-testid="workspace">Workspace</div>
     </AuthGate>,
   )
-  assert.equal(queryByTestId('workspace'), null)
-  assert.notEqual(document.querySelector('#scrLogin .login-card.sup'), null)
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-sup'), 'c21-setup')
+  expect(queryByTestId('workspace')).toBeNull()
+  expect(document.querySelector('#scrLogin .login-card.sup')).not.toBeNull()
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c21-setup')
 })
 
 test('门序矩阵 ③：isLoading=false, needsSetup=false, !user → #scrLogin.open + 登录卡（不设 data-sup）', () => {
@@ -192,14 +192,14 @@ test('门序矩阵 ③：isLoading=false, needsSetup=false, !user → #scrLogin.
       <div data-testid="workspace">Workspace</div>
     </AuthGate>,
   )
-  assert.equal(queryByTestId('auth-loading-screen'), null)
-  assert.equal(queryByTestId('workspace'), null)
+  expect(queryByTestId('auth-loading-screen')).toBeNull()
+  expect(queryByTestId('workspace')).toBeNull()
   const scrLogin = document.getElementById('scrLogin')
-  assert.notEqual(scrLogin, null)
-  assert.equal(scrLogin!.classList.contains('open'), true)
-  assert.notEqual(document.querySelector('#scrLogin .login-card:not(.sup)'), null, '呈现登录卡')
-  assert.notEqual(document.getElementById('loginGo'), null)
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-sup'), null, '登录态不设 data-sup')
+  expect(scrLogin).not.toBeNull()
+  expect(scrLogin!.classList.contains('open')).toBe(true)
+  expect(document.querySelector('#scrLogin .login-card:not(.sup)'), '呈现登录卡').not.toBeNull()
+  expect(document.getElementById('loginGo')).not.toBeNull()
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '登录态不设 data-sup').toBeNull()
 })
 
 test('门序矩阵 ④：isLoading=false, needsSetup=false, user 就绪 → 渲染 children，无登录屏', () => {
@@ -209,9 +209,9 @@ test('门序矩阵 ④：isLoading=false, needsSetup=false, user 就绪 → 渲�
       <div data-testid="workspace">Workspace</div>
     </AuthGate>,
   )
-  assert.notEqual(queryByTestId('workspace'), null, '已登录放行 children')
-  assert.equal(document.getElementById('scrLogin'), null)
-  assert.equal(queryByTestId('auth-loading-screen'), null)
+  expect(queryByTestId('workspace'), '已登录放行 children').not.toBeNull()
+  expect(document.getElementById('scrLogin')).toBeNull()
+  expect(queryByTestId('auth-loading-screen')).toBeNull()
 })
 
 // ---------------- 3. 登录提交链：空拦截 / auth.login / 失败 → showSnackbar / 成功 → children ----------------
@@ -232,9 +232,9 @@ test('登录提交链：空输入拦截走 showSnackbar；有效输入调 auth.l
 
   // 1) 空提交 → 校验失败走 snackbar，不发 login
   fireEvent.click(document.getElementById('loginGo')!)
-  assert.equal(mockAuth.login.mock.calls.length, 0)
-  assert.equal(document.getElementById('snackbar')!.classList.contains('show'), true)
-  assert.ok((document.getElementById('snackText')!.textContent ?? '').length > 0)
+  expect(mockAuth.login.mock.calls.length).toBe(0)
+  expect(document.getElementById('snackbar')!.classList.contains('show')).toBe(true)
+  expect((document.getElementById('snackText')!.textContent ?? '').length > 0).toBeTruthy()
 
   // 2) 错密码 → 调 auth.login，返回失败走 showSnackbar，门保持关闭
   fireEvent.change(document.getElementById('loginUser')!, { target: { value: '  alice  ' } })
@@ -242,17 +242,17 @@ test('登录提交链：空输入拦截走 showSnackbar；有效输入调 auth.l
   await act(async () => {
     fireEvent.click(document.getElementById('loginGo')!)
   })
-  assert.deepEqual(mockAuth.login.mock.calls, [['alice', 'wrong']])
-  assert.equal(document.getElementById('snackbar')!.classList.contains('show'), true)
-  assert.equal(document.getElementById('snackText')!.textContent, '用户名或密码无效')
-  assert.equal(view.queryByTestId('workspace'), null, '失败时门不解除')
+  expect(mockAuth.login.mock.calls).toStrictEqual([['alice', 'wrong']])
+  expect(document.getElementById('snackbar')!.classList.contains('show')).toBe(true)
+  expect(document.getElementById('snackText')!.textContent).toBe('用户名或密码无效')
+  expect(view.queryByTestId('workspace'), '失败时门不解除').toBeNull()
 
   // 3) 正确密码回车提交 → 调 auth.login 成功，AuthContext 发布 user 后放行 children
   fireEvent.change(document.getElementById('loginPass')!, { target: { value: 'secret123' } })
   await act(async () => {
     fireEvent.keyDown(document.getElementById('loginPass')!, { key: 'Enter' })
   })
-  assert.deepEqual(mockAuth.login.mock.calls[1], ['alice', 'secret123'])
+  expect(mockAuth.login.mock.calls[1]).toStrictEqual(['alice', 'secret123'])
 
   mockAuth.user = { id: 1, username: 'alice' }
   view.rerender(
@@ -261,9 +261,9 @@ test('登录提交链：空输入拦截走 showSnackbar；有效输入调 auth.l
     </AuthGate>,
   )
   await waitFor(() => {
-    assert.notEqual(view.queryByTestId('workspace'), null, '登录成功后 children 呈现')
+    expect(view.queryByTestId('workspace'), '登录成功后 children 呈现').not.toBeNull()
   })
-  assert.equal(document.getElementById('scrLogin'), null)
+  expect(document.getElementById('scrLogin')).toBeNull()
 })
 
 test('登录失败错误归一：后端 { code, message } 对象经 AuthContext 透传时不崩溃、在 snackbar 呈现 message', async () => {
@@ -284,8 +284,8 @@ test('登录失败错误归一：后端 { code, message } 对象经 AuthContext 
   await act(async () => {
     fireEvent.click(document.getElementById('loginGo')!)
   })
-  assert.equal(document.getElementById('snackbar')!.classList.contains('show'), true)
-  assert.equal(document.getElementById('snackText')!.textContent, 'Invalid username or password')
+  expect(document.getElementById('snackbar')!.classList.contains('show')).toBe(true)
+  expect(document.getElementById('snackText')!.textContent).toBe('Invalid username or password')
 })
 
 // ---------------- 4. C21 初始化提交链：客户端校验 / auth.register / 失败 snackbar / 成功进画布 ----------------
@@ -312,31 +312,31 @@ test('初始化提交链：校验规则同 SetupForm（空/用户名<3/密码<6/
 
   // 空字段
   fireEvent.click(goBtn())
-  assert.equal(mockAuth.register.mock.calls.length, 0)
-  assert.equal(document.getElementById('snackbar')!.classList.contains('show'), true)
+  expect(mockAuth.register.mock.calls.length).toBe(0)
+  expect(document.getElementById('snackbar')!.classList.contains('show')).toBe(true)
 
   // 用户名 < 3
   fireEvent.change(userEl(), { target: { value: 'ab' } })
   fireEvent.change(passEl(), { target: { value: '123456' } })
   fireEvent.change(pass2El(), { target: { value: '123456' } })
   fireEvent.click(goBtn())
-  assert.equal(mockAuth.register.mock.calls.length, 0)
-  assert.match(document.getElementById('snackText')!.textContent ?? '', /3/)
+  expect(mockAuth.register.mock.calls.length).toBe(0)
+  expect(document.getElementById('snackText')!.textContent ?? '').toMatch(/3/)
 
   // 密码 < 6
   fireEvent.change(userEl(), { target: { value: 'alice' } })
   fireEvent.change(passEl(), { target: { value: '12345' } })
   fireEvent.change(pass2El(), { target: { value: '12345' } })
   fireEvent.click(goBtn())
-  assert.equal(mockAuth.register.mock.calls.length, 0)
-  assert.match(document.getElementById('snackText')!.textContent ?? '', /6/)
+  expect(mockAuth.register.mock.calls.length).toBe(0)
+  expect(document.getElementById('snackText')!.textContent ?? '').toMatch(/6/)
 
   // 两次密码不一致
   fireEvent.change(passEl(), { target: { value: '123456' } })
   fireEvent.change(pass2El(), { target: { value: '654321' } })
   fireEvent.click(goBtn())
-  assert.equal(mockAuth.register.mock.calls.length, 0)
-  assert.equal(document.getElementById('snackbar')!.classList.contains('show'), true)
+  expect(mockAuth.register.mock.calls.length).toBe(0)
+  expect(document.getElementById('snackbar')!.classList.contains('show')).toBe(true)
 
   // 服务端拒绝 → snackbar 显示返回错误
   fireEvent.change(userEl(), { target: { value: 'taken' } })
@@ -344,16 +344,16 @@ test('初始化提交链：校验规则同 SetupForm（空/用户名<3/密码<6/
   await act(async () => {
     fireEvent.click(goBtn())
   })
-  assert.deepEqual(mockAuth.register.mock.calls, [['taken', '123456']])
-  assert.equal(document.getElementById('snackText')!.textContent, '用户名已被占用')
-  assert.equal(view.queryByTestId('workspace'), null)
+  expect(mockAuth.register.mock.calls).toStrictEqual([['taken', '123456']])
+  expect(document.getElementById('snackText')!.textContent).toBe('用户名已被占用')
+  expect(view.queryByTestId('workspace')).toBeNull()
 
   // 注册成功 → needsSetup=false + user 发布 → children 呈现
   fireEvent.change(userEl(), { target: { value: 'alice' } })
   await act(async () => {
     fireEvent.click(goBtn())
   })
-  assert.deepEqual(mockAuth.register.mock.calls[1], ['alice', '123456'])
+  expect(mockAuth.register.mock.calls[1]).toStrictEqual(['alice', '123456'])
 
   mockAuth.needsSetup = false
   mockAuth.user = { id: 1, username: 'alice' }
@@ -363,9 +363,9 @@ test('初始化提交链：校验规则同 SetupForm（空/用户名<3/密码<6/
     </AuthGate>,
   )
   await waitFor(() => {
-    assert.notEqual(view.queryByTestId('workspace'), null)
+    expect(view.queryByTestId('workspace')).not.toBeNull()
   })
-  assert.equal(document.getElementById('scrLogin'), null)
+  expect(document.getElementById('scrLogin')).toBeNull()
 })
 
 // ---------------- 5. Esc ⑧：命中回调且不解除鉴权门（裁定④） ----------------
@@ -397,10 +397,10 @@ test('Esc ⑧：登录屏打开时按 Esc 只命中 onScrLoginEsc 回调、不�
 
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
 
-  assert.equal(onScrLoginEsc.mock.calls.length, 1, 'Esc 只命中 ⑧ 回调恰一次')
-  assert.equal(document.getElementById('scrLogin')!.classList.contains('open'), true, '产品不可 Esc 退出登录门（裁定④）')
-  assert.equal(view.queryByTestId('workspace'), null, '鉴权门未解除')
-  assert.equal(toCanvas.mock.calls.length, 0, '不落到层级分支')
-  assert.equal(backToL1.mock.calls.length, 0, '不落到层级分支')
-  assert.equal(onDialogClose.mock.calls.length, 0)
+  expect(onScrLoginEsc.mock.calls.length, 'Esc 只命中 ⑧ 回调恰一次').toBe(1)
+  expect(document.getElementById('scrLogin')!.classList.contains('open'), '产品不可 Esc 退出登录门（裁定④）').toBe(true)
+  expect(view.queryByTestId('workspace'), '鉴权门未解除').toBeNull()
+  expect(toCanvas.mock.calls.length, '不落到层级分支').toBe(0)
+  expect(backToL1.mock.calls.length, '不落到层级分支').toBe(0)
+  expect(onDialogClose.mock.calls.length).toBe(0)
 })

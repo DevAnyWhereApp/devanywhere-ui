@@ -5,10 +5,8 @@
 // useSupState 把它如实写到 #canvas[data-sup]：成立设属性、不成立摘掉（s22-sup.css 的全部状态规则
 // 以这个属性为作用域；CSS 一字不改，对账两侧用同一机制）。override 仅固定装置用（c24-chat 的
 // 演示会话存在，状态按 URL 声明强制——报告「裁定」一节）。
-import assert from 'node:assert/strict'
-
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 
 import { supStateFor, useSupState, type SupStateId } from '@/m3x/shell/supState'
 import type { ConstellationVM, NodeVM } from '@/m3x/viewmodels'
@@ -40,44 +38,44 @@ const DUI: ConstellationVM = {
 const routeOf = (r: { name: string; projectId?: string; sessionId?: string }) => r as never
 
 test('c24-l2：画布层且 0 个项目', () => {
-  assert.equal(supStateFor([], routeOf({ name: 'canvas' }), 'chat'), 'c24-l2')
+  expect(supStateFor([], routeOf({ name: 'canvas' }), 'chat')).toBe('c24-l2')
 })
 
 test('c24-l2 不成立：画布层但有项目', () => {
-  assert.equal(supStateFor([DUI], routeOf({ name: 'canvas' }), 'chat'), null)
+  expect(supStateFor([DUI], routeOf({ name: 'canvas' }), 'chat')).toBeNull()
 })
 
 test('c24-l1：项目层且当前项目 0 个会话', () => {
   const empty = { ...DUI, sessions: [] }
-  assert.equal(supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat'), 'c24-l1')
+  expect(supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat')).toBe('c24-l1')
 })
 
 test('c24-l1 不成立：项目层但有会话', () => {
-  assert.equal(supStateFor([DUI], routeOf({ name: 'project', projectId: 'dui' }), 'chat'), null)
+  expect(supStateFor([DUI], routeOf({ name: 'project', projectId: 'dui' }), 'chat')).toBeNull()
 })
 
 test('c24-chat：会话路由指向不存在的会话', () => {
-  assert.equal(supStateFor([DUI], routeOf({ name: 'session', sessionId: 'nope' }), 'chat'), 'c24-chat')
+  expect(supStateFor([DUI], routeOf({ name: 'session', sessionId: 'nope' }), 'chat')).toBe('c24-chat')
 })
 
 test('c24-chat：0 个项目时的会话深链同样不存在', () => {
-  assert.equal(supStateFor([], routeOf({ name: 'session', sessionId: 'nope' }), 'chat'), 'c24-chat')
+  expect(supStateFor([], routeOf({ name: 'session', sessionId: 'nope' }), 'chat')).toBe('c24-chat')
 })
 
 test('c24-transcript：会话存在、0 条消息、pane 为 chat', () => {
   const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
-  assert.equal(supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat'), 'c24-transcript')
+  expect(supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat')).toBe('c24-transcript')
 })
 
 test('c24-transcript 不成立：pane 不是 chat', () => {
   const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
-  assert.equal(supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'term'), null)
+  expect(supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'term')).toBeNull()
 })
 
 test('两个都成立时不存在：条件按路由互斥（c24-l2 只看 canvas，c24-l1 只看 project）', () => {
   // 0 项目 + 会话深链：c24-chat 成立（会话不存在），c24-l2 不成立（路由不是画布）——单值返回
   const got = supStateFor([], routeOf({ name: 'session', sessionId: 'nope' }), 'chat')
-  assert.equal(got, 'c24-chat')
+  expect(got).toBe('c24-chat')
 })
 
 test('useSupState：成立时在 #canvas 上设 data-sup，不成立时摘掉', () => {
@@ -88,17 +86,17 @@ test('useSupState：成立时在 #canvas 上设 data-sup，不成立时摘掉', 
   }
   const empty: [never, never, never] = [[], routeOf({ name: 'canvas' }), 'chat'] as never
   render(<Probe args={empty} />)
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-sup'), 'c24-l2')
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c24-l2')
 
   cleanup()
   document.body.innerHTML = '<div id="canvas" data-sup="c24-l2"></div>'
   const withProj: [never, never, never] = [[DUI], routeOf({ name: 'canvas' }), 'chat'] as never
   render(<Probe args={withProj} />)
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-sup'), null, '状态不成立时摘掉')
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '状态不成立时摘掉').toBeNull()
 
   cleanup()
   document.body.innerHTML = '<div id="canvas"></div>'
   const missing: [never, never, never] = [[DUI], routeOf({ name: 'session', sessionId: 'nope' }), 'chat'] as never
   render(<Probe args={missing} override="c24-chat" />)
-  assert.equal(document.getElementById('canvas')!.getAttribute('data-sup'), 'c24-chat', 'override 优先（固定装置的 URL 声明状态）')
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), 'override 优先（固定装置的 URL 声明状态）').toBe('c24-chat')
 })

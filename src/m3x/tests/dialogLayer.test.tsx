@@ -3,10 +3,8 @@
 // 三件套自 src/shared/ui/Dialog.tsx:101,122-174 原样移植，单测逐条钉住：
 // Tab 首尾循环（含单可聚焦退化）、Esc 恰一次且 stopPropagation（keyboard 链的 bubble 兜底不再收到）、
 // body.style.overflow 上锁/还原、关闭还焦、[data-dlg-close] 与 scrim 关闭、open=false 不渲染。
-import assert from 'node:assert/strict'
-
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { afterEach, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { DialogLayer } from '@/m3x/overlays/DialogLayer'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
@@ -44,7 +42,7 @@ test('open=false 不渲染任何 DOM；open=true 的 DOM = .dialog-layer.open > 
       <button>只有它</button>
     </DialogLayer>,
   )
-  assert.equal(document.getElementById('dlgX'), null, 'open=false 不渲染')
+  expect(document.getElementById('dlgX'), 'open=false 不渲染').toBeNull()
 
   rerender(
     <DialogLayer id="dlgX" open ariaLabel="测试对话框" onClose={noop}>
@@ -52,12 +50,12 @@ test('open=false 不渲染任何 DOM；open=true 的 DOM = .dialog-layer.open > 
     </DialogLayer>,
   )
   const layer = document.getElementById('dlgX')!
-  assert.equal(layer.className, 'dialog-layer open')
-  assert.equal(layer.querySelector('.dlg-scrim')!.getAttribute('data-dlg-close'), '')
+  expect(layer.className).toBe('dialog-layer open')
+  expect(layer.querySelector('.dlg-scrim')!.getAttribute('data-dlg-close')).toBe('')
   const dlg = layer.querySelector('.dlg')!
-  assert.equal(dlg.getAttribute('role'), 'dialog')
-  assert.equal(dlg.getAttribute('aria-modal'), 'true')
-  assert.equal(dlg.getAttribute('aria-label'), '测试对话框')
+  expect(dlg.getAttribute('role')).toBe('dialog')
+  expect(dlg.getAttribute('aria-modal')).toBe('true')
+  expect(dlg.getAttribute('aria-label')).toBe('测试对话框')
 })
 
 test('variant=wide → .dlg.wide；role=alertdialog 透传（删除确认的用法）', () => {
@@ -67,8 +65,8 @@ test('variant=wide → .dlg.wide；role=alertdialog 透传（删除确认的用�
     </DialogLayer>,
   )
   const dlg = document.querySelector('#dlgW .dlg')!
-  assert.equal(dlg.className, 'dlg wide')
-  assert.equal(dlg.getAttribute('role'), 'alertdialog')
+  expect(dlg.className).toBe('dlg wide')
+  expect(dlg.getAttribute('role')).toBe('alertdialog')
 })
 
 // ---------------- 焦点陷阱：Tab 首尾循环（Dialog.tsx:133-150 原样） ----------------
@@ -82,20 +80,20 @@ test('Tab：尾部 Shift+Tab 回首、首部 Tab 回尾（循环不出容器）�
   // 首部 Shift+Tab → 回到尾部
   first.focus()
   let e = pressKey(first, { key: 'Tab', shiftKey: true })
-  assert.equal(e.defaultPrevented, true, '首部 Shift+Tab 被拦下')
-  assert.equal(document.activeElement, last, '循环回尾')
+  expect(e.defaultPrevented, '首部 Shift+Tab 被拦下').toBe(true)
+  expect(document.activeElement, '循环回尾').toBe(last)
 
   // 尾部 Tab → 回到首部
   e = pressKey(last, { key: 'Tab' })
-  assert.equal(e.defaultPrevented, true, '尾部 Tab 被拦下')
-  assert.equal(document.activeElement, first, '循环回首')
+  expect(e.defaultPrevented, '尾部 Tab 被拦下').toBe(true)
+  expect(document.activeElement, '循环回首').toBe(first)
 
   // 中间：两个方向都不拦（默认跳转行为留给浏览器）
   mid.focus()
   e = pressKey(mid, { key: 'Tab' })
-  assert.equal(e.defaultPrevented, false, '中间 Tab 不拦')
+  expect(e.defaultPrevented, '中间 Tab 不拦').toBe(false)
   e = pressKey(mid, { key: 'Tab', shiftKey: true })
-  assert.equal(e.defaultPrevented, false, '中间 Shift+Tab 不拦')
+  expect(e.defaultPrevented, '中间 Shift+Tab 不拦').toBe(false)
 })
 
 test('单可聚焦元素退化：Tab 与 Shift+Tab 都停在原地（循环自己）', () => {
@@ -107,11 +105,11 @@ test('单可聚焦元素退化：Tab 与 Shift+Tab 都停在原地（循环自�
   const only = document.querySelector<HTMLElement>('#dlgSolo button')!
   only.focus()
   let e = pressKey(only, { key: 'Tab' })
-  assert.equal(e.defaultPrevented, true)
-  assert.equal(document.activeElement, only, 'Tab 循环回自己')
+  expect(e.defaultPrevented).toBe(true)
+  expect(document.activeElement, 'Tab 循环回自己').toBe(only)
   e = pressKey(only, { key: 'Tab', shiftKey: true })
-  assert.equal(e.defaultPrevented, true)
-  assert.equal(document.activeElement, only, 'Shift+Tab 循环回自己')
+  expect(e.defaultPrevented).toBe(true)
+  expect(document.activeElement, 'Shift+Tab 循环回自己').toBe(only)
 })
 
 // ---------------- Esc：恰一次 + stopPropagation（capture 先行，keyboard 链不再收到） ----------------
@@ -129,16 +127,16 @@ test('Esc：onClose 恰一次，stopPropagation 把事件拦在 capture——key
   document.addEventListener('keydown', bubbleSpy)
 
   pressKey(h.getByTestId('first'), { key: 'Escape' })
-  assert.equal(onClose.mock.calls.length, 1, 'Esc → onClose 恰一次')
-  assert.equal(onDialogClose.mock.calls.length, 0, 'keyboard 链不再收到（第④条不落）')
-  assert.equal(bubbleSeen, 0, 'document bubble 监听不再收到（stopPropagation 生效）')
+  expect(onClose.mock.calls.length, 'Esc → onClose 恰一次').toBe(1)
+  expect(onDialogClose.mock.calls.length, 'keyboard 链不再收到（第④条不落）').toBe(0)
+  expect(bubbleSeen, 'document bubble 监听不再收到（stopPropagation 生效）').toBe(0)
 
   // 状态关闭：容器随 open=false 卸载，再按 Esc 落到链上（此时无 .dialog-layer.open，链不动回调）
   await act(async () => { h.rerender(<Host open={false} onClose={onClose} />) })
-  assert.equal(document.getElementById('dlgHost'), null, 'onClose 后容器卸载')
+  expect(document.getElementById('dlgHost'), 'onClose 后容器卸载').toBeNull()
   pressKey(document.body, { key: 'Escape' })
-  assert.equal(onClose.mock.calls.length, 1, '已关的容器不再收 Esc')
-  assert.equal(onDialogClose.mock.calls.length, 0)
+  expect(onClose.mock.calls.length, '已关的容器不再收 Esc').toBe(1)
+  expect(onDialogClose.mock.calls.length).toBe(0)
 
   document.removeEventListener('keydown', bubbleSpy)
   uninstall()
@@ -150,10 +148,10 @@ test('开时 body.style.overflow=hidden，关时还原打开前的原值', async
   document.body.style.overflow = 'scroll' // 打开前的「原值」
   const onClose = vi.fn()
   const h = render(<Host open onClose={onClose} />)
-  assert.equal(document.body.style.overflow, 'hidden', '开时上锁')
+  expect(document.body.style.overflow, '开时上锁').toBe('hidden')
 
   await act(async () => { h.rerender(<Host open={false} onClose={onClose} />) })
-  assert.equal(document.body.style.overflow, 'scroll', '关时还原原值')
+  expect(document.body.style.overflow, '关时还原原值').toBe('scroll')
 })
 
 // ---------------- 关闭还焦（Dialog.tsx:110-120 原样：存打开前的 activeElement，关时还焦） ----------------
@@ -167,10 +165,10 @@ test('关闭后焦点还原到打开前的元素（打开时记 activeElement，
 
   // 焦点在容器内移动（用户 Tab 进来）：还原目标仍是打开前记下的元素
   h.getByTestId('mid').focus()
-  assert.equal(document.activeElement, h.getByTestId('mid'), '前置：焦点已进容器')
+  expect(document.activeElement, '前置：焦点已进容器').toBe(h.getByTestId('mid'))
 
   await act(async () => { h.rerender(<Host open={false} onClose={onClose} />) })
-  assert.equal(document.activeElement, outside, '关闭后还焦到打开前的元素')
+  expect(document.activeElement, '关闭后还焦到打开前的元素').toBe(outside)
 })
 
 // ---------------- 关闭通道：[data-dlg-close] 子元素与 scrim 点击都触发 onClose ----------------
@@ -190,7 +188,7 @@ test('scrim 点击与 [data-dlg-close] 子元素点击都触发 onClose；容器
   fireEvent.click(container.querySelector('.dlg-scrim')!)
   fireEvent.click(document.querySelector('#dlgClose [data-dlg-close]')!)
   fireEvent.click(document.querySelector('#dlgClose .dlg-body button')!) // 无 data-dlg-close：不关
-  assert.equal(onClose.mock.calls.length, 2, 'scrim 与 data-dlg-close 各一次，普通点击不关')
+  expect(onClose.mock.calls.length, 'scrim 与 data-dlg-close 各一次，普通点击不关').toBe(2)
 })
 
 // ---------------- useDialogs：顶层对话框状态机（closeTopmost 按 SSOT DOM 顺序） ----------------
@@ -227,18 +225,18 @@ const machine = () => {
 
 test('useDialogs：isOpen/openDialog/closeDialog 逐类独立；settingsTab 带初值、缺省 agents、重开保持', () => {
   const { h, is } = machine()
-  assert.equal(is('settings'), '0', '初始全关')
+  expect(is('settings'), '初始全关').toBe('0')
 
   fireEvent.click(h.getByTestId('open-settings-git'))
-  assert.equal(is('settings'), '1')
-  assert.equal(h.getByTestId('settings-tab').textContent, 'git', '{settingsTab} 初值落进 settingsTab')
-  assert.equal(is('worktree'), '0', '其余类不受波及')
-  assert.equal(is('cost'), '0')
+  expect(is('settings')).toBe('1')
+  expect(h.getByTestId('settings-tab').textContent, '{settingsTab} 初值落进 settingsTab').toBe('git')
+  expect(is('worktree'), '其余类不受波及').toBe('0')
+  expect(is('cost')).toBe('0')
 
   // 缺省 = agents（SSOT L1580 初始态）；重开不带参数保持上一分区（SSOT 静态 DOM 的 openSettings 语义）
   fireEvent.click(h.getByTestId('close-settings'))
   fireEvent.click(h.getByTestId('open-settings'))
-  assert.equal(h.getByTestId('settings-tab').textContent, 'git', '重开不带参数保持上一值')
+  expect(h.getByTestId('settings-tab').textContent, '重开不带参数保持上一值').toBe('git')
 })
 
 test('closeDialog 只关自己这一类，其余保持', () => {
@@ -246,8 +244,8 @@ test('closeDialog 只关自己这一类，其余保持', () => {
   fireEvent.click(h.getByTestId('open-settings'))
   fireEvent.click(h.getByTestId('open-cost'))
   fireEvent.click(h.getByTestId('close-settings'))
-  assert.equal(is('settings'), '0')
-  assert.equal(is('cost'), '1', '别的类不受波及')
+  expect(is('settings')).toBe('0')
+  expect(is('cost'), '别的类不受波及').toBe('1')
 })
 
 test('closeTopmost 按 SSOT DOM 顺序（settings→wizard→worktree→issue→cost）关第一个开着的；全关返回 false → cancelDelete 兜底', () => {
@@ -259,23 +257,23 @@ test('closeTopmost 按 SSOT DOM 顺序（settings→wizard→worktree→issue→
   fireEvent.click(h.getByTestId('open-settings'))
   fireEvent.click(h.getByTestId('open-worktree'))
   fireEvent.click(h.getByTestId('open-cost'))
-  assert.equal(is('settings'), '1')
+  expect(is('settings')).toBe('1')
 
   fireEvent.click(h.getByTestId('esc4'))
-  assert.equal(is('settings'), '0', '第一下关 settings（DOM 顺序最前）')
-  assert.equal(is('worktree'), '1')
+  expect(is('settings'), '第一下关 settings（DOM 顺序最前）').toBe('0')
+  expect(is('worktree')).toBe('1')
 
   fireEvent.click(h.getByTestId('esc4'))
-  assert.equal(is('worktree'), '0', '第二下关 worktree')
-  assert.equal(is('cost'), '1')
+  expect(is('worktree'), '第二下关 worktree').toBe('0')
+  expect(is('cost')).toBe('1')
 
   fireEvent.click(h.getByTestId('esc4'))
-  assert.equal(is('cost'), '0', '第三下关 cost')
+  expect(is('cost'), '第三下关 cost').toBe('0')
 
   // 全关后 Esc ④：closeTopmost=false → 落到 cancelDelete 兜底（App 的组合语义）
-  assert.equal(onCancelDelete.mock.calls.length, 0, '开着的层没关完前不落兜底')
+  expect(onCancelDelete.mock.calls.length, '开着的层没关完前不落兜底').toBe(0)
   fireEvent.click(h.getByTestId('esc4'))
-  assert.equal(onCancelDelete.mock.calls.length, 1, '全关时回退到画布删除确认链的取消')
+  expect(onCancelDelete.mock.calls.length, '全关时回退到画布删除确认链的取消').toBe(1)
 })
 
 // ---------------- 清理 ----------------

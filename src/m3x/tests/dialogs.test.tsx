@@ -5,10 +5,8 @@
 // cost 关闭即 closeDialog('cost')。另含 Esc ④ closeTopmost 的三真对话框组合复审
 // （App 的 onDialogClose 组合语义：closeTopmost 落空 → cancelDelete 兜底）。
 // DOM 断言对照 SSOT L1685–1698（#dlgWorktree）/ L1702–1711（#dlgIssue）/ L1715–1726（#dlgCost）。
-import assert from 'node:assert/strict'
-
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { afterEach, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { sanitizeBranchForFolder } from '@/modules/git-panel/modals/NewWorktreeModal'
 import { CostDialog, type SessionUsage } from '@/m3x/overlays/CostDialog'
@@ -66,51 +64,51 @@ const renderWorktree = (onCreate?: WorktreeDialogProps['onCreate'], onClose = no
 test('WorktreeDialog：#dlgWorktree DOM 契约逐字（h3/tfield/m3-select/rulechip/switch/动作条），目标文件夹预览逐字符等于 sanitizeBranchForFolder 结果（含 feat/expressive-ui → feat-expressive-ui）', () => {
   const { container } = renderWorktree()
   const layer = document.getElementById('dlgWorktree')!
-  assert.equal(layer.className, 'dialog-layer open')
+  expect(layer.className).toBe('dialog-layer open')
   const dlg = layer.querySelector('.dlg')!
-  assert.equal(dlg.getAttribute('role'), 'dialog')
-  assert.equal(dlg.getAttribute('aria-modal'), 'true')
-  assert.equal(dlg.getAttribute('aria-label'), '新建 worktree')
-  assert.equal(dlg.querySelector('h3')!.textContent, '新建 worktree')
+  expect(dlg.getAttribute('role')).toBe('dialog')
+  expect(dlg.getAttribute('aria-modal')).toBe('true')
+  expect(dlg.getAttribute('aria-label')).toBe('新建 worktree')
+  expect(dlg.querySelector('h3')!.textContent).toBe('新建 worktree')
 
   // 分支名 tfield / 基于 m3-select（SSOT 的 name 与 aria-label 原样）
   const input = dlg.querySelector<HTMLInputElement>('input.tfield[name="wtBranch"]')!
-  assert.equal(input.getAttribute('aria-label'), '分支名')
-  assert.equal(input.value, 'feat/expressive-ui')
+  expect(input.getAttribute('aria-label')).toBe('分支名')
+  expect(input.value).toBe('feat/expressive-ui')
   const select = dlg.querySelector<HTMLSelectElement>('select.m3-select[name="wtBase"]')!
-  assert.equal(select.getAttribute('aria-label'), '基于分支')
-  assert.deepEqual([...select.options].map((o) => o.textContent), ['main', 'feat/terminal-v2'])
+  expect(select.getAttribute('aria-label')).toBe('基于分支')
+  expect([...select.options].map((o) => o.textContent)).toStrictEqual(['main', 'feat/terminal-v2'])
 
   // 目标文件夹 rulechip：逐字符等于真 sanitize 结果（导入自 NewWorktreeModal 的同一函数）
   const chip = dlg.querySelector('.rulechip')!
-  assert.equal(chip.textContent, `…/worktrees/${sanitizeBranchForFolder('feat/expressive-ui')}`)
-  assert.equal(chip.textContent, '…/worktrees/feat-expressive-ui', 'SSOT 字面量同值')
+  expect(chip.textContent).toBe(`…/worktrees/${sanitizeBranchForFolder('feat/expressive-ui')}`)
+  expect(chip.textContent, 'SSOT 字面量同值').toBe('…/worktrees/feat-expressive-ui')
 
   // 输入联动：预览始终逐字符等于 sanitize 结果（oracle 断言，不抄实现）
   fireEvent.change(input, { target: { value: 'release/1.0.' } })
-  assert.equal(chip.textContent, `…/worktrees/${sanitizeBranchForFolder('release/1.0.')}`)
-  assert.equal(chip.textContent, '…/worktrees/release-1.0')
+  expect(chip.textContent).toBe(`…/worktrees/${sanitizeBranchForFolder('release/1.0.')}`)
+  expect(chip.textContent).toBe('…/worktrees/release-1.0')
   fireEvent.change(input, { target: { value: 'feat/a b\\c:d' } })
-  assert.equal(chip.textContent, `…/worktrees/${sanitizeBranchForFolder('feat/a b\\c:d')}`)
+  expect(chip.textContent).toBe(`…/worktrees/${sanitizeBranchForFolder('feat/a b\\c:d')}`)
 
   // 动作条：取消（data-dlg-close）+ 创建（data-demo）
   const actions = dlg.querySelector('.dlg-actions')!
-  assert.equal(actions.querySelector('[data-dlg-close]')!.textContent, '取消')
-  assert.equal(actions.querySelector('[data-demo]')!.textContent, '创建')
-  assert.ok(container.querySelector('#dlgWorktree .rulechip'), 'sanity')
+  expect(actions.querySelector('[data-dlg-close]')!.textContent).toBe('取消')
+  expect(actions.querySelector('[data-demo]')!.textContent).toBe('创建')
+  expect(container.querySelector('#dlgWorktree .rulechip'), 'sanity').toBeTruthy()
 })
 
 test('WorktreeDialog：「创建后打开」switch 可开关（role=switch / aria-checked / .on 随状态）', () => {
   renderWorktree()
   const sw = document.querySelector<HTMLButtonElement>('#dlgWorktree [role="switch"]')!
-  assert.equal(sw.getAttribute('aria-label'), '创建后打开')
-  assert.equal(sw.className, 'switch on')
-  assert.equal(sw.getAttribute('aria-checked'), 'true')
+  expect(sw.getAttribute('aria-label')).toBe('创建后打开')
+  expect(sw.className).toBe('switch on')
+  expect(sw.getAttribute('aria-checked')).toBe('true')
   fireEvent.click(sw)
-  assert.equal(sw.className, 'switch')
-  assert.equal(sw.getAttribute('aria-checked'), 'false')
+  expect(sw.className).toBe('switch')
+  expect(sw.getAttribute('aria-checked')).toBe('false')
   fireEvent.click(sw)
-  assert.equal(sw.className, 'switch on')
+  expect(sw.className).toBe('switch on')
 })
 
 test('WorktreeDialog：创建 → onCreate(去空白分支, 新分支带 base / 既有分支 null, openAfter)，成功即 onClose；空分支不派发', async () => {
@@ -122,9 +120,9 @@ test('WorktreeDialog：创建 → onCreate(去空白分支, 新分支带 base / 
 
   // 新分支（不在 branches 里）：base = 选中的基于分支；openAfter 缺省 true
   fireEvent.click(createBtn)
-  assert.deepEqual(onCreate.mock.calls[0], ['feat/expressive-ui', 'main', true])
+  expect(onCreate.mock.calls[0]).toStrictEqual(['feat/expressive-ui', 'main', true])
   await act(async () => {})
-  assert.equal(onClose.mock.calls.length, 1, 'onCreate 成功 → 关闭（旧 NewWorktreeModal 同语义）')
+  expect(onClose.mock.calls.length, 'onCreate 成功 → 关闭（旧 NewWorktreeModal 同语义）').toBe(1)
 
   // 既有分支（worktree 挂已有分支）：base 传 null（旧模态 branchExists ? null : base 同款）
   onCreate.mockClear()
@@ -132,13 +130,13 @@ test('WorktreeDialog：创建 → onCreate(去空白分支, 新分支带 base / 
   fireEvent.change(input, { target: { value: 'main' } })
   fireEvent.click(document.querySelector<HTMLButtonElement>('#dlgWorktree [role="switch"]')!) // 关掉「创建后打开」
   fireEvent.click(createBtn)
-  assert.deepEqual(onCreate.mock.calls[0], ['main', null, false])
+  expect(onCreate.mock.calls[0]).toStrictEqual(['main', null, false])
 
   // 空分支：不派发（旧模态 disabled 的同义守卫）
   onCreate.mockClear()
   fireEvent.change(input, { target: { value: '   ' } })
   fireEvent.click(createBtn)
-  assert.equal(onCreate.mock.calls.length, 0)
+  expect(onCreate.mock.calls.length).toBe(0)
 })
 
 test('WorktreeDialog：open 期间父级重渲染（含 branches 新数组引用）不清空 branchName 与 openAfter；关闭再重开才重置', () => {
@@ -159,8 +157,8 @@ test('WorktreeDialog：open 期间父级重渲染（含 branches 新数组引用
   // 打开态下用户输入分支名并切换「创建后打开」开关
   fireEvent.change(input, { target: { value: 'feat/my-wip-branch' } })
   fireEvent.click(sw)
-  assert.equal(input.value, 'feat/my-wip-branch')
-  assert.equal(sw.getAttribute('aria-checked'), 'false')
+  expect(input.value).toBe('feat/my-wip-branch')
+  expect(sw.getAttribute('aria-checked')).toBe('false')
 
   // 父级重渲染传入新引用 branches 数组（App 挂载内联数组或后台刷新同形）
   h.rerender(
@@ -174,8 +172,8 @@ test('WorktreeDialog：open 期间父级重渲染（含 branches 新数组引用
       onCreate={async () => false}
     />,
   )
-  assert.equal(input.value, 'feat/my-wip-branch', '父级重渲染不清空已输入的 branchName')
-  assert.equal(sw.getAttribute('aria-checked'), 'false', '父级重渲染不重置 openAfter 开关')
+  expect(input.value, '父级重渲染不清空已输入的 branchName').toBe('feat/my-wip-branch')
+  expect(sw.getAttribute('aria-checked'), '父级重渲染不重置 openAfter 开关').toBe('false')
 
   // 关闭再重开（open: true → false → true）：此时按 props 重置
   h.rerender(
@@ -202,8 +200,8 @@ test('WorktreeDialog：open 期间父级重渲染（含 branches 新数组引用
   )
   const reopenedInput = document.querySelector<HTMLInputElement>('#dlgWorktree input.tfield')!
   const reopenedSw = document.querySelector<HTMLButtonElement>('#dlgWorktree [role="switch"]')!
-  assert.equal(reopenedInput.value, 'feat/next-task', '关闭再重开按 props 重置 branchName')
-  assert.equal(reopenedSw.getAttribute('aria-checked'), 'true', '关闭再重开重置 openAfter 为 true')
+  expect(reopenedInput.value, '关闭再重开按 props 重置 branchName').toBe('feat/next-task')
+  expect(reopenedSw.getAttribute('aria-checked'), '关闭再重开重置 openAfter 为 true').toBe('true')
 })
 
 // ---------------- IssueDialog：DOM 契约与外链（SSOT L1702–1711） ----------------
@@ -214,46 +212,46 @@ test('IssueDialog：#dlgIssue DOM 契约逐字（内联宽 min(600px,100%) + dlg
   )
   const layer = document.getElementById('dlgIssue')!
   const dlg = layer.querySelector<HTMLElement>('.dlg')!
-  assert.equal(dlg.getAttribute('aria-label'), 'Issue 详情')
+  expect(dlg.getAttribute('aria-label')).toBe('Issue 详情')
   // SSOT 的内联 style 原样转录（W1 比 CSSOM 序列化；CSSOM 保留书写原样，无空格）
-  assert.equal(dlg.style.width, 'min(600px,100%)')
-  assert.equal(dlg.style.maxHeight, 'min(640px,90%)')
-  assert.equal(dlg.style.overflow, 'auto')
+  expect(dlg.style.width).toBe('min(600px,100%)')
+  expect(dlg.style.maxHeight).toBe('min(640px,90%)')
+  expect(dlg.style.overflow).toBe('auto')
 
-  assert.equal(document.getElementById('dlgIssueNum')!.textContent, '#214')
-  assert.equal(document.getElementById('dlgIssueNum')!.className, 'gh-num')
-  assert.equal(document.getElementById('dlgIssueState')!.textContent, 'Open')
-  assert.equal(document.getElementById('dlgIssueState')!.className, 'statuschip ok')
-  assert.equal(document.getElementById('dlgIssueLabel')!.textContent, 'refactor')
-  assert.equal(document.getElementById('dlgIssueLabel')!.className, 'lpill')
-  assert.equal(document.getElementById('dlgIssueTitle')!.textContent, '会话列表虚拟化')
+  expect(document.getElementById('dlgIssueNum')!.textContent).toBe('#214')
+  expect(document.getElementById('dlgIssueNum')!.className).toBe('gh-num')
+  expect(document.getElementById('dlgIssueState')!.textContent).toBe('Open')
+  expect(document.getElementById('dlgIssueState')!.className).toBe('statuschip ok')
+  expect(document.getElementById('dlgIssueLabel')!.textContent).toBe('refactor')
+  expect(document.getElementById('dlgIssueLabel')!.className).toBe('lpill')
+  expect(document.getElementById('dlgIssueTitle')!.textContent).toBe('会话列表虚拟化')
 
   // 正文与评论（设计稿的 <br> = body 里的换行；W1 的 own-text 拼接两侧一致）
   const body = dlg.querySelector('.dlg-body')!
-  assert.equal(body.textContent, ISSUE.body!.replace('\n', ''))
-  assert.equal(dlg.querySelector('.set-sec')!.textContent, '评论 · 2')
+  expect(body.textContent).toBe(ISSUE.body!.replace('\n', ''))
+  expect(dlg.querySelector('.set-sec')!.textContent).toBe('评论 · 2')
   const rows = [...dlg.querySelectorAll('.set-row')]
-  assert.deepEqual(rows.map((r) => r.querySelector('.rn')!.textContent), ['bai', 'lin'])
-  assert.deepEqual(rows.map((r) => r.querySelector('.rs')!.textContent), [
+  expect(rows.map((r) => r.querySelector('.rn')!.textContent)).toStrictEqual(['bai', 'lin'])
+  expect(rows.map((r) => r.querySelector('.rs')!.textContent)).toStrictEqual([
     '先用 IntersectionObserver 兜底，再看虚拟化收益。',
     '回复：StreamingMarkdown 的 settled/pending 结构可以直接复用。',
   ])
 
   const actions = dlg.querySelector('.dlg-actions')!
-  assert.equal(actions.querySelector('[data-dlg-close]')!.textContent, '关闭')
-  assert.equal(actions.querySelector('[data-demo]')!.textContent, '在 GitHub 查看')
+  expect(actions.querySelector('[data-dlg-close]')!.textContent).toBe('关闭')
+  expect(actions.querySelector('[data-demo]')!.textContent).toBe('在 GitHub 查看')
 })
 
 test('IssueDialog：在 GitHub 查看 → window.open(url, _blank, noreferrer/noopener)（与旧 GithubIssueDetailModal 的 target=_blank rel=noreferrer 参数一致）；无 url 不派发', () => {
   const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
   const h = render(<IssueDialog open issue={ISSUE} onClose={noop} />)
   fireEvent.click(h.getByText('在 GitHub 查看'))
-  assert.deepEqual(openSpy.mock.calls[0], [ISSUE.url, '_blank', 'noopener,noreferrer'])
+  expect(openSpy.mock.calls[0]).toStrictEqual([ISSUE.url, '_blank', 'noopener,noreferrer'])
   openSpy.mockClear()
 
   h.rerender(<IssueDialog open issue={{ ...ISSUE, url: null }} onClose={noop} />)
   fireEvent.click(h.getByText('在 GitHub 查看'))
-  assert.equal(openSpy.mock.calls.length, 0, '无 url：按钮在（SSOT DOM 常在）但不外链')
+  expect(openSpy.mock.calls.length, '无 url：按钮在（SSOT DOM 常在）但不外链').toBe(0)
   openSpy.mockRestore()
 })
 
@@ -266,19 +264,19 @@ test('IssueDialog：关闭后焦点还原到打开前的元素（DialogLayer 恒
   // 焦点移入对话框内按钮后关闭：还原目标仍是打开前记下的元素
   const closeBtn = document.querySelector<HTMLButtonElement>('#dlgIssue button[data-dlg-close]')!
   closeBtn.focus()
-  assert.ok(document.activeElement === closeBtn, '前置：焦点已进 IssueDialog')
+  expect(document.activeElement === closeBtn, '前置：焦点已进 IssueDialog').toBeTruthy()
 
   await act(async () => { h.rerender(<IssueDialog open={false} issue={ISSUE} onClose={noop} />) })
-  assert.equal(document.getElementById('dlgIssue'), null, 'open=false 不渲染 DOM')
-  assert.equal((document.activeElement as HTMLElement | null)?.id, 'outside', '关闭后还焦到打开前的元素（id）')
-  assert.ok(document.activeElement === outside, '关闭后还焦到打开前的同一元素')
+  expect(document.getElementById('dlgIssue'), 'open=false 不渲染 DOM').toBeNull()
+  expect((document.activeElement as HTMLElement | null)?.id, '关闭后还焦到打开前的元素（id）').toBe('outside')
+  expect(document.activeElement === outside, '关闭后还焦到打开前的同一元素').toBeTruthy()
 
   // 同时覆盖 open=false 且 issue 置 null 的关闭路径
   await act(async () => { h.rerender(<IssueDialog open issue={ISSUE} onClose={noop} />) })
   document.querySelector<HTMLButtonElement>('#dlgIssue button[data-dlg-close]')!.focus()
   await act(async () => { h.rerender(<IssueDialog open={false} issue={null} onClose={noop} />) })
-  assert.equal((document.activeElement as HTMLElement | null)?.id, 'outside', 'open=false + issue=null 同样还焦（id）')
-  assert.ok(document.activeElement === outside, 'open=false + issue=null 同样还焦到先前元素')
+  expect((document.activeElement as HTMLElement | null)?.id, 'open=false + issue=null 同样还焦（id）').toBe('outside')
+  expect(document.activeElement === outside, 'open=false + issue=null 同样还焦到先前元素').toBeTruthy()
 })
 
 // ---------------- CostDialog：DOM 契约（SSOT L1715–1726 五行 set-row 逐字） ----------------
@@ -286,19 +284,19 @@ test('IssueDialog：关闭后焦点还原到打开前的元素（DialogLayer 恒
 test('CostDialog：#dlgCost DOM 契约逐字（/cost · 本会话用量 + 五行 set-row + 关闭动作条），费用合计值带 var(--primary) 内联色', () => {
   render(<CostDialog open usage={USAGE} onClose={noop} />)
   const dlg = document.querySelector<HTMLElement>('#dlgCost .dlg')!
-  assert.equal(dlg.getAttribute('aria-label'), '会话用量')
-  assert.equal(dlg.querySelector('h3')!.textContent, '/cost · 本会话用量')
+  expect(dlg.getAttribute('aria-label')).toBe('会话用量')
+  expect(dlg.querySelector('h3')!.textContent).toBe('/cost · 本会话用量')
 
   const rows = [...dlg.querySelectorAll('.set-row')]
-  assert.equal(rows.length, 5)
+  expect(rows.length).toBe(5)
   const labels = rows.map((r) => r.querySelector('.rn')!.textContent)
   const values = rows.map((r) => r.querySelector('b.mono')!.textContent)
-  assert.deepEqual(labels, ['输入 tokens', '输出 tokens', '缓存命中', '上下文窗口', '费用合计'])
-  assert.deepEqual(values, ['8,214', '4,187', '61%', '160k（VITE_CONTEXT_WINDOW 默认）', '$0.08'])
-  assert.equal(rows[4].querySelector<HTMLElement>('b.mono')!.style.color, 'var(--primary)')
+  expect(labels).toStrictEqual(['输入 tokens', '输出 tokens', '缓存命中', '上下文窗口', '费用合计'])
+  expect(values).toStrictEqual(['8,214', '4,187', '61%', '160k（VITE_CONTEXT_WINDOW 默认）', '$0.08'])
+  expect(rows[4].querySelector<HTMLElement>('b.mono')!.style.color).toBe('var(--primary)')
 
   const actions = dlg.querySelector('.dlg-actions')!
-  assert.equal(actions.querySelector('[data-dlg-close]')!.textContent, '关闭')
+  expect(actions.querySelector('[data-dlg-close]')!.textContent).toBe('关闭')
 })
 
 // ---------------- 三对话框共通：Esc / scrim / data-dlg-close → onClose；open=false 不渲染 ----------------
@@ -320,19 +318,19 @@ for (const { name, layerId, ui } of CLOSE_CASES) {
 
     // Esc（DialogLayer 的 capture 通道）
     pressKey(document.body, { key: 'Escape' })
-    assert.equal(onClose.mock.calls.length, 1, 'Esc → onClose')
+    expect(onClose.mock.calls.length, 'Esc → onClose').toBe(1)
 
     // scrim 点击
     fireEvent.click(document.querySelector(`#${layerId} .dlg-scrim`)!)
-    assert.equal(onClose.mock.calls.length, 2, 'scrim → onClose')
+    expect(onClose.mock.calls.length, 'scrim → onClose').toBe(2)
 
     // data-dlg-close 子元素点击
     fireEvent.click(document.querySelector(`#${layerId} [data-dlg-close]`)!)
-    assert.equal(onClose.mock.calls.length, 3, 'data-dlg-close → onClose')
+    expect(onClose.mock.calls.length, 'data-dlg-close → onClose').toBe(3)
 
     // open=false 不渲染
     h.rerender(ui(onClose, false))
-    assert.equal(document.getElementById(layerId), null)
+    expect(document.getElementById(layerId)).toBeNull()
   })
 }
 
@@ -367,10 +365,10 @@ test('cost 关闭即 closeDialog(\'cost\')：data-dlg-close 点击后 isOpen(\'c
   const onCancelDelete = vi.fn()
   const h = render(<Host3 onCancelDelete={onCancelDelete} />)
   fireEvent.click(h.getByTestId('open-cost'))
-  assert.ok(document.getElementById('dlgCost'), '前置：cost 开着')
+  expect(document.getElementById('dlgCost'), '前置：cost 开着').toBeTruthy()
   fireEvent.click(document.querySelector('#dlgCost [data-dlg-close]')!)
-  assert.equal(document.getElementById('dlgCost'), null, '关闭通道走 onClose = closeDialog(cost)')
-  assert.equal(onCancelDelete.mock.calls.length, 0, 'cost 自己关，不落到 Esc ④ 的 cancelDelete 兜底')
+  expect(document.getElementById('dlgCost'), '关闭通道走 onClose = closeDialog(cost)').toBeNull()
+  expect(onCancelDelete.mock.calls.length, 'cost 自己关，不落到 Esc ④ 的 cancelDelete 兜底').toBe(0)
 })
 
 // Esc ④ 复审拆成五个短用例（同一 render 序列的五个断言段）。原单用例版本在本仓库的 vitest/jsdom
@@ -383,8 +381,8 @@ test('Esc ④ 复审 a：三真对话框同开，第一下 closeTopmost 关 work
   fireEvent.click(h.getByTestId('open-issue'))
   fireEvent.click(h.getByTestId('open-cost'))
   fireEvent.click(h.getByTestId('esc4'))
-  assert.equal(document.getElementById('dlgWorktree'), null, '第一下关 worktree（DOM 顺序最前）')
-  assert.ok(document.getElementById('dlgIssue') && document.getElementById('dlgCost'))
+  expect(document.getElementById('dlgWorktree'), '第一下关 worktree（DOM 顺序最前）').toBeNull()
+  expect(document.getElementById('dlgIssue') && document.getElementById('dlgCost')).toBeTruthy()
 })
 
 test('Esc ④ 复审 b：第二下关 issue', () => {
@@ -394,7 +392,7 @@ test('Esc ④ 复审 b：第二下关 issue', () => {
   fireEvent.click(h.getByTestId('open-cost'))
   fireEvent.click(h.getByTestId('esc4'))
   fireEvent.click(h.getByTestId('esc4'))
-  assert.equal(document.getElementById('dlgIssue'), null, '第二下关 issue')
+  expect(document.getElementById('dlgIssue'), '第二下关 issue').toBeNull()
 })
 
 test('Esc ④ 复审 c：第三下关 cost，开着的层没关完前不落 cancelDelete 兜底', () => {
@@ -406,8 +404,8 @@ test('Esc ④ 复审 c：第三下关 cost，开着的层没关完前不落 canc
   fireEvent.click(h.getByTestId('esc4'))
   fireEvent.click(h.getByTestId('esc4'))
   fireEvent.click(h.getByTestId('esc4'))
-  assert.equal(document.getElementById('dlgCost'), null, '第三下关 cost')
-  assert.equal(onCancelDelete.mock.calls.length, 0, '开着的层没关完前不落兜底')
+  expect(document.getElementById('dlgCost'), '第三下关 cost').toBeNull()
+  expect(onCancelDelete.mock.calls.length, '开着的层没关完前不落兜底').toBe(0)
 })
 
 test('Esc ④ 复审 d：全关后再按落空 → cancelDelete 兜底（App 组合语义）', () => {
@@ -420,7 +418,7 @@ test('Esc ④ 复审 d：全关后再按落空 → cancelDelete 兜底（App 组
   fireEvent.click(h.getByTestId('esc4'))
   fireEvent.click(h.getByTestId('esc4'))
   fireEvent.click(h.getByTestId('esc4'))
-  assert.equal(onCancelDelete.mock.calls.length, 1, '全关落空 → 画布删除确认链的取消（App 组合语义）')
+  expect(onCancelDelete.mock.calls.length, '全关落空 → 画布删除确认链的取消（App 组合语义）').toBe(1)
 })
 
 test('Esc ④ 复审 e：单开一个时 Esc 走该对话框 DialogLayer capture（stopPropagation）→ closeDialog 关自己', async () => {
@@ -431,7 +429,7 @@ test('Esc ④ 复审 e：单开一个时 Esc 走该对话框 DialogLayer capture
   // 还是旧树；上面 d/e 各分段的 render→click 序列已由 RTL 的 act 包裹自动冲刷，这里 Native
   // dispatchEvent 不经 act，手动冲刷一次）。
   await new Promise((r) => setTimeout(r, 0))
-  assert.equal(document.getElementById('dlgIssue'), null, 'Esc → closeDialog(issue)')
+  expect(document.getElementById('dlgIssue'), 'Esc → closeDialog(issue)').toBeNull()
 })
 
 // ---------------- 清理（泄漏纪律） ----------------
