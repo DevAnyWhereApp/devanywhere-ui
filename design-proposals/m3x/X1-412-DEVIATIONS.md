@@ -39,3 +39,7 @@ App 与设计稿（SSOT：`design-X1-refine-412.html`）不同的每一处都必
 ## 待用户决定
 
 CP3 于 2026-11-29 清零（PROP-004/005/006/007 移入已批准；补稿基线漂移补登为 DEV-014）。此后新条目先入本节，批准后移入上表。
+
+| 编号 | 表面 | SSOT | App | 原因 | 类别 | 批准 |
+|------|------|------|-----|------|------|------|
+| DEV-022 | C03 模型库表单（批 10a 补稿组件） | sup-01 迁入段两个 `<form>` 的 `onsubmit="return false"` 内联属性原样保留（design-X1-412-sup-01.html L2423 / L2443，草案 c03-c06 同行号段逐字迁移） | React 组件 `ModelLibrarySup.tsx` 与测试手抄常量两侧同步省略该属性——React 对 on* 非事件属性一律丢弃（实测 onsubmit / ONSUBMIT / 字符串 onSubmit 均被拦，React 18），组件以 `onSubmit` + `preventDefault` 承接同一「阻止表单默认提交」语义 | 批 10a 独立评审 P2-1 裁定：技术判断与语义等价成立、对三道对账判据零影响（W1 skeleton 只比 data-* 属性，skeleton.ts L21；W2 固定属性表不含该属性，harness.ts L226-241；W3 只看像素）、不需要用户裁定——按台账开篇「App 与设计稿不同的每一处都必须在这张表里有一行」的字面口径补一行登记（豁免已在 lane5-report-batch10a.md / chatSupplements.test.tsx 头注 / ModelLibrarySup.tsx L126-129 / 批 10a commit message 四处留痕） | 平台必需（React on* 属性表达限制） | 待用户决定（批 10b 步骤 0 登记，2026-12-05；批准后移入上表） |
