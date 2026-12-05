@@ -13,7 +13,6 @@ import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { RenameDialog } from '@/m3x/overlays/RenameDialog'
 import { AuthGate } from '@/m3x/overlays/AuthGate'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
-import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { Palette, makePaletteProviders, type PaletteSources } from '@/m3x/overlays/Palette'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
@@ -178,10 +177,9 @@ function M3xWorkspace({ size }: { size: Size }) {
   const sessionMissing =
     nav.route.name === 'session' && !findNodeVM(constellations, nav.route.sessionId)
 
-  // /cost 对话框的开态（任务 8 的登记接线）：React 状态持有（Esc 链第④条经 onDialogClose 走
-  // 状态关闭——摘类会失配复活）。开入口（tokenChip / 斜杠 /cost → showCostModal 语义）随
-  // composer 的产品接线进来；本期先立结构（Esc 可关、onDialogClose 泛化的持有层）。
-  const [costOpen, setCostOpen] = useState(false)
+  // /cost 对话框的开态归 useDialogs 的 'cost' 类（集成收口批 CP5 议程⑨并入：第 7 期计划 L76
+  // 「任务 3 交 dialogs.openDialog('cost')」——costOpen 局部状态退役；开入口 = SessionChatPane
+  // 的 onShowCost → openDialog('cost')，关闭 = closeDialog/closeTopmost + DialogLayer 三通道）。
   // 顶层对话框状态机（第 7 期任务 1）：Esc 链第④条先关 useDialogs 里最上层开着的对话框
   // （settings→wizard→worktree→issue→cost，SSOT DOM 顺序）；全关落空再回退到 #dlgConfirm 的
   // 状态关闭（canvas.cancelDelete）。
@@ -397,11 +395,11 @@ function M3xWorkspace({ size }: { size: Size }) {
   // Esc 链第③条的状态开合（⌘K 面板 open 状态在本组件，第 7 期任务 7）；onDialogClose = Esc 链
   // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框必须经状态关闭，摘类会在重渲染/
   // 重挂载时复活——分发次序：先 dialogs.closeTopmost()（第 7 期通用状态机 settings→wizard→
-  // worktree→issue→cost，SSOT DOM 顺序），落空再按集成树的自持状态对话框收尾：#dlgCost
-  //（costOpen）→ #dlgRename（canvas.renameOpen）→ #dlgConfirm（canvas.cancelDelete）。打开的
-  // DialogLayer 系对话框（第 7 期五类 + #dlgConfirm 的 overlays 版）在 capture 阶段先拦 Esc
-  //（stopPropagation），本分发只在没有容器拦住时到达；多层 DialogLayer 叠开的 Esc 双关与滚动锁
-  // 泄漏是 CP5 议程⑩的已知未修项。挂载序（后挂者在上）见下方 return 的注释。
+  // worktree→issue→cost，SSOT DOM 顺序；/cost 的开态已并入本机——收口批 CP5 议程⑨），落空再按
+  // 集成树的自持状态对话框收尾：#dlgRename（canvas.renameOpen）→ #dlgConfirm（canvas.cancelDelete）。
+  // 打开的 DialogLayer 系对话框（第 7 期五类 + #dlgConfirm/#dlgRename 的 DialogLayer 版）在 capture
+  // 阶段先拦 Esc（stopPropagation），本分发只在没有容器拦住时到达；多层 DialogLayer 叠开的 Esc
+  // 双关与滚动锁泄漏是 CP5 议程⑩的已知未修项。挂载序（后挂者在上）见下方 return 的注释。
   const kbRef = useRef<KeyboardHandlers>({
     onPalette: () => togglePalette(),
     onTermNew: () => {},
@@ -425,10 +423,6 @@ function M3xWorkspace({ size }: { size: Size }) {
       onPaletteClose: () => togglePalette(false),
       onDialogClose: () => {
         if (dialogs.closeTopmost()) return
-        if (costOpen) {
-          setCostOpen(false)
-          return
-        }
         if (canvas.renameOpen) canvas.cancelRename()
         else canvas.cancelDelete()
       },
@@ -524,7 +518,8 @@ function M3xWorkspace({ size }: { size: Size }) {
             （EmptyStates 的「本期只由固定装置渲染」同款先例），对账载体在固定装置的 c02-picker。
             任务 5.9 的 404 瞬态分支接线：sessionMissing 成立时 ChatPane 渲染 sup-empty-chat 卡
             （supState.ts L16-18 注释承诺收口；「返回画布」接导航引擎），链不挂（空壳行为不变）。
-            /cost 的开入口随 composer 接线进来：onShowCost 置 costOpen（Esc ④ 走状态关闭）。 */}
+            /cost 的开入口已接产品：onShowCost → dialogs.openDialog('cost')（开态归顶层状态机，
+            Esc ④ 经 closeTopmost 关）。 */}
         {nav.route.name === 'session' && (
           <SessionChatPane
             isActive={nav.pane === 'chat'}
@@ -532,7 +527,7 @@ function M3xWorkspace({ size }: { size: Size }) {
             selectedSession={selectedSession?.id === nav.route.sessionId ? selectedSession : null}
             sessionMissing={sessionMissing}
             onBackToCanvas={() => nav.toCanvas({ instant: false })}
-            onShowCost={() => setCostOpen(true)}
+            onShowCost={() => dialogs.openDialog('cost')}
           />
         )}
       </ImmersiveLayer>
@@ -564,10 +559,12 @@ function M3xWorkspace({ size }: { size: Size }) {
         onCancel={canvas.cancelRename}
         onSave={(summary) => void canvas.confirmRename(summary)}
       />
-      {/* /cost 对话框（任务 8，SSOT L1715-1726；裁定②：chat 自带对话框，落 src/m3x/chat/）。
-          在 #dlgConfirm / #dlgRename 之后挂载（后挂者在上）——Esc ④ 的分发按此序先关它。
-          开入口随 composer 的产品接线进来；闭口走状态（Esc ④ + scrim/关闭钮）。 */}
-      <CostDialog open={costOpen} onClose={() => setCostOpen(false)} />
+      {/* /cost 对话框（任务 8，SSOT L1715-1726；裁定②：chat 自带对话框，落 src/m3x/chat/；
+          集成收口批：容器迁 DialogLayer、开态并入 useDialogs 的 'cost' 类——CP5 议程⑨）。
+          在 #dlgConfirm / #dlgRename 之后挂载（后挂者在上）；开入口 = SessionChatPane 的
+          onShowCost → openDialog('cost')；关闭 = DialogLayer 的 scrim/关闭钮/Esc（capture）+
+          Esc ④ 的 closeTopmost。 */}
+      <CostDialog open={dialogs.isOpen('cost')} onClose={() => dialogs.closeDialog('cost')} />
       {/* 设置对话框（第 7 期任务 2，SSOT L1567-1672）：initialTab = useDialogs 的 settingsTab
           （openDialog('settings', {settingsTab}) 带初值、不带参数重开保持上一分区）；令牌删除确认
           随任务 5 的 requestConfirm 接线（先留回调 prop）。 */}
@@ -601,14 +598,6 @@ function M3xWorkspace({ size }: { size: Size }) {
         repositoryRoot=""
         onClose={() => dialogs.closeDialog('worktree')}
         onCreate={async () => false}
-      />
-      {/* Issue 详情对话框（第 7 期任务 3，SSOT L1702–1711）：数据源 = github-board 的 issue detail
-          （第 6 期；p6 车道另有 tools/board 最小版待集成期并轨）——issue=null 占位，入口未触发属
-          登记表现状。 */}
-      <IssueDialog
-        open={dialogs.isOpen('issue')}
-        issue={null}
-        onClose={() => dialogs.closeDialog('issue')}
       />
       {/* 统一反馈 snackbar（第 7 期任务 4/7.5，SSOT L1743/L1889）：#snackbar 挂在 #canvas 之内
           （SSOT 同位），呈现模块级 store 的反馈——FileTree toast 替换与各处 showSnackbar /

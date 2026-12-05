@@ -5,8 +5,14 @@
 // set-row（margin-top/display/flex-direction/gap 的内联是静态标记原样 = 契约内联），.dlg-actions
 // 一枚 btn-filled sm 的关闭钮（data-dlg-close）。五行值是 SSOT 的演示样例（作为缺省 props），
 // 产品接线（tokenChip / 斜杠 /cost → showCostModal 的开关语义）传真实用量。
-// open 由 React 状态持有（Esc 链第④条经 onDialogClose 走状态关闭——第 3 期裁定：摘类会失配
-// 复活）；焦点陷阱随第 7 期对话框体系统一接管（裁定②，跨期登记）。
+// 集成收口批（CP5 议程⑨）：外壳从裸 .dialog-layer div 迁 DialogLayer（第 7 期任务 1 的通用容器）
+// ——焦点陷阱 / Esc（document capture 先拦并 stopPropagation，键盘链④收不到）/ 滚动锁 / 关闭
+// 还焦由 DialogLayer 承担（第 5 期计划 L400 裁定②的跨期登记在此兑现）；关闭通道统一走容器
+// onClose（scrim 与 [data-dlg-close] 经容器 onClick 按 closest 命中，scrim/关闭钮不再自带
+// onClick——一次点击只关一次）；open=false 不渲染 DOM（React 状态持有的层，摘类会失配复活）。
+// props API 不变（id? / open? / onClose? / rows?），.dlg 子树（h3、.dlg-body 契约内联、五行
+// set-row、关闭钮）一字不改——ov.cost 的 DOM 逐字符不变（DOM 不变证据见收口批报告）。
+import { DialogLayer } from '@/m3x/overlays/DialogLayer'
 import { Btn } from '@/m3x/ui/Btn'
 
 export type CostRow = {
@@ -27,12 +33,14 @@ const DEMO_COST_ROWS: ReadonlyArray<CostRow> = [
   { label: '费用合计', value: '$0.08', highlight: true },
 ]
 
+const noop = (): void => {}
+
 type CostDialogProps = {
   /** .dialog-layer 的 id（SSOT 契约 = dlgCost）。 */
   id?: string
-  /** 开合由 React 状态持有（Esc ④ 走 onDialogClose 的状态回调）。 */
+  /** 开合由 React 状态持有（App = useDialogs 的 'cost' 类；DialogLayer open=false 不渲染 DOM）。 */
   open?: boolean
-  /** 状态关闭回调（scrim 与关闭钮的 data-dlg-close 语义）。 */
+  /** 状态关闭回调（scrim / 关闭钮 / Esc 三通道统一走它；缺省 noop——固定装置 CostState 直出开态）。 */
   onClose?: () => void
   /** 五行 set-row；缺省 SSOT 演示值。 */
   rows?: ReadonlyArray<CostRow>
@@ -40,22 +48,19 @@ type CostDialogProps = {
 
 export function CostDialog({ id = 'dlgCost', open, onClose, rows = DEMO_COST_ROWS }: CostDialogProps) {
   return (
-    <div className={`dialog-layer${open ? ' open' : ''}`} id={id}>
-      <div className="dlg-scrim" data-dlg-close="" onClick={onClose} />
-      <div className="dlg" role="dialog" aria-modal="true" aria-label="会话用量">
-        <h3>/cost · 本会话用量</h3>
-        <div className="dlg-body" style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {rows.map(({ label, value, highlight }) => (
-            <div className="set-row" key={label}>
-              <span className="rt"><span className="rn">{label}</span></span>
-              <b className="mono" style={highlight ? { color: 'var(--primary)' } : undefined}>{value}</b>
-            </div>
-          ))}
-        </div>
-        <div className="dlg-actions">
-          <Btn variant="filled" size="sm" data-dlg-close="" onClick={onClose}>关闭</Btn>
-        </div>
+    <DialogLayer id={id} open={!!open} ariaLabel="会话用量" onClose={onClose ?? noop}>
+      <h3>/cost · 本会话用量</h3>
+      <div className="dlg-body" style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        {rows.map(({ label, value, highlight }) => (
+          <div className="set-row" key={label}>
+            <span className="rt"><span className="rn">{label}</span></span>
+            <b className="mono" style={highlight ? { color: 'var(--primary)' } : undefined}>{value}</b>
+          </div>
+        ))}
       </div>
-    </div>
+      <div className="dlg-actions">
+        <Btn variant="filled" size="sm" data-dlg-close="">关闭</Btn>
+      </div>
+    </DialogLayer>
   )
 }

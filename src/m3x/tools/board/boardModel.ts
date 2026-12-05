@@ -33,9 +33,22 @@ export const DEMO_BOARD: { open: readonly BoardIssue[]; closed: readonly BoardIs
   ],
 }
 
-// #dlgIssue 的静态默认字段（SSOT L1705-1706 原文）：对话框常驻 DOM，未回填时显示这份字面量
-// （ov.issue 对账状态的两侧同源）。
-export const DEMO_ISSUE = { num: '#214', state: 'Open', label: 'refactor', title: '会话列表虚拟化' } as const
+// #dlgIssue 的静态样例（SSOT L1704-1710 原文）：字段行（#214 / Open / refactor）、正文与 bai/lin
+// 两条评论的字面。ov.issue 的 IssueState 装置（fixture/states.tsx）与本表同源——演示模式点卡
+// 挂在真实载荷上的正文/评论也是这份（SSOT 字面：原型点击后正文与评论不变）；产品模式不消费
+// body/comments（收口批裁定：真实 issue 不挂 SSOT 样例正文/评论）。numText = #dlgIssueNum 的
+// 展示串（静态稿 '#214'；看板卡点击传裸数字串——SSOT L2704 字面，number 保留给外链与 key）。
+export const DEMO_ISSUE = {
+  numText: '#214',
+  state: 'Open',
+  label: 'refactor',
+  title: '会话列表虚拟化',
+  body: '长会话（500+ 条消息）时列表滚动掉帧。方案：仅渲染视口 ±10 条，配合块级缓存。\n验收：长会话滚动稳定 60fps。',
+  comments: [
+    { user: 'bai', body: '先用 IntersectionObserver 兜底，再看虚拟化收益。' },
+    { user: 'lin', body: '回复：StreamingMarkdown 的 settled/pending 结构可以直接复用。' },
+  ],
+} as const
 
 /** 排序键（#ghSort 的三个 option 原文）。 */
 export type BoardSort = '更新时间' | '编号' | '评论'

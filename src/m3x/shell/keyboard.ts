@@ -2,8 +2,9 @@
 // 十条顺序不可换）。判定一律用 DOM 查询 + data-level / data-bubble 属性（补充说明 §1.3），这样
 // 第 5–8 期把那些层补进来时键盘链不用改。已接线的层——动作一律经回调交状态持有方，键盘链不摘类：
 // ⌘K 面板（第 7 期任务 7：onPalette → App 的 togglePalette / Esc ③ → onPaletteClose）、
-// 对话框（第 7 期任务 1：onDialogClose → 先 useDialogs.closeTopmost，落空再按集成树的自持状态
-// 对话框收尾 #dlgCost（costOpen）→ #dlgRename（renameOpen）→ #dlgConfirm（cancelDelete）；
+// 对话框（第 7 期任务 1：onDialogClose → 先 useDialogs.closeTopmost（settings→wizard→worktree→
+// issue→cost；/cost 的开态已并入状态机——收口批 CP5 议程⑨），落空再按集成树的自持状态
+// 对话框收尾 #dlgRename（renameOpen）→ #dlgConfirm（cancelDelete）；
 // 打开的 DialogLayer 自身在 capture 阶段拦 Esc 并 stopPropagation，本条只在没被拦住时到达）、
 // 登录屏（第 7 期任务 5 / 裁定④：onScrLoginEsc——真实鉴权门不可 Esc 退出，产品侧 no-op）、
 // 终端内搜索（第 6 期任务 1：Esc ⑤ → onTermSearchClose）、运行指示器（第 5 期任务 6：

@@ -11,9 +11,12 @@ export type IssueDialogComment = { user: string; body: string | null }
  * #dlgIssue 的展示数据：旧 GithubIssueDetailModal 的数据形状（{issue, owner, repo, onClose}）里
  * issue（GithubIssueView）的展示子集 + 评论线程（detail 由第 6 期 board 拉取后喂入）。
  * label 取单个（SSOT 的 lpill 只有一颗；board 卡点开时也是 data-label=l[0]，SSOT L2706）。
+ * numText = #dlgIssueNum 的展示串（集成收口批 CP5 议程⑨）：SSOT 的卡点击回填是 data-num 原值
+ * （裸数字串，L2704 字面），静态默认稿是 '#214'（L1705）——number 保留给外链与 key，两个值并存。
  */
 export type IssueDialogIssue = {
   number: number
+  numText: string
   title: string
   state: string
   label: string
@@ -34,8 +37,12 @@ type IssueDialogProps = {
 // referrer——旧模态是 <a target="_blank" rel="noreferrer">，这里按 plan 原文走 window.open）。
 // 正文里的换行渲染成 <br>（SSOT 正文的 <br> 同构——W1 的 own-text 逐字拼接两侧一致）。
 // statuschip 的修饰类：Open → ok；其余（closed）用 SSOT 调色板里的 off（SSOT 静态稿只呈现 Open 态，
-// closed 的映射属最小补全，登记车道报告）。数据源 = github-board 的 issue detail（第 6 期，本树
-// 未并轨——产品入口未触发属登记表现状，固定装置可开）。
+// closed 的映射属最小补全，登记车道报告）。
+// 产品接线（集成收口批 CP5 议程⑨并轨）：p6 的 tools/board 最小版已退役，产品 #dlgIssue 只由
+// BoardSurface 的 BoardShell 经 createPortal 挂到 #canvas 渲染本组件（DialogLayer 就地渲染，
+// 内联进 #pane-board 会退回其尺寸/自定义属性继承链问题——BoardSurface 头注的落位裁定）；
+// useDialogs 的 'issue' 类仍归 App 状态机（固定装置 IssueState 可开，产品入口未触发属登记现状）。
+// 挂载点在开合之间保持挂载（DialogLayer 的关闭还焦靠 open true→false 的 effect）。
 export function IssueDialog({ open, issue, onClose }: IssueDialogProps) {
   // DialogLayer 恒挂载（open={open && issue !== null} 透传、内容条件渲染）：open: true→false 时
   // DialogLayer 的 [open] effect 才可执行关闭还焦（与其余四处消费者同款）；open=false 时
@@ -55,7 +62,7 @@ export function IssueDialog({ open, issue, onClose }: IssueDialogProps) {
       {issue && (
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span className="gh-num" style={{ fontSize: 13 }} id="dlgIssueNum">#{issue.number}</span>
+            <span className="gh-num" style={{ fontSize: 13 }} id="dlgIssueNum">{issue.numText}</span>
             <span className={cx('statuschip', stateClass)} id="dlgIssueState">{issue.state}</span>
             <span className="lpill" id="dlgIssueLabel">{issue.label}</span>
           </div>

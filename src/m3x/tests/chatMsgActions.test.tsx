@@ -3,8 +3,9 @@
 //   msg-actions 两钮 L1193–1194（copy JS L2430–2432 的语义：md/text 两格式 + 反馈）；
 //   #dlgCost L1715–1726（.dlg 子树五行 set-row + 关闭钮）。
 // 逻辑消费（子计划 Interfaces）：MessageCopyControl 的复制/格式逻辑与 copied 态（2s 超时）、
-// copyTextToClipboard；Esc 经 onDialogClose 的状态关闭是第 3 期裁定用例同款
-// （keyboard.test 的 StateHeldConfirm 同款：重渲染/重挂载不复活）。
+// copyTextToClipboard；Esc 由 DialogLayer 在 capture 相位先拦并经状态关闭（第 3 期裁定用例同款：
+// keyboard.test 的 StateHeldConfirm 同款，重渲染/重挂载不复活）——p5 容器已迁 DialogLayer
+//（集成收口批 CP5 议程⑨），键盘链④的 onDialogClose 在对话框开着时收不到。
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -193,15 +194,15 @@ const CostWiring = () => {
   );
 };
 
-test('tokenChip 点击开 #dlgCost（SSOT L2553 语义），scrim/关闭钮经状态关闭', async () => {
+test('tokenChip 点击开 #dlgCost（SSOT L2553 语义），scrim/关闭钮经状态关闭（关后不在 DOM）', async () => {
   const h = render(<CostWiring />);
   await act(async () => { fireEvent.click(document.getElementById('tokenChip')!); });
   expect(document.querySelector('#dlgCost')!.classList.contains('open'), 'tokenChip → dlg 开').toBeTruthy();
   await act(async () => { fireEvent.click(document.querySelector('#dlgCost .dlg-scrim')!); });
-  expect(document.querySelector('#dlgCost')!.classList.contains('open'), 'scrim → 状态关闭').toBe(false);
+  expect(document.getElementById('dlgCost'), 'scrim → 状态关闭（open=false 不渲染）').toBeNull();
   await act(async () => { fireEvent.click(document.getElementById('tokenChip')!); });
   await act(async () => { fireEvent.click(document.querySelector('#dlgCost [data-dlg-close].btn')!); });
-  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '关闭钮 → 状态关闭').toBe(false);
+  expect(document.getElementById('dlgCost'), '关闭钮 → 状态关闭（open=false 不渲染）').toBeNull();
   void h;
 });
 
@@ -213,19 +214,19 @@ test('/cost 菜单项（data-cost）开 #dlgCost（SSOT L2555–2558 语义）�
   expect(document.querySelector('#dlgCost')!.classList.contains('open'), '/cost 菜单项 → dlg 开').toBeTruthy();
 });
 
-// ---------------- Esc 经 onDialogClose（第 3 期裁定用例同款） ----------------
+// ---------------- Esc 由 DialogLayer capture 先拦（第 3 期裁定用例同款：重渲染/重挂载不复活） ----------------
 
 const noop = () => {};
 
-// 与真实壳同形的对话框持有者：open 状态在持有者组件里（App 里是 M3xWorkspace 的 costOpen，
-// 对话框祖先、不随对话框重挂载），dialogKey 变化单独重挂对话框子树；键盘的 onDialogClose
-// 接状态关闭（App 里是 setCostOpen(false)）。
+// 与真实壳同形的对话框持有者：open 状态在持有者组件里（App 里是 useDialogs 的 'cost' 类，
+// 对话框祖先、不随对话框重挂载），dialogKey 变化单独重挂对话框子树；DialogLayer 在 capture 相位
+// 先拦 Esc 并 stopPropagation——键盘链④的 onDialogClose 在对话框开着时收不到。
 const StateHeldCost = ({ onDialogClose, dialogKey }: { onDialogClose: () => void; dialogKey: string }) => {
   const [open, setOpen] = useState(true);
   useEffect(() => {
     const uninstall = installKeyboard({
       onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
-      onDialogClose: () => { onDialogClose(); setOpen(false) },
+      onDialogClose: () => { onDialogClose() },
       onIndicatorStop: noop,
       onPaletteClose: noop, onScrLoginEsc: noop,
     });
@@ -234,27 +235,27 @@ const StateHeldCost = ({ onDialogClose, dialogKey }: { onDialogClose: () => void
   return <CostDialog key={dialogKey} open={open} onClose={() => setOpen(false)} />;
 };
 
-test('Esc 经 onDialogClose 关 #dlgCost 且状态不失配：重渲染/重挂载不复活，已关再 Esc 不重复派发', async () => {
+test('Esc 关 #dlgCost：DialogLayer capture 先拦（键盘链 onDialogClose 收不到）且经状态关闭——重渲染/重挂载不复活，已关再 Esc 不重复', async () => {
   const onDialogClose = vi.fn();
   const h = render(<StateHeldCost onDialogClose={onDialogClose} dialogKey="a" />);
   expect(document.querySelector('#dlgCost')!.classList.contains('open'), '前置：对话框开着').toBeTruthy();
 
   // keydown 是原生监听（不走 React 合成事件），setOpen 的提交用 act 冲刷
   await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  expect(onDialogClose.mock.calls.length, 'Esc 必须经状态关闭（onDialogClose）').toBe(1);
-  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '对话框关闭').toBe(false);
+  expect(onDialogClose.mock.calls.length, 'DialogLayer capture 先拦（stopPropagation）——键盘链④收不到').toBe(0);
+  expect(document.getElementById('dlgCost'), '对话框关闭（open=false 不渲染）').toBeNull();
 
   // 强制重渲染：状态已关，不复活
   await act(async () => { h.rerender(<StateHeldCost onDialogClose={onDialogClose} dialogKey="a" />); });
-  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '重渲染后不复活').toBe(false);
+  expect(document.getElementById('dlgCost'), '重渲染后不复活').toBeNull();
 
   // 重挂载对话框子树（key 变化）：持有它的状态已关，不复活
   await act(async () => { h.rerender(<StateHeldCost onDialogClose={onDialogClose} dialogKey="b" />); });
-  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '重挂载后不复活').toBe(false);
+  expect(document.getElementById('dlgCost'), '重挂载后不复活').toBeNull();
 
-  // 已关之后 Esc 落空：链上没有可关的层，不重复派发
+  // 已关之后 Esc 落空：链上没有可关的层（DialogLayer 的 capture 也已随 open=false 摘除），不重复派发
   await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
-  expect(onDialogClose.mock.calls.length).toBe(1);
+  expect(onDialogClose.mock.calls.length).toBe(0);
 });
 
 // ---------------- 工具 ----------------

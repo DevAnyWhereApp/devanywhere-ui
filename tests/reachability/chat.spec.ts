@@ -10,9 +10,11 @@
 // → #pane-chat #transcript .msg-user 行出现 + #ta 清空 + /messages 数据通道 200）；Esc 层序 /
 // 404 卡 / dock 高亮继续按子计划 Step 7 原文钉。
 // C02/C04 走 compact 视口：浮动 dock 仅 compact 可见（切片 s12/s21，产品 useWindowSize 驱动档位）。
+// C05（集成收口批）：/cost 对话框的产品接线钉子——tokenChip → #dlgCost（useDialogs 'cost' 类 +
+// DialogLayer 基座）→ Esc 关；默认视口（C01 同款）。
 import { expect, test, type Page } from '@playwright/test';
 
-// 本文件 4 例的墙钟预算 120s（默认 30s）：gotoWarm 的重试 + 隔离后端查找回路（评审 I2 replay）
+// 本文件 5 例的墙钟预算 120s（默认 30s）：gotoWarm 的重试 + 隔离后端查找回路（评审 I2 replay）
 // 在负载窗口下需要富余；thinking-frames/fixtureGate 预算先例同款——只放宽墙钟，断言一字不动。
 test.setTimeout(120_000);
 
@@ -177,5 +179,36 @@ test('C04 dock 高亮：L0 chat 无钮亮；dock 点 term → pane 切换 + term
   await expect(page.locator('#pane-term')).toHaveClass(/on/, { timeout: 5_000 });
   await expect(page.locator('#dock .dock-btn.on')).toHaveCount(1);
   await expect(page.locator('#dock [data-dock="term"]')).toHaveClass(/on/);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C05 /cost 产品接线：tokenChip 点开 #dlgCost（.dialog-layer.open · aria-label=会话用量）→ Esc 关', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  // 默认视口（C01 同款）：composer 的 #tokenChip 在桌面档同样可见
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, 'cost 接线');
+  await gotoWarm(page, `/m3x.html/session/${sessionId}`);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat')).toHaveClass(/on/);
+
+  // tokenChip（SessionChatPane onShowCost → dialogs.openDialog('cost')）→ #dlgCost 开
+  const tokenChip = page.locator('#tokenChip');
+  await expect(tokenChip).toBeVisible({ timeout: 15_000 });
+  await tokenChip.click();
+  await expect(page.locator('#dlgCost')).toHaveClass(/dialog-layer open/, { timeout: 5_000 });
+  await expect(page.locator('#dlgCost .dlg')).toHaveAttribute('aria-label', '会话用量');
+  await expect(page.locator('#dlgCost h3')).toHaveText('/cost · 本会话用量');
+
+  // Esc：DialogLayer 的 document capture 先拦（stopPropagation）→ closeDialog('cost') → 卸载
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#dlgCost')).toHaveCount(0);
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });

@@ -5,11 +5,13 @@
 // cost 关闭即 closeDialog('cost')。另含 Esc ④ closeTopmost 的三真对话框组合复审
 // （App 的 onDialogClose 组合语义：closeTopmost 落空 → cancelDelete 兜底）。
 // DOM 断言对照 SSOT L1685–1698（#dlgWorktree）/ L1702–1711（#dlgIssue）/ L1715–1726（#dlgCost）。
+// 集成收口批（CP5 议程⑨）：cost 用例改接 p5 的 chat/CostDialog（容器已迁 DialogLayer，
+// rows 缺省 = SSOT 五行演示值）；overlays/CostDialog 随并轨退役。
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { sanitizeBranchForFolder } from '@/modules/git-panel/modals/NewWorktreeModal'
-import { CostDialog, type SessionUsage } from '@/m3x/overlays/CostDialog'
+import { CostDialog } from '@/m3x/chat/CostDialog'
 import { IssueDialog, type IssueDialogIssue } from '@/m3x/overlays/IssueDialog'
 import { WorktreeDialog, type WorktreeDialogProps } from '@/m3x/overlays/WorktreeDialog'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
@@ -24,8 +26,10 @@ const pressKey = (target: Element, init: KeyboardEventInit) => {
 }
 
 // SSOT L1702–1711 的同值演示数据（#214 / Open / refactor / 两评论；body 的换行 = 设计稿 <br> 的换行）。
+// numText = #dlgIssueNum 的展示串（静态默认态 '#214'；看板卡点击传裸数字串——SSOT L2704 字面）。
 const ISSUE: IssueDialogIssue = {
   number: 214,
+  numText: '#214',
   title: '会话列表虚拟化',
   state: 'Open',
   label: 'refactor',
@@ -35,15 +39,6 @@ const ISSUE: IssueDialogIssue = {
     { user: 'bai', body: '先用 IntersectionObserver 兜底，再看虚拟化收益。' },
     { user: 'lin', body: '回复：StreamingMarkdown 的 settled/pending 结构可以直接复用。' },
   ],
-}
-
-// SSOT L1715–1726 五行 set-row 的同值演示数据。
-const USAGE: SessionUsage = {
-  inputTokens: '8,214',
-  outputTokens: '4,187',
-  cacheHit: '61%',
-  contextWindow: '160k（VITE_CONTEXT_WINDOW 默认）',
-  totalCost: '$0.08',
 }
 
 const renderWorktree = (onCreate?: WorktreeDialogProps['onCreate'], onClose = noop) =>
@@ -280,9 +275,11 @@ test('IssueDialog：关闭后焦点还原到打开前的元素（DialogLayer 恒
 })
 
 // ---------------- CostDialog：DOM 契约（SSOT L1715–1726 五行 set-row 逐字） ----------------
+// p5 的 chat/CostDialog（容器已迁 DialogLayer）：rows 缺省 = DEMO_COST_ROWS（SSOT 五行演示值，
+// 与原 USAGE 逐值相同，已核对——USAGE 常量随并轨去掉，缺省即同值）。
 
 test('CostDialog：#dlgCost DOM 契约逐字（/cost · 本会话用量 + 五行 set-row + 关闭动作条），费用合计值带 var(--primary) 内联色', () => {
-  render(<CostDialog open usage={USAGE} onClose={noop} />)
+  render(<CostDialog open onClose={noop} />)
   const dlg = document.querySelector<HTMLElement>('#dlgCost .dlg')!
   expect(dlg.getAttribute('aria-label')).toBe('会话用量')
   expect(dlg.querySelector('h3')!.textContent).toBe('/cost · 本会话用量')
@@ -308,7 +305,7 @@ const CLOSE_CASES: Array<{
 }> = [
   { name: 'WorktreeDialog', layerId: 'dlgWorktree', ui: (onClose, open) => <WorktreeDialog open={open} branch="feat/x" base={null} branches={[]} repositoryRoot="" onClose={onClose} onCreate={async () => false} /> },
   { name: 'IssueDialog', layerId: 'dlgIssue', ui: (onClose, open) => <IssueDialog open={open} issue={ISSUE} onClose={onClose} /> },
-  { name: 'CostDialog', layerId: 'dlgCost', ui: (onClose, open) => <CostDialog open={open} usage={USAGE} onClose={onClose} /> },
+  { name: 'CostDialog', layerId: 'dlgCost', ui: (onClose, open) => <CostDialog open={open} onClose={onClose} /> },
 ]
 
 for (const { name, layerId, ui } of CLOSE_CASES) {
@@ -356,7 +353,7 @@ const Host3 = ({ onCancelDelete }: { onCancelDelete: () => void }) => {
         onCreate={async () => false}
       />
       <IssueDialog open={dialogs.isOpen('issue')} issue={ISSUE} onClose={() => dialogs.closeDialog('issue')} />
-      <CostDialog open={dialogs.isOpen('cost')} usage={USAGE} onClose={() => dialogs.closeDialog('cost')} />
+      <CostDialog open={dialogs.isOpen('cost')} onClose={() => dialogs.closeDialog('cost')} />
     </>
   )
 }

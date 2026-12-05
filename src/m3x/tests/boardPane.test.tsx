@@ -1,16 +1,18 @@
-// src/m3x/tests/boardPane.test.tsx —— 第 6 期任务 5：GitHub 看板表面（BoardSurface + IssueDialog）。
+// src/m3x/tests/boardPane.test.tsx —— 第 6 期任务 5：GitHub 看板表面（BoardSurface）。
 // 事实源 = SSOT design-X1-refine-412.html：
 // - 演示数据常量（tools/board/boardModel.ts 的 DEMO_BOARD，与 ghRender 的 GH_O/GH_C 同构）逐字段
 //   比对 SSOT 字面（L2690-2691）；
 // - 演示模式 renderToStaticMarkup 与手抄 SSOT L1474-1497（.gh-toolbar 全家 / .gh-banner.show /
 //   .gh-loadbar wave-svg + wavy-label / .gh-cols 两列 ghCard 模板 L2692 逐字符串）逐字符相等；
-//   #dlgIssue（L1702-1712）由 IssueDialog 单件转录钉住（SSOT 里对话框是 #canvas 层元素，React 侧
-//   经 createPortal 挂回 #canvas——服务端渲染不出 portal，机械对账因此分两截，落位裁定见
-//   BoardSurface.tsx 头注与 states.ts 注释）；
+//   #dlgIssue 的 DOM 契约由 dialogs.test.tsx 钉住（overlays/IssueDialog 单份钉，避免双份钉）——
+//   本文件钉产品接线：看板卡点击 → #dlgIssue 开（BoardSurface 经 createPortal 挂 overlays 版，
+//   集成收口批 CP5 议程⑨并轨，p6 最小版已退役）+ 回填/正文/评论/开合（L2703-2708）；
 // - pickBoardIssues 纯函数四条（L2695-2698：搜索标题子串或 #num 前缀、label 过滤、三键排序 + 方向翻转）；
 // - 刷新不清空搜索与过滤（L2714）；#ghDir 方向翻转（L2713：data-asc + rotate(180deg)）；
 // - Load 流程状态机（L2715-2718：show→禁用→收起，演示 = 固定 1300ms / RM 200ms）；
-// - Issue 卡点击打开 #dlgIssue 且三字段回填（L2703-2707：num/title/label；Esc/遮罩/关闭钮收回）；
+// - Issue 卡点击打开 #dlgIssue 且回填（L2704-2707：num 不带 # / title / label；演示正文与两条评论
+//   是 SSOT 静态样例 L1707-1710；产品模式 body=null / comments=[]，url 按 #ghRepo 解析——
+//   「产品模式的真实正文 / 评论拉取」不在收口范围）；
 // - 产品模式消费 useGithubIssuesColumns（load/columns 接口面，逻辑层零改动）；
 // - s10-board.css / s06-chat.css / s15-dialogs.css 切片锚点（组件零样式）。
 import { readFileSync } from 'node:fs'
@@ -21,9 +23,9 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { installKeyboard, type KeyboardHandlers } from '@/m3x/shell/keyboard'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { BoardSurface } from '@/m3x/tools/board/BoardSurface'
-import { IssueDialog } from '@/m3x/tools/board/IssueDialog'
 import { DEMO_BOARD, DEMO_ISSUE, pickBoardIssues } from '@/m3x/tools/board/boardModel'
 import { ToolPanes } from '@/m3x/tools/ToolPanes'
 import type { GithubIssueView } from '@/shared/types'
@@ -97,14 +99,35 @@ const renderProduct = (openIssues: GithubIssueView[], closedIssues: GithubIssueV
 }
 
 /** 演示模式挂载（先种 #canvas 宿主：#dlgIssue 经 createPortal 挂到 #canvas——SSOT L1702 同层）。 */
-const mountBoard = (demo: { issueOpen?: boolean } = {}): void => {
+const mountBoard = (): void => {
   document.body.innerHTML = '<div id="canvas"></div>'
-  render(<BoardSurface demo={demo} />)
+  render(<BoardSurface demo={{}} />)
 }
+
+// 原生 keydown（不走 React 合成）：DialogLayer 的 Esc 在 document capture 阶段接（同 dialogs.test）。
+// 事件经 fireEvent 包 act——同步冲刷 React 状态后再断言 DOM（执行规则四.5）。
+const pressEscOnBody = (): void => {
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+}
+
+// 键盘链的全字段间谍（字段给齐，参照 keyboard.test 的 makeSpies）：回归用例断言 DialogLayer
+// capture 先拦后 onDialogClose 不被调。
+const makeKeyboardSpies = (): KeyboardHandlers & Record<keyof KeyboardHandlers, ReturnType<typeof vi.fn>> => ({
+  onPalette: vi.fn(),
+  onTermNew: vi.fn(),
+  onTermSearch: vi.fn(),
+  onTermSearchClose: vi.fn(),
+  toCanvas: vi.fn(),
+  backToL1: vi.fn(),
+  onDialogClose: vi.fn(),
+  onPaletteClose: vi.fn(),
+  onIndicatorStop: vi.fn(),
+  onScrLoginEsc: vi.fn(),
+})
 
 // ---------------- 演示数据常量：SSOT GH_O/GH_C（L2690-2691）逐字段比对 ----------------
 
-test('DEMO_BOARD = SSOT GH_O/GH_C 字面量（L2690-2691 逐字段）', () => {
+test('DEMO_BOARD = SSOT GH_O/GH_C 字面量（L2690-2691 逐字段）；DEMO_ISSUE = #dlgIssue 静态样例（L1704-1710：字段 + 正文 + 两评论）', () => {
   expect(DEMO_BOARD.open).toStrictEqual([
     { n: 214, t: '会话列表虚拟化', l: ['refactor'], a: 'bai', c: 8 },
     { n: 207, t: 'fix: run stop 后附件未回填输入框', l: ['bug'], a: 'bai', c: 3 },
@@ -117,8 +140,18 @@ test('DEMO_BOARD = SSOT GH_O/GH_C 字面量（L2690-2691 逐字段）', () => {
     { n: 136, t: 'fix: 流式 Markdown 抖动', l: ['bug'], a: 'bai', c: 2 },
     { n: 121, t: 'chore: Vite 7 升级', l: ['chore'], a: 'bai', c: 0 },
   ])
-  // #dlgIssue 的静态默认字段（SSOT L1705-1706 原文）。
-  expect(DEMO_ISSUE).toStrictEqual({ num: '#214', state: 'Open', label: 'refactor', title: '会话列表虚拟化' })
+  // #dlgIssue 的静态样例（SSOT L1704-1710 原文；numText = 静态稿的 #214，卡点击另传裸数字串）。
+  expect(DEMO_ISSUE).toStrictEqual({
+    numText: '#214',
+    state: 'Open',
+    label: 'refactor',
+    title: '会话列表虚拟化',
+    body: '长会话（500+ 条消息）时列表滚动掉帧。方案：仅渲染视口 ±10 条，配合块级缓存。\n验收：长会话滚动稳定 60fps。',
+    comments: [
+      { user: 'bai', body: '先用 IntersectionObserver 兜底，再看虚拟化收益。' },
+      { user: 'lin', body: '回复：StreamingMarkdown 的 settled/pending 结构可以直接复用。' },
+    ],
+  })
 })
 
 // ---------------- pickBoardIssues 纯函数：L2695-2698 四条 ----------------
@@ -156,7 +189,7 @@ test('pickBoardIssues：方向翻转 = 逐键取反（asc ? -d : d——L2698 �
   expect(pickBoardIssues(open, '', '全部 label', '编号', true).map((x) => x.n)).toStrictEqual([214, 207, 192, 188, 169])
 })
 
-// ---------------- 演示模式：DOM 与 SSOT L1474-1497 + L1702-1712（手抄）逐字符相等 ----------------
+// ---------------- 演示模式：DOM 与 SSOT L1474-1497（手抄）逐字符相等 ----------------
 
 test('演示模式 DOM 与 SSOT L1474-1497（.ghwrap 手抄，含 ghCard 模板 L2692 逐字符串）逐字符相等', () => {
   const html = renderToStaticMarkup(React.createElement(BoardSurface, { demo: {} }))
@@ -204,40 +237,6 @@ test('演示模式 DOM 与 SSOT L1474-1497（.ghwrap 手抄，含 ghCard 模板 
     + '</div>'
     + '</div>',
   )
-})
-
-// #dlgIssue（L1702-1712）由 IssueDialog 单件转录钉住（SSOT 里对话框是 #canvas 层元素——React 侧
-// 经 createPortal 挂回 #canvas，服务端渲染不出 portal，机械对账分两截；落位裁定见 BoardSurface 头注）。
-test('IssueDialog 单件 DOM 与 SSOT L1702-1712（#dlgIssue 手抄，静态默认字段）逐字符相等', () => {
-  const html = renderToStaticMarkup(React.createElement(IssueDialog, {
-    num: '#214', state: 'Open', label: 'refactor', title: '会话列表虚拟化', onClose: () => {},
-  }))
-  expect(
-    html,
-  ).toBe(
-    '<div class="dialog-layer" id="dlgIssue">'
-    + '<div class="dlg-scrim" data-dlg-close=""></div>'
-    + '<div class="dlg" role="dialog" aria-modal="true" aria-label="Issue 详情" style="width:min(600px,100%);max-height:min(640px,90%);overflow:auto">'
-    + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="gh-num" style="font-size:13px" id="dlgIssueNum">#214</span><span class="statuschip ok" id="dlgIssueState">Open</span><span class="lpill" id="dlgIssueLabel">refactor</span></div>'
-    + '<h3 style="margin-top:8px" id="dlgIssueTitle">会话列表虚拟化</h3>'
-    + '<div class="dlg-body" style="margin-top:6px">长会话（500+ 条消息）时列表滚动掉帧。方案：仅渲染视口 ±10 条，配合块级缓存。<br/>验收：长会话滚动稳定 60fps。</div>'
-    + '<div class="set-sec">评论 · 2</div>'
-    + '<div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-person"></use></svg></span><span class="rt"><span class="rn">bai</span><span class="rs">先用 IntersectionObserver 兜底，再看虚拟化收益。</span></span></div>'
-    + '<div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-person"></use></svg></span><span class="rt"><span class="rn">lin</span><span class="rs">回复：StreamingMarkdown 的 settled/pending 结构可以直接复用。</span></span></div>'
-    + '<div class="dlg-actions"><button class="btn btn-text" data-dlg-close="">关闭</button><button class="btn btn-outlined sm" data-demo="">在 GitHub 查看</button></div>'
-    + '</div>'
-    + '</div>',
-  )
-})
-
-test('ov.issue 装置（demo.issueOpen）：#dlgIssue 挂 #canvas 层且以 .open 直出（openDlg 同态）', () => {
-  mountBoard({ issueOpen: true })
-  const dlg = document.getElementById('dlgIssue')!
-  expect(dlg, '对话框常驻 DOM（挂 #canvas——SSOT L1702 同层）').toBeTruthy()
-  expect(dlg.parentElement!.id, 'portal 落位 = #canvas 直接子元素').toBe('canvas')
-  expect(dlg.classList.contains('open'), '.open 直出（designSetup 的 openDlg 同态）').toBe(true)
-  expect(document.getElementById('dlgIssueNum')!.textContent, '静态默认字段').toBe('#214')
-  expect(document.querySelector('#pane-board .ghwrap') === null, '本用例直接挂 BoardSurface（.ghwrap 的 pane 落位由冒烟用例钉）').toBeTruthy()
 })
 
 // ---------------- 交互：过滤/排序/方向/刷新（L2710-2714） ----------------
@@ -358,43 +357,65 @@ test('Load 流程（RM 200ms）：prefers-reduced-motion 时走 200ms 档（RM?2
   }
 })
 
-// ---------------- 交互：Issue 卡 → #dlgIssue 三字段回填 + 开/关（L2703-2708） ----------------
+// ---------------- 交互：Issue 卡 → #dlgIssue 开合与回填（L2703-2708） ----------------
+// overlays 版收起态不渲染 DOM（DialogLayer open=false 返回 null——p6 最小版的常驻 .dialog-layer
+// 骨架随并轨退役）；组件（BoardShell 的 portal 挂载点）在开合之间保持挂载，DialogLayer 的
+// 关闭还焦靠 open true→false 的 effect。
 
-test('Issue 卡点击：#dlgIssue 打开且 num/title/label 三字段回填（L2704-2707）', () => {
+test('Issue 卡点击：#dlgIssue 开（.dialog-layer.open）且回填 L2704-2707 + 演示正文/评论 = SSOT 静态样例（L1707-1710）', () => {
   mountBoard()
-  const dlg = document.getElementById('dlgIssue')!
-  expect(dlg.classList.contains('open'), '初始收起').toBe(false)
+  expect(document.getElementById('dlgIssue'), '收起态不在 DOM（DialogLayer open=false 不渲染）').toBeNull()
   const card = document.querySelector('#openList [data-num="192"]')! as HTMLElement
   fireEvent.click(card)
+  const dlg = document.getElementById('dlgIssue')!
   expect(dlg.classList.contains('open'), 'openDlg 同态').toBe(true)
+  expect(dlg.parentElement!.id, 'portal 落位 = #canvas 直接子元素（SSOT L1702 同层）').toBe('canvas')
   // L2704-2706：textContent = data-* 原值（num 不带 #，SSOT 字面行为）
   expect(document.getElementById('dlgIssueNum')!.textContent).toBe('192')
   expect(document.getElementById('dlgIssueTitle')!.textContent).toBe('feat: i18n 第二语言 en')
   expect(document.getElementById('dlgIssueLabel')!.textContent).toBe('feature')
-  expect(document.getElementById('dlgIssueState')!.textContent).toBe('Open')
+  expect(document.getElementById('dlgIssueState')!.textContent, 'state 按列（p6 口径保持）').toBe('Open')
+  // 演示模式：正文与两条评论按 SSOT 静态样例（L1707-1710，与 DEMO_ISSUE 同源）
+  expect(dlg.querySelector('.dlg-body')!.textContent).toBe(DEMO_ISSUE.body.replace('\n', ''))
+  expect(dlg.querySelector('.set-sec')!.textContent).toBe('评论 · 2')
+  expect([...dlg.querySelectorAll('.set-row .rn')].map((r) => r.textContent)).toStrictEqual(['bai', 'lin'])
+  // closed 列的卡 → Closed（p6 既有口径，p7 组件头注登记的 closed 映射）
+  fireEvent.click(document.querySelector('#closedList [data-num="136"]')!)
+  expect(document.getElementById('dlgIssueState')!.textContent).toBe('Closed')
+  expect(document.getElementById('dlgIssueNum')!.textContent).toBe('136')
 })
 
-test('#dlgIssue 收起：Esc / 遮罩 / .dlg-actions 关闭钮（最小对话框三通道）', () => {
-  mountBoard()
-  const dlg = document.getElementById('dlgIssue')!
-  // Esc（React 状态持有层 → Esc 必须经状态关闭，第 3 期任务 7 I1 裁定同款）
-  fireEvent.click(document.querySelector('#openList [data-num="214"]')!)
-  expect(dlg.classList.contains('open')).toBe(true)
-  fireEvent.keyDown(document, { key: 'Escape' })
-  expect(dlg.classList.contains('open'), 'Esc 经状态关闭').toBe(false)
-  // 遮罩（data-dlg-close 的 .dlg-scrim）
-  fireEvent.click(document.querySelector('#closedList [data-num="136"]')!)
-  fireEvent.click(dlg.querySelector('.dlg-scrim')!)
-  expect(dlg.classList.contains('open')).toBe(false)
-  // 关闭钮（.dlg-actions 的 data-dlg-close）
-  fireEvent.click(document.querySelector('#closedList [data-num="136"]')!)
-  fireEvent.click(dlg.querySelector('.dlg-actions [data-dlg-close]')!)
-  expect(dlg.classList.contains('open')).toBe(false)
+test('#dlgIssue 收起：Esc / 遮罩 / 关闭钮三通道各关一次、关后不在 DOM；键盘链在场时 Esc 不落 onDialogClose（回归：p6 bubble 双派发已除）', () => {
+  const spies = makeKeyboardSpies()
+  const uninstall = installKeyboard(spies)
+  try {
+    mountBoard()
+    // Esc：DialogLayer 在 document capture 阶段先拦（stopPropagation）——键盘链④收不到
+    fireEvent.click(document.querySelector('#openList [data-num="214"]')!)
+    expect(document.getElementById('dlgIssue'), '前置：开着').toBeTruthy()
+    pressEscOnBody()
+    expect(document.getElementById('dlgIssue'), 'Esc 经状态关闭（open=false 不渲染）').toBeNull()
+    expect(spies.onDialogClose.mock.calls.length, 'capture 先拦——键盘链不双派发（p6 版在此双派发）').toBe(0)
+    // 遮罩（data-dlg-close 的 .dlg-scrim）
+    fireEvent.click(document.querySelector('#closedList [data-num="136"]')!)
+    expect(document.getElementById('dlgIssue'), '前置：开着').toBeTruthy()
+    fireEvent.click(document.querySelector('#dlgIssue .dlg-scrim')!)
+    expect(document.getElementById('dlgIssue')).toBeNull()
+    // 关闭钮（.dlg-actions 的 data-dlg-close）
+    fireEvent.click(document.querySelector('#closedList [data-num="136"]')!)
+    expect(document.getElementById('dlgIssue'), '前置：开着').toBeTruthy()
+    fireEvent.click(document.querySelector('#dlgIssue .dlg-actions [data-dlg-close]')!)
+    expect(document.getElementById('dlgIssue')).toBeNull()
+    expect(spies.onDialogClose.mock.calls.length, '三通道全程键盘链零派发').toBe(0)
+  } finally {
+    uninstall()
+  }
 })
 
 // ---------------- 产品模式：消费 useGithubIssuesColumns（load/columns 接口面） ----------------
 
-test('产品模式：columns 数据渲染两列 + Load 派发 hook.load(owner/repo)（#ghRepo 解析）+ 加载中 loadbar show/禁用', () => {
+test('产品模式：columns 两列 + 点卡新载荷（正文空 / 评论·0 / url 按 #ghRepo 解析）+ Load 派发 hook.load + 加载中 loadbar', () => {
+  const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
   renderProduct(
     [productIssue({ number: 301, title: 'feat: 产品模式看板', labels: [{ name: 'feature', color: null }] })],
     [productIssue({ number: 260, title: 'fix: 产品列已关闭', state: 'closed', comments: 1 })],
@@ -403,11 +424,19 @@ test('产品模式：columns 数据渲染两列 + Load 派发 hook.load(owner/re
   expect(cards()).toStrictEqual(['301'])
   expect(document.getElementById('cntOpen')!.textContent).toBe(' · 1')
   expect(document.getElementById('cntClosed')!.textContent).toBe(' · 1')
-  expect(document.getElementById('dlgIssueNum')!.textContent, '初始字段 = 静态默认').toBe('#214')
+  expect(document.getElementById('dlgIssue'), '收起态不在 DOM').toBeNull()
   fireEvent.click(document.querySelector('#openList [data-num="301"]')!)
+  const dlg = document.getElementById('dlgIssue')!
+  expect(dlg.classList.contains('open'), 'openDlg 同态').toBe(true)
   expect(document.getElementById('dlgIssueNum')!.textContent).toBe('301')
   expect(document.getElementById('dlgIssueTitle')!.textContent).toBe('feat: 产品模式看板')
   expect(document.getElementById('dlgIssueLabel')!.textContent).toBe('feature')
+  // 产品模式不许把 SSOT 样例正文/评论挂在真实 issue 上（body=null / comments=[]）
+  expect(dlg.querySelector('.dlg-body')!.textContent, '正文空').toBe('')
+  expect(dlg.querySelector('.set-sec')!.textContent, '评论 · 0').toBe('评论 · 0')
+  // url 按 #ghRepo 解析（默认值 bai/devanywhere-ui）：外链按钮派发 window.open
+  fireEvent.click(dlg.querySelector('.dlg-actions [data-demo]')!)
+  expect(openSpy.mock.calls[0]).toStrictEqual(['https://github.com/bai/devanywhere-ui/issues/301', '_blank', 'noopener,noreferrer'])
   // Load：hook.load 收到 #ghRepo 的 owner/repo 解析
   fireEvent.click(document.getElementById('ghLoad')!)
   expect(fakeHook.load).toHaveBeenCalledWith('bai', 'devanywhere-ui')
@@ -459,6 +488,7 @@ test('ToolPanes：board 路由 + demoBoard → .ghwrap 挂进 #pane-board（Pane
 afterEach(() => {
   cleanup()
   document.body.innerHTML = ''
+  document.body.style.overflow = ''
   hookMode.current = 'fake'
   productColumns = null
   fakeHook.columns = null

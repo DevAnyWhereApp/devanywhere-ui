@@ -11,6 +11,7 @@ import { QueueCard } from '@/m3x/chat/queue/QueueCard'
 import { SCHEDULE_CHOICES } from '@/m3x/chat/queue/schedule'
 import { SteerCard } from '@/m3x/chat/queue/SteerCard'
 import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo'
+import { DEMO_ISSUE } from '@/m3x/tools/board/boardModel'
 import { SubagentSup } from '@/m3x/chat/supplements/SubagentSup'
 import { ReasoningSup } from '@/m3x/chat/supplements/ReasoningSup'
 import { MemoryCitationsSup } from '@/m3x/chat/supplements/MemoryCitationsSup'
@@ -98,21 +99,21 @@ export const WorktreeState = () => (
 export const CostState = () => <CostDialog open />
 
 // SSOT L1702–1711：Issue 详情对话框（ov.issue，第 7 期任务 3）。#214 / Open / refactor / 两评论的
-// SSOT 同值演示数据；正文换行 = 设计稿 <br> 的换行。
+// SSOT 同值演示数据；正文换行 = 设计稿 <br> 的换行。字段与正文/评论取 tools/board/boardModel 的
+// DEMO_ISSUE 同源（收口批 CP5 议程⑨：不抄第三份）；url 是对账稿的 GitHub 字面（number=214 供
+// 外链与 key；numText = 静态稿 '#214'）。
 export const IssueState = () => (
   <IssueDialog
     open
     issue={{
       number: 214,
-      title: '会话列表虚拟化',
-      state: 'Open',
-      label: 'refactor',
-      body: '长会话（500+ 条消息）时列表滚动掉帧。方案：仅渲染视口 ±10 条，配合块级缓存。\n验收：长会话滚动稳定 60fps。',
+      numText: DEMO_ISSUE.numText,
+      title: DEMO_ISSUE.title,
+      state: DEMO_ISSUE.state,
+      label: DEMO_ISSUE.label,
+      body: DEMO_ISSUE.body,
       url: 'https://github.com/devanywhere/devanywhere/issues/214',
-      comments: [
-        { user: 'bai', body: '先用 IntersectionObserver 兜底，再看虚拟化收益。' },
-        { user: 'lin', body: '回复：StreamingMarkdown 的 settled/pending 结构可以直接复用。' },
-      ],
+      comments: DEMO_ISSUE.comments.map((c) => ({ ...c })),
     }}
     onClose={() => {}}
   />
@@ -796,19 +797,19 @@ export const GitState = ({ variant }: { variant?: 'history' | 'branches' | 'work
 // 与 FilesState/GitState 同款：演示星座的第一个项目走 ToolPanes 的 board 路由，层级/trail/pane 的
 // .on 由 DesignFixturePage 的导航引擎走出（openTool('board', 第一个项目)，l0.* 同款纪律）。演示
 // 数据 = BoardSurface 内置的 DEMO_BOARD 字面量（SSOT L2690-2691），不发网络请求；l0.board.loading
-// 的 loadbar 直出态由 parity 的两侧同段 interact 呈现（states.ts 注释同源），ov.issue 的 #dlgIssue
-// 开态由 issueOpen 直出（designSetup 的 openDlg('#dlgIssue') 同态，静态默认字段两侧同源）。
-// 落位裁定（batch5 简报）+ 集成并轨（2026-12-05）：ov.issue 归 p7 登记（overlays/IssueDialog.tsx +
-// IssueState 装置）；BoardState 仍服务 l0.board / l0.board.loading，其 issueOpen 装置入口随
-// tools/board/IssueDialog.tsx 的并轨删除一并退役（见合并报告 C）。
-export const BoardState = ({ issueOpen }: { issueOpen?: boolean }) => {
+// 的 loadbar 直出态由 parity 的两侧同段 interact 呈现（states.ts 注释同源）。
+// 集成并轨事实（收口批 CP5 议程⑨，2026-12-05 落地）：ov.issue 归 p7 的 overlays/IssueDialog.tsx +
+// IssueState 装置（上方）；产品 #dlgIssue 由 BoardSurface 的 BoardShell 经 createPortal 挂 #canvas
+// 渲染 overlays 版。BoardState 只服务 l0.board / l0.board.loading，无 props（issueOpen 装置通道随
+// tools/board/IssueDialog.tsx 的并轨删除一并退役）。
+export const BoardState = () => {
   const projects = useFixtureConstellations()
   return (
     <ToolPanes
       route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'board' }}
       pane="board"
       projects={projects}
-      demoBoard={issueOpen ? { issueOpen: true } : {}}
+      demoBoard={{}}
     />
   )
 }

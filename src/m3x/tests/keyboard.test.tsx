@@ -375,32 +375,39 @@ test('Esc ①（composer 菜单）：真实 Composer 的斜杠菜单 .open 被�
   expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
-// 与真实壳同形的 #dlgCost 持有者：costOpen 在 M3xWorkspace（对话框祖先），onDialogClose 先关
-// 最上层 .dialog-layer.open（任务 8 泛化：#dlgCost 树中位于 #dlgConfirm 之后）。
+// 与真实壳同形的 #dlgCost 持有者：开态在持有者组件里（App 里是 useDialogs 的 'cost' 类，
+// 对话框祖先、不随对话框重挂载）。p5 容器已迁 DialogLayer（集成收口批 CP5 议程⑨）：Esc 有两条
+// 通道——DialogLayer 的 document capture 先行（stopPropagation）并经 onClose 状态关闭；键盘链④的
+// onDialogClose 只在容器没接住时兜底（与 StateHeldConfirm 同款）。
 const StateHeldCost = ({ onDialogClose }: { onDialogClose: () => void }) => {
   const [open, setOpen] = useState(true)
   useEffect(() => {
     uninstall?.()
     uninstall = installKeyboard({
       onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
-      onDialogClose: () => { onDialogClose(); setOpen(false) }, onPaletteClose: noop, onScrLoginEsc: noop,
+      onDialogClose: () => { onDialogClose() }, onPaletteClose: noop, onScrLoginEsc: noop,
     })
     return () => { uninstall?.(); uninstall = null }
   }, [onDialogClose])
   return <CostDialog open={open} onClose={() => setOpen(false)} />
 }
 
-test('Esc ④（#dlgCost）：经状态关闭——onDialogClose 被调、重渲染不复活、关后再 Esc 不重复派发', async () => {
+test('Esc ④（#dlgCost，DialogLayer 承载）：capture 通道经状态关闭恰一次——键盘链④收不到，重渲染/重挂载都不复活', async () => {
   const onDialogClose = vi.fn()
   const h = render(<StateHeldCost onDialogClose={onDialogClose} />)
   expect(document.querySelector('#dlgCost')!.classList.contains('open'), '前置：对话框开着').toBe(true)
+
   await act(async () => { pressEsc() })
-  expect(onDialogClose.mock.calls.length, '④ 派发给状态关闭回调').toBe(1)
-  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '对话框关闭').toBe(false)
+  expect(onDialogClose.mock.calls.length, 'DialogLayer capture 先拦（stopPropagation）——键盘链④收不到').toBe(0)
+  expect(document.querySelector('#dlgCost'), '对话框关闭（open=false 不渲染）').toBeNull()
+
+  // 强制重渲染（真实壳里 WS 每 5s 的运行会话对账、任何导航/改档都会触发）：状态已关，不复活
   await act(async () => { h.rerender(<StateHeldCost onDialogClose={onDialogClose} />) })
-  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '重渲染不复活').toBe(false)
+  expect(document.querySelector('#dlgCost'), '重渲染后不复活').toBeNull()
+
+  // 已关之后 Esc 落空：链上没有可关的层（DialogLayer 的 capture 也已随 open=false 摘除），不派发
   await act(async () => { pressEsc() })
-  expect(onDialogClose.mock.calls.length, '关后再 Esc：链上无可关层，不重复派发').toBe(1)
+  expect(onDialogClose.mock.calls.length, '关后再 Esc：键盘链不重复派发').toBe(0)
 })
 
 test('Esc ⑥（有 onIndicatorStop）：走状态回调、键盘不摘类（chatIndicator 两路径的链级同款）', () => {

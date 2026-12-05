@@ -10,35 +10,39 @@
 // label 过滤（L2711）；三键排序（L2712：更新时间=编号降序、编号/评论=升序）；方向翻转（L2713：
 // data-asc ↔ rotate(180deg)）；刷新不清空搜索与过滤（L2714）；Load 流程（L2715-2718：loadbar
 // show→按钮禁用→数据就绪收起——产品真实走 hook.load，演示 = 固定 1300ms / RM 200ms 定时）；Issue
-// 卡点击打开 #dlgIssue 且三字段回填（L2703-2707，IssueDialog 承接）。
+// 卡点击打开 #dlgIssue 且回填（L2703-2707）。
 // snack 车道口径：一律 console.info + 预留 onSnack 回调 prop（snackbar 本体随第 7 期 7.5 并轨）。
 //
 // 两种模式（演示模式 props 家族，各表面同名约定；不传 demo = 产品模式）：
-// - 演示模式：渲染 DEMO_BOARD 字面量（SSOT L2690-2691 的 GH_O/GH_C），不发网络请求；demo.issueOpen
-//   = ov.issue 对账装置的直出开态（designSetup 的 openDlg('#dlgIssue') 同态）。
+// - 演示模式：渲染 DEMO_BOARD 字面量（SSOT L2690-2691 的 GH_O/GH_C），不发网络请求；点卡后的
+//   正文/评论按 SSOT 静态样例（DEMO_ISSUE，L1707-1710——原型点击后正文与评论不变）。
 // - 产品模式：消费既有 useGithubIssuesColumns（src/modules/github-board/，逻辑层零改动——只消费
 //   load/columns 接口面）；owner/repo 从 #ghRepo 输入解析（「owner/repo」格式，SSOT 行为）；列数据
-//   经 toBoardIssues 映射进同一条 pickBoardIssues/GhCard 渲染路径。
+//   经 toBoardIssues 映射进同一条 pickBoardIssues/GhCard 渲染路径；点卡载荷 body=null/comments=[]
+// （收口批裁定：产品模式不把 SSOT 样例正文/评论挂在真实 issue 上；真实 detail 拉取不在收口范围，
+// 旧 GithubIssueDetailModal 用的是 api.githubIssues.issue——见合并报告「后续」）。
 //
-// #dlgIssue 的落位（对账实证的裁定）：SSOT 里它是 #canvas 的直接子元素（L1702，与 #dlgConfirm 等
-// 同层）——dialog-layer 的 inset:0 尺寸、--cw/--frame-r 等自定义属性继承都挂在 #canvas 上；表面
-// 本体在 #pane-board 里，若把对话框内联在 pane 内，l0.board 的 W1 会在 pane 根多出元素、ov.issue
-// 的 W2 会因继承链/定宽容器不同而翻（首轮 parity 24 例全红的两个指纹）。因此 IssueDialog 经
-// createPortal 挂到 #canvas（PanePortal 同款 uSES 手法；服务端渲染返回 null，SSR 静态对账只覆盖
-// .ghwrap，对话框标记由 IssueDialog 单件转录钉住）。
+// #dlgIssue 的落位与并轨（集成收口批 CP5 议程⑨）：对话框本体 = p7 的 overlays/IssueDialog
+//（DialogLayer 基座，收起态不渲染 DOM；p6 的 tools/board 最小版已退役），开态留在本表面的局部
+// 状态。SSOT 里它是 #canvas 的直接子元素（L1702，与 #dlgConfirm 等同层）——dialog-layer 的
+// inset:0 尺寸、--cw/--frame-r 等自定义属性继承都挂在 #canvas 上；表面本体在 #pane-board 里，
+// DialogLayer 是就地渲染（无 portal），若把对话框内联在 pane 内，l0.board 的 W1 会在 pane 根多出
+// 元素、ov.issue 的 W2 会因继承链/定宽容器不同而翻（首轮 parity 24 例全红的两个指纹）。因此
+// BoardShell 经 createPortal 挂到 #canvas（PanePortal 同款 uSES 手法；服务端渲染返回 null，SSR
+// 静态对账只覆盖 .ghwrap，对话框标记由 dialogs.test/IssueState 钉住）；挂载点在开合之间保持
+// 挂载（DialogLayer 的关闭还焦靠 open true→false 的 effect）。
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
+import { IssueDialog, type IssueDialogIssue } from '@/m3x/overlays/IssueDialog'
 import { useGithubIssuesColumns } from '@/modules/github-board/hooks/useGithubIssuesColumns'
 import type { GithubIssueView, Project } from '@/shared/types'
 
-import { IssueDialog } from './IssueDialog'
 import { DEMO_BOARD, DEMO_ISSUE, pickBoardIssues, type BoardIssue } from './boardModel'
 
-/** 演示模式 props（各表面同名约定）：不传 = 产品模式。issueOpen = ov.issue 装置的直出开态。 */
-export type DemoBoard = {
-  issueOpen?: boolean
-}
+/** 演示模式 props（各表面同名约定）：不传 = 产品模式。issueOpen 装置通道已随并轨退役
+ * （ov.issue 归 p7 的 IssueState 直出——fixture/states.tsx）。 */
+export type DemoBoard = Record<string, never>
 
 export type BoardSurfaceProps = {
   /** 表面家族公共签名（产物清单 <BoardSurface project demo? />）；看板的 owner/repo 来自 #ghRepo
@@ -48,26 +52,40 @@ export type BoardSurfaceProps = {
   demo?: DemoBoard
 }
 
-/** 开着的对话框字段（IssueDialog 四 props）。 */
-type OpenIssue = { num: string; state: string; label: string; title: string }
+/** 卡点击的 #dlgIssue 载荷构造（L2703-2708 + 收口批 A3 裁定）：numText = data-num 原值（裸数字串）；
+ * state 按列 Open/Closed（p6 口径，overlays 组件头注登记的 closed 映射）；label = 首个 label；
+ * url 按 #ghRepo 的 owner/repo 解析（解析不出 = null，「在 GitHub 查看」不动）。 */
+const issuePayloadOf = (x: BoardIssue, col: 'open' | 'closed', demoBody: string | null, demoComments: IssueDialogIssue['comments']): IssueDialogIssue => {
+  const repo = repoOf()
+  return {
+    number: x.n,
+    numText: String(x.n),
+    title: x.t,
+    state: col === 'open' ? 'Open' : 'Closed',
+    label: x.l[0] ?? '',
+    body: demoBody,
+    url: repo ? `https://github.com/${repo[0]}/${repo[1]}/issues/${x.n}` : null,
+    comments: demoComments,
+  }
+}
 
 export function BoardSurface(props: BoardSurfaceProps): JSX.Element {
   if (props.demo !== undefined) {
-    return <BoardDemoSurface issueOpen={props.demo.issueOpen === true} />
+    return <BoardDemoSurface />
   }
   return <BoardProductSurface />
 }
 
 // ---------------- 演示模式：SSOT L2690-2691 字面量（不发请求） ----------------
 
-function BoardDemoSurface({ issueOpen }: { issueOpen: boolean }): JSX.Element {
+function BoardDemoSurface(): JSX.Element {
   const [q, setQ] = useState('')
   const [label, setLabel] = useState('全部 label')
   const [sort, setSort] = useState('更新时间')
   const [asc, setAsc] = useState(false)
   const [loading, setLoading] = useState(false)
-  // ov.issue 装置：demo.issueOpen 时以 SSOT 静态默认字段直出 .open（designSetup 的 openDlg 同态）。
-  const [issue, setIssue] = useState<OpenIssue | null>(issueOpen ? { ...DEMO_ISSUE } : null)
+  // #dlgIssue 的开态留在看板（收口批 A1）；收起态不渲染 DOM（overlays 版 DialogLayer）。
+  const [issue, setIssue] = useState<IssueDialogIssue | null>(null)
   // Load 的未决定时器（L2718 的 setTimeout）；卸载时清掉，避免收起回调落在已卸载实例上。
   const loadTimer = useRef<number | null>(null)
   useEffect(() => () => {
@@ -89,9 +107,10 @@ function BoardDemoSurface({ issueOpen }: { issueOpen: boolean }): JSX.Element {
   const onRefresh = (): void => {
     console.info('已刷新（不清空搜索与过滤——与代码一致）')
   }
-  // L2703-2707：三字段回填（num = data-num 原值，不带 #——SSOT 字面行为）+ openDlg 同态。
+  // L2703-2707：回填（numText = data-num 原值，不带 #——SSOT 字面行为）+ openDlg 同态；
+  // 演示正文/评论 = SSOT 静态样例（DEMO_ISSUE 同源，原型点击后正文与评论不变）。
   const onOpenCard = (x: BoardIssue, col: 'open' | 'closed'): void => {
-    setIssue({ num: String(x.n), state: col === 'open' ? 'Open' : 'Closed', label: x.l[0] ?? '', title: x.t })
+    setIssue(issuePayloadOf(x, col, DEMO_ISSUE.body, DEMO_ISSUE.comments.map((c) => ({ ...c }))))
   }
   const onCloseIssue = (): void => setIssue(null)
 
@@ -139,7 +158,7 @@ function BoardProductSurface(): JSX.Element {
   const [label, setLabel] = useState('全部 label')
   const [sort, setSort] = useState('更新时间')
   const [asc, setAsc] = useState(false)
-  const [issue, setIssue] = useState<OpenIssue | null>(null)
+  const [issue, setIssue] = useState<IssueDialogIssue | null>(null)
   // Load 流程（SSOT L2715-2718 同态，收起条件 = hook 两列 isLoading 双落）：点下 pendingLoad 置位
   // （show + 禁用立即直出），hook 拉完（isLoading 双落）后收起。清位走渲染期调整（React 官方的
   // 「props 变更时调整 state」模式——ToolPanes 的 visited 同款；不经 effect，避免 setState-in-effect）。
@@ -165,7 +184,9 @@ function BoardProductSurface(): JSX.Element {
     load(repo[0], repo[1])
   }
   const onOpenCard = (x: BoardIssue, col: 'open' | 'closed'): void => {
-    setIssue({ num: String(x.n), state: col === 'open' ? 'Open' : 'Closed', label: x.l[0] ?? '', title: x.t })
+    // 产品模式不挂 SSOT 样例正文/评论（收口批裁定：body=null / comments=[]；真实 detail 拉取
+    // 属「后续」——旧 GithubIssueDetailModal 用 api.githubIssues.issue，见合并报告）。
+    setIssue(issuePayloadOf(x, col, null, []))
   }
   const onCloseIssue = (): void => setIssue(null)
 
@@ -206,7 +227,7 @@ type BoardShellProps = {
   closed: readonly BoardIssue[]
   loading: boolean
   asc: boolean
-  issue: OpenIssue | null
+  issue: IssueDialogIssue | null
 } & BoardShellActions
 
 const GhCard = ({ x, col, onOpen }: { x: BoardIssue; col: 'open' | 'closed'; onOpen: BoardShellActions['onOpenCard'] }): JSX.Element => (
@@ -302,14 +323,12 @@ const BoardShell = ({
         </div>
       </div>
     </div>
-    {/* #dlgIssue 常驻 DOM（SSOT 静态骨架同款，挂 #canvas 层）：未回填时显示静态默认字段。 */}
+    {/* #dlgIssue 挂 #canvas 层（SSOT L1702 同层；overlays 版 DialogLayer 基座，收起态不渲染 DOM）：
+          挂载点在开合之间保持挂载（关闭还焦靠 open true→false 的 effect）。 */}
       {canvasHost && createPortal(
         <IssueDialog
-          num={issue?.num ?? DEMO_ISSUE.num}
-          state={issue?.state ?? DEMO_ISSUE.state}
-          label={issue?.label ?? DEMO_ISSUE.label}
-          title={issue?.title ?? DEMO_ISSUE.title}
           open={issue !== null}
+          issue={issue}
           onClose={onCloseIssue}
         />,
         canvasHost,

@@ -66,7 +66,9 @@ export const STATES: ParityState[] = [
   {
     // /cost 对话框（SSOT L1715–1726，任务 5.8）。同 ov.confirm 只比 .dlg（遮罩背后未移植）。
     // App 侧固定装置 CostState 直接挂 open（ConfirmState 同款：开态由 React 状态持有，
-    // 不手写 class 冒充；Esc ④ 走 onDialogClose 的状态关闭）。
+    // 不手写 class 冒充）。集成收口批（CP5 议程⑨）后：容器是 p5 chat/CostDialog 迁 DialogLayer
+    // 的实现——产品开态归 useDialogs 的 'cost' 类（App：tokenChip/onShowCost → openDialog('cost')），
+    // Esc 由 DialogLayer 在 capture 阶段先拦（键盘链④收不到），对账 DOM 与迁移前逐字符相同。
     id: 'ov.cost', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCost .dlg',
     designSetup: "openDlg('#dlgCost');",
   },
@@ -552,10 +554,11 @@ export const STATES: ParityState[] = [
   // SSOT 初始态：toolbar 全家（#ghRepo/#ghLoad/#ghSearch/#ghLabel/#ghSort/#ghDir/#ghRefresh）、
   // .gh-banner.show 只读横幅、.gh-loadbar 收起、两列 GH_O/GH_C 字面（ghRender L2693 的缺省排序 =
   // 更新时间降序）、#dlgIssue 收起。App 侧固定装置（fixture/states.tsx 的 BoardState）用演示模式
-  // 直出同一份字面量；交互行为（过滤/排序/方向/刷新/Load 流程/Issue 对话框三字段回填，L2693-2718）
+  // 直出同一份字面量；交互行为（过滤/排序/方向/刷新/Load 流程/Issue 对话框回填，L2693-2718）
   // 是动态路径，不进静态对账——由 src/m3x/tests/boardPane.test.tsx 钉住。
-  // ov.issue 已按控制者裁定归 p7 车道（overlays/IssueDialog.tsx + IssueState 装置；p6 原登记条目
-  // 删除，tools/board 最小版的并轨见合并报告 C）——本节只保留 l0.board / l0.board.loading。
+  // ov.issue 归 p7 的 overlays/IssueDialog.tsx + IssueState 装置（集成收口批 CP5 议程⑨落地：
+  // 产品 #dlgIssue 由 BoardSurface 经 createPortal 挂 #canvas 渲染 overlays 版，tools/board 最小版
+  // 与其 issueOpen 装置通道已退役）——本节只保留 l0.board / l0.board.loading。
   {
     id: 'l0.board', sizes: ['expanded', 'medium', 'compact'], root: '#pane-board',
     designSetup: "openTool('board', PROJECTS[0]);",

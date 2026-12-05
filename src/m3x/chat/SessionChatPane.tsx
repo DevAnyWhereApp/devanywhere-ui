@@ -39,7 +39,8 @@ type SessionChatPaneProps = {
   /** 会话 404（任务 5.9 的登记谓词）：成立时空壳 ChatPane 渲染 sup-empty-chat 卡，链不挂。 */
   sessionMissing: boolean
   onBackToCanvas: () => void
-  /** /cost 开入口（TokenChip 与斜杠 /cost 的 showCostModal 语义键归 App 的 costOpen——Esc ④ 走状态关闭）。 */
+  /** /cost 开入口（TokenChip 与斜杠 /cost 的 showCostModal 语义键 → App 的 dialogs.openDialog('cost')
+      ——开态归 useDialogs 状态机，Esc ④ 经 closeTopmost 关：收口批 CP5 议程⑨）。 */
   onShowCost: () => void
 }
 
