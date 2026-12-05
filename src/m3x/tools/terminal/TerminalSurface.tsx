@@ -24,6 +24,7 @@ import { useShellRuntime } from '@/modules/shell/hooks/useShellRuntime';
 import { useTerminalSearch } from '@/modules/terminal/hooks/useTerminalSearch';
 import { sendSocketMessage } from '@/modules/shell/utils/socket';
 import { api, readApiJson } from '@/shared/api';
+import { ThemeProvider } from '@/shared/context/ThemeContext';
 import type { Project, TerminalConnectionStatus, TerminalTabMeta } from '@/shared/types';
 import { attachTerminalCommands, takePendingTerminalNewTabs } from '@/m3x/tools/terminal/terminalCommands';
 
@@ -74,7 +75,16 @@ export function TerminalSurface(props: TerminalSurfaceProps): JSX.Element {
   if (props.demo !== undefined) {
     return <TerminalDemoSurface demo={props.demo} />;
   }
-  return <TerminalProductSurface project={props.project ?? null} active={props.active ?? false} />;
+  // 产品路径的标签体（TerminalTabBody → useShellRuntime）消费旧壳 ThemeContext 的 isDarkMode（PTY 的
+  // colorScheme 与 xterm 兜底配色）。新壳不挂旧 ThemeProvider——缺了它，首个终端标签一渲染就抛
+  // 「useTheme must be used within a ThemeProvider」，React 把整棵树卸载（白屏）。与 SettingsDialog
+  // 同款处置：产品路径包一层被动挂载的 ThemeProvider（只读既有偏好，不调 setThemeMode /
+  // toggleDarkMode；它会按偏好给 <html> 加 .dark 类，而 m3x 的样式里没有 .dark 规则）。
+  return (
+    <ThemeProvider>
+      <TerminalProductSurface project={props.project ?? null} active={props.active ?? false} />
+    </ThemeProvider>
+  );
 }
 
 // ---------------- 共享标记（属性顺序即 React 序列化顺序，与 parity 手抄期望串一致） ----------------
