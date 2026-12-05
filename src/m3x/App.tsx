@@ -270,6 +270,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     notify: showSnackbar,
     loadLayout: readLayout,
     saveLayout,
+    openTerminal: openTerminalViaShortcut,
     // 任务 7.6：画布 FAB 菜单「新建项目」接通向导。
     onNewProject: () => openWizard('new'),
   })
