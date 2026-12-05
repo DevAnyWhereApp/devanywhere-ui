@@ -1286,6 +1286,309 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-sup="c01-cli"] #trailNodeCli{display:inline-flex}
 /* C29：五个项目，等分网格 */
 #canvas[data-sup="c29-layout"] .constellation.sup .const-halo{display:none}
+
+/* ============================================================
+   第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（5 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c03-c06.html 的 C03/C04 段
+   经 §5.2 补稿通道整合（2026-12-04 用户整体批准）；C05/C06 段见下方
+   「第二批补稿（二）」段（批 10b 迁入，2026-12-05）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出
+   （[data-sup] .sup 框架规则在上方第一批段里）。
+   ============================================================ */
+
+/* ---------- C03 / C04 共用：宽对话框顶栏修饰、搜索条与底栏 ---------- */
+.dlg-ic{width:38px;height:38px;border-radius:13px;background:var(--prim-cont);color:var(--on-prim-cont);display:grid;place-items:center;flex:none}
+.dlg-ic .ic{width:19px;height:19px}
+.dlg-head-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dlg-eyebrow{font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--on-surface-var);text-transform:uppercase}
+.dlg-sub{font-size:12.5px;line-height:1.55;color:var(--on-surface-var)}
+.cmd-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--outline-var);background:var(--surf-cont);font-size:12px;color:var(--on-surface-var)}
+.cmd-foot-tip{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.cmd-foot-tip .ic{width:15px;height:15px;flex:none}
+.sup-search{position:relative;flex:none}
+.sup-search .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--on-surface-var);pointer-events:none}
+.sup-search .tfield{padding-left:36px}
+.ml-form .tfield::placeholder,.sup-search .tfield::placeholder{color:var(--on-surface-var);opacity:1}
+.dlg.wide.cmd-dlg-auto{height:auto;max-height:min(640px,100%)}
+
+/* ---------- C03 · 模型库（#dlgModelLib，复刻 .dlg.wide + .set-*） ---------- */
+#canvas[data-sup="c03-modellib"] #dlgModelLib,
+#canvas[data-sup="c03-modellib-custom-only"] #dlgModelLib{display:flex}
+#canvas[data-sup="c03-modellib"] .ml-mode-add,
+#canvas[data-sup="c03-modellib-custom-only"] .ml-mode-edit,
+#canvas[data-sup="c03-modellib"] .ml-builtins-list,
+#canvas[data-sup="c03-modellib-custom-only"] .ml-builtins-hidden,
+#canvas[data-sup="c03-modellib"] .ml-only-off,
+#canvas[data-sup="c03-modellib-custom-only"] .ml-only-on,
+#canvas[data-sup="c03-modellib"] .ml-custom-row-confirm,
+#canvas[data-sup="c03-modellib-custom-only"] .ml-custom-row-plain{display:flex}
+
+/* 复用的首字母占位块（同上方 C02 的 .pk-prov .mg；C03 的 .ppill 版本） */
+.ppill .mg{width:20px;height:20px;border-radius:7px;background:var(--surf-high);display:grid;place-items:center;font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--on-surface-var);flex:none}
+.ppill.on .mg{background:color-mix(in srgb,var(--on-prim-cont) 14%,transparent);color:inherit}
+
+.ml-grid{display:grid;grid-template-columns:minmax(256px,.86fr) minmax(0,1.14fr);gap:16px;align-items:start;margin-top:8px}
+.ml-form{flex-direction:column;gap:10px;padding:16px;border-radius:var(--sh-l);background:var(--surf-cont);border:1px solid var(--outline-var)}
+.ml-form-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.ml-form-t{font-size:14.5px;font-weight:700;color:var(--on-surface)}
+.ml-form-d{font-size:12px;line-height:1.5;color:var(--on-surface-var);margin-top:2px}
+.ml-field{display:flex;flex-direction:column;gap:5px}
+.ml-fl{font-size:12px;font-weight:700;color:var(--on-surface-var)}
+.ml-help{font-size:12px;line-height:1.55;color:var(--on-surface-var)}
+.ml-notice{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--on-tert-cont);background:var(--tert-cont);border-radius:var(--sh-xs);padding:7px 10px}
+.ml-notice .ic{width:15px;height:15px;flex:none}
+.ml-err{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--on-err-cont);background:var(--err-cont);border-radius:var(--sh-xs);padding:7px 10px}
+.ml-err .ic{width:15px;height:15px;flex:none}
+.ml-lists{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ml-lists .set-row .rs,.cmd-active-bar .rs{line-height:1.55}
+.ml-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 6px}
+.ml-sec-head .set-sec{padding:0}
+.ml-sec-sub{font-size:12px;line-height:1.5;color:var(--on-surface-var);margin-top:2px}
+.ml-stack{flex-direction:column;gap:6px}
+.ml-custom{flex-direction:column;align-items:stretch;gap:8px;border:1.5px solid color-mix(in srgb,var(--primary) 42%,var(--outline-var));background:var(--surf-low);margin-bottom:0}
+.ml-custom-top{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.ml-custom-name{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ml-custom-acts{display:flex;align-items:center;gap:2px;flex:none}
+.ml-confirm{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--outline-var);font-size:12.5px;color:var(--on-surface-var)}
+.ml-confirm-acts{display:inline-flex;gap:6px;flex:none}
+.ml-dashed{align-items:center;gap:10px;padding:12px 14px;border:1.5px dashed var(--outline);border-radius:var(--sh-m);background:var(--surface);font-size:12.5px;line-height:1.5;color:var(--on-surface-var)}
+.ml-dashed .ic{width:17px;height:17px;flex:none;color:var(--on-surface-var)}
+.ml-readonly-group{flex-direction:column;gap:6px}
+.ml-readonly-group .set-row{margin-bottom:0}
+
+/* ---------- C04 · /help /status /models 命令结果弹窗 ---------- */
+#canvas[data-sup="c04-help"] #dlgCmdHelp,
+#canvas[data-sup="c04-status"] #dlgCmdStatus,
+#canvas[data-sup="c04-models"] #dlgCmdModels{display:flex}
+
+/* /help */
+.cmd-help-grid{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:16px;align-items:start}
+.cmd-help-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cmd-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cmd-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:var(--sh-m);background:var(--surf-cont);border:1px solid var(--outline-var);transition:border-color var(--ef-fast-d) var(--ef-fast)}
+.cmd-card:hover{border-color:var(--outline)}
+.cmd-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cmd-name{font-family:var(--font-mono);font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:var(--sh-xs);background:var(--prim-cont);color:var(--on-prim-cont)}
+.cmd-desc{font-size:13px;line-height:1.5;color:var(--on-surface-var)}
+.cmd-aside{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cmd-tip-card{border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-cont);padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.55;color:var(--on-surface-var)}
+.cmd-tip-card.prim{border-color:color-mix(in srgb,var(--primary) 34%,var(--outline-var));background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.cmd-tip-t{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:var(--on-surface)}
+.cmd-tip-t .ic{width:16px;height:16px;color:var(--primary)}
+.cmd-tip-card code{font-family:var(--font-mono);font-size:12px;background:var(--surf-high);color:var(--on-surface);padding:1px 6px;border-radius:6px}
+.cmd-empty{display:none;padding:28px 16px;text-align:center;border:1.5px dashed var(--outline);border-radius:var(--sh-m);font-size:13px;color:var(--on-surface-var)}
+.cmd-empty.show{display:block}
+
+/* /status */
+.cmd-health{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:var(--sh-l);background:var(--tert-cont);color:var(--on-tert-cont);border:1px solid color-mix(in srgb,var(--tertiary) 35%,transparent);margin-bottom:14px}
+.cmd-health-l{display:flex;align-items:center;gap:12px;min-width:0}
+.cmd-health-dot{width:10px;height:10px;border-radius:99px;background:var(--tertiary);flex:none;animation:pulse 2s var(--ef-def) infinite}
+.cmd-health-t{font-size:14px;font-weight:700}
+.cmd-health-s{font-size:12px;opacity:.9;margin-top:1px}
+.cmd-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cmd-metrics .set-row{margin-bottom:0}
+.cmd-metrics .mono{font-size:13px;font-weight:700;color:var(--on-surface);text-align:right;word-break:break-all}
+.statuschip.prim{background:var(--prim-cont);color:var(--on-prim-cont)}
+
+/* /models */
+.cmd-models-body{display:flex;flex-direction:column;gap:12px}
+.cmd-active-bar{margin-bottom:0}
+.cmd-model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cmd-mopt{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:var(--sh-m);border:1.5px solid var(--outline-var);background:var(--surface);text-align:left;min-width:0;transition:border-color var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast)}
+.cmd-mopt:hover{border-color:var(--outline)}
+.cmd-mopt:active{transform:scale(.985)}
+.cmd-mopt.sel{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.cmd-mopt-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cmd-mopt-title{font-size:14px;font-weight:700;color:var(--on-surface);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-mopt-r{display:inline-flex;align-items:center;gap:6px;flex:none}
+.cmd-mopt-r .ck{width:17px;height:17px;color:var(--primary)}
+.cmd-mopt-id{font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var);word-break:break-all}
+.cmd-mopt-desc{font-size:12.5px;line-height:1.55;color:var(--on-surface-var)}
+.cmd-mopt-tag{font-size:12px;font-weight:700;color:var(--on-prim-cont);margin-top:2px}
+.cmd-hint{font-size:12px;line-height:1.5;color:var(--on-surface-var)}
+
+/* ============================================================
+   第二批补稿（二）：C05 子代理面板 + C06 推理行（4 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c03-c06.html 的 C05/C06 段
+   经 §5.2 补稿通道整合（2026-12-04 用户整体批准；批 10b 逐字迁移，2026-12-05）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   状态本体是转录内的 .toolcard 家族（.sa-* / .rs-* 扩展），随 .tx-default 默认转录
+   容器（#transcriptDefault，见下方 DOM 迁入段）同住 #transcript。
+   ============================================================ */
+/* ---------- C05 / C06 · 转录内 .toolcard 家族扩展 ---------- */
+.tx-default{display:flex;flex-direction:column;gap:16px}
+#canvas[data-sup="c05-subagent"] #transcriptDefault,
+#canvas[data-sup="c05-subagent-open"] #transcriptDefault,
+#canvas[data-sup="c06-reasoning"] #transcriptDefault,
+#canvas[data-sup="c06-reasoning-streaming"] #transcriptDefault{display:none}
+#canvas[data-sup="c05-subagent"] .sup-c05-collapsed,
+#canvas[data-sup="c05-subagent-open"] .sup-c05-open,
+#canvas[data-sup="c06-reasoning"] .sup-c06-done,
+#canvas[data-sup="c06-reasoning-streaming"] .sup-c06-stream{display:flex;flex-direction:column;gap:16px}
+
+/* C05 · 子代理面板（.toolcard.tc-subagent；直属子代选择器防止穿透嵌套 .toolcard） */
+.toolcard.tc-subagent{border-left-color:var(--a4)}
+.toolcard.tc-subagent.tc-run{border-left-color:var(--secondary)}
+.toolcard.tc-subagent.tc-bad{border-left-color:var(--error)}
+.toolcard.tc-subagent.tc-stopped{border-left-color:var(--outline)}
+.toolcard.tc-subagent>.tc-head>.tc-ic{background:color-mix(in srgb,var(--a4) 15%,var(--surface));color:var(--a4)}
+.toolcard.tc-subagent.tc-run>.tc-head>.tc-ic{background:var(--sec-cont);color:var(--on-sec-cont)}
+.toolcard.tc-subagent.tc-bad>.tc-head>.tc-ic{background:var(--err-cont);color:var(--on-err-cont)}
+.toolcard.tc-subagent.tc-stopped>.tc-head>.tc-ic{background:var(--surf-high);color:var(--on-surface-var)}
+.sa-timeline .toolcard:not(.open)>.tc-body{display:none}
+.sa-timeline .toolcard:not(.open)>.tc-head>.tc-chev{transform:none}
+.sa-nick{margin-left:6px;vertical-align:middle}
+.sa-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px}
+.sa-meta-txt{font-size:12px;color:var(--on-surface-var)}
+.sa-box{margin-top:10px;padding:10px 12px;border-radius:var(--sh-xs);background:var(--surf-cont);border:1px solid var(--outline-var)}
+.sa-box-t{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--on-surface-var);margin-bottom:6px}
+.sa-prompt{font-size:13px;line-height:1.55;color:var(--on-surface);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.sa-timeline{margin-top:10px;padding-left:12px;border-left:2px solid var(--outline-var);display:flex;flex-direction:column;gap:8px}
+.sa-note{display:flex;align-items:flex-start;gap:8px;padding:3px 2px;font-size:12.5px;line-height:1.55;color:var(--on-surface-var)}
+.sa-note .ic{width:14px;height:14px;margin-top:3px;flex:none}
+.sa-note.thinking{font-style:italic}
+.sa-more-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sa-trunc{font-size:12px;color:var(--on-surface-var)}
+.sa-hidden-steps{display:none;flex-direction:column;gap:8px}
+.sa-hidden-steps.open{display:flex}
+
+/* C06 · 推理（思考）行（.toolcard.tc-reason） */
+.toolcard.tc-reason{border-left-color:var(--outline);background:var(--surf-cont)}
+.toolcard.tc-reason.tc-run{border-left-color:var(--secondary);background:var(--surf-low)}
+.toolcard.tc-reason .tc-ic{background:var(--surf-high);color:var(--on-surface-var)}
+.toolcard.tc-reason.tc-run .tc-ic{background:var(--sec-cont);color:var(--on-sec-cont)}
+.rs-title{font-size:13px;font-weight:600;color:var(--on-surface-var)}
+.toolcard.tc-reason .tc-head:hover .rs-title{color:var(--on-surface)}
+.rs-body{padding-top:10px;font-size:13px;line-height:1.65;color:var(--on-surface-var)}
+.rs-body.plain{white-space:pre-wrap;word-break:break-word}
+.rs-body .md{font-size:13.5px;line-height:1.65}
+.rs-body .md code{font-size:12px}
+.rs-actions{display:flex;gap:2px;margin-top:8px}
+.rs-actions .icon-btn{width:30px;height:30px}
+
+/* ---------- 三档自适应（medium / compact） ---------- */
+#canvas[data-size="medium"] .cmd-help-grid{grid-template-columns:1fr}
+#canvas[data-size="medium"] .cmd-aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+#canvas[data-size="compact"] .dlg.wide.cmd-dlg-auto{height:100%;max-height:100%}
+#canvas[data-size="compact"] .set-head{flex-wrap:wrap}
+#canvas[data-size="compact"] #dlgModelLib .dlg-head-text{flex:1 1 calc(100% - 108px)}
+#canvas[data-size="compact"] #dlgModelLib #mlBackBtn{order:4}
+#canvas[data-size="compact"] .ml-provs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+#canvas[data-size="compact"] .ml-provs::-webkit-scrollbar{display:none}
+#canvas[data-size="compact"] .ml-provs .ppill{flex:none}
+#canvas[data-size="compact"] .ml-grid,
+#canvas[data-size="compact"] .cmd-help-grid,
+#canvas[data-size="compact"] .cmd-cards,
+#canvas[data-size="compact"] .cmd-metrics,
+#canvas[data-size="compact"] .cmd-model-grid,
+#canvas[data-size="compact"] .cmd-aside{grid-template-columns:1fr}
+#canvas[data-size="compact"] .cmd-foot{padding:10px 14px;gap:8px}
+#canvas[data-size="compact"] .cmd-mopt{min-height:48px}
+#canvas[data-size="compact"] .sa-timeline{padding-left:10px}
+#canvas[data-size="compact"] .ml-custom-acts .icon-btn{width:44px;height:44px}
+#canvas[data-size="compact"] .rs-actions .icon-btn{width:44px;height:44px}
+
+/* ============================================================
+   第二批补稿（三）：C07 记忆引用 + C08 压缩行 + C09 任务通知 + C11 定时发送列表（6 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c07-c11.html 的 C07/C08/C09/C11 段
+   经 §5.2 补稿通道整合（用户整体批准；批 10c 逐字迁移，2026-12-05）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   令牌与组件族全部复用 SSOT（.msg-ai/.ai-body/.md/.plan-card/.msg-actions/.chip/
+   .comp-top/.qcard/.icon-btn/.btn）与 sup-01 既有约定，不发明新样式族。
+   草案里与本页既有规则同文的两行——[data-sup] .sup{display:none}（本段首规则）与
+   .tx-default{display:flex;flex-direction:column;gap:16px}（批 10b 迁入）——不再重复；
+   C07/C08/C09 替换默认转录（#transcriptDefault 隐藏规则扩到本批三态），C11 保留默认
+   转录作上下文；C11 定时列表与 SSOT .qcard 共存（.qcard 加 .sup 见 DOM 迁入段集成措施）。
+   ============================================================ */
+/* ---------- 转录默认区切换（C07/C08/C09 替换默认转录；C11 保留默认转录作上下文） ---------- */
+#canvas[data-sup="c07-memory-citations"] #transcriptDefault,
+#canvas[data-sup="c08-compaction"] #transcriptDefault,
+#canvas[data-sup="c08-compaction-summary"] #transcriptDefault,
+#canvas[data-sup="c09-task-notification"] #transcriptDefault{display:none}
+#canvas[data-sup="c07-memory-citations"] .sup-c07,
+#canvas[data-sup="c08-compaction"] .sup-c08-states,
+#canvas[data-sup="c08-compaction-summary"] .sup-c08-summary,
+#canvas[data-sup="c09-task-notification"] .sup-c09{display:flex;flex-direction:column;gap:16px}
+
+/* ---------- C07 · 记忆引用（.mc-wrap，挂载于 .ai-body 内正文/计划卡之后、.msg-actions 之前） ---------- */
+.mc-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%}
+.mc-trigger{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 10px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12px;line-height:1.5;font-weight:600;max-width:100%;transition:border-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast)}
+.mc-trigger:hover{border-color:var(--outline);color:var(--on-surface)}
+.mc-trigger:active{transform:scale(.97)}
+.mc-trigger .ic{width:14px;height:14px;flex:none}
+.mc-trigger .mc-chev{transition:transform var(--sp-fast-d) var(--sp-fast)}
+.mc-wrap.open .mc-trigger{border-color:color-mix(in srgb,var(--primary) 42%,var(--outline-var));background:var(--surf-low);color:var(--on-surface)}
+.mc-wrap.open .mc-trigger .mc-chev{transform:rotate(90deg)}
+.mc-list{display:none;list-style:none;margin:0;padding:4px 0 4px 12px;border-left:2px solid var(--outline-var);flex-direction:column;gap:6px;max-width:100%}
+.mc-wrap.open .mc-list{display:flex}
+.mc-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:12.5px;line-height:1.55;min-width:0}
+.mc-src{font-family:var(--font-mono);font-size:12px;line-height:1.5;font-weight:600;color:var(--on-surface);background:var(--surf-high);border-radius:var(--sh-xs);padding:1px 7px;overflow-wrap:anywhere}
+.mc-note{font-size:12.5px;line-height:1.55;color:var(--on-surface-var);overflow-wrap:anywhere}
+
+/* ---------- C08 · 压缩上下文行（.cmp-block，全宽转录分隔行 + 可选折叠完整摘要） ---------- */
+.cmp-block{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+.cmp-line{width:100%;display:flex;align-items:center;gap:12px}
+.cmp-line::before,.cmp-line::after{content:"";flex:1 1 16px;height:1px;background:var(--outline-var);min-width:12px}
+.cmp-pill{display:inline-flex;align-items:center;gap:8px;max-width:min(100%,640px);padding:5px 14px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12px;line-height:1.5;font-weight:600}
+.cmp-pill.running{border-color:color-mix(in srgb,var(--secondary) 45%,var(--outline-var));background:var(--sec-cont);color:var(--on-sec-cont)}
+.cmp-pill.failed{border-color:color-mix(in srgb,var(--error) 42%,var(--outline-var));background:var(--err-cont);color:var(--on-err-cont)}
+.cmp-dot{width:8px;height:8px;border-radius:99px;background:var(--outline);flex:none}
+.cmp-pill.running .cmp-dot{background:var(--secondary);animation:sdot 1.6s var(--ef-slow) infinite}
+.cmp-pill.failed .cmp-dot{background:var(--error)}
+.cmp-txt{min-width:0;overflow-wrap:anywhere}
+.cmp-details{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center}
+.cmp-summary{list-style:none;display:inline-flex;align-items:center;gap:5px;padding:3px 12px;border-radius:var(--sh-full);font-size:12px;line-height:1.5;font-weight:700;color:var(--on-surface-var);cursor:pointer;transition:background-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+.cmp-summary::-webkit-details-marker{display:none}
+.cmp-summary:hover{background:color-mix(in srgb,currentColor 7%,transparent);color:var(--on-surface)}
+.cmp-summary .ic{width:14px;height:14px;flex:none;transition:transform var(--sp-fast-d) var(--sp-fast)}
+.cmp-details[open]>.cmp-summary{color:var(--on-surface)}
+.cmp-details[open]>.cmp-summary .ic{transform:rotate(90deg)}
+.cmp-summary-body{width:100%;margin-top:8px;padding:12px 14px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface)}
+.cmp-summary-body .md{font-size:13.5px;line-height:1.65}
+.cmp-summary-body .md code{font-size:12px}
+.cmp-summary-body .md ul{padding-left:20px;margin:6px 0 0;display:flex;flex-direction:column;gap:4px}
+
+/* ---------- C09 · 任务通知行（.tn-row，左对齐轻量化后台任务状态行） ---------- */
+.tn-row{width:100%;display:flex;align-items:flex-start;gap:9px;padding:8px 12px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12.5px;line-height:1.55}
+.tn-row.ok{border-color:color-mix(in srgb,var(--tertiary) 36%,var(--outline-var))}
+.tn-row.warn{border-color:color-mix(in srgb,var(--warn) 38%,var(--outline-var));background:color-mix(in srgb,var(--warn-cont) 48%,var(--surface))}
+.tn-dot{width:8px;height:8px;border-radius:99px;margin-top:6px;flex:none;background:var(--warn)}
+.tn-row.ok .tn-dot{background:var(--tertiary)}
+.tn-tag{flex:none;font-size:12px;line-height:1.5;font-weight:700;padding:1px 8px;border-radius:var(--sh-full);background:var(--warn-cont);color:var(--on-warn-cont);white-space:nowrap}
+.tn-row.ok .tn-tag{background:var(--tert-cont);color:var(--on-tert-cont)}
+.tn-text{flex:1;min-width:0;color:var(--on-surface);overflow-wrap:anywhere}
+
+/* ---------- C11 · 定时发送列表（.sched-list，挂载于 .comp-top 内 .qcard 旁） ---------- */
+.comp-top>.sched-list{width:100%}
+#canvas[data-sup="c11-scheduled"] .sup-c11-only,
+#canvas[data-sup="c11-scheduled-with-qcard"] .sup-c11-with-q{display:flex}
+#canvas[data-sup="c11-scheduled-with-qcard"] .sup-c11-qcard{display:flex}
+
+.sched-list{flex-direction:column;gap:6px;width:100%}
+.sched-card{width:100%;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:var(--sh-l);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface)}
+.sched-card.failed{border:1.5px solid color-mix(in srgb,var(--error) 45%,transparent);background:var(--err-cont);color:var(--on-err-cont)}
+.sched-ic{width:28px;height:28px;border-radius:10px;background:var(--surf-high);color:var(--on-surface-var);display:grid;place-items:center;flex:none}
+.sched-ic .ic{width:16px;height:16px}
+.sched-card.failed .sched-ic{background:color-mix(in srgb,var(--error) 16%,transparent);color:var(--on-err-cont)}
+.sched-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sched-meta{font-size:12px;line-height:1.5;font-weight:600;color:var(--on-surface-var);overflow-wrap:anywhere}
+.sched-card.failed .sched-meta{color:var(--on-err-cont)}
+.sched-msg{font-size:13px;line-height:1.55;font-weight:600;color:var(--on-surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sched-card.failed .sched-msg{color:var(--on-err-cont)}
+.sched-x{flex:none;color:var(--on-surface-var)}
+.sched-card.failed .sched-x{color:var(--on-err-cont)}
+.sched-card.dismissed{display:none}
+.sched-reset{align-self:flex-start;display:none}
+.sched-reset.show{display:inline-flex}
+
+/* ---------- 三档自适应（compact 触控与窄屏折行补强） ---------- */
+#canvas[data-size="compact"] .mc-trigger{min-height:44px;padding:6px 14px}
+#canvas[data-size="compact"] .cmp-line{gap:8px}
+#canvas[data-size="compact"] .cmp-pill{border-radius:var(--sh-m);padding:6px 12px}
+#canvas[data-size="compact"] .cmp-summary{min-height:44px;padding:6px 14px}
+#canvas[data-size="compact"] .tn-row{padding:8px 10px;gap:8px}
+#canvas[data-size="compact"] .sched-card{padding:8px 6px 8px 10px;gap:8px}
 </style>
 <style>
 /* 稿架 chrome（非产品，不进切片）：补稿状态切换器的分组标签 */
@@ -1300,7 +1603,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -1555,6 +1858,11 @@ input,textarea,select{font-family:inherit;color:inherit}
   </div>
 </div>
             <div class="chat-inner" id="transcript">
+              <!-- 第二批补稿（二）集成措施（批 10b）：默认后台转录包进 #transcriptDefault.tx-default——
+                   批准草案 C05/C06 段的隐藏规则 #canvas[data-sup="c05-…/c06-…"] #transcriptDefault
+                   据此生效（四个补稿状态里默认转录整体隐藏、只留状态本体；C03/C04 弹窗背后照常可见）。
+                   内容一字未动，只加一层容器（.tx-default = flex 纵排 gap 16px，与 .chat-inner 同构）。 -->
+              <div class="tx-default" id="transcriptDefault">
               <button class="btn btn-outlined sm" id="btnLoadEarlier" style="align-self:center" title="滚动近顶自动分页">加载更早消息</button>
               <div class="msg-user">composer 里流式渲染 Markdown 时整块高度抖动，先把 settled/pending 分段缓存做掉<svg class="ic s16" style="display:none"></svg>
                 <span class="u-actions">
@@ -1629,7 +1937,439 @@ input,textarea,select{font-family:inherit;color:inherit}
                   </div>
                 </div>
               </div>
+              </div><!-- /#transcriptDefault -->
+
+              <!-- ============ 第二批补稿（二）：C05 子代理面板 + C06 推理行（批准草案 c03-c06 逐字迁移，2026-12-05） ============ -->
+
+            <!-- ===== C05 状态 1：c05-subagent（折叠四态：running / completed+nickname / failed / stopped） ===== -->
+            <div class="sup sup-c05-collapsed">
+              <div class="msg-user">并行派几个子代理排查 Markdown 分块缓存、diff 行号映射和虚拟滚动边界</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>已按模块拆分子代理并行检查，下面汇总各子代理的当前进度（默认折叠，点击任意卡片展开时间线与结果）：</p></div>
+
+                  <!-- 状态 1：running -->
+                  <div class="toolcard tc-subagent tc-run">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Explore</span><span class="tc-sub" title="扫描 Markdown 分块缓存调用链"> / 扫描 Markdown 分块缓存调用链</span></span>
+                      <span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>运行中</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-meta"><span class="prov-chip">claude-sonnet-4-5</span><span class="sa-meta-txt">已执行 2 步</span></div>
+                      <div class="sa-timeline">
+                        <div class="sa-note thinking"><svg class="ic"><use href="#i-sparkles"/></svg><span>先定位 StreamingMarkdown 在 MessageComponent 中的全部引用点。</span></div>
+                        <div class="toolcard tc-run">
+                          <button class="tc-head" data-toggle="" aria-expanded="false"><span class="tc-ic"><svg class="ic s16"><use href="#i-search"/></svg></span><span><span class="tc-name">Grep</span><span class="tc-sub"> StreamingMarkdown</span></span><span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>运行中</span><svg class="ic s18 tc-chev"><use href="#i-down"/></svg></button>
+                          <div class="tc-body"><div class="tc-out">搜索进行中…</div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 状态 2：completed + nickname（Codex spawn_agent 形状） -->
+                  <div class="toolcard tc-subagent">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Agent</span><span class="tc-sub" title="检查 diff 计算与行号映射"> / 检查 diff 计算与行号映射</span><span class="prov-chip sa-nick">codex-worker</span></span>
+                      <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>4 次工具</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-box"><div class="sa-box-t">结果</div><div class="md"><p>已完成 4 次工具调用，确认 <code>calculateDiff</code> 在空新行边界上与行号一致。</p></div></div>
+                    </div>
+                  </div>
+
+                  <!-- 状态 3：failed -->
+                  <div class="toolcard tc-subagent tc-bad">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Plan</span><span class="tc-sub" title="验证虚拟滚动边界条件"> / 验证虚拟滚动边界条件</span></span>
+                      <span class="tc-badge bad"><svg class="ic"><use href="#i-shield-alert"/></svg>失败</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-box"><div class="sa-box-t">结果</div><div class="md"><p>基准脚本在隔离端口 <code>5174</code> 连接超时，请先确认 dev 服务已启动。</p></div></div>
+                    </div>
+                  </div>
+
+                  <!-- 状态 4：stopped -->
+                  <div class="toolcard tc-subagent tc-stopped">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Explore</span><span class="tc-sub" title="排查历史分支兼容代码"> / 排查历史分支兼容代码</span></span>
+                      <span class="tc-badge"><svg class="ic"><use href="#i-stop"/></svg>已停止</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-meta"><span class="sa-meta-txt">用户中断了该子代理，已完成 1 次工具调用。</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
+
+            <!-- ===== C05 状态 2：c05-subagent-open（展开完整时间线：model + Task + 嵌套 toolcard + thinking/text 旁白 + 显示更多 + 截断提示 + Result） ===== -->
+            <div class="sup sup-c05-open">
+              <div class="msg-user">派一个 Explore 子代理把 Markdown 分块缓存和流式重渲染的调用链完整梳理出来</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-subagent open">
+                    <button class="tc-head" data-toggle="" aria-expanded="true">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Explore</span><span class="tc-sub" title="扫描 Markdown 分块缓存调用链"> / 扫描 Markdown 分块缓存调用链</span></span>
+                      <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>5 次工具</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-meta">
+                        <span class="prov-chip">claude-sonnet-4-5</span>
+                        <span class="sa-meta-txt">子代理时间线 · 复用主线程工具卡</span>
+                      </div>
+
+                      <div class="sa-box">
+                        <div class="sa-box-t">任务</div>
+                        <div class="sa-prompt">定位 src/modules/chat/transcript 下所有消费 StreamingMarkdown 的路径，确认 settled 块缓存失效触发点与重渲染边界，并汇总行号。</div>
+                      </div>
+
+                      <div class="sa-timeline">
+                        <div class="sa-note thinking">
+                          <svg class="ic"><use href="#i-sparkles"/></svg>
+                          <span>先检索 StreamingMarkdown 的导出符号，再读 MessageComponent 的调用方式与 memo 比较函数。</span>
+                        </div>
+
+                        <div class="toolcard">
+                          <button class="tc-head" data-toggle="" aria-expanded="false">
+                            <span class="tc-ic"><svg class="ic s16"><use href="#i-search"/></svg></span>
+                            <span><span class="tc-name">Grep</span><span class="tc-sub"> StreamingMarkdown</span></span>
+                            <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>6 处</span>
+                            <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                          </button>
+                          <div class="tc-body">
+                            <div class="tc-out">src/modules/chat/transcript/StreamingMarkdown.tsx:42</div>
+                            <div class="tc-out">src/modules/chat/transcript/MessageComponent.tsx:252</div>
+                            <div class="tc-out">src/m3x/chat/Md.tsx:18</div>
+                          </div>
+                        </div>
+
+                        <div class="toolcard">
+                          <button class="tc-head" data-toggle="" aria-expanded="false">
+                            <span class="tc-ic"><svg class="ic s16"><use href="#i-file"/></svg></span>
+                            <span><span class="tc-name">Read</span><span class="tc-sub"> src/modules/chat/transcript/StreamingMarkdown.tsx</span></span>
+                            <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>142 行</span>
+                            <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                          </button>
+                          <div class="tc-body">
+                            <div class="tc-out">已读取 L1–142 · settled/pending 分段在 splitStableBlocks 完成</div>
+                          </div>
+                        </div>
+
+                        <div class="sa-note">
+                          <svg class="ic"><use href="#i-chat"/></svg>
+                          <span>已确认代码块未闭合时整体落入 pending 段，闭合后迁入 settled 缓存，不会触发已提交块重挂载。</span>
+                        </div>
+
+                        <div class="sa-hidden-steps" id="saMoreSteps">
+                          <div class="toolcard">
+                            <button class="tc-head" data-toggle="" aria-expanded="false">
+                              <span class="tc-ic"><svg class="ic s16"><use href="#i-file"/></svg></span>
+                              <span><span class="tc-name">Read</span><span class="tc-sub"> src/modules/chat/tests/streamingMarkdown.test.ts</span></span>
+                              <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>96 行</span>
+                              <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                            </button>
+                            <div class="tc-body"><div class="tc-out">12 条等价性断言全部覆盖闭合/未闭合围栏边界</div></div>
+                          </div>
+                        </div>
+
+                        <div class="sa-more-row">
+                          <button class="btn btn-text sm" type="button" id="saShowMoreBtn">显示其余 3 步</button>
+                          <span class="sa-trunc">另有 12 条更早步骤未包含</span>
+                        </div>
+                      </div>
+
+                      <div class="sa-box">
+                        <div class="sa-box-t">结果</div>
+                        <div class="md">
+                          <p>梳理完成：<code>StreamingMarkdown</code> 共 3 处生产引用，settled 段经 <code>memo</code> 锁定，仅当 <code>isStreaming</code> 为真且末段变更时更新 pending 容器。</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C06 状态 1：c06-reasoning（稳态：独立思考展开含复制 + 回答前置折叠） ===== -->
+            <div class="sup sup-c06-done">
+              <div class="msg-user">为什么切换主题时代码块偶尔闪一下旧高亮色？</div>
+
+              <!-- 路径 A：独立思考消息（message.isThinking，展开态 + Markdown + 底部复制动作） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason open">
+                    <button class="tc-head" data-toggle="" aria-expanded="true">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="rs-title">思考了 4 秒</span></span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body">
+                        <div class="md">
+                          <p>先核对两条路径：<code>Markdown.tsx</code> 在 <code>useEffect</code> 里把 Prism 主题写进 <code>#cc-syntax-theme</code>，若规则里硬编码了十六进制色值，切换 <code>html[data-theme]</code> 时会比 CSS 变量慢一帧。</p>
+                          <p>如果高亮规则全部引用 <code>var(--secondary)</code>、<code>var(--tertiary)</code> 与 <code>var(--on-surface-var)</code>，则随 <code>.theming</code> 同步过渡，不会闪屏。</p>
+                        </div>
+                        <div class="rs-actions">
+                          <button class="icon-btn small" title="复制 Markdown" aria-label="复制思考内容（Markdown）"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+                          <button class="icon-btn small" title="复制纯文本" aria-label="复制思考内容（纯文本）"><svg class="ic s16"><use href="#i-check"/></svg></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 路径 B：回答前置伴随推理（showThinking && message.reasoning，默认折叠态 + 紧接正文） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="rs-title">思考了 6 秒</span></span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body plain">检查 syntaxHighlightTheme.ts 与 s08-files.css：
+1. .ed-code .k 使用 var(--secondary)，.s 使用 var(--tertiary)，.c 使用 var(--on-surface-var)
+2. buildSyntaxTheme 改为直接输出 CSS 变量后，无需在主题切换时重写 style 标签。</div>
+                    </div>
+                  </div>
+                  <div class="md">
+                    <p>根因是旧版语法主题把具体色值写进了 <code>#cc-syntax-theme</code>，在主题切换时比 CSS 自定义属性晚一帧刷新。改为全部引用 SSOT 令牌（<code>--secondary</code> / <code>--tertiary</code> / <code>--on-surface-var</code>）后即可消除闪烁。</p>
+                  </div>
+                  <div class="msg-actions" style="opacity:1">
+                    <button class="icon-btn small" title="复制 Markdown" aria-label="复制 Markdown"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+                    <button class="icon-btn small" title="复制纯文本" aria-label="复制纯文本"><svg class="ic s16"><use href="#i-check"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C06 状态 2：c06-reasoning-streaming（流式思考中：自动展开 + shimmer + caret） ===== -->
+            <div class="sup sup-c06-stream">
+              <div class="msg-user">帮我核对一下 compact 档下 composer 两行工具条的 order 顺序</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason tc-run open">
+                    <button class="tc-head" data-toggle="" aria-expanded="true">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="shimmer">正在思考…</span></span>
+                      <span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>推理中</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body plain">对照 s21-x1r412.css 第 177–193 行：
+第一行按 order 1–4 依次是附件、Token、斜杠命令、权限模式，由 .gap (order:5, flex:1 1 100%) 强制换行；
+第二行左侧是模型选择（order:6, max-width:58%），右侧是发送 splitbtn（order:7, margin-left:auto）……<span class="caret" aria-hidden="true"></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ============ 第二批补稿（三）：C07 记忆引用 + C08 压缩行 + C09 任务通知（批准草案 c07-c11 逐字迁移，2026-12-05） ============ -->
+
+            <!-- ===== C07 状态：c07-memory-citations（普通回复下展开态 + 计划卡下折叠态） ===== -->
+            <div class="sup sup-c07">
+              <div class="msg-user">结合之前记过的部署约束，先说明这次为什么跳过旧镜像重建，再给我列一个容器预置计划</div>
+
+              <!-- 助手回复 1：普通 Markdown 回复 + 展开态记忆引用（多条：含带 note / 无 note / 长路径） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md">
+                    <p>上次排障时已经确认基础层依赖没有变化，直接复用已签名缓存能把构建耗时从 6 分钟压到 40 秒以内，同时避开内网镜像源的偶发限流。</p>
+                  </div>
+                  <div class="mc-wrap open" data-mc>
+                    <button class="mc-trigger" type="button" aria-expanded="true">
+                      <svg class="ic"><use href="#i-archive"/></svg>
+                      <span>引用了 3 条记忆</span>
+                      <svg class="ic mc-chev"><use href="#i-chev-r"/></svg>
+                    </button>
+                    <ul class="mc-list">
+                      <li class="mc-item">
+                        <span class="mc-src">MEMORY.md:137-142</span>
+                        <span class="mc-note">复用已验证的容器预置参数与缓存层策略</span>
+                      </li>
+                      <li class="mc-item">
+                        <span class="mc-src">notes/deploy.md:4-9</span>
+                      </li>
+                      <li class="mc-item">
+                        <span class="mc-src">.codex/memories/workspace/registry-rate-limit-mitigation.md:18-31</span>
+                        <span class="mc-note">内网镜像源限流阈值与回退镜像配置记录</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="msg-actions" style="opacity:1">
+                    <button class="icon-btn small" title="复制 Markdown" aria-label="复制 Markdown"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+                    <button class="icon-btn small" title="复制纯文本" aria-label="复制纯文本"><svg class="ic s16"><use href="#i-check"/></svg></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 助手回复 2：计划卡 + 折叠态记忆引用（验证 MessageComponent.tsx:381 普通回复与计划卡双挂载） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="plan-card">
+                    <div class="pc-t"><svg class="ic s18"><use href="#i-checklist"/></svg>容器预置执行计划</div>
+                    <ol>
+                      <li>复用已验证的基础镜像缓存层，跳过 <code>apt-get</code> 全量重建</li>
+                      <li>挂载只读凭据卷并校验 <code>HEALTHCHECK</code> 探针端口</li>
+                      <li>执行增量迁移后切换流量并保留上一版本快照</li>
+                    </ol>
+                  </div>
+                  <div class="mc-wrap" data-mc>
+                    <button class="mc-trigger" type="button" aria-expanded="false">
+                      <svg class="ic"><use href="#i-archive"/></svg>
+                      <span>引用了 1 条记忆</span>
+                      <svg class="ic mc-chev"><use href="#i-chev-r"/></svg>
+                    </button>
+                    <ul class="mc-list">
+                      <li class="mc-item">
+                        <span class="mc-src">MEMORY.md:1-2</span>
+                        <span class="mc-note">沿用先前验证过的发布前检查步骤</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C08 状态 1：c08-compaction（压缩分隔行三态：done+折叠摘要 / running / failed） ===== -->
+            <div class="sup sup-c08-states">
+              <div class="msg-user">前面已经定位完三轮日志，先压缩一下上下文再继续改测试</div>
+
+              <!-- 相态 1：done + 折叠态「完整摘要」（点击可真实展开） -->
+              <div class="cmp-block" role="separator" aria-label="上下文压缩记录">
+                <div class="cmp-line">
+                  <span class="cmp-pill">
+                    <span class="cmp-dot" aria-hidden="true"></span>
+                    <span class="cmp-txt">已压缩 · 手动 · <span class="mono">335k → 10k tokens</span> · <span class="mono">2m 22s</span></span>
+                  </span>
+                </div>
+                <details class="cmp-details">
+                  <summary class="cmp-summary">
+                    <svg class="ic"><use href="#i-chev-r"/></svg>
+                    <span>完整摘要</span>
+                  </summary>
+                  <div class="cmp-summary-body">
+                    <div class="md">
+                      <p>已保留当前分支 <code>feat/m3x-p5-chat</code> 的修改上下文与未完成测试项，折叠早先 48 轮原始日志输出。</p>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>上下文已压缩完成，现在继续补齐边界用例。</p></div>
+                </div>
+              </div>
+
+              <!-- 相态 2：running（脉冲进行中） -->
+              <div class="cmp-block" role="status" aria-live="polite">
+                <div class="cmp-line">
+                  <span class="cmp-pill running">
+                    <span class="cmp-dot" aria-hidden="true"></span>
+                    <span class="cmp-txt">正在压缩上下文…</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- 相态 3：failed（错误高对比） -->
+              <div class="cmp-block" role="status">
+                <div class="cmp-line">
+                  <span class="cmp-pill failed">
+                    <span class="cmp-dot" aria-hidden="true"></span>
+                    <span class="cmp-txt">压缩失败：上下文仍超出模型窗口上限</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C08 状态 2：c08-compaction-summary（压缩分隔行 + 完整摘要展开态） ===== -->
+            <div class="sup sup-c08-summary">
+              <div class="msg-user">继续处理剩余的 Markdown 分段缓存和 diff 行号回归</div>
+
+              <div class="cmp-block" role="separator" aria-label="上下文压缩记录与完整摘要">
+                <div class="cmp-line">
+                  <span class="cmp-pill">
+                    <span class="cmp-dot" aria-hidden="true"></span>
+                    <span class="cmp-txt">已压缩 · 自动 · <span class="mono">1.2M → 18k tokens</span> · <span class="mono">45s</span></span>
+                  </span>
+                </div>
+                <details class="cmp-details" open>
+                  <summary class="cmp-summary">
+                    <svg class="ic"><use href="#i-chev-r"/></svg>
+                    <span>完整摘要</span>
+                  </summary>
+                  <div class="cmp-summary-body">
+                    <div class="md">
+                      <p><strong>会话目标</strong>：在 <code>feat/m3x-p5-chat</code> 完成流式 Markdown 分段缓存与 diff 行号回归验证。</p>
+                      <ul>
+                        <li><strong>已完成</strong>：定位 <code>StreamingMarkdown.tsx</code> 末段围栏未闭合导致的重挂载点，补齐 <code>splitStableBlocks</code> 单元测试。</li>
+                        <li><strong>关键约束</strong>：保持 <code>src/modules/chat/**</code> 逻辑锚点只读，仅在 <code>src/m3x/chat/**</code> 侧适配渲染层。</li>
+                        <li><strong>下一步</strong>：核对空新行 diff 边界并复跑 <code>npm run parity</code>。</li>
+                      </ul>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>已承接上方摘要，接下来直接检查 <code>calculateDiff</code> 在空新行处的行号偏移。</p></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C09 状态：c09-task-notification（completed 绿态 + 伴随结果消息 + 非 completed 琥珀态） ===== -->
+            <div class="sup sup-c09">
+              <div class="msg-user">把全量 parity 校验和长日志扫描丢到后台任务跑，跑完直接给我结论</div>
+
+              <!-- 任务通知 1：completed（绿态） + 紧随其后的普通助手结果消息（useChatMessages.ts:342-349） -->
+              <div class="tn-row ok" role="status">
+                <span class="tn-dot" aria-hidden="true"></span>
+                <span class="tn-tag">已完成</span>
+                <span class="tn-text">后台任务已完成：扫描 src/modules/chat 全部 24 个测试文件与设计切片引用</span>
+              </div>
+
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md">
+                    <p>后台扫描已完成：24 个测试文件中 23 项直接通过，仅 <code>compactionRows.test.ts</code> 的旧夹具需要核对空摘要回退文案，未发现跨模块非法导入。</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 任务通知 2：非 completed（琥珀态：锚点 taskStatus !== 'completed' 分支） -->
+              <div class="tn-row warn" role="status">
+                <span class="tn-dot" aria-hidden="true"></span>
+                <span class="tn-tag">已中止</span>
+                <span class="tn-text">后台任务未正常完成：隔离端口 5174 在 60 秒内未就绪，已自动终止基准采集进程</span>
+              </div>
+            </div>
+
+            </div><!-- /#transcript（chat-inner）；下行闭合 .chat-scroll -->
           </div>
           <div class="indicator" id="indicator"><span class="morph-ind" id="indLoader"></span><span class="shimmer" id="indText">正在思考…</span><span class="ind-time" id="indTime">0s</span><button class="icon-btn small" id="indStop" aria-label="停止（Esc）" title="停止"><svg class="ic s16"><use href="#i-stop"></use></svg></button></div>
           
@@ -1677,7 +2417,63 @@ input,textarea,select{font-family:inherit;color:inherit}
 </div><div class="composer" id="composer">
             <div class="comp-top" id="compTop">
               <div class="steer-slot" id="steerArea"></div>
-              <div class="qcard" id="qcard"><svg class="ic s18" style="color:var(--on-surface-var)"><use href="#i-clock"></use></svg><span class="qc-t"><span class="qc-msg" id="qMsg">排队中 · 修复 Chat 流式 Markdown 抖动（续）</span></span><button class="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg class="ic s16"><use href="#i-bolt"></use></svg></button></div>
+              <!-- ============ 第二批补稿（三）：C11 定时发送列表（批准草案 c07-c11 逐字迁移，2026-12-05） ============ -->
+
+              <!-- ===== C11 状态 1：c11-scheduled（pending×2 + failed×1） ===== -->
+              <div class="sup sched-list sup-c11-only" data-sched-group="only" aria-label="定时发送列表">
+                <div class="sched-card" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">将于 2026/12/02 22:30 发送</span>
+                    <span class="sched-msg">跑完夜间构建后检查一次 npm run parity 汇总并输出失败列表</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <div class="sched-card" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">将于 2026/12/03 09:00 发送</span>
+                    <span class="sched-msg">汇总 feat/m3x-p5-chat 分支本周已合入 commit 与第二批补稿评审遗留项，准备晨会同步给前端与设计同学</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <div class="sched-card failed" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-shield-alert"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">未发送 — 提供者会话连接已超时</span>
+                    <span class="sched-msg">检查 staging 环境健康探针并拉取最近 50 行错误日志</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="关闭失败提示" aria-label="关闭失败提示"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <button class="btn btn-outlined sm sched-reset" type="button" data-sched-reset>恢复演示定时消息</button>
+              </div>
+
+              <!-- ===== C11 状态 2：c11-scheduled-with-qcard（定时列表 + SSOT .qcard 共存堆叠） ===== -->
+              <div class="sup sched-list sup-c11-with-q" data-sched-group="withq" aria-label="定时发送列表">
+                <div class="sched-card" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">将于 2026/12/02 22:30 发送</span>
+                    <span class="sched-msg">跑完夜间构建后检查一次 npm run parity 汇总并输出失败列表</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <div class="sched-card failed" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-shield-alert"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">未发送 — 提供者会话连接已超时</span>
+                    <span class="sched-msg">检查 staging 环境健康探针并拉取最近 50 行错误日志</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="关闭失败提示" aria-label="关闭失败提示"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <button class="btn btn-outlined sm sched-reset" type="button" data-sched-reset>恢复演示定时消息</button>
+              </div>
+
+              <!-- SSOT 既有 .qcard（批 10c 集成措施：加 .sup .sup-c11-qcard 两类，仅在 c11-scheduled-with-qcard
+                   放开对照共存层次——批准草案 c11-withq 段逐字；排队文案随草案样例更新。本元素在 sup-01 全部
+                   既有状态里本就 display:none（基础 .qcard 规则、无 .show），改类与文案对既有对账零影响
+                   （visibleOnly 跳过隐藏子树；受影响状态全枚举见 lane5-report-batch10c.md）。 -->
+              <div class="qcard sup sup-c11-qcard" id="qcard"><svg class="ic s18" style="color:var(--on-surface-var)"><use href="#i-clock"></use></svg><span class="qc-t"><span class="qc-msg" id="qMsg">排队中 · 顺便补一条 compact 档 412px 下的堆叠截图</span></span><button class="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg class="ic s16"><use href="#i-bolt"></use></svg></button></div>
               <div class="permcard" id="permPending" style="display:none">
                 <div class="perm-head">
                   <span class="perm-ic"><svg class="ic"><use href="#i-shield-alert"></use></svg></span>
@@ -2250,6 +3046,385 @@ input,textarea,select{font-family:inherit;color:inherit}
     </div>
   </div>
 </div><div class="snackbar" id="snackbar"><span id="snackText"></span><button id="snackClose">知道了</button></div>
+
+  <!-- ============ 第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（批准草案 c03-c06 逐字迁移，2026-12-04） ============ -->
+  <!-- ===== C03 主体：#dlgModelLib（.dlg.wide + .set-main/.set-head/.set-body + .pillbar/.ppill + .set-row） ===== -->
+  <div class="dialog-layer sup" id="dlgModelLib">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="模型库">
+      <div class="set-main">
+        <div class="set-head">
+          <span class="dlg-ic"><svg class="ic"><use href="#i-layers"/></svg></span>
+          <div class="dlg-head-text">
+            <h2>模型库</h2>
+            <div class="dlg-sub">添加提供者支持的模型 ID；内置模型保持只读锁定。</div>
+          </div>
+          <button class="btn btn-outlined sm" type="button" id="mlBackBtn"><svg class="ic s16"><use href="#i-back"/></svg>返回模型列表</button>
+          <button class="icon-btn" type="button" data-dlg-close="" aria-label="关闭模型库" title="关闭"><svg class="ic s20"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="set-body">
+          <!-- Provider 胶囊切换（锚点 5 项 + Q1 批准补齐 Kimi 共 6 项；与 C02 差异见说明面板） -->
+          <div class="pillbar ml-provs" role="tablist" aria-label="提供者">
+            <button class="ppill on" role="tab" aria-selected="true" data-ml-prov="claude"><svg class="ic s16"><use href="#i-claude"/></svg>Claude</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="codex"><span class="mg">Cx</span>Codex</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="cursor"><span class="mg">Cu</span>Cursor</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="opencode"><span class="mg">OC</span>OpenCode</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="zcode"><svg class="ic s16"><use href="#i-zcode"/></svg>ZCode</button>
+            <button class="ppill" role="tab" aria-selected="false" data-ml-prov="kimi"><span class="mg">K</span>Kimi</button>
+          </div>
+
+          <div class="ml-grid">
+            <!-- 左栏 A：添加自定义模型（c03-modellib） -->
+            <form class="sup ml-form ml-mode-add" onsubmit="return false">
+              <div class="ml-form-head">
+                <div>
+                  <div class="ml-form-t">添加自定义模型</div>
+                  <div class="ml-form-d">模型 ID 将按原文发送给 Claude。</div>
+                </div>
+              </div>
+              <label class="ml-field">
+                <span class="ml-fl">模型名称</span>
+                <input class="tfield" placeholder="例如：GPT-5.5 Pro" maxlength="80" aria-label="模型名称">
+              </label>
+              <label class="ml-field">
+                <span class="ml-fl">模型 ID</span>
+                <input class="tfield mono" placeholder="例如：claude-sonnet-4-6" maxlength="200" spellcheck="false" aria-label="模型 ID">
+                <span class="ml-help">使用提供者 CLI 接受的准确标识符，不能包含空格。</span>
+              </label>
+              <button class="btn btn-filled" type="submit" style="width:100%"><svg class="ic"><use href="#i-add"/></svg>添加模型</button>
+            </form>
+
+            <!-- 左栏 B：编辑自定义模型（c03-modellib-custom-only） -->
+            <form class="sup ml-form ml-mode-edit" onsubmit="return false">
+              <div class="ml-form-head">
+                <div>
+                  <div class="ml-form-t">编辑自定义模型</div>
+                  <div class="ml-form-d">模型 ID 将按原文发送给 Claude。</div>
+                </div>
+                <button class="icon-btn small" type="button" id="mlCancelEdit" aria-label="取消编辑" title="取消编辑"><svg class="ic s16"><use href="#i-close"/></svg></button>
+              </div>
+              <label class="ml-field">
+                <span class="ml-fl">模型名称</span>
+                <input class="tfield" value="Gateway Sonnet" maxlength="80" aria-label="模型名称">
+              </label>
+              <label class="ml-field">
+                <span class="ml-fl">模型 ID</span>
+                <input class="tfield mono" value="claude-sonnet-4-6" maxlength="200" spellcheck="false" aria-label="模型 ID">
+                <span class="ml-help">使用提供者 CLI 接受的准确标识符，不能包含空格。</span>
+              </label>
+              <div class="ml-notice" role="status"><svg class="ic"><use href="#i-check-circle"/></svg>Gateway Sonnet 已更新。</div>
+              <button class="btn btn-filled" type="submit" style="width:100%"><svg class="ic"><use href="#i-check"/></svg>保存更改</button>
+            </form>
+
+            <!-- 右栏：你的模型 + 内置模型 -->
+            <div class="ml-lists">
+              <section>
+                <div class="ml-sec-head">
+                  <div>
+                    <div class="set-sec">你的模型</div>
+                    <div class="ml-sec-sub">可编辑，保存在 auth.db</div>
+                  </div>
+                  <span class="statuschip off">2</span>
+                </div>
+
+                <!-- 仅使用我的模型开关：关闭态（c03-modellib） -->
+                <div class="set-row sup ml-only-off">
+                  <span class="rt">
+                    <span class="rn">仅使用我的模型</span>
+                    <span class="rs">在所有模型选择器中隐藏 Claude 的内置模型，并将您的第一个模型设为默认模型。在您添加模型之前，内置模型仍会显示。</span>
+                  </span>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="仅使用我的模型" data-ml-toggle-only="on"><span class="thumb"></span></button>
+                </div>
+
+                <!-- 仅使用我的模型开关：开启态（c03-modellib-custom-only） -->
+                <div class="set-row sup ml-only-on">
+                  <span class="rt">
+                    <span class="rn">仅使用我的模型</span>
+                    <span class="rs">已启用：所有模型选择器仅列出下方自定义模型，并以第一个为默认。</span>
+                  </span>
+                  <button class="switch on" type="button" role="switch" aria-checked="true" aria-label="仅使用我的模型" data-ml-toggle-only="off"><span class="thumb"></span></button>
+                </div>
+
+                <div class="ml-stack" style="display:flex">
+                  <!-- 自定义模型 1 -->
+                  <div class="set-row ml-custom">
+                    <div class="ml-custom-top">
+                      <span class="rt">
+                        <span class="ml-custom-name"><span class="rn">Gateway Sonnet</span><span class="statuschip ok">自定义</span></span>
+                        <span class="rs mono">claude-sonnet-4-6</span>
+                      </span>
+                      <span class="ml-custom-acts">
+                        <button class="icon-btn small" type="button" aria-label="编辑 Gateway Sonnet" title="编辑"><svg class="ic s16"><use href="#i-edit"/></svg></button>
+                        <button class="icon-btn small" type="button" aria-label="删除 Gateway Sonnet" title="删除"><svg class="ic s16"><use href="#i-delete"/></svg></button>
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- 自定义模型 2：c03-modellib 呈现行内二次确认，c03-modellib-custom-only 呈现常规态 -->
+                  <div class="set-row ml-custom sup ml-custom-row-confirm">
+                    <div class="ml-custom-top">
+                      <span class="rt">
+                        <span class="ml-custom-name"><span class="rn">Gateway Haiku</span><span class="statuschip ok">自定义</span></span>
+                        <span class="rs mono">claude-haiku-4-5-gw</span>
+                      </span>
+                    </div>
+                    <div class="ml-confirm">
+                      <span>从所有模型选择器中删除此模型？</span>
+                      <span class="ml-confirm-acts">
+                        <button class="btn btn-text sm" type="button">取消</button>
+                        <button class="btn btn-err sm" type="button">删除</button>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="set-row ml-custom sup ml-custom-row-plain">
+                    <div class="ml-custom-top">
+                      <span class="rt">
+                        <span class="ml-custom-name"><span class="rn">Gateway Haiku</span><span class="statuschip ok">自定义</span></span>
+                        <span class="rs mono">claude-haiku-4-5-gw</span>
+                      </span>
+                      <span class="ml-custom-acts">
+                        <button class="icon-btn small" type="button" aria-label="编辑 Gateway Haiku" title="编辑"><svg class="ic s16"><use href="#i-edit"/></svg></button>
+                        <button class="icon-btn small" type="button" aria-label="删除 Gateway Haiku" title="删除"><svg class="ic s16"><use href="#i-delete"/></svg></button>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <div class="ml-sec-head">
+                  <div>
+                    <div class="set-sec">内置模型</div>
+                    <div class="ml-sec-sub">由 DevAnyWhere 维护，只读</div>
+                  </div>
+                  <span class="statuschip off sup ml-builtins-list">3</span>
+                </div>
+
+                <!-- 内置模型只读列表（c03-modellib） -->
+                <div class="sup ml-readonly-group ml-builtins-list">
+                  <div class="set-row">
+                    <span class="ic-l"><svg class="ic"><use href="#i-lock"/></svg></span>
+                    <span class="rt"><span class="rn">Claude Sonnet 4.5</span><span class="rs mono">claude-sonnet-4-5</span></span>
+                  </div>
+                  <div class="set-row">
+                    <span class="ic-l"><svg class="ic"><use href="#i-lock"/></svg></span>
+                    <span class="rt"><span class="rn">Claude Opus 4.1</span><span class="rs mono">claude-opus-4-1</span></span>
+                  </div>
+                  <div class="set-row">
+                    <span class="ic-l"><svg class="ic"><use href="#i-lock"/></svg></span>
+                    <span class="rt"><span class="rn">Claude Haiku 4.5</span><span class="rs mono">claude-haiku-4-5</span></span>
+                  </div>
+                </div>
+
+                <!-- 内置模型已隐藏提示（c03-modellib-custom-only） -->
+                <div class="sup ml-dashed ml-builtins-hidden" role="status">
+                  <svg class="ic"><use href="#i-info"/></svg>
+                  <span>开启“仅使用我的模型”时，这些模型不会出现在模型选择器中。</span>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="cmd-foot-tip"><svg class="ic"><use href="#i-info"/></svg><span>按 Esc 关闭弹窗。</span></span>
+          <button class="btn btn-filled sm" type="button" data-dlg-close="">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== C04 主体 1：#dlgCmdHelp（/help 命令结果弹窗） ===== -->
+  <div class="dialog-layer sup" id="dlgCmdHelp">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="帮助与快捷键">
+      <div class="set-main">
+        <div class="set-head">
+          <span class="dlg-ic"><svg class="ic"><use href="#i-slash"/></svg></span>
+          <div class="dlg-head-text">
+            <span class="dlg-eyebrow">命令中心</span>
+            <h2>/help · 帮助与快捷键</h2>
+            <div class="dlg-sub">无需离开聊天即可搜索内置命令、语法模式和命令用法。</div>
+          </div>
+          <button class="icon-btn" type="button" data-dlg-close="" aria-label="关闭命令结果弹窗" title="关闭"><svg class="ic s20"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="set-body">
+          <div class="cmd-help-grid">
+            <div class="cmd-help-main">
+              <div class="sup-search">
+                <svg class="ic"><use href="#i-search"/></svg>
+                <input class="tfield" id="helpSearch" placeholder="筛选命令…" aria-label="筛选命令">
+              </div>
+
+              <div class="cmd-cards" id="helpCards">
+                <div class="cmd-card" data-cmd="/models builtin 浏览当前提供者可用的模型"><div class="cmd-card-top"><code class="cmd-name">/models</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">浏览当前提供者可用的模型，或打开模型库管理自定义模型。</p></div>
+                <div class="cmd-card" data-cmd="/cost builtin 查看当前会话的 Token 用量"><div class="cmd-card-top"><code class="cmd-name">/cost</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">查看当前会话的 Token 用量与费用明细。</p></div>
+                <div class="cmd-card" data-cmd="/status builtin 查看运行时、版本、提供者和环境状态"><div class="cmd-card-top"><code class="cmd-name">/status</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">查看运行时、版本、提供者和环境状态。</p></div>
+                <div class="cmd-card" data-cmd="/memory builtin 打开项目的 CLAUDE.md 记忆文件"><div class="cmd-card-top"><code class="cmd-name">/memory</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">打开项目的 CLAUDE.md 记忆文件。</p></div>
+                <div class="cmd-card" data-cmd="/config builtin 打开设置和配置"><div class="cmd-card-top"><code class="cmd-name">/config</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">打开设置和配置。</p></div>
+                <div class="cmd-card" data-cmd="/help builtin 显示命令文档和语法"><div class="cmd-card-top"><code class="cmd-name">/help</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">显示命令文档和语法。</p></div>
+                <div class="cmd-card" data-cmd="/compact builtin 压缩当前会话上下文"><div class="cmd-card-top"><code class="cmd-name">/compact</code><span class="statuschip off">builtin</span></div><p class="cmd-desc">压缩当前会话上下文，释放 Token 窗口。</p></div>
+                <div class="cmd-card" data-cmd="/review project 评审当前工作区变更"><div class="cmd-card-top"><code class="cmd-name">/review</code><span class="statuschip ok">project</span></div><p class="cmd-desc">评审当前分支改动并给出风险检查清单。</p></div>
+              </div>
+              <div class="cmd-empty" id="helpEmpty">没有匹配该筛选条件的命令。</div>
+            </div>
+
+            <aside class="cmd-aside" aria-label="命令语法与提示">
+              <div class="cmd-tip-card">
+                <div class="cmd-tip-t"><svg class="ic"><use href="#i-terminal"/></svg>语法</div>
+                <div><code>/command arg1 arg2</code></div>
+                <div><code>$ARGUMENTS</code> 传递全部参数。</div>
+                <div><code>$1</code>、<code>$2</code> 传递位置参数。</div>
+                <div><code>@file</code> 引入文件内容。</div>
+              </div>
+              <div class="cmd-tip-card prim">
+                <div class="cmd-tip-t"><svg class="ic"><use href="#i-sparkles"/></svg>快捷提示</div>
+                <p>在输入框键入 <code>/</code> 打开命令面板，然后用方向键和 <span class="kbd">Enter</span> 执行命令。</p>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="cmd-foot-tip"><svg class="ic"><use href="#i-info"/></svg><span>按 Esc 关闭弹窗。</span></span>
+          <button class="btn btn-filled sm" type="button" data-dlg-close="">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== C04 主体 2：#dlgCmdStatus（/status 命令结果弹窗） ===== -->
+  <div class="dialog-layer sup" id="dlgCmdStatus">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg wide cmd-dlg-auto" role="dialog" aria-modal="true" aria-label="系统状态">
+      <div class="set-main">
+        <div class="set-head">
+          <span class="dlg-ic"><svg class="ic"><use href="#i-history"/></svg></span>
+          <div class="dlg-head-text">
+            <span class="dlg-eyebrow">运行时健康</span>
+            <h2>/status · 系统状态</h2>
+            <div class="dlg-sub">版本、提供者、运行时和环境详情，一屏掌握。</div>
+          </div>
+          <button class="icon-btn" type="button" data-dlg-close="" aria-label="关闭命令结果弹窗" title="关闭"><svg class="ic s20"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="set-body">
+          <div class="cmd-health" role="status">
+            <div class="cmd-health-l">
+              <span class="cmd-health-dot" aria-hidden="true"></span>
+              <div>
+                <div class="cmd-health-t">运行时在线</div>
+                <div class="cmd-health-s">进程 #48291 响应正常</div>
+              </div>
+            </div>
+            <span class="statuschip ok">正常</span>
+          </div>
+
+          <div class="cmd-metrics">
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-layers"/></svg></span><span class="rt"><span class="rn">包名</span></span><span class="mono">devanywhere</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-check-circle"/></svg></span><span class="rt"><span class="rn">版本</span></span><span class="statuschip ok mono">v3.49.0</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-clock"/></svg></span><span class="rt"><span class="rn">运行时长</span></span><span class="mono">2h 18m</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-network"/></svg></span><span class="rt"><span class="rn">提供者</span></span><span class="statuschip prim">Claude</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-sparkles"/></svg></span><span class="rt"><span class="rn">模型</span></span><span class="mono">claude-sonnet-4-5</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-terminal"/></svg></span><span class="rt"><span class="rn">Node.js</span></span><span class="mono">v22.14.0</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-desktop"/></svg></span><span class="rt"><span class="rn">平台</span></span><span class="mono">darwin (arm64)</span></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-stats"/></svg></span><span class="rt"><span class="rn">内存</span></span><span class="mono">148 MB RSS</span></div>
+          </div>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="cmd-foot-tip"><svg class="ic"><use href="#i-info"/></svg><span>按 Esc 关闭弹窗。</span></span>
+          <button class="btn btn-filled sm" type="button" data-dlg-close="">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== C04 主体 3：#dlgCmdModels（/models 命令结果弹窗） ===== -->
+  <div class="dialog-layer sup" id="dlgCmdModels">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="选择模型">
+      <div class="set-main">
+        <div class="set-head">
+          <span class="dlg-ic"><svg class="ic"><use href="#i-sparkles"/></svg></span>
+          <div class="dlg-head-text">
+            <span class="dlg-eyebrow">模型选择</span>
+            <h2>/models · 选择模型</h2>
+            <div class="dlg-sub">选择此提供者应使用的模型。</div>
+          </div>
+          <button class="icon-btn" type="button" data-dlg-close="" aria-label="关闭命令结果弹窗" title="关闭"><svg class="ic s20"><use href="#i-close"/></svg></button>
+        </div>
+
+        <div class="set-body cmd-models-body">
+          <div class="set-row cmd-active-bar">
+            <span class="ic-l"><svg class="ic"><use href="#i-claude"/></svg></span>
+            <span class="rt">
+              <span class="rs">当前模型 · Claude</span>
+              <span class="rn mono" id="cmdActiveModel">claude-sonnet-4-5</span>
+            </span>
+            <button class="btn btn-outlined sm" type="button" id="cmdManageModelsBtn"><svg class="ic s16"><use href="#i-add"/></svg>管理模型</button>
+          </div>
+
+          <!-- 超过 6 个模型时显示搜索框（锚点 showSearch = availableOptions.length > 6） -->
+          <div class="sup-search">
+            <svg class="ic"><use href="#i-search"/></svg>
+            <input class="tfield" id="modelSearch" placeholder="搜索 Claude 模型…" aria-label="搜索 Claude 模型">
+          </div>
+
+          <div class="cmd-model-grid" id="cmdModelGrid" role="listbox" aria-label="可选模型列表">
+            <button class="cmd-mopt sel" type="button" role="option" aria-selected="true" data-mval="claude-sonnet-4-5" data-mkey="claude sonnet 4.5 claude-sonnet-4-5 默认 编码与推理均衡">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude Sonnet 4.5">Claude Sonnet 4.5</span><span class="cmd-mopt-r"><svg class="ic ck"><use href="#i-check"/></svg></span></span>
+              <span class="cmd-mopt-id">claude-sonnet-4-5</span>
+              <span class="cmd-mopt-desc">默认 · 编码与推理均衡</span>
+              <span class="cmd-mopt-tag">当前选中</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-opus-4-1" data-mkey="claude opus 4.1 claude-opus-4-1 深度复杂任务 推理最强">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude Opus 4.1">Claude Opus 4.1</span><span class="cmd-mopt-r"></span></span>
+              <span class="cmd-mopt-id">claude-opus-4-1</span>
+              <span class="cmd-mopt-desc">深度复杂任务 · 推理最强</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-haiku-4-5" data-mkey="claude haiku 4.5 claude-haiku-4-5 轻量快速 极低延迟">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude Haiku 4.5">Claude Haiku 4.5</span><span class="cmd-mopt-r"></span></span>
+              <span class="cmd-mopt-id">claude-haiku-4-5</span>
+              <span class="cmd-mopt-desc">轻量快速 · 极低延迟</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-sonnet-4-6" data-mkey="gateway sonnet claude-sonnet-4-6 自定义">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Gateway Sonnet">Gateway Sonnet</span><span class="cmd-mopt-r"><span class="statuschip ok">自定义</span></span></span>
+              <span class="cmd-mopt-id">claude-sonnet-4-6</span>
+              <span class="cmd-mopt-desc">自定义网关模型</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-haiku-4-5-gw" data-mkey="gateway haiku claude-haiku-4-5-gw 自定义">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Gateway Haiku">Gateway Haiku</span><span class="cmd-mopt-r"><span class="statuschip ok">自定义</span></span></span>
+              <span class="cmd-mopt-id">claude-haiku-4-5-gw</span>
+              <span class="cmd-mopt-desc">自定义快速网关模型</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-sonnet-4-20250514" data-mkey="claude sonnet 4 claude-sonnet-4-20250514 上一代稳定版">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude Sonnet 4">Claude Sonnet 4</span><span class="cmd-mopt-r"></span></span>
+              <span class="cmd-mopt-id">claude-sonnet-4-20250514</span>
+              <span class="cmd-mopt-desc">上一代稳定版</span>
+            </button>
+            <button class="cmd-mopt" type="button" role="option" aria-selected="false" data-mval="claude-3-7-sonnet-20250219" data-mkey="claude 3.7 sonnet claude-3-7-sonnet-20250219 兼容旧工作流">
+              <span class="cmd-mopt-top"><span class="cmd-mopt-title" title="Claude 3.7 Sonnet">Claude 3.7 Sonnet</span><span class="cmd-mopt-r"></span></span>
+              <span class="cmd-mopt-id">claude-3-7-sonnet-20250219</span>
+              <span class="cmd-mopt-desc">兼容旧工作流</span>
+            </button>
+          </div>
+          <div class="cmd-empty" id="modelEmpty">没有匹配该搜索条件的模型。</div>
+
+          <p class="cmd-hint" id="cmdModelHint">您的选择将保存在本次会话中，并作为新聊天的默认设置。</p>
+        </div>
+
+        <div class="cmd-foot">
+          <span class="cmd-foot-tip"><svg class="ic"><use href="#i-info"/></svg><span>按 Esc 关闭弹窗。</span></span>
+          <button class="btn btn-filled sm" type="button" data-dlg-close="">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   
 </div>
 </div>
@@ -2365,6 +3540,128 @@ input,textarea,select{font-family:inherit;color:inherit}
   <li><b>待你定</b>：等分网格是最省心的做法，但比手摆的“一大两小”呆板。如果你想保留那种错落感，可以改成“按项目活跃度决定格子大小”的布局，那需要另出一版。</li>
   <li>项目数很多时（比如 30 个）格子会很小。这一页没有处理这种情况，需要你定：是让画布可平移缩放，还是只显示最近 / 星标的项目、其余收进 ⌘K。</li>
 </ul></div>
+<div data-note="c03-modellib"><h4>C03 · 模型库（常规态：<code>c03-modellib</code>）</h4>
+<ul>
+  <li><b>逻辑锚点</b>：<code>src/modules/chat/modals/ModelLibraryPanel.tsx</code>（消费方：<code>ProviderSelectionEmptyState</code> 与 <code>CommandResultModal</code> 的 <code>/models</code>）。</li>
+  <li><b>数据形状对照</b>：<code>PROVIDERS</code>（草案 5 项：claude/codex/cursor/opencode/zcode；批准落定 Q1 补齐 Kimi 共 6 项）→ <code>.pillbar &gt; .ppill</code>；添加表单（<code>model</code> maxLength 80 + <code>modelId</code> monospace maxLength 200 无空格）→ <code>.ml-form</code>；<code>customModels</code>（带 <code>recordId</code>、行内 <code>confirmDeleteRecordId</code> 二次确认）→ <code>.set-row.ml-custom</code> + <code>.ml-confirm</code>；<code>predefinedModels</code> → <code>.set-row</code> + <code>i-lock</code>；<code>onDone</code> → 顶栏「返回模型列表」。</li>
+  <li><b>对账通道</b>：<code>openSup('c03-modellib')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgModelLib .dlg'</code>（三档；compact 为全屏 sheet）。</li>
+  <li><b>疑虑落定（2026-12-04 批准）</b>：① 锚点 <code>PROVIDERS</code> 只有 5 项缺 <code>kimi</code>，而 <code>sup-01</code> C02 有 6 项含 Kimi——Q1 落定为补齐 6 项（本段已按 6 项迁入）；② 锚点用原生 checkbox 切 <code>CUSTOM_MODELS_ONLY</code>，本段统一为 SSOT <code>.switch</code>（实现期注意 <code>customModelsOnly.test.tsx</code> 的 role 查询）。</li>
+</ul></div>
+<div data-note="c03-modellib-custom-only"><h4>C03 · 模型库（仅我的模型与编辑态：<code>c03-modellib-custom-only</code>）</h4>
+<ul>
+  <li><b>覆盖分支</b>：锚点 #1513 特性 <code>CUSTOM_MODELS_ONLY === true &amp;&amp; customModels.length &gt; 0</code>（内置模型折叠为虚线提示卡）+ <code>editing !== null</code>（编辑自定义模型表单、取消编辑钮、<code>notice</code> 成功提示条）。</li>
+  <li><b>状态粒度</b>：常规态与「仅我的模型 + 编辑态」拆为 2 个状态，既覆盖 <code>customModelsOnly.test.tsx</code> 对应的视觉分支，又避免拆成 4 态碎片化。</li>
+  <li><b>疑虑落定（2026-12-04 批准）</b>：锚点 L94 读取了 <code>providerEffortLevels</code> 但 JSX 未渲染任何 UI——Q2 落定为留白不造 UI（按现行锚点不凭空加字段）。</li>
+</ul></div>
+<div data-note="c04-help"><h4>C04 · <code>/help</code> 命令结果弹窗（<code>c04-help</code>）</h4>
+<ul>
+  <li><b>逻辑锚点</b>：<code>CommandResultModal.tsx</code> 的 <code>HelpContent</code>（消费 <code>HelpCommandData.commands</code>，缺省回退 <code>FALLBACK_COMMANDS</code> 6 项）。</li>
+  <li><b>复用组件族</b>：<code>.dlg.wide</code> + <code>.set-main/.set-head/.set-body</code> + <code>.tfield</code> 搜索 + <code>.statuschip</code> namespace 徽标 + <code>.kbd</code> + 统一底栏 <code>.cmd-foot</code>。</li>
+  <li><b>对账通道</b>：<code>openSup('c04-help')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgCmdHelp .dlg'</code>（三档）。</li>
+  <li><b>疑虑落定（2026-12-04 批准）</b>：锚点 <code>HelpCommandData</code> 含 <code>content/format</code> 字段但 <code>HelpContent</code> 未使用，仅渲染 <code>commands</code> 列表；本段与锚点一致。</li>
+</ul></div>
+<div data-note="c04-status"><h4>C04 · <code>/status</code> 命令结果弹窗（<code>c04-status</code>）</h4>
+<ul>
+  <li><b>逻辑锚点</b>：<code>CommandResultModal.tsx</code> 的 <code>StatusContent</code>（消费 <code>StatusCommandData</code>：<code>pid</code>、<code>packageName</code>、<code>version</code>、<code>uptime</code>、<code>provider</code>、<code>model</code>、<code>nodeVersion</code>、<code>platform</code>、<code>memoryUsage.rssMb</code>）。</li>
+  <li><b>设计取舍</b>：旧代码用 4 列独立 <code>MetricCard</code>，长模型名在窄列容易折行；本段直接复用 SSOT <code>.set-row</code> 做 2 列网格（compact 退回 1 列），与既有 <code>#dlgCost</code>（<code>ov.cost</code>）的 <code>.set-row</code> 列表视觉同源，零新卡片族。</li>
+  <li><b>对账通道</b>：<code>openSup('c04-status')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgCmdStatus .dlg'</code>。</li>
+</ul></div>
+<div data-note="c04-models"><h4>C04 · <code>/models</code> 命令结果弹窗（<code>c04-models</code>）</h4>
+<ul>
+  <li><b>逻辑锚点</b>：<code>CommandResultModal.tsx</code> 的 <code>ModelsContent</code>（消费 <code>ModelCommandData</code> + <code>providerModelCatalog</code> + <code>onSelectProviderModel</code>）。</li>
+  <li><b>数据形状对照</b>：当前模型条（含「管理模型」→ 就地切入 C03 <code>ModelLibraryPanel</code>，本段点击可直跳体验）；模型数 &gt; 6 显示搜索框；2 列模型选卡（<code>label</code> / <code>value</code> / <code>description</code> / <code>isCustom</code> / 当前选中态 / 切换中态）；底部保存范围说明（会话级 vs 默认级）。</li>
+  <li><b>对账通道</b>：<code>openSup('c04-models')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgCmdModels .dlg'</code>。</li>
+  <li><b>疑虑落定（2026-12-04 批准）</b>：SSOT 已有 <code>#dlgCost</code>（440px 紧凑 <code>.dlg</code>），而 C04 其余三屏为宽对话框 <code>.dlg.wide</code>——<code>/cost</code> 保持既有 SSOT 不动，仅 C04 三屏共享宽壳。</li>
+</ul></div>
+
+<div data-note="c05-subagent"><h4>C05 · 子代理面板（折叠四态：<code>c05-subagent</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/tools/SubagentPanel.tsx</code>（<code>subagent?: SubagentInfo</code>、<code>toolInput</code>、<code>toolResult</code>、<code>activity?: SubagentActivity[]</code>）。</li>
+    <li><b>数据形状对照</b>：4 种 <code>status</code>（<code>running</code> / <code>completed</code> / <code>failed</code> / <code>stopped</code>）映射到 <code>.toolcard.tc-subagent</code> 左缘色（<code>--secondary</code> / <code>--a4</code> / <code>--error</code> / <code>--outline</code>）与 <code>.tc-badge</code>；<code>type</code> 缺省回退 <code>Agent</code>；<code>name !== type</code> 展示为 <code>.prov-chip</code> 昵称胶囊（覆盖 Codex <code>spawn_agent</code>）；<code>completed</code> 徽标显示工具次数或完成。</li>
+    <li><b>对账通道</b>：<code>openSup('c05-subagent')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（批准草案建议口径；四个转录态里默认转录由 <code>#transcriptDefault</code> 隐藏规则整层收起——sup-01 集成措施：既有默认转录包进该容器，内容一字未动，见 DOM 迁入段注释）。</li>
+    <li><b>疑虑落定（2026-12-04 批准）</b>：子代理图标复用既有 <code>i-tree</code>（零新增 symbol，不新画 <code>i-bot</code>）；完成态左缘保留 <code>--a4</code> 与普通工具卡（<code>--tertiary</code>）的区分度。</li>
+  </ul>
+</div>
+
+<div data-note="c05-subagent-open"><h4>C05 · 子代理面板（展开时间线：<code>c05-subagent-open</code>）</h4>
+  <ul>
+    <li><b>覆盖分支</b>：默认折叠、按需挂载时间线（避免百步子代理在折叠态挂载工具卡）；展开后依次呈现 <code>subagent.model</code> 胶囊、任务 <code>prompt</code>（6 行截断）、竖线时间线（递归复用主线程 <code>.toolcard</code> + <code>thinking/text</code> 旁白行）、<code>INITIALLY_RENDERED_ACTIVITIES = 25</code> 分页按钮（「显示其余 N 步」）、后端传输截断提示（<code>untransmittedCount &gt; 0</code>）及 Markdown 结果块。</li>
+    <li><b>状态粒度建议</b>：参照 SSOT <code>l0.chat</code> + <code>l0.chat.tool-open</code> 拆成折叠四态与展开态 2 个状态，确保 compact 394×725 首屏完整可见不裁切。</li>
+    <li><b>对账通道</b>：<code>openSup('c05-subagent-open')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（默认转录同上由 <code>#transcriptDefault</code> 规则收起）。</li>
+  </ul>
+</div>
+
+<div data-note="c06-reasoning"><h4>C06 · 推理（思考）行（稳态：<code>c06-reasoning</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/transcript/Reasoning.tsx</code> + <code>MessageComponent.tsx:301-328</code>。</li>
+    <li><b>双路径对照</b>：① 独立思考消息（<code>message.isThinking</code>）→ 展开态展示 Markdown 推理正文 + 底部 <code>.rs-actions</code> 复制按钮（对应 <code>MessageCopyControl</code>）；② 回答前置伴随思考（<code>showThinking &amp;&amp; message.reasoning</code>）→ 默认折叠态（<code>思考了 6 秒</code>），展开为 <code>white-space:pre-wrap</code> 纯文本，紧接 <code>.md</code> 正式回复。</li>
+    <li><b>视觉定位</b>：复用 <code>.toolcard</code> 家族但用柔和底色 <code>--surf-cont</code> 与中性左缘 <code>--outline</code> 退后半层，避免与实际执行工具卡抢焦点；图标复用 <code>i-sparkles</code>（零新增 symbol）。</li>
+    <li><b>对账通道</b>：<code>openSup('c06-reasoning')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（默认转录同上由 <code>#transcriptDefault</code> 规则收起）。</li>
+  </ul>
+</div>
+
+<div data-note="c06-reasoning-streaming"><h4>C06 · 推理（思考）行（流式思考中：<code>c06-reasoning-streaming</code>）</h4>
+  <ul>
+    <li><b>覆盖分支</b>：锚点 <code>isStreaming === true</code>——自动展开（<code>.tc-reason.tc-run.open</code>），标题复用 SSOT <code>.shimmer</code>「正在思考…」与旋转 <code>i-loader</code>，正文尾部带 <code>.caret</code> 光标；结束后经 <code>AUTO_CLOSE_DELAY = 1000ms</code> 自动收起并切为「思考了 N 秒」。</li>
+    <li><b>状态粒度建议</b>：把稳态与流式态拆为 2 个状态，便于对账期对流式动效（<code>.shimmer</code> / <code>.spin</code> / <code>.caret</code>）单独做定格管理。</li>
+    <li><b>疑虑落定（2026-12-04 批准）</b>：① 图标保留复用 <code>i-sparkles</code>（不新画 <code>i-brain</code>，零新增 symbol）；② 锚点 <code>defaultGetThinkingMessage</code> 文案目前硬编码英文（<code>Thinking...</code> / <code>Thought for N seconds</code>）——补稿组件静态中文逐字取批准草案（批 10a QuestionPanel 同口径），成对补进 <code>en/zh-CN</code> <code>chat.json</code> 归 C06 产品真实接线批。</li>
+  </ul>
+</div>
+
+<div data-note="c07-memory-citations"><h4>C07 · 记忆引用（<code>c07-memory-citations</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/transcript/MemoryCitations.tsx</code> + <code>MessageComponent.tsx:381-385</code>。</li>
+    <li><b>数据形状对照</b>：<code>MemoryCitation[] = { source: string; note?: string }[]</code>；非空时挂载在 <code>.ai-body</code> 内正文 <code>.md</code> 或 <code>.plan-card</code> 之后、<code>.msg-actions</code> 之前；默认折叠为单行胶囊按钮（<code>aria-expanded</code>），点击展开竖线缩进清单（等宽 <code>source</code> + 可选 <code>note</code>）。</li>
+    <li><b>状态粒度建议</b>：单状态同屏覆盖「计划卡下折叠态（单数 1 条）」+「普通回复下展开态（复数 3 条，覆盖有 note / 无 note / 长路径折行）」，两处均可点击实时切换，避免为轻量脚注拆出过多碎片状态。</li>
+    <li><b>对账通道</b>：<code>openSup('c07-memory-citations')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（批准草案建议口径；默认转录由本批 #transcriptDefault 隐藏规则整层收起，比对根内只剩状态本体——批 10b 集成措施的容器沿用，见 DOM 迁入段注释）。</li>
+    <li><b>疑虑落定（批准草案既定取舍）</b>：① 锚点硬编码英文 <code>Used N memory/memories</code> 且字号 <code>11px</code>——按硬规则升为 <code>12px</code> 并中文化为「引用了 N 条记忆」，草案实现即批准形态，成对补进 <code>en/zh-CN</code> <code>chat.json</code> 归 C07 产品真实接线批；② 图标复用既有 <code>i-archive</code> + <code>i-chev-r</code>，不新画 <code>i-bookmark</code>（零新增 symbol）。</li>
+  </ul>
+</div>
+
+<div data-note="c08-compaction"><h4>C08 · 压缩上下文行（三态：<code>c08-compaction</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/transcript/MessageComponent.tsx:162-191</code> + <code>useChatMessages.ts:84-183</code> + <code>CompactionInfo</code>。</li>
+    <li><b>数据形状对照</b>：<code>compact.phase</code> 三相态（<code>done</code> / <code>running</code> / <code>failed</code>），<code>content</code> 承载压缩指标（空时回退 <code>misc.compacted</code> =「已压缩」），<code>compactSummary</code> 折叠在原生 <code>&lt;details&gt;</code> 内（摘要按钮取 <code>misc.compactionSummary</code> =「完整摘要」）。</li>
+    <li><b>视觉定位</b>：承接任务 10「转录分隔行」定性，用左右 <code>1px var(--outline-var)</code> 水平线 + 居中胶囊 <code>.cmp-pill</code> 区分上下文截断边界；<code>running</code> 走 <code>--sec-cont</code> + 脉冲点，<code>failed</code> 走 <code>--err-cont</code> 高对比。</li>
+    <li><b>对账通道</b>：<code>openSup('c08-compaction')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（批准草案建议口径；默认转录由本批 #transcriptDefault 隐藏规则整层收起；对账期 <code>running</code> 脉冲点动画由 harness freeze 定格）。</li>
+    <li><b>疑虑落定（批准草案既定取舍）</b>：① 分隔行文案取批准草案样例的中文静态文案（服务端 <code>message.content</code> 的透传 vs 结构化中文格式化归 C08 产品真实接线批——草案实现即批准形态）；② 版式取「居中分隔行」——批准草案即此版式，锚点左对齐纯文本行不取。</li>
+  </ul>
+</div>
+
+<div data-note="c08-compaction-summary"><h4>C08 · 压缩上下文行（摘要展开态：<code>c08-compaction-summary</code>）</h4>
+  <ul>
+    <li><b>覆盖分支</b>：<code>message.compactSummary</code> 存在且用户展开 <code>&lt;details open&gt;</code>，下方呈现 <code>.cmp-summary-body</code> 卡片（复用 SSOT <code>.md</code> 渲染标题、无序列表与行内代码，<code>code</code> 显式保底 <code>12px</code>）。</li>
+    <li><b>状态粒度建议</b>：拆出独立展开态（同 9a C05 折叠/展开二态节奏），保证 compact 394×725 下展开的 Markdown 摘要卡能完整入镜对账而不与 running/failed 相互顶挤。</li>
+    <li><b>对账通道</b>：<code>openSup('c08-compaction-summary')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（默认转录同上由 #transcriptDefault 规则收起）。</li>
+  </ul>
+</div>
+
+<div data-note="c09-task-notification"><h4>C09 · 任务通知行（<code>c09-task-notification</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/transcript/MessageComponent.tsx:192-199</code> + <code>useChatMessages.ts:47-71, 329-350, 441-449</code>。</li>
+    <li><b>数据形状对照</b>：<code>message.isTaskNotification === true</code>，<code>taskStatus === 'completed'</code> 走绿态（<code>--tertiary</code> / <code>--tert-cont</code>），其余走琥珀态（<code>--warn</code> / <code>--warn-cont</code>）；若原始 XML 含 <code>&lt;result&gt;</code>，<code>useChatMessages</code> 会在其紧下方追加一条普通助手 Markdown 消息（本态完整演示该上下文）。</li>
+    <li><b>与 C08 的视觉区分</b>：C08 为水平居中时间线分隔带，C09 为左对齐轻量化事件条（<code>.tn-row</code>），不带头像，避免与厚重 <code>.toolcard</code> 或普通回复气泡混淆。</li>
+    <li><b>对账通道</b>：<code>openSup('c09-task-notification')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（默认转录同上由 #transcriptDefault 规则收起）。</li>
+    <li><b>疑虑落定（批准草案既定取舍）</b>：① 8px 色点旁的轻量状态文字徽标（「已完成」/「已中止」）保留——色弱可读性的批准形态；② <code>taskStatus === 'failed'</code> 沿用锚点归入琥珀态（<code>--warn</code> / <code>--warn-cont</code>），不单独分流 <code>--error</code> 红态（批准草案即此形态）。</li>
+  </ul>
+</div>
+
+<div data-note="c11-scheduled"><h4>C11 · 定时发送列表（<code>c11-scheduled</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/composer/ScheduledMessageList.tsx</code> + <code>ChatComposer.tsx:289-292</code> + <code>ScheduledMessage</code>。</li>
+    <li><b>数据形状对照</b>：仅渲染 <code>status === 'pending' || 'failed'</code>；文案逐字取自 <code>zh-CN/chat.json</code>（<code>schedule.pending</code>「将于 {{when}} 发送」、<code>schedule.failed</code>「未发送 — {{reason}}」、<code>schedule.cancel</code>「取消定时消息」、<code>schedule.dismiss</code>「关闭失败提示」）；正文单行省略，右侧关闭钮触发 <code>onCancel(id)</code>（本状态可真实点击关闭并一键恢复）。</li>
+    <li><b>复用组件族</b>：挂在 <code>.composer &gt; .comp-top</code> 内，沿用 <code>.qcard</code> 圆角与密度语汇，但以实线边框 + 图标块区分「已排程定时」与「虚线框排队」；<code>failed</code> 卡片走 <code>--err-cont</code> / <code>--on-err-cont</code> 高对比。</li>
+    <li><b>对账通道</b>：<code>openSup('c11-scheduled')</code> + <code>visibleOnly: true</code>，<code>root: '.comp-top'</code>（批准草案两个建议口径取 <code>.comp-top</code>——同 <code>l0.chat.queue</code> 既有根口径，状态本体（.sched-list 与 .qcard）全在 comp-top 内；<code>#composer</code> 备选不取：inputcard 不是状态本体）。</li>
+  </ul>
+</div>
+
+<div data-note="c11-scheduled-with-qcard"><h4>C11 · 定时发送列表 + 排队卡共存（<code>c11-scheduled-with-qcard</code>）</h4>
+  <ul>
+    <li><b>覆盖分支</b>：直接呈现任务 10 C 表「composer 上方，qcard 旁」的真实共存态——上方 <code>.sched-list</code>（实线定时卡 + 失败卡），紧下方 SSOT 既有 <code>.qcard</code>（虚线排队卡 + 转向闪电钮；sup-01 集成措施：加 <code>.sup .sup-c11-qcard</code> 由本状态放开，见 DOM 迁入段注释）。</li>
+    <li><b>状态粒度建议</b>：保留共存态便于三档（尤其 compact 412px）直观检视 <code>.comp-top</code> 叠加高度与层次区分；批准草案即 6 状态形态（Q18 的「精简为单态」选项未取）。</li>
+    <li><b>对账通道</b>：<code>openSup('c11-scheduled-with-qcard')</code> + <code>visibleOnly: true</code>，<code>root: '.comp-top'</code>（同 <code>c11-scheduled</code>）。</li>
+  </ul>
+</div>
   </div>
 </aside>
 <script>
@@ -2393,7 +3690,25 @@ var SUPS={
   'c28-wizard1':{level:2},'c28-wizard2':{level:2},
   'c18-l1':{level:1},'c18-node-menu':{level:2},'c18-search-recent':{level:2,search:true},'c18-search-content':{level:2,search:true},'c18-search-archived':{level:2,search:true},
   'c01-cli':{level:0,pane:'pane-cli'},
-  'c29-layout':{level:2}
+  'c29-layout':{level:2},
+  /* 第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（批准草案 c03-c06 的 SUPS 表逐字，2026-12-04） */
+  'c03-modellib':{level:0,pane:'pane-chat'},
+  'c03-modellib-custom-only':{level:0,pane:'pane-chat'},
+  'c04-help':{level:0,pane:'pane-chat'},
+  'c04-status':{level:0,pane:'pane-chat'},
+  'c04-models':{level:0,pane:'pane-chat'},
+  /* 第二批补稿（二）：C05 子代理面板 + C06 推理行（批准草案 c03-c06 的 SUPS 表逐字，批 10b 2026-12-05） */
+  'c05-subagent':{level:0,pane:'pane-chat'},
+  'c05-subagent-open':{level:0,pane:'pane-chat'},
+  'c06-reasoning':{level:0,pane:'pane-chat'},
+  'c06-reasoning-streaming':{level:0,pane:'pane-chat'},
+  /* 第二批补稿（三）：C07 记忆引用 + C08 压缩行 + C09 任务通知 + C11 定时列表（批准草案 c07-c11 的 SUPS 表逐字，批 10c 2026-12-05） */
+  'c07-memory-citations':{level:0,pane:'pane-chat'},
+  'c08-compaction':{level:0,pane:'pane-chat'},
+  'c08-compaction-summary':{level:0,pane:'pane-chat'},
+  'c09-task-notification':{level:0,pane:'pane-chat'},
+  'c11-scheduled':{level:0,pane:'pane-chat'},
+  'c11-scheduled-with-qcard':{level:0,pane:'pane-chat'}
 };
 function openSup(id){
   var s=SUPS[id]||{level:2};

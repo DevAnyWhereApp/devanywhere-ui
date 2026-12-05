@@ -12,6 +12,33 @@
 // 四个条件按路由互斥（canvas / project / session 各判各的），「同一时刻只会有一个补稿件状态成立」
 // 由构造保证；若未来出现两个都成立的情形，以层级更深的为准并在报告里说明（§1.1）。
 //
+// c02-picker（第 5 期任务 5.2 登记进 SupStateId）的产品成立条件是「空会话还没有模型」——依赖
+// provider/model 选择状态，随选择器逻辑接线时补进 supStateFor；第 5 期它只在固定装置经
+// override 生效（DesignFixturePage 按 URL 声明的状态名设置，c24-chat 同款）。
+//
+// c10-question / c10-elicitation（第 5 期任务 5.4 登记进 SupStateId）的产品成立条件是「会话里
+// 挂着 AskUserQuestion / MCP elicitation 的待答请求」——依赖会话运行状态，随任务 9 的接线补进
+// supStateFor；第 5 期与 c02-picker 同款，只在固定装置经 override 生效。
+//
+// c03-modellib / c03-modellib-custom-only / c04-help / c04-status / c04-models（批 10a 登记进
+// SupStateId，批准草案 C03/C04 段 2026-12-04 整体批准）的产品成立条件是「模型库 / 命令结果弹窗
+// 被打开」——依赖命令面板与 /models 的接线，随后续施工补进 supStateFor；本期与 c02-picker 同款，
+// 只在固定装置经 override 生效（对话框层壳常挂，可见性由 #canvas[data-sup] 的切片规则决定）。
+//
+// c05-subagent / c05-subagent-open / c06-reasoning / c06-reasoning-streaming（批 10b 登记进
+// SupStateId，批准草案 C05/C06 段 2026-12-04 整体批准）的产品成立条件是「转录里挂着子代理
+// 面板 / 推理（思考）行的对应形态」——依赖会话转录与 SubagentPanel / Reasoning 的接线，随后续
+// 施工补进 supStateFor；本期与 c03-/c04- 同款，只在固定装置经 override 生效（两 .sup 常挂于
+// #transcript，可见性由 #canvas[data-sup] 的切片规则决定）。
+//
+// c07-memory-citations / c08-compaction / c08-compaction-summary / c09-task-notification /
+// c11-scheduled / c11-scheduled-with-qcard（批 10c 登记进 SupStateId，批准草案 C07/C08/C09/C11
+// 段用户整体批准）的产品成立条件是「转录里挂着记忆引用 / 压缩分隔行 / 任务通知行的对应形态，
+// 或 composer 上方挂着定时发送列表（含与排队卡的共存态）」——依赖会话转录与 MemoryCitations /
+// MessageComponent / ScheduledMessageList 的接线，随后续施工补进 supStateFor；本期与
+// c03-/c04-/c05-/c06- 同款，只在固定装置经 override 生效（补稿元素常挂于 #transcript /
+// #compTop，可见性由 #canvas[data-sup] 的切片规则决定）。
+//
 // 与导航引擎的关系：引擎对「会话不存在」的深链维持 L2（修复轮 3 N2 的既定口径，nav.test.tsx
 // 钉死；数据层「查找完成且为空」的信号不存在且禁止改旧数据层）——所以产品里 c24-chat 目前只在
 // 属性上成立（L2 的 #l0 隐藏，空态看不见），可见呈现随第 5 期 5.9「会话 404」接线。固定装置的
@@ -21,7 +48,29 @@ import { useEffect } from 'react'
 import { findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { ConstellationVM } from '@/m3x/viewmodels'
 
-export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript'
+export type SupStateId =
+  | 'c24-l2'
+  | 'c24-l1'
+  | 'c24-chat'
+  | 'c24-transcript'
+  | 'c02-picker'
+  | 'c10-question'
+  | 'c10-elicitation'
+  | 'c03-modellib'
+  | 'c03-modellib-custom-only'
+  | 'c04-help'
+  | 'c04-status'
+  | 'c04-models'
+  | 'c05-subagent'
+  | 'c05-subagent-open'
+  | 'c06-reasoning'
+  | 'c06-reasoning-streaming'
+  | 'c07-memory-citations'
+  | 'c08-compaction'
+  | 'c08-compaction-summary'
+  | 'c09-task-notification'
+  | 'c11-scheduled'
+  | 'c11-scheduled-with-qcard'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

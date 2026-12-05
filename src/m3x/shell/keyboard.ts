@@ -18,6 +18,10 @@ export type KeyboardHandlers = {
    *  useCanvasActions 的 pendingDelete）必须经状态关闭——摘类会让 DOM 与状态失配（重挂载即复活、
    *  再次触发时 vdom 不变而不落类）。尚未移植的通用对话框层（第 7 期体系）届时接同一个回调。 */
   onDialogClose: () => void
+  /** Esc 链第⑥条：#indicator 的停止动作（第 5 期任务 6 登记）。show class 已由 React 状态持有
+   *  （Indicator 的 running）——有回调走回调（Esc 纪律：状态持有层走回调，摘类会失配复活）；
+   *  回调缺省（未接线的壳）维持第 3 期的摘类行为，向后兼容。 */
+  onIndicatorStop?: () => void
 }
 
 export function installKeyboard(handlers: KeyboardHandlers): () => void {
@@ -71,10 +75,12 @@ export function installKeyboard(handlers: KeyboardHandlers): () => void {
       tms.classList.remove('show')
       return
     }
-    // ⑥ #indicator.show（运行指示器，第 7 期反馈层；indStop + snack('已停止（Esc）') 随其移植）
+    // ⑥ #indicator.show（运行指示器，第 5 期任务 6）：有 onIndicatorStop 走状态回调（running 状态
+    //    持有层落类，键盘不摘——onDialogClose 同款纪律）；无回调维持摘类（第 3 期行为，向后兼容）
     const indicator = document.getElementById('indicator')
     if (indicator?.classList.contains('show')) {
-      indicator.classList.remove('show')
+      if (handlers.onIndicatorStop) handlers.onIndicatorStop()
+      else indicator.classList.remove('show')
       return
     }
     // ⑦ 气泡模式（SSOT bubbleMode()=data-bubble="1" → exitBubbles(); toCanvas(true)；exitBubbles 随任务 8）

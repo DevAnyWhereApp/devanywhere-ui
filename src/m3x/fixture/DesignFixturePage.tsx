@@ -11,10 +11,12 @@ import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
 import { useSupState } from '@/m3x/shell/supState'
-import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
+import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, type StressKind, type StressTranscriptKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, FabMenuState, ModelMenuState, RenameState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, ConfirmState, CostState, FabMenuState, ModelMenuState, RenameState, StressState, WorldState } from '@/m3x/fixture/states'
+import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
+import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -48,13 +50,24 @@ export default function DesignFixturePage() {
   const size = oneOf(q.get('size'), SIZES, 'expanded')
   const theme = oneOf(q.get('theme'), THEMES, 'spring')
   const state = q.get('state') ?? ''
-  // C24 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 → level 1、c24-chat/c24-transcript → level 0）
+  // C24 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 → level 1、c24-chat/c24-transcript → level 0；
+  // c02-picker → level 0，任务 5.2 登记；c10-question/c10-elicitation → level 0，任务 5.4 登记；
+  // c03-modellib(-custom-only) / c04-help|status|models → level 0 pane-chat，批 10a 登记；
+  // c05-subagent(-open) / c06-reasoning(-streaming) → level 0 pane-chat，批 10b 登记；
+  // c07-/c08-/c09-/c11- → level 0 pane-chat，批 10c 登记）
   const level: ZoomLevel =
     state.startsWith('l1.') || state === 'c24-l1' ? 1
-    : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' ? 0
+    : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c02-picker'
+      || state === 'c10-question' || state === 'c10-elicitation'
+      || state.startsWith('c03-') || state.startsWith('c04-')
+      || state.startsWith('c05-') || state.startsWith('c06-')
+      || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-') ? 0
     : 2
-  // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50
+  // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
+  // 任务 5.9 的转录压力档（l0.chat-stress）用独立白名单（几何 stress.spec 全档迭代 world 档，
+  // 转录档不进 geometry——两份白名单分开，扩其一时不动另一份）。
   const kind = oneOf<StressKind>(q.get('kind'), STRESS_KINDS, 'sessions50')
+  const tKind = oneOf<StressTranscriptKind>(q.get('kind'), STRESS_TRANSCRIPT_KINDS, 'msgs500')
 
   const demoConstellations = useFixtureConstellations()
   // C24 状态的构造星座列表（补充说明 §1.3：固定装置里用构造好的星座列表实现，不手写 class 冒充）：
@@ -135,6 +148,33 @@ export default function DesignFixturePage() {
       drivenRef.current = state
       nav.openNode(node.id, { instant: true })
     }
+    // c02-picker（任务 5.2）：SUPS 表 level 0——openNode 走到 L0 稳定态，C02 选择器入口由
+    // ChatState 渲染（data-sup 由 useSupState 的 override 按 URL 声明的状态名设置）。
+    if (state === 'c02-picker') {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+    }
+    // c10-question / c10-elicitation（任务 5.4）：SUPS 表 level 0——同 c02-picker 走 openNode
+    // 稳定态，qpanel 面板由 ChatPanelState 渲染（data-sup 走 override）。
+    if (state === 'c10-question' || state === 'c10-elicitation') {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+    }
+    // c05-subagent(-open) / c06-reasoning(-streaming)（批 10b）与 c07-/c08-/c09-（批 10c）：SUPS 表
+    // level 0——同 c10-* 走 openNode 稳定态，转录内补稿由 ChatSupplementsState 渲染（data-sup 走
+    // override）。c11-scheduled(-with-qcard)（批 10c）：同 level 0，composer 上方补稿由
+    // ChatScheduledState 渲染（data-sup 走 override）。
+    if (state.startsWith('c05-') || state.startsWith('c06-')
+      || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')) {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+    }
   }, [state, constellations, nav])
 
   // 补稿件状态属性（任务 8）：对 C24 状态由成立条件算出（c24-chat 用 URL 声明的状态名 override，
@@ -143,10 +183,35 @@ export default function DesignFixturePage() {
     projects: constellations,
     route: nav.route,
     pane: nav.pane,
-    override: state === 'c24-chat' ? 'c24-chat' : undefined,
+    // c02-picker（任务 5.2）：产品的「空会话无模型」成立条件随选择器逻辑接线（fixture 演示
+    // 与 c24-chat 同款，走 URL 声明的状态名 override）。c10-*（任务 5.4）同款：产品成立条件
+    // 随任务 9 的会话接线，本期 override。c03-/c04-（批 10a）同款：产品成立条件随命令面板
+    // 与模型库的接线，本期 override。c05-/c06-（批 10b）同款：产品成立条件随转录内
+    // SubagentPanel / Reasoning 的接线，本期 override。c07-/c08-/c09-/c11-（批 10c）同款：
+    // 产品成立条件随 MemoryCitations / MessageComponent / ScheduledMessageList 的接线，本期 override。
+    override: state === 'c24-chat' ? 'c24-chat'
+      : state === 'c02-picker' ? 'c02-picker'
+      : state === 'c10-question' || state === 'c10-elicitation'
+        || state === 'c03-modellib' || state === 'c03-modellib-custom-only'
+        || state === 'c04-help' || state === 'c04-status' || state === 'c04-models'
+        || state === 'c05-subagent' || state === 'c05-subagent-open'
+        || state === 'c06-reasoning' || state === 'c06-reasoning-streaming'
+        || state === 'c07-memory-citations' || state === 'c08-compaction' || state === 'c08-compaction-summary'
+        || state === 'c09-task-notification' || state === 'c11-scheduled' || state === 'c11-scheduled-with-qcard' ? state
+      : undefined,
   })
 
   const sel = trailOf(constellations, nav.route)
+  // L0 trail 文本的 sticky（任务 9，App.tsx 的 l1Sticky 同款先例）：SSOT 的 #trailProj/#trailNode
+  // 只在 openNode 时写入（L2213-2215），openProject / trail 返回都不清空——原型里退场层的 trail
+  // 文本保留。按 route 派生会在 L0 退场帧里当场清空（W4 L0-L1-trail1 @0 定格实测：两侧 trail
+  // 文本一空一留，0.135% 集中在顶栏 trail 行）——固化最后一次 openNode 写入的值（渲染期受守卫的
+  // setState，l1Sticky 同款；只在会话路由（trailNode 非空）时更新，openProject 不碰它）。
+  const [l0TrailSticky, setL0TrailSticky] = useState<{ proj: string; node: string }>({ proj: '', node: '' })
+  if (sel.trailNode && (sel.trailProj !== l0TrailSticky.proj || sel.trailNode !== l0TrailSticky.node)) {
+    setL0TrailSticky({ proj: sel.trailProj, node: sel.trailNode })
+  }
+  const l0Trail = sel.trailNode ? { proj: sel.trailProj, node: sel.trailNode } : l0TrailSticky
   // L1 的内容项目：与产品入口同款 sticky（App.tsx 同注，含 React Compiler 规避的说明）——
   // SSOT renderL1 的产出路由离开后不清，trail2 退场过渡里会话列要随 #l1 一起淡出。
   const [l1Sticky, setL1Sticky] = useState<ConstellationVM | null>(null)
@@ -169,8 +234,10 @@ export default function DesignFixturePage() {
           比对根隔离后这些都进不了截图。 */}
       <div id="l2">
         {/* l2.node-menu：与世界态同一份演示世界（比对根是第一个节点，任务 5）；l2.fab-menu：
-            FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。 */}
-        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state.startsWith('l0.') ? <WorldState /> : null}
+            FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。c02-picker
+            （任务 5.2）与 l0.* 同款：L0 的引擎动作（openNode 的 zfocus / origin 基准）指向 #world，
+            没有它导航引擎整体不动作。 */}
+        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-') ? <WorldState /> : null}
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
@@ -216,8 +283,67 @@ export default function DesignFixturePage() {
       {/* L0 沉浸层的壳（任务 7，SSOT L1159-1174）：ImmersiveLayer = 顶栏 trail + .l0-panes 六个容器，
           pane 显隐由引擎的 setPane 驱动；menu-model 状态的 composer 那一段放进真实的 #pane-chat
           （补充说明 §1.4，不再自带手写的 #l0）。 */}
-      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode}>
+      <ImmersiveLayer pane={nav.pane} projName={l0Trail.proj} nodeName={l0Trail.node}>
         {state === 'l0.chat.menu-model' && <ModelMenuState />}
+        {/* 任务 5.2 的转录演示：真实 ChatPane 挂进 #pane-chat（chatDemo 数据 / c02-picker 为空）。
+            l0.chat* 走引擎 openNode 后由 states.ts 的 interact 呈现瞬态，不手写 class 冒充。
+            l0.chat.tool-open（任务 5.3）：同一份 chatDemo，开合由 parity interact 两侧同段点按。
+            l0.chat.menu-slash / l0.chat.menu-perm（任务 5.7）：同一 ChatState——真实 Composer 的
+            #slashMenu/#permMenu 由两侧同段 interact 呈现展开态（menu-model 既有写法）。
+            l0.chat.menu-sched（任务 5.7 脚手架替换）：批 4 该状态用的 QueueDemoComposer splitbtn
+            脚手架位由真实 Composer 直出同态（SplitSend 同以 SCHEDULE_CHOICES 渲染，DOM 与脚手架
+            逐字同构——chatComposer.test ① 手抄对账覆盖），比对根 .anchor:has(#sbArrow) 换真身。 */}
+        {(state === 'l0.chat' || state === 'l0.chat.hover-actions' || state === 'l0.chat.copied' || state === 'l0.chat.tool-open'
+          || state === 'l0.chat.menu-slash' || state === 'l0.chat.menu-perm' || state === 'l0.chat.menu-sched') && (
+          <ChatState />
+        )}
+        {/* 任务 5.9 的登记接线点（zoom-frames W4 L0 两条序列转正）：l2.world 的固定装置全程挂
+            ChatState——zoom-frames 经 window.__m3xNav 走 openProject/openNode/trail，L0 帧里
+            #pane-chat 两侧 = SSOT 演示转录 vs chatDemo（任务 2 已对齐的同一 DOM）。常挂不随路由
+            卸载：L0→L1 退场过渡（0–720ms）里 #l0 仍带 .show 在淡出，SSOT 侧 pane 内容静态在
+            DOM，App 侧此刻卸载会出空面板帧差。#l0 的 display 由切片管（无 .show 即整层隐藏），
+            L2/L1 帧里挂着的 ChatState 不进像素；parity 的 l2.world 状态（比对根 #world、
+            #l0 隐藏）零影响。 */}
+        {state === 'l2.world' && <ChatState />}
+        {/* c02-picker（任务 5.2 登记）：C02 选择器入口 + 空转录（data-sup 走 override）。
+            任务 5.7 恢复：本分支在 f4d903e（任务 5.4 的 perm/C10 分支落位）时被连带删去，
+            c02-picker 的 App 侧自此只剩 L0 壳（parity W1 首差「元素 #21 SSOT: chatScroll / App: <无>」，
+            基点 e531643 复测 12 例同签名失败）；此处按 27f540f 原文一行原样恢复，composer 随
+            ChatState 换真实 ChatDemoComposer（DOM 与 sup-01 静态移植逐字同构）。 */}
+        {state === 'c02-picker' && <ChatState empty />}
+        {/* 任务 5.4 的权限卡演示：comp-top 挂 PermCard（visible + pop，SSOT showPerm 之后的稳定态），
+            转录照常（root 是 .comp-top，不参与比对但保持同构）。 */}
+        {state === 'l0.chat.perm' && <ChatPermState />}
+        {/* 任务 5.5 的排队/转向/附件三态：同一份 QueueDemoComposer（comp-top 演示位；splitbtn 段
+            在 menu-sched 换真身后只作这三态的同构背景，不在比对根内），
+            瞬态由 states.ts 的 interact 两侧同段驱动（queue 加 .show / steer 点 #qSteer → onSteer 回调
+            渲染 SteerCard / attach 置 display:flex）。 */}
+        {(state === 'l0.chat.queue' || state === 'l0.chat.steer' || state === 'l0.chat.attach') && (
+          <ChatQueueState />
+        )}
+        {/* 任务 5.6 的思考指示器：#pane-chat 里 chat-scroll 之后、composer 之前（SSOT L1258 同位），
+            钉帧演示态（morph 关、受控 seconds=0）；逐相位定格见 thinking-frames.spec.ts。 */}
+        {state === 'l0.chat.thinking' && <ChatThinkingState />}
+        {/* 任务 5.9 的压力转录装置（l0.chat-stress，固定装置专用不入产品）：三档数据由
+            makeStressTranscript 直出（kind 查询参数选档，独立白名单）；判据是渲染冒烟 +
+            滚动到底/回顶不抛错（chatStress.test.tsx），不进 parity/geometry 登记。 */}
+        {state === 'l0.chat-stress' && <ChatStressTranscriptState kind={tKind} />}
+        {/* 任务 5.4 的 C10 两面板（补稿）：面板 .sup 常挂、可见性由 data-sup 的切片规则决定
+            （sup-01 同机制），data-sup 走上面的 override；composer 同挂但被规则隐藏。 */}
+        {(state === 'c10-question' || state === 'c10-elicitation') && <ChatPanelState />}
+        {/* 批 10b 的 C05 子代理面板与 C06 推理行 + 批 10c 的 C07 记忆引用 / C08 压缩行 / C09 任务通知
+            （c05-subagent(-open) / c06-reasoning(-streaming) / c07-memory-citations / c08-compaction(-summary) /
+            c09-task-notification）：真实 #transcript 壳内常挂五个转录补稿组件（sup-01 迁入段同位，
+            各状态分支同挂），可见性与分支由 data-sup（上面的 override）的切片规则放出；默认转录
+            #transcriptDefault 空占位、由同一规则收起（states.tsx ChatSupplementsState 注释）。组件 DOM
+            由 chatSupplements.test 对 sup-01 迁入段手抄逐树钉死；比对根 = #transcript（states.ts
+            批 10b/10c 段注释）。 */}
+        {(state.startsWith('c05-') || state.startsWith('c06-')
+          || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-')) && <ChatSupplementsState />}
+        {/* 批 10c 的 C11 定时发送列表（c11-scheduled(-with-qcard)）：composer 上方补稿常挂于真实
+            .comp-top（sup-01 迁入段同位同序），默认转录保留作上下文（批准草案注释）——真实 ChatPane
+            + chatDemo（l0.chat.queue 同款），比对根 = .comp-top（states.ts 批 10c 段注释）。 */}
+        {state.startsWith('c11-') && <ChatScheduledState />}
         {/* C24 的 L0 内容（任务 8）：两个空态块 + 演示 composer（states.tsx 的对账载体）；「返回画布」
             接导航引擎（补充说明 §1.2 的 toCanvas(false)）。 */}
         {(state === 'c24-chat' || state === 'c24-transcript') && (
@@ -240,6 +366,17 @@ export default function DesignFixturePage() {
       {state === 'ov.confirm' && <ConfirmState />}
       {/* C30 会话重命名对话框（补稿件 sup-02，CP4 裁定③后半句）：与 ov.confirm 同款在壳外直出。 */}
       {state === 'c30-rename' && <RenameState />}
+      {/* 任务 5.8 的 /cost 对话框（ov.cost）：App 侧开态直接挂出（ConfirmState 同款——React
+          状态持有，不手写 class 冒充）；比对面 .dlg 的 DOM 由 CostDialog 直出（chatMsgActions.test
+          的手抄对账覆盖）。 */}
+      {state === 'ov.cost' && <CostState />}
+      {/* 批 10a 的 C03 模型库（c03-modellib / c03-modellib-custom-only）与 C04 命令结果三屏
+          （c04-help / c04-status / c04-models）：层壳常挂、零开合状态，可见性与分支由 data-sup
+          （上面的 override）的切片规则放出（sup-01 同机制）；对话框是 #canvas 直接子级
+          （sup-01 迁入段同位），比对根 = 各 .dlg。组件 DOM 由 chatSupplements.test 对批准草案
+          手抄逐树钉死。 */}
+      {(state === 'c03-modellib' || state === 'c03-modellib-custom-only') && <ModelLibrarySup />}
+      {(state === 'c04-help' || state === 'c04-status' || state === 'c04-models') && <CommandResultSup />}
     </CanvasRoot>
   )
 }

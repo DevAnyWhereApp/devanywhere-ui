@@ -9,6 +9,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { Composer } from '@/m3x/chat/composer/Composer'
+import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { Dock } from '@/m3x/shell/Dock'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
@@ -264,7 +266,7 @@ test('Esc 链 ⑤：#tmSearch.show → 摘 show（tmSearchHide 的等价类操�
   expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
-test('Esc 链 ⑥：#indicator.show → 摘 show（indStop + snack 随第 7 期反馈层）', () => {
+test('Esc 链 ⑥：#indicator.show → 无 onIndicatorStop 的壳维持第 3 期的摘类行为（snack 反馈随第 7 期）', () => {
   const spies = makeSpies()
   installWith(spies)
   mountChain('0')
@@ -328,6 +330,86 @@ test('Esc 链 ⑩：层级 1 → toCanvas({instant:false})', () => {
   document.querySelector('#l1')!.classList.remove('show')
   pressEsc()
   expect(spies.toCanvas.mock.calls).toStrictEqual([[{ instant: false }]])
+})
+
+// ---------------- Esc 链复审（任务 9 Step 6）：①④⑥⑨ 的真实组件形态补例 ----------------
+// 十条的顺序判定是纯 DOM 查询（不依赖 React），既有用例用手摆的链层钉顺序；这里把第 5 期接进
+// 真实壳的四条用真实组件再钉一遍（composer 菜单 / #dlgCost / indicator 回调 / composer 焦点）。
+
+/** 把真实组件渲染进带 data-level 的画布壳里（键盘链的 DOM 判定要读 #canvas）。 */
+const mountIntoCanvas = (level: '0' | '2', ui: React.ReactNode) => {
+  const host = document.createElement('div')
+  document.body.innerHTML = `<div id="canvas" data-level="${level}"></div>`
+  document.querySelector('#canvas')!.appendChild(host)
+  return render(ui, { container: host })
+}
+
+test('Esc ①（composer 菜单）：真实 Composer 的斜杠菜单 .open 被关，层级回调不动（不加层退）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountIntoCanvas('0', <Composer />)
+  fireEvent.click(document.querySelector('#btnSlash')!)
+  expect(document.querySelector('#slashMenu')!.classList.contains('open'), '前置：菜单开着').toBe(true)
+  pressEsc()
+  expect(document.querySelector('#slashMenu')!.classList.contains('open'), '① 命中：菜单被关').toBe(false)
+  expect(document.querySelector('#btnSlash')!.getAttribute('aria-expanded'), '① 只摘菜单类：aria 归状态持有层/再点时归位').toBe('true')
+  expect(spies.backToL1.mock.calls.length, '不加层退').toBe(0)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
+})
+
+// 与真实壳同形的 #dlgCost 持有者：costOpen 在 M3xWorkspace（对话框祖先），onDialogClose 先关
+// 最上层 .dialog-layer.open（任务 8 泛化：#dlgCost 树中位于 #dlgConfirm 之后）。
+const StateHeldCost = ({ onDialogClose }: { onDialogClose: () => void }) => {
+  const [open, setOpen] = useState(true)
+  useEffect(() => {
+    uninstall?.()
+    uninstall = installKeyboard({
+      onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop,
+      onDialogClose: () => { onDialogClose(); setOpen(false) },
+    })
+    return () => { uninstall?.(); uninstall = null }
+  }, [onDialogClose])
+  return <CostDialog open={open} onClose={() => setOpen(false)} />
+}
+
+test('Esc ④（#dlgCost）：经状态关闭——onDialogClose 被调、重渲染不复活、关后再 Esc 不重复派发', async () => {
+  const onDialogClose = vi.fn()
+  const h = render(<StateHeldCost onDialogClose={onDialogClose} />)
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '前置：对话框开着').toBe(true)
+  await act(async () => { pressEsc() })
+  expect(onDialogClose.mock.calls.length, '④ 派发给状态关闭回调').toBe(1)
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '对话框关闭').toBe(false)
+  await act(async () => { h.rerender(<StateHeldCost onDialogClose={onDialogClose} />) })
+  expect(document.querySelector('#dlgCost')!.classList.contains('open'), '重渲染不复活').toBe(false)
+  await act(async () => { pressEsc() })
+  expect(onDialogClose.mock.calls.length, '关后再 Esc：链上无可关层，不重复派发').toBe(1)
+})
+
+test('Esc ⑥（有 onIndicatorStop）：走状态回调、键盘不摘类（chatIndicator 两路径的链级同款）', () => {
+  const onIndicatorStop = vi.fn()
+  const spies = { ...makeSpies(), onIndicatorStop }
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['⑥'])
+  pressEsc()
+  expect(onIndicatorStop.mock.calls.length, '⑥ 派发给状态回调').toBe(1)
+  expect(document.querySelector('#indicator')!.classList.contains('show'), '类留给状态持有层（摘类会失配复活）').toBe(true)
+})
+
+test('Esc ⑨：焦点在 composer 的 #ta 里也照常退层（composer 键盘四条不吞 Esc）', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  closeOnly(CHAIN_BEFORE['⑨'])
+  const host = document.createElement('div')
+  document.querySelector('#canvas')!.appendChild(host)
+  render(<Composer />, { container: host })
+  const ta = document.querySelector('#ta') as HTMLTextAreaElement
+  ta.focus()
+  expect(document.activeElement, '前置：焦点在 composer 输入框').toBe(ta)
+  pressEsc()
+  expect(spies.backToL1.mock.calls.length, '⑨ 命中：L0 退层不受 composer 焦点影响').toBe(1)
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
 // ---------------- ImmersiveLayer：#l0 的壳容器（SSOT L1159-1174） ----------------

@@ -27,6 +27,24 @@ const EXPECTED: Array<[string, string, string | null]> = [
   ['c18-search-archived', SUP01_URL, '.sup-sv-archived'],
   ['c01-cli', SUP01_URL, '#trailNodeCli'],
   ['c29-layout', SUP01_URL, '.constellation.sup[data-proj="sup0"]'],
+  // 第二批补稿（一）（批 10a 迁移，2026-12-04 批准）：C03 模型库 + C04 命令结果弹窗。
+  ['c03-modellib', SUP01_URL, '#dlgModelLib .dlg'],
+  ['c03-modellib-custom-only', SUP01_URL, '#dlgModelLib .dlg'],
+  ['c04-help', SUP01_URL, '#dlgCmdHelp .dlg'],
+  ['c04-status', SUP01_URL, '#dlgCmdStatus .dlg'],
+  ['c04-models', SUP01_URL, '#dlgCmdModels .dlg'],
+  // 第二批补稿（二）（批 10b 迁移，2026-12-04 批准）：C05 子代理面板 + C06 推理行。
+  ['c05-subagent', SUP01_URL, '.sup-c05-collapsed'],
+  ['c05-subagent-open', SUP01_URL, '.sup-c05-open'],
+  ['c06-reasoning', SUP01_URL, '.sup-c06-done'],
+  ['c06-reasoning-streaming', SUP01_URL, '.sup-c06-stream'],
+  // 第二批补稿（三）（批 10c 迁移，用户整体批准）：C07 记忆引用 + C08 压缩行 + C09 任务通知 + C11 定时列表。
+  ['c07-memory-citations', SUP01_URL, '.sup-c07'],
+  ['c08-compaction', SUP01_URL, '.sup-c08-states'],
+  ['c08-compaction-summary', SUP01_URL, '.sup-c08-summary'],
+  ['c09-task-notification', SUP01_URL, '.sup-c09'],
+  ['c11-scheduled', SUP01_URL, '.sup-c11-only'],
+  ['c11-scheduled-with-qcard', SUP01_URL, '.sup-c11-with-q'],
   // 第二批（CP4）：sup-02 的 C30 会话重命名。零新增 CSS，特征 = 对话框本体（全由 SSOT 基元合成）。
   ['c30-rename', SUP02_URL, '#dlgRename .dlg'],
 ];

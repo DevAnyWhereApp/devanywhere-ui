@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
 
 import { test } from 'vitest';
-import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
-import { buildSyntaxTheme } from '@/modules/chat/utils/syntaxHighlightTheme';
+import {
+  SSOT_SYNTAX_SHEETS,
+  buildSyntaxTheme,
+} from '@/modules/chat/utils/syntaxHighlightTheme';
 import type { PrismStyleSheet } from '@/modules/chat/utils/syntaxHighlightTheme';
 
 /**
- * The variable theme must be a lossless re-encoding of the two Prism themes:
- * resolving its variables with the `:root` block has to reproduce oneLight
- * exactly, and with the `.dark` block oneDark exactly. Otherwise the toggle
- * would be fast but the colours would drift.
+ * The variable theme must be a lossless re-encoding of the two SSOT-derived
+ * theme sheets: resolving its variables with the `:root` block has to reproduce
+ * the light sheet exactly, and with the `.dark` block the dark sheet exactly.
+ * (任务 5.1 起两套输入表从 SSOT 代码令牌派生——令牌引用打头、prism 值兜底；映射表与
+ * 注入内容的专项断言在 src/m3x/tests/chatSyntaxTheme.test.ts。)
  */
 
 const parseDeclarations = (css: string, blockSelector: string): Map<string, string> => {
@@ -54,16 +57,16 @@ const resolve = (
   return resolved;
 };
 
-const theme = buildSyntaxTheme(oneLight as PrismStyleSheet, oneDark as PrismStyleSheet);
+const theme = buildSyntaxTheme(SSOT_SYNTAX_SHEETS.light, SSOT_SYNTAX_SHEETS.dark);
 
-test('the light variables reproduce oneLight exactly', () => {
+test('the light variables reproduce the SSOT-derived light sheet exactly', () => {
   const resolved = resolve(theme.style, parseDeclarations(theme.css, ':root'));
-  assert.deepEqual(resolved, oneLight);
+  assert.deepEqual(resolved, SSOT_SYNTAX_SHEETS.light);
 });
 
-test('the dark variables reproduce oneDark exactly', () => {
+test('the dark variables reproduce the SSOT-derived dark sheet exactly', () => {
   const resolved = resolve(theme.style, parseDeclarations(theme.css, '\\.dark'));
-  assert.deepEqual(resolved, oneDark);
+  assert.deepEqual(resolved, SSOT_SYNTAX_SHEETS.dark);
 });
 
 test('no theme-dependent value is left as a literal colour', () => {
@@ -71,8 +74,8 @@ test('no theme-dependent value is left as a literal colour', () => {
   // swapped again, which is what re-tokenized every block on a theme toggle.
   for (const [selector, rule] of Object.entries(theme.style)) {
     for (const [property, value] of Object.entries(rule)) {
-      const lightValue = (oneLight as PrismStyleSheet)[selector]?.[property];
-      const darkValue = (oneDark as PrismStyleSheet)[selector]?.[property];
+      const lightValue = SSOT_SYNTAX_SHEETS.light[selector]?.[property];
+      const darkValue = SSOT_SYNTAX_SHEETS.dark[selector]?.[property];
       if (lightValue === darkValue) {
         continue;
       }
@@ -90,7 +93,7 @@ test('properties shared by both themes stay literal instead of becoming variable
   const codeRule = theme.style['code[class*="language-"]'];
   assert.ok(codeRule.fontFamily);
   assert.ok(
-    !codeRule.fontFamily.startsWith('var('),
+    !codeRule.fontFamily.startsWith('var(--cc-syntax-'),
     'identical values must not be turned into variables',
   );
 });
@@ -98,4 +101,18 @@ test('properties shared by both themes stay literal instead of becoming variable
 test('theme-dependent colours are emitted as variables', () => {
   const preRule = theme.style['pre[class*="language-"]'];
   assert.match(preRule.background, /^var\(--cc-syntax-\d+\)$/);
+});
+
+test('every chat code colour reads an SSOT token reference (prism value only as fallback)', () => {
+  // 任务 5.1：令牌引用打头——m3x 作用域由 SSOT 令牌给色，prism 兜底只在旧壳生效。
+  for (const sheet of [SSOT_SYNTAX_SHEETS.light, SSOT_SYNTAX_SHEETS.dark]) {
+    for (const rule of Object.values(sheet)) {
+      if (rule.color !== undefined) {
+        assert.match(rule.color, /^var\(--(secondary|tertiary|on-surface-var|on-surface|font-mono)\b/);
+      }
+      if (rule.background !== undefined) {
+        assert.match(rule.background, /^var\(--(surf-cont|surf-high|font-mono)\b/);
+      }
+    }
+  }
 });

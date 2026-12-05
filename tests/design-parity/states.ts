@@ -37,19 +37,24 @@ export const STATES: ParityState[] = [
     // "展开"由两侧执行的同一段 interact 直接加 .open 来呈现，保证两侧在同一瞬间处于同一展开态——
     // .menu.open 的样式是设计稿自己定义的。（CP2 执行期核实：SSOT 的通用 anchor 绑定其实已能点 chip 开合，
     // 旧注"设计稿没有绑触发脚本"是误判，登记表 PROP-003 有更正；interact 仍用直接加 .open，避免依赖点击时序。）
+    // w3Blocked.medium 已解除（任务 5.7 解除，2026-12-02 实测）：真实 comp-tools 两侧同构后
+    // （固定装置 ModelMenuState 挂整条工具条，fixture/states.tsx ChatDemoComposer），模型 chip
+    // 两侧横向位置一致，medium 档裁剪区一致。
     id: 'l0.chat.menu-model', sizes: ['expanded', 'medium', 'compact'], root: '.comp-tools .anchor:has(#modelChip)',
     designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
     interact: "document.querySelector('#modelMenu').classList.add('open'); document.querySelector('#modelChip').setAttribute('aria-expanded', 'true');",
-    w3Blocked: {
-      // 固定装置的工具条里目前只有这一个 chip，它落在行首（设计稿里它前面还有斜杠 / 附件 / Token / 权限四个 chip，靠右）；
-      // medium 档下两侧的 chip 与菜单横向位置不同，裁剪区不一致。整条工具条随第 5 期的 composer 进来后解除。
-      medium: '工具条的其余 chip 尚未移植（任务 5.7），模型 chip 两侧横向位置不同，裁剪区不一致',
-    },
   },
   {
     // 删除确认对话框（SSOT L1671–1678）。只比 .dlg：遮罩是半透明的，它背后是尚未移植的画布内容。
     id: 'ov.confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgConfirm .dlg',
     designSetup: "openDlg('#dlgConfirm');",
+  },
+  {
+    // /cost 对话框（SSOT L1715–1726，任务 5.8）。同 ov.confirm 只比 .dlg（遮罩背后未移植）。
+    // App 侧固定装置 CostState 直接挂 open（ConfirmState 同款：开态由 React 状态持有，
+    // 不手写 class 冒充；Esc ④ 走 onDialogClose 的状态关闭）。
+    id: 'ov.cost', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCost .dlg',
+    designSetup: "openDlg('#dlgCost');",
   },
   {
     // 星座世界（renderWorld 的移植）。init() 启动即 renderWorld（SSOT L2895-2896），harness 的
@@ -194,5 +199,246 @@ export const STATES: ParityState[] = [
     designUrl: SUP02_URL,
     designSetup: "openSup('c30-rename'); const st=document.createElement('style'); st.textContent='body{font-family:var(--font-ui);background:#1d1a17;color:var(--on-surface);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}#canvas{--frame-r:16px;--cw:min(1280px,100%);position:relative;width:var(--cw);height:100%;overflow:hidden;border-radius:var(--frame-r)}#canvas[data-size=\"medium\"]{--cw:min(760px,100%)}#canvas[data-size=\"compact\"]{--cw:min(412px,100%);--frame-r:40px;border:9px solid #14100d}#canvas[data-size=\"compact\"] .dialog-layer{padding:0}#canvas[data-size=\"compact\"] .dlg:not(.wide){width:calc(100% - 28px);max-height:calc(100% - 40px);border-radius:var(--sh-xl)}'; document.head.appendChild(st);",
     visibleOnly: true,
+  },
+  // ---------------- 第 5 期转录行（任务 5.2）：SSOT 演示转录 L1181–1253 经真实渲染路径 ----------------
+  // App 一侧由固定装置经导航引擎走到「openNode(…, instant) 之后」的稳定态（l0.shell 同款），
+  // #pane-chat 挂真实 ChatPane（chatDemo 数据）。对账证明的是渲染路径：msg-user / .md /
+  // msg-actions / 工具卡全部由组件在真实管线下产出 SSOT 的 DOM（不等的残留登记 interact 归一）。
+  {
+    id: 'l0.chat', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+  },
+  {
+    // hover 瞬态（Review Focus 5）：.u-actions / .msg-actions 两侧用同一段 interact 定格
+    // （强制 opacity 1，同 l2.node-menu 用 interact 呈现展开态的既有做法）。
+    id: 'l0.chat.hover-actions', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelectorAll('.u-actions,.msg-actions').forEach(function(a){a.style.opacity='1';});",
+  },
+  {
+    // 复制反馈（裁定①）：SSOT 侧「已复制」反馈是 snack（ov.snackbar 第 7 期才建，不在 #transcript
+    // 根内）；App 侧 copied 态按钮的反馈驱动随任务 5.8 收口——本期两侧各自定格自己的反馈、只比
+    // #transcript 根。interact 的反馈段（同串两侧执行）：真点第一枚 data-copy=md（App 侧经
+    // MsgActions 的 copied 态驱动、SSOT 侧出 snack）；随后把按钮的 copied 形态（title/aria 文案
+    // = SSOT snack 文案逐字、icon use href=#i-check）两侧归一到同值——App 侧 copied 已发时是
+    // 同值 no-op，剪贴板不可写时兜底归一（thinking 态的钉帧同款做法）。
+    id: 'l0.chat.copied', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelectorAll('.u-actions,.msg-actions').forEach(function(a){a.style.opacity='1';}); document.querySelector('[data-copy=\"md\"]').click(); var b=document.querySelector('[data-copy=\"md\"]'); b.setAttribute('title','已复制 Markdown'); b.setAttribute('aria-label','已复制 Markdown'); var u=b.querySelector('use'); if(u)u.setAttribute('href','#i-check');",
+  },
+  {
+    // C02 空会话的模型 / Provider 选择器（补稿 CP2 批准；任务 5.2 的入口结构）。visibleOnly +
+    // 整画布 + 归一集同 c24-chat 既有状态（DEV-012 文案 / #l0 origin / .comp-tools 基线），任务 9
+    // 接线后复核。
+    id: 'c02-picker', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c02-picker');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    exempt: ['DEV-012'],
+  },
+  {
+    // 工具卡开合（任务 5.3）：两侧同段 interact 点第一个卡的 tc-head——SSOT 的通用 data-toggle
+    // 绑定（bindTranscript L2426–2431）已能开（PROP-003 同款核实），App 侧 MsgAi 的 class-即-状态
+    // 点按同语义。固定装置同一份 chatDemo（DesignFixturePage 的 ChatState 登记），呈现第一个
+    // Read 卡的 tc-body（tc-cmd + tc-out）与 chev 旋转。
+    id: 'l0.chat.tool-open', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#transcript .toolcard .tc-head').click();",
+  },
+  // ---------------- 第 5 期权限卡与 C10 两面板（任务 5.4） ----------------
+  {
+    // 权限横幅（SSOT #permPending L1263–1273）。设计侧 designSetup 调全局 showPerm()（L2505：
+    // display:block + pop class）呈现；App 侧无 interact——固定装置的 ChatPermState 直接挂出
+    // 同构 comp-top（PermCard visible + pop，其余 comp-top 孩子照 C24DemoComposer 逐字保留）。
+    // W1 对 .comp-top 全子树（含隐藏元素与内联样式）逐元素比对。
+    id: 'l0.chat.perm', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true); showPerm();',
+  },
+  {
+    // C10 两面板（补稿 CP2 批准）。visibleOnly + 整画布 + 归一集同 c02-picker 既有状态：
+    // DEV-012 文案 / #l0 origin / .comp-tools 基线。子计划 Step 5 片段未写归一集，但整画布
+    // 对账的 L0 壳与 c02-picker 同构（bubbleDemoBtn 文案与 #l0 内联 origin 不归一必红），
+    // 照既有口径补，登记进报告「超出计划字面」。面板 .sup 常挂于 #pane-chat（composer 之前），
+    // 可见性由 data-sup 切片规则决定（App 侧 override 设同名属性，sup-01 同机制）。
+    // interact 末尾的 transcriptDefault 解包归一（批 10b 追加，两侧同段）：sup-01 的默认转录
+    // 自批 10b 起包进 #transcriptDefault.tx-default 容器（C05/C06 隐藏规则的载体）——整画布
+    // 对账会看到这个新容器而 App 侧 ChatPane 转录没有；同段 interact 把设计侧解包回本批之前
+    // 的基线树（App 侧无该元素，guard no-op），c10 的 W1/W2/W3 与批 10a 全量基线完全一致
+    // （DEV-014「补稿基线漂移经 interact 归一回基线」同口径，登记进 lane5-report-batch10b.md）。
+    id: 'c10-question', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c10-question');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var w=document.getElementById('transcriptDefault'); if(w&&w.parentNode){var tr=w.parentNode; while(w.firstChild)tr.insertBefore(w.firstChild,w); tr.removeChild(w);}",
+    exempt: ['DEV-012'],
+  },
+  {
+    // 同 c10-question。
+    id: 'c10-elicitation', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c10-elicitation');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var w=document.getElementById('transcriptDefault'); if(w&&w.parentNode){var tr=w.parentNode; while(w.firstChild)tr.insertBefore(w.firstChild,w); tr.removeChild(w);}",
+    exempt: ['DEV-012'],
+  },
+  // ---------------- 第 5 期排队/转向/附件/定时（任务 5.5）：瞬态一律两侧同段 interact 定格（Review Focus 5） ----------------
+  // App 一侧的 comp-top 支架照 l0.chat.perm 的先例（PermDemoComposer 同款：隐藏孩子进 W1 骨架必须
+  // 逐字在场），见 fixture/states.tsx 的 ChatQueueState。四个瞬态（.show / steer-card / 内联 display /
+  // .menu.open）都由两侧执行的同一段 interact 呈现，不手写 class 冒充稳定态（l2.node-menu 同款）。
+  {
+    // 排队卡（SSOT L1262 + L2494/L2533 的 .show class-即-状态）：interact 两侧同段加 .show。
+    id: 'l0.chat.queue', root: '.comp-top', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#qcard').classList.add('show');",
+  },
+  {
+    // 转向卡（SSOT L2540–2545 的 qSteer handler：摘 qcard.show + 往 #steerArea 注入 .steer-card）：
+    // 两侧同段真实 click——设计侧走 SSOT 既有 handler，App 侧走 QueueCard 的 onSteer 回调（组件零
+    // 内部状态，由 fixture 本地 state 渲染 SteerCard）。设计侧 handler 的 1.5s 读达改写与 3.4s 淡出
+    // 定时器在 harness freeze 里被清（App 侧接线无定时器），两侧停在 qc-msg='发送中…' 的同刻稳定态。
+    // 批 4 评审 P3-2（墙钟裕量加固）：interact 末尾在同一次同步求值里清扫定时器（freeze 的同一
+    // 枚举惯用法）并把 qc-msg 钉回「发送中…」——interact 与 freeze 之间的墙钟一旦超过 1.5s，
+    // 设计侧的改写定时器已把文案换掉而 freeze 还没跑；清扫+钉回让设计侧在同刻稳定态免疫墙钟。
+    id: 'l0.chat.steer', root: '.comp-top', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#qSteer').click(); for(var i=window.setTimeout(function(){},0);i>0;i--)clearTimeout(i); var q=document.querySelector('#steerArea .steer-card .qc-msg'); if(q)q.textContent='发送中…';",
+  },
+  {
+    // 附件行（SSOT L1276 + L2552 的内联 display:flex）：interact 两侧同段置 display。
+    id: 'l0.chat.attach', root: '.comp-top', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.getElementById('attRow').style.display='flex';",
+  },
+  {
+    // 定时菜单（SSOT L1287–1291；菜单本体随任务 5.7 的 splitbtn，本态只钉四档 mi 的数据语义）：
+    // 两侧同段开 .open + aria-expanded——menu-model 既有写法（states.ts 头部注释同款）。菜单本体在
+    // 固定装置的 ChatQueueState 里逐字在场（C24DemoComposer 的 splitbtn 段同款，SCHEDULE_CHOICES 数据）。
+    id: 'l0.chat.menu-sched', root: '.comp-tools .anchor:has(#sbArrow)', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#sbArrow').setAttribute('aria-expanded','true'); document.querySelector('#schedMenu').classList.add('open');",
+  },
+  // ---------------- 第 5 期 Composer 全套（任务 5.7）：斜杠 / 权限两菜单（同 menu-model 既有写法） ----------------
+  // 两侧同段 interact 呈现展开态；App 侧的菜单本体在真实 Composer（fixture ChatState）里。
+  {
+    // 斜杠命令菜单（SSOT L1296–1311：btnSlash + slashMenu 12 项）。
+    id: 'l0.chat.menu-slash', root: '.comp-tools .anchor:has(#btnSlash)', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#btnSlash').setAttribute('aria-expanded','true'); document.querySelector('#slashMenu').classList.add('open');",
+  },
+  {
+    // 权限模式菜单（SSOT L1329–1336：permChip + permMenu data-mode 四项）。
+    id: 'l0.chat.menu-perm', root: '.comp-tools .anchor:has(#permChip)', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: 'openNode(PROJECTS[0].sessions[0], PROJECTS[0], true);',
+    interact: "document.querySelector('#permChip').setAttribute('aria-expanded','true'); document.querySelector('#permMenu').classList.add('open');",
+  },
+  // ---------------- 第 5 期思考指示器（任务 5.6）：morph 是 rAF 驱动的 JS 循环，不在
+  // document.getAnimations() 里——两侧同串地把 path 钉在 morphMount 的静态菱形（同 morph.test 的
+  // 移植算法），计时文本钉 0s；shimmer（CSS 无限动画）由 harness freeze 定格 0 相位。逐相位定格
+  // （t ∈ {0,¼,½,¾,1}×460ms）在 thinking-frames.spec.ts（W4 定格帧判据）。App 侧无循环/无表可停：
+  // 同段 interact 里的 clearInterval 与 M.running 在 App 侧是 no-op（同值归一，DEV-012 同款做法）。
+  {
+    id: 'l0.chat.thinking', root: '#indicator', sizes: ['expanded', 'medium', 'compact'],
+    designSetup: "openNode(PROJECTS[0].sessions[0], PROJECTS[0], true); indStart('正在思考…');",
+    interact: "window.M&&(window.M.running=false); window.ind&&window.ind.timer&&clearInterval(window.ind.timer); var ti=document.getElementById('indTime'); ti.textContent='0s'; var pp=document.querySelector('#indicator .morph-ind path'); pp.setAttribute('d','M12 2.6 21.4 12 12 21.4 2.6 12Z');",
+  },
+  // ---------------- 第二批补稿（一）（批 10a；批准草案 C03/C04 段 2026-12-04 整体批准，sup-01 迁入段为事实源） ----------------
+  // 对话框态：root 取各 .dlg（遮罩与背后的设计侧 L0 演示转录 / App 侧空层不比；ov.confirm/ov.cost 同口径）。
+  // visibleOnly：.dlg 内的两状态分支（display:none 的另一半）不参与比对（任务 8 既有口径）。
+  // App 侧：固定装置常挂 ModelLibrarySup / CommandResultSup（组件零开合状态，DOM 两分支同挂），
+  // data-sup 走 URL 声明的状态名 override（c02-picker/c10-* 同款）。无 interact：比对根内没有需要
+  // 归一的元素（c02-picker 那套整画布归一集——bubbleDemoBtn/#l0 origin/.comp-tools——都不在 .dlg 里）。
+  {
+    // C03 常规态：添加表单 + 行内删确认 + 内置只读（ml-mode-add / ml-only-off / ml-builtins-list / ml-custom-row-confirm）。
+    id: 'c03-modellib', sizes: ['expanded', 'medium', 'compact'], root: '#dlgModelLib .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c03-modellib');", visibleOnly: true,
+  },
+  {
+    // C03 仅我的模型 + 编辑态：编辑表单 + 内置隐藏提示（ml-mode-edit / ml-only-on / ml-builtins-hidden / ml-custom-row-plain）。
+    id: 'c03-modellib-custom-only', sizes: ['expanded', 'medium', 'compact'], root: '#dlgModelLib .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c03-modellib-custom-only');", visibleOnly: true,
+  },
+  {
+    // C04 /help：命令搜索 + 语法侧栏。
+    id: 'c04-help', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCmdHelp .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c04-help');", visibleOnly: true,
+  },
+  {
+    // C04 /status：运行时健康横幅 + 8 项指标。
+    id: 'c04-status', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCmdStatus .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c04-status');", visibleOnly: true,
+  },
+  {
+    // C04 /models：当前模型条 + 搜索 + 模型网格。
+    id: 'c04-models', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCmdModels .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c04-models');", visibleOnly: true,
+  },
+  // ---------------- 第二批补稿（二）（批 10b；批准草案 C05/C06 段 2026-12-04 整体批准，sup-01 迁入段为事实源） ----------------
+  // 转录态：root 取 #transcript（批准草案 data-note 的建议口径——四个状态里默认转录由迁入段
+  // 的 #transcriptDefault 隐藏规则整层收起，比对根内只剩状态本体；整画布 #canvas 不取：稿架
+  // chrome（tb-nav 等）不进切片、两侧不齐）。visibleOnly：三个隐藏 .sup 与隐藏的
+  // #transcriptDefault 不参与比对（任务 8 既有口径）。
+  // App 侧：固定装置在真实 #transcript 壳里常挂 SubagentSup / ReasoningSup（组件零开合状态，
+  // 两状态分支同挂），data-sup 走 URL 声明的状态名 override（c03-/c04- 同款）；App 侧的
+  // #transcriptDefault 是空占位（隐藏后无可见内容，与设计侧隐藏后的可见集相同）。无 interact：
+  // 比对根内没有需要归一的元素（hidden wrapper 两侧都不可见）。
+  {
+    // C05 折叠四态：running / completed+nickname / failed / stopped 四张卡同挂。
+    id: 'c05-subagent', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c05-subagent');", visibleOnly: true,
+  },
+  {
+    // C05 展开时间线：model + 任务 + 嵌套工具卡 + 旁白 + 分页 + 截断提示 + 结果。
+    id: 'c05-subagent-open', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c05-subagent-open');", visibleOnly: true,
+  },
+  {
+    // C06 稳态：独立思考展开含复制（路径 A）+ 回答前置折叠（路径 B）。
+    id: 'c06-reasoning', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c06-reasoning');", visibleOnly: true,
+  },
+  {
+    // C06 流式思考中：自动展开 + shimmer + caret（动效由 freeze 定格）。
+    id: 'c06-reasoning-streaming', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c06-reasoning-streaming');", visibleOnly: true,
+  },
+  // ---------------- 第二批补稿（三）（批 10c；批准草案 C07/C08/C09/C11 段用户整体批准，sup-01 迁入段为事实源） ----------------
+  // 转录态（C07/C08/C09）：root 取 #transcript（批准草案 data-note 的建议口径——三个状态里默认
+  // 转录由迁入段的 #transcriptDefault 隐藏规则整层收起，比对根内只剩状态本体；整画布 #canvas 不取：
+  // 稿架 chrome（tb-nav 等）不进切片、两侧不齐——批 10b 同款论证）。visibleOnly：其余隐藏 .sup 与
+  // 隐藏的 #transcriptDefault 不参与比对（任务 8 既有口径）。
+  // App 侧：固定装置在真实 #transcript 壳里常挂五个转录补稿组件（批 10b 的 SubagentSup/ReasoningSup
+  // + 本批 MemoryCitationsSup/CompactionSup/TaskNotificationSup，组件零开合状态），data-sup 走 URL
+  // 声明的状态名 override（c05-/c06- 同款）；无 interact（比对根内没有需要归一的元素）。
+  {
+    // C07 记忆引用：普通回复下展开态（3 条：有 note / 无 note / 长路径折行）+ 计划卡下折叠态（1 条）。
+    id: 'c07-memory-citations', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c07-memory-citations');", visibleOnly: true,
+  },
+  {
+    // C08 压缩分隔行三态：done+折叠摘要 / running 脉冲（sdot 动画由 freeze 定格）/ failed 高对比。
+    id: 'c08-compaction', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c08-compaction');", visibleOnly: true,
+  },
+  {
+    // C08 摘要展开态：done 分隔行 + <details open> 展开完整 Markdown 摘要卡（含 strong/ul/code）。
+    id: 'c08-compaction-summary', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c08-compaction-summary');", visibleOnly: true,
+  },
+  {
+    // C09 任务通知行：completed 绿态 + 紧随其后的普通助手结果消息 + 非 completed 琥珀态。
+    id: 'c09-task-notification', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c09-task-notification');", visibleOnly: true,
+  },
+  // composer 上方堆叠态（C11）：root 取 .comp-top（批准草案两个建议口径取 .comp-top——同
+  // l0.chat.queue 既有根口径，状态本体（.sched-list 与 .qcard）全在 comp-top 内；#composer 备选
+  // 不取：inputcard 不是状态本体）。visibleOnly：隐藏的另一半 .sched-list、.qcard（非 withq 态）、
+  // permcard 与 attRow 不参与比对。C11 保留默认转录作上下文（批准草案注释），转录不入比对根。
+  // App 侧：固定装置 ChatScheduledState = 真实 ChatPane（chatDemo 转录语境）+ ScheduledDemoComposer
+  // （comp-top 孩子序照 sup-01 迁入段：steer-slot → 两 .sched-list → sup 化 #qcard → permcard → attRow）。
+  {
+    // C11 定时列表：pending×2（含长文案省略）+ failed×1。
+    id: 'c11-scheduled', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
+    designUrl: SUP01_URL, designSetup: "openSup('c11-scheduled');", visibleOnly: true,
+  },
+  {
+    // C11 定时列表 + SSOT .qcard 共存堆叠（sup-01 集成措施：既有 #qcard 加 .sup .sup-c11-qcard，
+    // 仅本状态放开——全枚举受影响状态见 lane5-report-batch10c.md「集成措施」节）。
+    id: 'c11-scheduled-with-qcard', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
+    designUrl: SUP01_URL, designSetup: "openSup('c11-scheduled-with-qcard');", visibleOnly: true,
   },
 ];

@@ -4,7 +4,6 @@ import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { useTranslation } from 'react-i18next';
 
 import { MermaidDiagram } from '@/modules/code-editor';
@@ -13,8 +12,7 @@ import { normalizeInlineCodeFences } from '@/modules/chat/utils/chatFormatting';
 import { copyTextToClipboard } from '@/shared/utils';
 import { SyntaxHighlighter } from '@/shared/syntaxHighlighter';
 import { usePaletteOps } from '@/modules/command-palette';
-import { buildSyntaxTheme } from '@/modules/chat/utils/syntaxHighlightTheme';
-import type { PrismStyleSheet } from '@/modules/chat/utils/syntaxHighlightTheme';
+import { SSOT_SYNTAX_SHEETS, buildSyntaxTheme } from '@/modules/chat/utils/syntaxHighlightTheme';
 
 type MarkdownProps = {
   children: React.ReactNode;
@@ -205,8 +203,12 @@ const CodeBlock = ({ node: _node, className, children, forceBlock, ...props }: C
  * One style object for both themes: switching between the two Prism objects
  * re-tokenized every mounted code block, so the theme-dependent values are CSS
  * variables and the toggle is a style recalculation instead.
+ *
+ * 任务 5.1：主题内容从 SSOT 代码令牌派生——两套输入表由 syntaxHighlightTheme 的
+ * PRISM_TO_SSOT 映射表产出（令牌引用打头、prism 值兜底），注入机制（cc-syntax-theme
+ * 元素 id）不变。
  */
-const syntaxTheme = buildSyntaxTheme(oneLight as PrismStyleSheet, oneDark as PrismStyleSheet);
+const syntaxTheme = buildSyntaxTheme(SSOT_SYNTAX_SHEETS.light, SSOT_SYNTAX_SHEETS.dark);
 
 // The `:root`/`.dark` declarations backing syntaxTheme.style. Injected once
 // because the values are derived from the Prism theme objects at runtime and so
