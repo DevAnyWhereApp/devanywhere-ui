@@ -83,10 +83,14 @@ function WorkspaceMain({
   // real project files before opening them in the in-app editor.
   const resolvedFileOpen = useFileOpenResolver(selectedProject, handleFileOpen);
 
+  // 任务 7.5（统一反馈）跟随：handleFileOpen 的 boolean 契约变为 Promise<boolean>
+  // （丢弃确认改走 requestConfirm）。这里只在「确实打开」时切到 files 页，拒绝（false）不切。
   const openFile = useCallback((filePath: string) => {
-    if (handleFileOpen(filePath)) {
-      setActiveTab('files');
-    }
+    void handleFileOpen(filePath).then((opened) => {
+      if (opened) {
+        setActiveTab('files');
+      }
+    });
   }, [handleFileOpen, setActiveTab]);
 
   // Opens the editor side panel in place, keeping the current tab (e.g. chat).

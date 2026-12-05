@@ -82,6 +82,21 @@ export const normalizeDecorations = (page: Page) =>
       el.style.animationDelay = '0s';
       el.style.animationDuration = '6s';
     });
+    // DEV-030 / DEV-031（C18 任务 8a）：星座头的 const-star / const-menu-anchor 与节点菜单的
+    // 「归档」项（data-nact=archive）是 App 按 sup-01 补齐的新元素，SSOT 基线没有。W4 定格帧比的是
+    // 运动呈现（拖动 / 悬停 / 缩放的过渡相位），星座头新元素本身的 DOM 与像素由 c18-l1 /
+    // c18-node-menu 状态对账（states.ts l2.world 的 interact 用同一选择器把它们归一到无）——W4 三
+    // 套件走 harness 的 openAppSide 路径，没有人移除它们。批 8a-1 归因证据（报告
+    // lane7-report-batch8a1.md）：两枚 32×32 元素即使 opacity:0 不直接出像素，也把 .const-head 撑宽
+    // 80px（32+8gap+32+8gap；实测三星座 head 宽度两侧差恒为 +80），position:absolute;right:16px 的
+    // .const-halo 锚在变宽的头上整体右移 80px——帧差就是三处光环双影（1,307px ≈ 全帧 78%，
+    // 0.147–0.160%）；「标签省略」（label 宽两侧同值 192.9/189.8/187.4、name scrollW=clientW）与
+    // 「按钮显形」（const-star opacity:0）两种机制实测不成立。对照探针在触发前移除两元素，占比
+    // 0.160% → 0.035%（残差 = SSOT 舞台圆角楔形 0.023% + 节点「N 条」字位微移 0.013%，皆批 7
+    // 既有、亚门槛）。两侧同段移除归一到无（SSOT 侧无匹配 = no-op），不放宽任何门槛。
+    document
+      .querySelectorAll('#world .const-star, #world .const-menu-anchor, #world [data-nact=archive]')
+      .forEach((el) => el.remove());
   });
 
 // #canvas 的内容框（SSOT 一侧扣掉稿架画框的边框，App 一侧 #canvas 占满视口），同 harness.openDesign 的取法

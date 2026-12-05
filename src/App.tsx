@@ -7,7 +7,9 @@ import { AuthProvider, ProtectedRoute } from '@/modules/auth';
 import { WebSocketProvider } from '@/shared/context/WebSocketContext';
 import { PluginsProvider } from '@/modules/plugins';
 import { ProjectWorkspaceRoute } from '@/modules/project-workspace';
+import { FeedbackHost } from '@/m3x/overlays/feedback';
 import { i18n } from '@/modules/i18n';
+import '@/legacy-feedback.css';
 
 const DEPLOYMENT_ASSET_DIRECTORIES = new Set(['assets', 'static', 'icons', 'images']);
 
@@ -123,6 +125,12 @@ export default function App() {
                   </Routes>
                 </Router>
               </ProtectedRoute>
+              {/* 任务 7.5（统一反馈）两壳并存裁定：旧壳根挂 FeedbackHost，src/modules 里替换后的
+                  requestConfirm / showSnackbar 在旧壳运行时经它呈现；外包 .legacy-feedback-host 并置于
+                  ProtectedRoute 之后，由 legacy-feedback.css 提供 fixed 定位与高于工作区及旧壳弹窗的层叠。 */}
+              <div className="legacy-feedback-host">
+                <FeedbackHost />
+              </div>
             </PluginsProvider>
           </WebSocketProvider>
         </AuthProvider>

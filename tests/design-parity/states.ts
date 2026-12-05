@@ -50,6 +50,20 @@ export const STATES: ParityState[] = [
     designSetup: "openDlg('#dlgConfirm');",
   },
   {
+    // 新建 worktree 对话框（SSOT L1685–1698，第 7 期任务 1 的首个消费者）。固定装置先以 SSOT 直录的
+    // 静态 WorktreeState 占位对账（§7.5 任务 7.3 落地 WorktreeDialog 真组件后接管）。只比 .dlg：
+    // scrim 半透明，背后是画布内容（ov.confirm 同款口径）。
+    id: 'ov.worktree', sizes: ['expanded', 'medium', 'compact'], root: '#dlgWorktree .dlg',
+    designSetup: "openDlg('#dlgWorktree');",
+  },
+  {
+    // Issue 详情对话框（SSOT L1702–1711，第 7 期任务 3）。设计侧是静态稿（#214 / Open / refactor /
+    // 两评论已烙在标记里，openDlg 只摘层类）；App 侧 fixture 喂同值演示数据（states.tsx IssueState）。
+    // 只比 .dlg：scrim 半透明，背后是画布内容（ov.confirm 同款口径）。
+    id: 'ov.issue', sizes: ['expanded', 'medium', 'compact'], root: '#dlgIssue .dlg',
+    designSetup: "openDlg('#dlgIssue');",
+  },
+  {
     // /cost 对话框（SSOT L1715–1726，任务 5.8）。同 ov.confirm 只比 .dlg（遮罩背后未移植）。
     // App 侧固定装置 CostState 直接挂 open（ConfirmState 同款：开态由 React 状态持有，
     // 不手写 class 冒充；Esc ④ 走 onDialogClose 的状态关闭）。
@@ -62,14 +76,24 @@ export const STATES: ParityState[] = [
     // #l2 的文档流，expanded 档 #world 的盒子从顶栏之下开始）。
     // medium 档 #world 本就 display:none（SSOT L206，让位轨道视图，两侧一致）：isolateRoot 对
     // 全隐藏的根回退整幅内容框，两侧都是全透明截图，W3 记 0。
+    // DEV-030（C18 任务 8a）：星座头多 const-star / const-menu-anchor（项目菜单）——SSOT 基线的
+    // 星座头没有这两个元素，App 按 sup-01（CP2 已批准的补稿）逐字补齐。root '#world' 同时含
+    // 节点子树，DEV-031 的「归档」菜单项也在比对里——interact 在两侧把这两类元素归一到无
+    //（SSOT 侧无匹配为 no-op；App 侧移除）——与 c24-l2 的轨道行归一同一既有做法，不改 SSOT、
+    // 不改补稿件；新元素本身的 DOM 由 c18-node-menu / c18-l1 的新状态对账。
     id: 'l2.world', sizes: ['expanded', 'medium', 'compact'], root: '#world',
+    interact: "document.querySelectorAll('#world .const-star,#world .const-menu-anchor,#world [data-nact=archive]').forEach(function(el){el.remove();});",
+    exempt: ['DEV-030', 'DEV-031'],
   },
   {
     // 第一个节点的展开菜单（SSOT bindNode L1938-1966，任务 5）。SSOT 无打开菜单的全局函数，
     // 两侧用同一段 interact 呈现展开态（与 l0.chat.menu-model 同款写法，states.ts 既有注释）。
+    // DEV-031（C18 任务 8a）：菜单多「归档」项（data-nact=archive，位置照 sup-01 在分隔线之上）——
+    // interact 在两侧把该项归一到无（SSOT 侧 no-op），五动作本体由 c18-node-menu 状态对账。
     id: 'l2.node-menu', sizes: ['expanded', 'medium', 'compact'],
     root: '#world .node:first-of-type',   // 第一个节点的菜单
-    interact: "const n=document.querySelector('#world .node'); n.querySelector('.node-more').setAttribute('aria-expanded','true'); n.querySelector('[data-nodemenu]').classList.add('open');",
+    interact: "const n=document.querySelector('#world .node'); n.querySelector('.node-more').setAttribute('aria-expanded','true'); n.querySelector('[data-nodemenu]').classList.add('open'); document.querySelectorAll('#world [data-nact=archive]').forEach(function(el){el.remove();});",
+    exempt: ['DEV-031'],
   },
   {
     // FAB Menu 展开（SSOT L1128-1135 + bindFab L2283-2292，任务 5）。同上：interact 直接开。
@@ -530,9 +554,8 @@ export const STATES: ParityState[] = [
   // 更新时间降序）、#dlgIssue 收起。App 侧固定装置（fixture/states.tsx 的 BoardState）用演示模式
   // 直出同一份字面量；交互行为（过滤/排序/方向/刷新/Load 流程/Issue 对话框三字段回填，L2693-2718）
   // 是动态路径，不进静态对账——由 src/m3x/tests/boardPane.test.tsx 钉住。
-  // 落位裁定（batch5 简报）：ov.issue 由本批在 states.ts 单注册；#dlgIssue 的最小对话框落
-  // src/m3x/tools/board/IssueDialog.tsx（不进 overlays/**——该目录归 p7；p7 的 7.1/7.3 进来后
-  // 由集成者并轨迁文件）。
+  // ov.issue 已按控制者裁定归 p7 车道（overlays/IssueDialog.tsx + IssueState 装置；p6 原登记条目
+  // 删除，tools/board 最小版的并轨见合并报告 C）——本节只保留 l0.board / l0.board.loading。
   {
     id: 'l0.board', sizes: ['expanded', 'medium', 'compact'], root: '#pane-board',
     designSetup: "openTool('board', PROJECTS[0]);",
@@ -544,12 +567,6 @@ export const STATES: ParityState[] = [
     designSetup: "openTool('board', PROJECTS[0]);",
     interact: "document.getElementById('ghLoadBar').classList.add('show'); document.getElementById('ghLoad').disabled = true;",
   },
-  {
-    // Issue 详情对话框（SSOT L1702-1712）。只比 .dlg：遮罩是半透明的（ov.confirm 同款口径）；
-    // 固定装置经 BoardState 的 demo.issueOpen 直出 .open（designSetup 的 openDlg 同态）。
-    id: 'ov.issue', sizes: ['expanded', 'medium', 'compact'], root: '#dlgIssue .dlg',
-    designSetup: "openTool('board', PROJECTS[0]); openDlg('#dlgIssue');",
-  },
   // ---------------- 第 6 期任务 6：Project Stats（SSOT L1502-1523，root=#pane-stats，DEC-10） ----------------
   // SSOT 初始态：.statswrap 的 t-title/t-body-s 副标题 + 三 .stat-card 示意值 + 五 .hbar-row 内联
   // width 逐值 + 两组 .list-row。App 侧固定装置（fixture/states.tsx 的 StatsState）用演示模式直出
@@ -558,5 +575,111 @@ export const STATES: ParityState[] = [
   {
     id: 'l0.stats', sizes: ['expanded', 'medium', 'compact'], root: '#pane-stats',
     designSetup: "openTool('stats', PROJECTS[0]);",
+  },
+  // ---------------- 设置 8 分区（第 7 期任务 2；SSOT L1567–1672 的 #dlgSettingsLayer） ----------------
+  // 只比 .dlg：scrim 半透明，背后是画布内容（ov.confirm 同款口径）。designSetup 两行——先开再切节
+  //（子计划任务 2 Step 5 原文）；缺省节即 agents（SSOT L1580 静态初始态），其余七节经 nav 点按切换。
+  // 八个状态的 id 后缀与 SSOT 的 data-sec 值一致（fixture 按它选 SettingsDialog 的 demo 分区）。
+  {
+    id: 'ov.settings.agents', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: 'openSettings();',
+  },
+  {
+    id: 'ov.settings.appear', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"appear\"]').click();",
+  },
+  {
+    id: 'ov.settings.git', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"git\"]').click();",
+  },
+  {
+    id: 'ov.settings.api', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"api\"]').click();",
+  },
+  {
+    id: 'ov.settings.notif', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"notif\"]').click();",
+  },
+  {
+    id: 'ov.settings.remote', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"remote\"]').click();",
+  },
+  {
+    id: 'ov.settings.security', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"security\"]').click();",
+  },
+  {
+    id: 'ov.settings.about', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"about\"]').click();",
+  },
+  {
+    // 统一反馈 snackbar（第 7 期任务 4 = §7.5 任务 7.5，SSOT L1743 / snack() L1889）。设计侧
+    // designSetup 调 SSOT 的 snack() 加 .show；App 侧固定装置走真实 FeedbackHost + showSnackbar
+    // （states.tsx SnackbarState，文案同值）。2600ms 自动退场的计时由 freeze 统一清掉，两侧一致。
+    id: 'ov.snackbar', sizes: ['expanded', 'medium', 'compact'], root: '#snackbar',
+    designSetup: "snack('已新建「新会话 · 第 1 号」');",
+  },
+  {
+    // 登录屏（第 7 期任务 5 = §7.5 任务 7.4，SSOT L1731–1741 的 #scrLogin）。
+    // #scrLogin 为 position:absolute;inset:0;z-index:210，铺满整张画布；designSetup 调 SSOT openScr('login')。
+    id: 'ov.login', sizes: ['expanded', 'medium', 'compact'], root: '#scrLogin',
+    designSetup: "openScr('login');",
+  },
+  {
+    // C21 首账户初始化（第 7 期任务 5 = §7.5 任务 7.4，补稿 sup-01 L2210–2220）。
+    // root 用 '#scrLogin'（同 ov.login；#scrLogin 铺满整张画布，W3 截完整画布像素）：sup-01 在
+    // data-sup="c21-setup" 下只切出 #scrLogin/.login-card.sup、不隐藏背后被 z-index:210 完全遮挡的
+    // #l2（且 #l2 含任务 8 C18 的 const-star/const-more/archive 标记），而产品 AuthGate 在 needsSetup
+    // 态不挂载工作区；visibleOnly:true 跳过 sup-01 内被隐藏的 .login-card:not(.sup)，无需任何 interact。
+    id: 'c21-setup', sizes: ['expanded', 'medium', 'compact'], root: '#scrLogin',
+    designUrl: SUP01_URL, designSetup: "openSup('c21-setup');", visibleOnly: true,
+  },
+  // ---------------- C28 新建项目向导（第 7 期任务 6；补稿 sup-01 L2223–2252 的 #dlgWizard） ----------------
+  // 只比 .dlg（scrim 半透明，与 ov.worktree/ov.settings.* 同款口径）；visibleOnly:true 跳过补稿内另一屏的
+  // display:none 元素（c28-wizard1 下隐藏 .wz-2/.wz-acts-2，c28-wizard2 下隐藏 .wz-1/.wz-acts-1）。
+  {
+    id: 'c28-wizard1', sizes: ['expanded', 'medium', 'compact'], root: '#dlgWizard .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c28-wizard1');", visibleOnly: true,
+  },
+  {
+    id: 'c28-wizard2', sizes: ['expanded', 'medium', 'compact'], root: '#dlgWizard .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c28-wizard2');", visibleOnly: true,
+  },
+  {
+    // ⌘K 空间搜索（第 7 期任务 7 = §7.5 任务 7.7，SSOT L1557–1564 的 #searchview）。
+    // #searchview 为 position:absolute;inset:0;z-index:120 的整画布覆盖层（背景自带 color-mix +
+    // backdrop-filter，隔离后两侧同样以自身绘制的像素比对）。designSetup 调 SSOT 的
+    // togglePalette(true)（开时清空输入 + 跑一次空过滤 + 聚焦 #svInput，L2841–2846——所以对账态
+    // 每个条目都带 style="display:flex"）；App 侧固定装置由 PaletteState 以 open 挂载（open 状态在
+    // App/固定装置的持有方，同一行为），providers 喂 SSOT 同值演示数据（含 Git / 文件 / 提交）。
+    id: 'ov.palette', sizes: ['expanded', 'medium', 'compact'], root: '#searchview',
+    designSetup: 'togglePalette(true);',
+  },
+  // ---------------- C18 会话管理前半（任务 8a；事实源 = design-X1-412-sup-01 的 c18 段，CP2 批准） ----------------
+  // visibleOnly 与 c24/c21/c28 同口径：补稿件的静态演示后台不参与比对。data-sup 由固定装置经
+  // useSupState override 如实写入（演示状态，产品成立条件随后续施工补进——supState.ts 注）。
+  {
+    // L1 的会话筛选与归档卡（sup-01 c18-l1：sess-filters 四胶囊 + 2 张归档卡）。root '#l1'
+    // 不透明整层；level 1 下 #l2 visibility:hidden（#world 的星座头两元素不参与比对）。
+    // App 侧固定装置走导航引擎 openProject（l1.project 同款纪律）+ ProjectLayer 的
+    // archivedSessions prop 喂 sup-01 同值演示卡（DesignFixturePage 的 C18_DEMO_ARCHIVED）。
+    // interact 同 c24-l1：sup-01 的 #l1 静态标记带手摆 transform-origin（8% 27.7359%），
+    // openSup 只切类不动它；两侧归一到产品的 50% 40%（App 侧同值写 = no-op）。
+    id: 'c18-l1', sizes: ['expanded', 'medium', 'compact'], root: '#l1',
+    designUrl: SUP01_URL, designSetup: "openSup('c18-l1');", visibleOnly: true,
+    interact: "document.getElementById('l1').style.transformOrigin='50% 40%';",
+  },
+  {
+    // 第一个节点的展开菜单（sup-01 c18-node-menu：四动作 + 归档五动作）。菜单的放出由
+    // #canvas[data-sup] 的切片规则承担（display:block + menuin 动画，freeze 推到终态——两侧同机制）；
+    // root 与 l2.node-menu 同款取法。世界用与 l2.node-menu 同一份演示世界（WorldState）。
+    // interact 归一一处（两侧同段执行，App 侧同值为等值写、设计侧同值 no-op）：sup-01 的节点
+    // 微漂时长是静态烙在标记里的（8.7s / -2.3s），App 侧按 WorldState 的种子随机现取——把两侧
+    // 第一个节点的 animation-duration/delay 归一到补稿字面量（l2.preview-ring 归 left/top、
+    // c24-chat 归 transform-origin 的同一既有做法，不改补稿件）。
+    id: 'c18-node-menu', sizes: ['expanded', 'medium', 'compact'],
+    root: '#world .constellation:first-of-type .node:first-of-type',
+    designUrl: SUP01_URL, designSetup: "openSup('c18-node-menu');", visibleOnly: true,
+    interact: "const n=document.querySelector('#world .constellation:first-of-type .node:first-of-type'); n.style.animationDuration='8.7s'; n.style.animationDelay='-2.3s';",
   },
 ];

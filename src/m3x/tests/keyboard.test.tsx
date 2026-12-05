@@ -29,6 +29,8 @@ type EscSpies = KeyboardHandlers & {
   toCanvas: ReturnType<typeof vi.fn>
   backToL1: ReturnType<typeof vi.fn>
   onDialogClose: ReturnType<typeof vi.fn>
+  onPaletteClose: ReturnType<typeof vi.fn>
+  onScrLoginEsc: ReturnType<typeof vi.fn>
 }
 
 const makeSpies = (): EscSpies => ({
@@ -39,6 +41,8 @@ const makeSpies = (): EscSpies => ({
   toCanvas: vi.fn(),
   backToL1: vi.fn(),
   onDialogClose: vi.fn(),
+  onPaletteClose: vi.fn(),
+  onScrLoginEsc: vi.fn(),
 })
 
 let uninstall: (() => void) | null = null
@@ -84,7 +88,7 @@ const expectUntouched = (except: ReadonlyArray<string>) => {
 
 // ---------------- 快捷键 ----------------
 
-test('⌘K：preventDefault + onPalette（⌘K 面板第 7 期，这里只到占位回调）', () => {
+test('⌘K：preventDefault + onPalette（第 7 期起接 App 的 togglePalette：open 状态开面板）', () => {
   const spies = makeSpies()
   installWith(spies)
   const e = press({ key: 'k', metaKey: true })
@@ -178,15 +182,20 @@ test('Esc 链 ②：.fabmenu.open → 全关，.menu 已空才轮到它', () => 
   expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
-test('Esc 链 ③：#searchview.open → 关（⌘K 面板第 7 期，现在查得到就按 SSOT 处理）', () => {
+test('Esc 链 ③：#searchview.open → 交给 onPaletteClose（⌘K 面板 open 状态在 React，键盘链不再摘类、不再下探）', () => {
   const spies = makeSpies()
   installWith(spies)
   mountChain('0')
   closeOnly(CHAIN_BEFORE['③'])
   pressEsc()
-  expect(document.querySelector('#searchview')!.classList.contains('open')).toBe(false)
+  expect(spies.onPaletteClose.mock.calls.length, '第③条派发给状态关闭回调，恰一次').toBe(1)
+  // 类不由键盘摘：持有它的 React 状态在重渲染时落到 DOM（App 里 = togglePalette(false) → open=false；
+  // 同 Esc ④ 的教训——摘类会让 DOM 与状态失配，重挂载即复活）
+  expect(document.querySelector('#searchview')!.classList.contains('open'), '键盘链不摘类').toBe(true)
   expectUntouched([...CHAIN_BEFORE['③'], '#searchview'])
+  expect(spies.onDialogClose.mock.calls.length, '③ 命中即返回，④ 及之后不轮到').toBe(0)
   expect(spies.toCanvas.mock.calls.length).toBe(0)
+  expect(spies.backToL1.mock.calls.length).toBe(0)
 })
 
 test('Esc 链 ④：.dialog-layer.open → 交给 onDialogClose（状态持有的对话框经状态关闭，键盘不再摘类）', () => {
@@ -204,18 +213,19 @@ test('Esc 链 ④：.dialog-layer.open → 交给 onDialogClose（状态持有�
 
 // 与真实壳同形的对话框持有者：状态在持有者组件里（App 里是 useCanvasActions 的 pendingDelete →
 // confirmOpen，位于 M3xWorkspace——对话框的祖先，不随对话框重挂载），ConfirmDialog 只是叶子；
-// dialogKey 变化可以单独重挂载对话框子树。键盘的 onDialogClose 接到状态关闭（App 里是
-// canvas.cancelDelete）。
-const StateHeldConfirm = ({ onDialogClose, dialogKey }: { onDialogClose: () => void; dialogKey: string }) => {
+// dialogKey 变化可以单独重挂载对话框子树。第 7 期任务 1 起对话框由 DialogLayer 承载：Esc 有两条
+// 通道——DialogLayer 的 document capture 先行（stopPropagation）并经 onCancel 状态关闭；keyboard
+// 链④的 onDialogClose（App 里 = closeTopmost 落空 → canvas.cancelDelete）只在容器没接住时兜底。
+const StateHeldConfirm = ({ onCancel, dialogKey }: { onCancel: () => void; dialogKey: string }) => {
   const [open, setOpen] = useState(true)
   useEffect(() => {
     uninstall?.()
     uninstall = installKeyboard({
       onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
-      onDialogClose: () => { onDialogClose(); setOpen(false) },
+      onDialogClose: noop, onPaletteClose: noop, onScrLoginEsc: noop,
     })
     return () => { uninstall?.(); uninstall = null }
-  }, [onDialogClose])
+  }, [])
   return (
     <ConfirmDialog
       key={dialogKey}
@@ -227,34 +237,35 @@ const StateHeldConfirm = ({ onDialogClose, dialogKey }: { onDialogClose: () => v
       body="会话及其历史将从画布移除，此操作不可撤销。"
       cancelLabel="取消"
       confirmLabel="永久删除"
-      onCancel={() => setOpen(false)}
+      onCancel={() => { onCancel(); setOpen(false) }}
       onConfirm={() => {}}
     />
   )
 }
 
-test('Esc 链 ④（React 持有的 #dlgConfirm）：经状态关闭——onDialogClose 被调，重渲染/重挂载都不复活', async () => {
-  const onDialogClose = vi.fn()
-  const h = render(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="a" />)
+test('Esc 链 ④（React 持有的 #dlgConfirm，DialogLayer 承载）：capture 通道经状态关闭恰一次——键盘链收不到，重渲染/重挂载都不复活', async () => {
+  const onCancel = vi.fn()
+  const h = render(<StateHeldConfirm onCancel={onCancel} dialogKey="a" />)
   expect(document.querySelector('#dlgConfirm')!.classList.contains('open'), '前置：对话框开着').toBe(true)
 
   // keydown 是原生监听（不走 React 合成事件），setOpen 的提交用 act 冲刷
   await act(async () => { pressEsc() })
-  // 修复轮 1 I1（RED）：修复前键盘直接摘类，状态回调一次没被调——状态仍是「打开」
-  expect(onDialogClose.mock.calls.length, 'Esc 必须经状态关闭（onDialogClose）').toBe(1)
-  expect(document.querySelector('#dlgConfirm')!.classList.contains('open'), '对话框关闭').toBe(false)
+  // 修复轮 1 I1 的纪律保持：关闭必须经状态（onCancel → setOpen），不许摘类；
+  // 第 7 期起走 DialogLayer 的 capture 通道（stopPropagation），键盘链④收不到（同一 Esc 只关一次）
+  expect(onCancel.mock.calls.length, 'Esc 经容器 onClose → onCancel 状态关闭，恰一次').toBe(1)
+  expect(document.querySelector('#dlgConfirm'), '对话框关闭（open=false 不渲染）').toBeNull()
 
   // 强制重渲染（真实壳里 WS 每 5s 的运行会话对账、任何导航/改档都会触发）：状态已关，不复活
-  await act(async () => { h.rerender(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="a" />) })
-  expect(document.querySelector('#dlgConfirm')!.classList.contains('open'), '重渲染后不复活').toBe(false)
+  await act(async () => { h.rerender(<StateHeldConfirm onCancel={onCancel} dialogKey="a" />) })
+  expect(document.querySelector('#dlgConfirm'), '重渲染后不复活').toBeNull()
 
   // 重挂载对话框子树（key 变化 = React 按自己的状态重建 DOM 的极端情形）：持有它的状态已关，不复活
-  await act(async () => { h.rerender(<StateHeldConfirm onDialogClose={onDialogClose} dialogKey="b" />) })
-  expect(document.querySelector('#dlgConfirm')!.classList.contains('open'), '重挂载后不复活').toBe(false)
+  await act(async () => { h.rerender(<StateHeldConfirm onCancel={onCancel} dialogKey="b" />) })
+  expect(document.querySelector('#dlgConfirm'), '重挂载后不复活').toBeNull()
 
-  // 已关之后 Esc 落空：链上没有可关的层，不重复派发
+  // 已关之后 Esc 落空：链上没有可关的层，两条通道都不再派发
   await act(async () => { pressEsc() })
-  expect(onDialogClose.mock.calls.length).toBe(1)
+  expect(onCancel.mock.calls.length).toBe(1)
 })
 
 // 第 6 期任务 1（任务 7 I1 先例的⑤）：终端搜索条是 React 状态（TerminalSurface 的搜索开合），
@@ -294,14 +305,15 @@ test('Esc 链 ⑦：气泡模式（data-bubble="1"）→ toCanvas({instant:true}
   expectUntouched([...CHAIN_BEFORE['⑦'], '#scrLogin', '#l1'])
 })
 
-test('Esc 链 ⑧：#scrLogin.open → 关；层级 0 + #l1.show 在后也不轮到（顺序证明）', () => {
+test('Esc 链 ⑧：#scrLogin.open → 交给 onScrLoginEsc（不摘类，裁定④）；层级 0 + #l1.show 在后也不轮到（顺序证明）', () => {
   const spies = makeSpies()
   installWith(spies)
   mountChain('0')
   closeOnly(CHAIN_BEFORE['⑧'])
   pressEsc()
-  expect(document.querySelector('#scrLogin')!.classList.contains('open')).toBe(false)
-  expectUntouched([...CHAIN_BEFORE['⑧'], '#scrLogin'])
+  expect(spies.onScrLoginEsc.mock.calls.length, '第⑧条派发给 onScrLoginEsc 回调').toBe(1)
+  expect(document.querySelector('#scrLogin')!.classList.contains('open'), '键盘链不摘类，真实鉴权门不可 Esc 退出').toBe(true)
+  expectUntouched([...CHAIN_BEFORE['⑧']])
   expect(spies.backToL1.mock.calls.length, 'scrLogin 命中即返回，不落到层级分支').toBe(0)
   expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
@@ -371,7 +383,7 @@ const StateHeldCost = ({ onDialogClose }: { onDialogClose: () => void }) => {
     uninstall?.()
     uninstall = installKeyboard({
       onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
-      onDialogClose: () => { onDialogClose(); setOpen(false) },
+      onDialogClose: () => { onDialogClose(); setOpen(false) }, onPaletteClose: noop, onScrLoginEsc: noop,
     })
     return () => { uninstall?.(); uninstall = null }
   }, [onDialogClose])

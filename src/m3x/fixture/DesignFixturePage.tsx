@@ -14,11 +14,21 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, BoardState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, CostState, FabMenuState, FilesState, GitState, ModelMenuState, RenameState, StatsState, StressState, TerminalState, ToolStressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, BoardState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, CostState, FabMenuState, FilesState, GitState, IssueState, LoginState, ModelMenuState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
+import type { SettingsSectionId } from '@/m3x/settings/sections'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
+
+// C18 任务 8a：sup-01 c18-l1 的两张归档卡（L1482-1487 逐字：标题 / provider / 条数 / accent）。
+// 走 ProjectLayer 的 archivedSessions prop（产品入口由 App 从 api.getArchivedSessions 喂真数据）；
+// 演示条数（14 / 6）是补稿字面量——真实归档接口不带计数，产品侧不渲染 node-msgs。
+// 放在本文件：它是唯一的消费点（states.tsx 的 only-export-components 禁组件文件导出非常量组件）。
+const C18_DEMO_ARCHIVED = [
+  { id: 'demo-arch-1', title: '调研：流式渲染的帧预算', provider: 'claude', icon: 'i-claude', msgs: 14, accent: 1 as const },
+  { id: 'demo-arch-2', title: '整理 CI 的缓存策略', provider: 'zcode', icon: 'i-zcode', msgs: 6, accent: 3 as const },
+]
 
 // 压力装置态首帧测量的起点（l2.stress 专用）：固定装置页是懒加载的独立 chunk，本模块开始求值
 // 就是固定装置挂载流程的起点——从这里到 StressState 的 useLayoutEffect 强制布局完成，
@@ -55,8 +65,9 @@ export default function DesignFixturePage() {
   // c03-modellib(-custom-only) / c04-help|status|models → level 0 pane-chat，批 10a 登记；
   // c05-subagent(-open) / c06-reasoning(-streaming) → level 0 pane-chat，批 10b 登记；
   // c07-/c08-/c09-/c11- → level 0 pane-chat，批 10c 登记）
+  // c18-l1 → level 1、c18-node-menu → level 2 缺省（C18 两态，第 7 期任务 8a；不进前两个分支即落 2）
   const level: ZoomLevel =
-    state.startsWith('l1.') || state === 'c24-l1' ? 1
+    state.startsWith('l1.') || state === 'c24-l1' || state === 'c18-l1' ? 1
     : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c02-picker'
       || state === 'c10-question' || state === 'c10-elicitation'
       || state.startsWith('c03-') || state.startsWith('c04-')
@@ -152,11 +163,11 @@ export default function DesignFixturePage() {
       nav.openTool('git', proj.id)
       return
     }
-    // 第 6 期任务 5（l0.board / l0.board.loading / ov.issue）：与 states.ts 的 designSetup 同款——
-    // openTool('board', 第一个项目)（ov.issue 的 openDlg 由 BoardState 的 demo.issueOpen 直出同态，
-    // 设计侧在 designSetup 里调 openDlg）。必须在泛化的 l0.* 分支之前拦截（那条走 openNode，pane
-    // 落 chat）。
-    if (state.startsWith('l0.board') || state === 'ov.issue') {
+    // 第 6 期任务 5（l0.board / l0.board.loading）：与 states.ts 的 designSetup 同款——
+    // openTool('board', 第一个项目)。必须在泛化的 l0.* 分支之前拦截（那条走 openNode，pane 落 chat）。
+    // ov.issue 不在此驱动：集成后 ov.issue 归 p7 登记（designSetup 只有 openDlg('#dlgIssue')，
+    // IssueState 在壳外直出、无 board 前置——见合并报告 C）。
+    if (state.startsWith('l0.board')) {
       const proj = constellations[0]
       if (!proj) return
       drivenRef.current = state
@@ -202,6 +213,16 @@ export default function DesignFixturePage() {
       return
     }
     if (state === 'c24-l1') {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openProject(proj.id)
+      return
+    }
+    // C18 任务 8a：c18-l1 与 l1.project 同款——openProject 走到 L1 稳定态（#l1.show / trail 已填），
+    // 筛选条与归档卡由 ProjectLayer 按 archivedSessions prop 渲染；c18-node-menu 不用驱动
+    // （世界静态挂着，菜单由 #canvas[data-sup] 的切片规则放出，两侧同机制）。
+    if (state === 'c18-l1') {
       const proj = constellations[0]
       if (!proj) return
       drivenRef.current = state
@@ -255,8 +276,10 @@ export default function DesignFixturePage() {
   }, [state, constellations, nav])
 
   // 补稿件状态属性（任务 8）：对 C24 状态由成立条件算出（c24-chat 用 URL 声明的状态名 override，
-  // 见上面对星座列表的注释）；其余状态四个条件都为假，属性保持摘除——设计侧 SSOT 没有 data-sup。
+  // 见上面对星座列表的注释）；C28 向导两态（第 7 期任务 6）同样经 override 透传——WizardDialog
+  // 固定装置态自身也直写同一值（子组件 effect 先于父组件 useSupState 运行，同值覆盖无冲突）；
   // c01-cli（任务 2）同 override 口径：URL 声明状态名，useSupState 如实设 data-sup。
+  // 见上面对星座列表的注释）；其余状态四个条件都为假，属性保持摘除——设计侧 SSOT 没有 data-sup。
   useSupState({
     projects: constellations,
     route: nav.route,
@@ -268,6 +291,8 @@ export default function DesignFixturePage() {
     // 与模型库的接线，本期 override。c05-/c06-（批 10b）同款：产品成立条件随转录内
     // SubagentPanel / Reasoning 的接线，本期 override。c07-/c08-/c09-/c11-（批 10c）同款：
     // 产品成立条件随 MemoryCitations / MessageComponent / ScheduledMessageList 的接线，本期 override。
+    // c28-wizard1/2（第 7 期任务 6）与 c18-l1 / c18-node-menu（任务 8a）同款：演示状态经 override
+    // 透传（C28 的 WizardDialog 固定装置自身也直写同值——子组件 effect 先于父 useSupState，同值覆盖无冲突）。
     override: state === 'c24-chat' ? 'c24-chat'
       : state === 'c01-cli' ? 'c01-cli'
       : state === 'c02-picker' ? 'c02-picker'
@@ -278,8 +303,21 @@ export default function DesignFixturePage() {
         || state === 'c06-reasoning' || state === 'c06-reasoning-streaming'
         || state === 'c07-memory-citations' || state === 'c08-compaction' || state === 'c08-compaction-summary'
         || state === 'c09-task-notification' || state === 'c11-scheduled' || state === 'c11-scheduled-with-qcard' ? state
+      : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' ? state
       : undefined,
   })
+  // C21 首账户初始化（第 7 期任务 5，PROP-007）：在 useSupState 之后同序写入 data-sup="c21-setup"，
+  // 驱动 s22-sup.css 放出 #scrLogin .login-card.sup（与 AuthGate 产品态同一机制）。
+  useEffect(() => {
+    if (state !== 'c21-setup') return
+    const canvas = document.getElementById('canvas')
+    canvas?.setAttribute('data-sup', 'c21-setup')
+    return () => {
+      if (canvas?.getAttribute('data-sup') === 'c21-setup') {
+        canvas.removeAttribute('data-sup')
+      }
+    }
+  }, [state, constellations, nav.route, nav.pane])
 
   const sel = trailOf(constellations, nav.route)
   // L0 trail 文本的 sticky（任务 9，App.tsx 的 l1Sticky 同款先例）：SSOT 的 #trailProj/#trailNode
@@ -317,7 +355,7 @@ export default function DesignFixturePage() {
             FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。c02-picker
             （任务 5.2）与 l0.* 同款：L0 的引擎动作（openNode 的 zfocus / origin 基准）指向 #world，
             没有它导航引擎整体不动作。 */}
-        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-') ? <WorldState /> : null}
+        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-') ? <WorldState /> : null}
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
@@ -360,6 +398,11 @@ export default function DesignFixturePage() {
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
             onNewSession={() => {}} // 固定装置不建真实会话（c24-l1 的「新建会话」按钮到回调即可）
+            // C18 任务 8a：c18-l1 喂 sup-01 同值的归档卡（states.tsx 的 C18_DEMO_ARCHIVED）；
+            // 其余状态不喂（无归档 → 不渲染筛选条与归档卡，渲染规则见 ProjectLayer）。
+            // 对账是静态比，bn-restore 到回调即可（固定装置 no-op）。
+            archivedSessions={state === 'c18-l1' ? C18_DEMO_ARCHIVED : undefined}
+            onRestoreSession={() => {}}
             supCli={state === 'c01-cli'} // C01 补稿：c01-cli 状态在 #l1Tools 末位放出 sup CLI 工具节点
           />
         )}
@@ -452,10 +495,10 @@ export default function DesignFixturePage() {
           variant={state === 'l0.git.history' ? 'history' : state === 'l0.git.branches' ? 'branches' : state === 'l0.git.worktrees' ? 'worktrees' : undefined}
         />
       )}
-      {/* 第 6 期任务 5（l0.board / l0.board.loading / ov.issue）：BoardState 经 ToolPanes/PanePortal
-          挂进 #pane-board（演示 = SSOT L1474-1497 字面量）；ov.issue 经 demo.issueOpen 直出
-          #dlgIssue 的 .open 同态（states.ts 的 designSetup openDlg 同源）。 */}
-      {(state.startsWith('l0.board') || state === 'ov.issue') && <BoardState issueOpen={state === 'ov.issue'} />}
+      {/* 第 6 期任务 5（l0.board / l0.board.loading）：BoardState 经 ToolPanes/PanePortal
+          挂进 #pane-board（演示 = SSOT L1474-1497 字面量）。ov.issue 不再走 BoardState：
+          集成后归 p7 的 IssueState 直出（同状态双挂 #dlgIssue 会撞 DOM，见合并报告 C）。 */}
+      {state.startsWith('l0.board') && <BoardState />}
       {/* 第 6 期任务 6（l0.stats）：StatsState 经 ToolPanes/PanePortal 挂进 #pane-stats
           （演示 = SSOT L1503-1523 示意值字面量，DEC-10：对账不发网络请求）。 */}
       {state.startsWith('l0.stats') && <StatsState />}
@@ -477,6 +520,9 @@ export default function DesignFixturePage() {
         }}
         onFabAction={() => {}}
       />
+      {/* ⌘K 空间搜索（第 7 期任务 7）：#searchview 与 SSOT 同位（dock 之后、对话框层之前）；
+          PaletteState 以 open 挂载 = designSetup togglePalette(true) 之后的稳定态。 */}
+      {state === 'ov.palette' && <PaletteState />}
       {state === 'ov.confirm' && <ConfirmState />}
       {/* C30 会话重命名对话框（补稿件 sup-02，CP4 裁定③后半句）：与 ov.confirm 同款在壳外直出。 */}
       {state === 'c30-rename' && <RenameState />}
@@ -491,6 +537,24 @@ export default function DesignFixturePage() {
           手抄逐树钉死。 */}
       {(state === 'c03-modellib' || state === 'c03-modellib-custom-only') && <ModelLibrarySup />}
       {(state === 'c04-help' || state === 'c04-status' || state === 'c04-models') && <CommandResultSup />}
+      {/* 统一反馈 snackbar（第 7 期任务 4）：真实 FeedbackHost + 真实 showSnackbar（states.tsx）。 */}
+      {state === 'ov.snackbar' && <SnackbarState />}
+      {/* worktree / Issue 两个对话框（第 7 期任务 3）：states.tsx 喂 SSOT 同值演示数据
+          （worktree 自任务 1 的静态占位换成 WorktreeDialog 真组件；ov.cost 在上方 ours 块——按
+          裁定暂留 p5 版 CostState，集成取舍见报告）。 */}
+      {state === 'ov.worktree' && <WorktreeState />}
+      {state === 'ov.issue' && <IssueState />}
+      {/* 设置 8 分区（第 7 期任务 2）：SettingsDialog 对账路径，状态 id 的后缀 = SSOT 的 data-sec
+          （ov.settings.agents → section 'agents'），theme 用 URL 的（设计侧 setTheme 同源）。 */}
+      {state.startsWith('ov.settings.') && (
+        <SettingsState section={state.slice('ov.settings.'.length) as SettingsSectionId} theme={theme} />
+      )}
+      {/* 登录屏与 C21 首账户初始化（第 7 期任务 5）：SSOT L1731–1741 / sup-01 L2210–2220。 */}
+      {state === 'ov.login' && <LoginState />}
+      {state === 'c21-setup' && <SetupState />}
+      {/* C28 新建项目向导两态（第 7 期任务 6）：sup-01 L2223–2252；data-sup 由 WizardDialog 按步骤写入。 */}
+      {state === 'c28-wizard1' && <WizardStep1State />}
+      {state === 'c28-wizard2' && <WizardStep2State />}
     </CanvasRoot>
   )
 }

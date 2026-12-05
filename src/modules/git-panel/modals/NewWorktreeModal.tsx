@@ -14,7 +14,9 @@ type NewWorktreeModalProps = {
 };
 
 /** Client-side preview of the server's branch → folder-name sanitization. */
-function sanitizeBranchForFolder(branch: string): string {
+// 第 7 期任务 3：加 export 供 m3x 的 WorktreeDialog 做同一份预览（上位计划 Global Constraints 第 4 类
+// 「纯函数导出型小改」；逻辑零改动，函数体一字未动）。
+export function sanitizeBranchForFolder(branch: string): string {
   return branch
     .replace(/[/\\:*?"<>|\s]+/g, '-')
     .replace(/\.+$/g, '')

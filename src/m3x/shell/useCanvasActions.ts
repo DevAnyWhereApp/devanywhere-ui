@@ -9,7 +9,8 @@
 //   新会话的默认标题（裁定 2）：`新会话 · 第 N 号`，N 从 1 起跨项目连续（SSOT 演示桩先自增
 //   再拼接的差一已登记 PROP-006，见 X1-412-DEVIATIONS）。
 // - L2309 settle：新节点加 .settle、520ms 后摘掉（减弱动效同样处理）。
-// - L2312 snack：提示条属第 7 期的统一反馈（.snackbar），本任务不弹。
+// - L2312 snack：任务 7.5 起接统一反馈——新建成功弹 notify（App 注入 showSnackbar），
+//   文案「已新建「<标题>」」（对账状态 ov.snackbar 的 designSetup 同款字符串）。
 // - L1962 delete：pendingDelete=hit; openDlg('#dlgConfirm')——对话框 DOM 复用 ConfirmDialog
 //   （ov.confirm 对账通过的那套属性与文案），确认后调用 deleteSessionPure（旧数据层的既有流程）。
 //
@@ -21,7 +22,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { t as i18nT } from 'i18next'
 import type { TFunction } from 'i18next'
 
-import { deleteSessionPure, renameSessionPure, type DeleteSessionResult, type RenameSessionResult } from '@/modules/sidebar/hooks/useSidebarController'
+import { archiveSessionPure, deleteSessionPure, renameSessionPure, type DeleteSessionResult, type RenameSessionResult } from '@/modules/sidebar/hooks/useSidebarController'
 import { findConstellation, findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { FabAction } from '@/m3x/shell/FabMenu'
 import type { NodeMenuAction } from '@/m3x/shell/Node'
@@ -67,9 +68,15 @@ export type CanvasActionsDeps = {
   registerSession: (args: RegisterSessionArgs) => void
   /** 删除成功后把会话从数据层摘除（sidebarSharedProps.onSessionDelete）。 */
   onSessionDeleted: (sessionId: string) => void
+  /** C18 任务 8a：归档成功后刷新归档列表（App 传自己的 reloadArchived；归档计数进筛选胶囊）。 */
+  reloadArchived?: () => void
+  /** 任务 7.5（统一反馈）：新建会话成功的 snack（App 传 showSnackbar；测试传 spy）。 */
+  notify: (message: string) => void
   /** 画布布局偏好（DEC-05）：读 / 写均为注入——App 传 viewmodels 的 readLayout/saveLayout。 */
   loadLayout: () => CanvasLayout
   saveLayout: (next: CanvasLayout) => void
+  /** 任务 7.6（新建项目向导）：画布 FAB 菜单「project」项打开向导（App 传 openWizard）。 */
+  onNewProject?: () => void
   /** deleteSessionPure 的告警文案走 i18n；缺省 i18next 全局 t（m3x 入口已 init），测试传假 t。 */
   t?: TFunction
   /** FAB terminal 动作（任务 1，跨任务接线登记表第一行）：App 注入 SSOT L2862 的三连
@@ -114,7 +121,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
   /**
    * newSessionNode（L2294-2312）的产品入口：经既有流程创建会话（createSession → registerSession）
    * → 落位按裁定 1（n = 压入前的会话数）写进布局偏好 → 会话进入 VM 后新节点带 .settle。
-   * L2312 的提示条（snack）属第 7 期统一反馈，这里不弹。
+   * L2312 的提示条（snack）：任务 7.5 起统一反馈，创建成功弹「已新建「<标题>」」；失败不弹。
    */
   const newSessionNode = async (): Promise<void> => {
     const target = targetProject()
@@ -145,6 +152,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     })
     deps.registerSession({ sessionId, provider: NEW_SESSION_PROVIDER, project, summary: title })
     pendingSettleRef.current.add(sessionId)
+    deps.notify(`已新建「${title}」`)
   }
 
   // ---- 节点回调（World → Constellation → Node） ----
@@ -156,6 +164,11 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     if (!hit) return
     const projectName = findConstellation(deps.constellations, projectId)?.name ?? ''
     setPendingRename({ sessionId: nodeId, projectId, title: `${hit.node.title}（${projectName}）` })
+  }
+
+  const onProjectRenameRequest = (_projectId: string) => {
+    // C18 项目菜单「重命名项目」的落点（sup-01 c18-l1）：口径同节点重命名的裁定 4——
+    // 接到回调为止，行内编辑界面缺口由控制者登记 CP3。
   }
 
   const onBubbleRequest = (_nodeId: string, _projectId: string) => {
@@ -178,10 +191,23 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     })
   }
 
-  /** delete → 开 #dlgConfirm（SSOT L1962）；其余动作 Node 直接分发到上面各回调，不经这里。 */
+  /** delete → 开 #dlgConfirm（SSOT L1962）；archive → archiveSessionPure（C18 补稿，非破坏性
+   * 无确认：成功即交数据层摘除（会话出 VM）+ 刷新归档列表（归档计数进筛选胶囊））；
+   * 其余动作 Node 直接分发到上面各回调，不经这里。 */
   const onNodeMenuAction = (action: NodeMenuAction, nodeId: string, projectId: string) => {
-    if (action !== 'delete') return
-    setPendingDelete({ sessionId: nodeId, projectId })
+    if (action === 'delete') {
+      setPendingDelete({ sessionId: nodeId, projectId })
+      return
+    }
+    if (action === 'archive') {
+      void archiveSessionPure(deps.api, {
+        sessionId: nodeId,
+        t: deps.t ?? (i18nT as TFunction),
+        onSessionDeleted: deps.onSessionDeleted,
+        onRemoved: () => {},          // recents 是旧壳侧栏的状态，新壳没有
+        reloadArchived: () => deps.reloadArchived?.(),
+      })
+    }
   }
 
   const cancelDelete = () => setPendingDelete(null)
@@ -241,7 +267,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
       return
     }
     if (k === 'project') {
-      // 新建项目向导（C28）随第 7 期进来，回调占位（裁定 5）。
+      deps.onNewProject?.()
       return
     }
     // terminal（任务 1，SSOT L2862 同款）：openTool + setPane + 新建标签——由 App 注入的
@@ -251,6 +277,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
 
   return {
     onRenameRequest,
+    onProjectRenameRequest,
     onNodeMenuAction,
     onBubbleRequest,
     onNodeMoved,

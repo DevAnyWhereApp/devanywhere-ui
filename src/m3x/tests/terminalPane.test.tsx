@@ -332,6 +332,7 @@ const WiringHarness = ({ projects }: { projects: ConstellationVM[] }) => {
     onSessionDeleted: () => {},
     loadLayout: () => ({ nodes: {}, projects: {} }),
     saveLayout: () => {},
+    notify: () => {},
     openTerminal,
   })
   const kbRef = useRef<KeyboardHandlers>({
@@ -342,6 +343,8 @@ const WiringHarness = ({ projects }: { projects: ConstellationVM[] }) => {
     toCanvas: () => {},
     backToL1: () => {},
     onDialogClose: () => {},
+    onPaletteClose: () => {},
+    onScrLoginEsc: () => {},
   })
   useEffect(() => {
     kbRef.current = {
@@ -352,6 +355,8 @@ const WiringHarness = ({ projects }: { projects: ConstellationVM[] }) => {
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
       onDialogClose: () => canvas.cancelDelete(),
+      onPaletteClose: () => {},
+      onScrLoginEsc: () => {},
     }
   })
   useEffect(() => {
@@ -363,6 +368,8 @@ const WiringHarness = ({ projects }: { projects: ConstellationVM[] }) => {
       toCanvas: (opts) => kbRef.current.toCanvas(opts),
       backToL1: () => kbRef.current.backToL1(),
       onDialogClose: () => kbRef.current.onDialogClose(),
+      onPaletteClose: () => kbRef.current.onPaletteClose(),
+      onScrLoginEsc: () => kbRef.current.onScrLoginEsc(),
     })
     kbUninstall = uninstall
     return () => {

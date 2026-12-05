@@ -75,6 +75,8 @@ const nodeMenu = () =>
   + '<button class="mi" data-nact="open"><svg class="ic"><use href="#i-maximize"></use></svg><span class="mi-t">打开节点</span></button>'
   + '<button class="mi" data-nact="rename"><svg class="ic"><use href="#i-edit"></use></svg><span class="mi-t">重命名</span></button>'
   + '<button class="mi" data-nact="bubble"><svg class="ic"><use href="#i-bubble"></use></svg><span class="mi-t">拖出为气泡</span></button>'
+  // C18（sup-01 c18-node-menu）：归档在「拖出为气泡」之后、分隔线之上。
+  + '<button class="mi" data-nact="archive"><svg class="ic"><use href="#i-archive"></use></svg><span class="mi-t">归档</span></button>'
   + '<div class="menu-sep"></div>'
   + '<button class="mi danger" data-nact="delete"><svg class="ic"><use href="#i-delete"></use></svg><span class="mi-t">删除…</span></button>'
   + '</div>'
@@ -101,6 +103,17 @@ const constellation = (p: ConstellationVM) =>
   + ' style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;height:' + p.h + '%;--ca:var(--a' + (p.accent + 1) + ')">'
   + '<header class="const-head">'
   + '<button class="const-label" data-open-proj="' + p.id + '" title="' + p.name + '"><svg class="ic"><use href="#i-folder-open"></use></svg><span class="const-name">' + p.name + '</span><span class="const-n">' + p.sessions.length + ' 会话</span></button>'
+  // C18 任务 8a（sup-01 c18-l1）：星座头在 const-label 与 const-halo 之间多 const-star 与
+  // const-menu-anchor（项目菜单）两元素——DOM 逐字取 sup-01 的星座头标记；未星标无 data-starred。
+  + '<button class="const-star" aria-pressed="false" aria-label="星标项目" title="星标项目"><svg class="ic s16"><use href="#i-star"></use></svg></button>'
+  + '<div class="const-menu-anchor">'
+  + '<button class="const-more" aria-label="项目菜单" aria-expanded="false" title="项目菜单"><svg class="ic s16"><use href="#i-vdots"></use></svg></button>'
+  + '<div class="menu right" data-constmenu="" style="top:36px;min-width:190px">'
+  + '<button class="mi"><svg class="ic"><use href="#i-edit"></use></svg><span class="mi-t">重命名项目</span></button>'
+  + '<button class="mi"><svg class="ic"><use href="#i-star"></use></svg><span class="mi-t">星标项目</span></button>'
+  + '<div class="menu-sep"></div>'
+  + '<button class="mi"><svg class="ic"><use href="#i-archive"></use></svg><span class="mi-t">归档项目</span></button>'
+  + '</div></div>'
   + '<span class="const-halo">星座</span></header>'
   + '<div class="const-field">'
   + p.sessions.map((n) => nodeArticle(n, p)).join('')

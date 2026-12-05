@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { test, vi } from 'vitest';
 
+import type { ConfirmRequestOptions } from '@/m3x/overlays/feedback';
 import type { CodeEditorFile, Project } from '@/shared/types';
 
 /**
@@ -23,6 +24,21 @@ vi.mock('@/shared/api', () => ({
 vi.mock('@/shared/context/ThemeContext', () => ({
   useTheme: () => ({ isDarkMode: false, toggleDarkMode: () => undefined }),
 }));
+
+// 第 7 期任务 7.5（统一反馈）：丢弃确认不再走原生 confirm——CodeEditor 的 `requestClose`
+// 与 useEditorSidebar 的 `handleFileOpen` 改调统一确认服务。这里 mock 掉服务本身，逐用例用
+// mockResolvedValue 摆出「用户点了确认 / 取消」，断言被调与拒绝即不动作。
+
+type ConfirmOpts = ConfirmRequestOptions;
+const requestConfirmMock = vi.fn<(opts: ConfirmOpts) => Promise<boolean>>();
+vi.mock('@/m3x/overlays/feedback', () => ({
+  requestConfirm: (opts: ConfirmOpts) => requestConfirmMock(opts),
+  showSnackbar: () => {},
+}));
+
+// 每用例先清调用记录，再摆「用户回答」：decline=取消（buffer 保留），accept=确认。
+const declineConfirms = () => requestConfirmMock.mockReset().mockResolvedValue(false);
+const acceptConfirms = () => requestConfirmMock.mockReset().mockResolvedValue(true);
 
 // A textarea is enough of CodeMirror here: the guard only cares that typing
 // reaches `onChange`.
@@ -68,42 +84,42 @@ const pressEscape = () => {
 const isDirtyDotShown = () => screen.queryByLabelText('Unsaved changes') !== null;
 
 test('Escape with unsaved edits asks first and stays open when declined', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   const { onClose, editor } = await renderEditor();
 
   typeInto(editor, 'hello edited');
-  pressEscape();
+  await act(async () => { pressEscape(); });
 
-  assert.equal(confirm.mock.calls.length, 1);
-  assert.match(String(confirm.mock.calls[0][0]), /unsaved changes/i);
+  assert.equal(requestConfirmMock.mock.calls.length, 1);
+  assert.match(requestConfirmMock.mock.calls[0]![0].body, /unsaved changes/i);
   assert.equal(onClose.mock.calls.length, 0);
   // The edit is still there to be saved.
   assert.equal(screen.getByTestId<HTMLTextAreaElement>('editor').value, 'hello edited');
 });
 
 test('Escape with unsaved edits closes once the user accepts', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  acceptConfirms();
   const { onClose, editor } = await renderEditor();
 
   typeInto(editor, 'hello edited');
-  pressEscape();
+  await act(async () => { pressEscape(); });
 
-  assert.equal(confirm.mock.calls.length, 1);
+  assert.equal(requestConfirmMock.mock.calls.length, 1);
   assert.equal(onClose.mock.calls.length, 1);
 });
 
 test('Escape with a clean buffer closes without asking', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   const { onClose } = await renderEditor();
 
   pressEscape();
 
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   assert.equal(onClose.mock.calls.length, 1);
 });
 
 test('an Escape already handled elsewhere in the page is left alone', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   // Stands in for the chat aborting a run or a composer menu closing: they also
   // listen on the document and call preventDefault(). Registered before the
   // editor mounts and in the capture phase so it runs first, as they do.
@@ -116,13 +132,13 @@ test('an Escape already handled elsewhere in the page is left alone', async () =
 
     fireEvent.keyDown(document.body, { key: 'Escape' });
 
-    assert.equal(confirm.mock.calls.length, 0);
+    assert.equal(requestConfirmMock.mock.calls.length, 0);
     assert.equal(onClose.mock.calls.length, 0);
 
     // The next Escape nobody else claims still reaches the editor.
     document.removeEventListener('keydown', handledElsewhere, true);
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    assert.equal(confirm.mock.calls.length, 1);
+    await act(async () => { fireEvent.keyDown(document.body, { key: 'Escape' }); });
+    assert.equal(requestConfirmMock.mock.calls.length, 1);
   } finally {
     document.removeEventListener('keydown', handledElsewhere, true);
   }
@@ -136,7 +152,7 @@ const openLayer = (attributes: Record<string, string>) => {
 };
 
 test('Escape that closes Settings over a dirty editor does not ask to discard it', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   const { onClose, editor } = await renderEditor();
   typeInto(editor, 'hello edited');
 
@@ -156,16 +172,16 @@ test('Escape that closes Settings over a dirty editor does not ask to discard it
   }
 
   assert.equal(closeSettings.mock.calls.length, 1);
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   assert.equal(onClose.mock.calls.length, 0);
 
   // With Settings gone the next Escape is the editor's again.
-  pressEscape();
-  assert.equal(confirm.mock.calls.length, 1);
+  await act(async () => { pressEscape(); });
+  assert.equal(requestConfirmMock.mock.calls.length, 1);
 });
 
 test('Escape is left to an open menu or marked escape layer', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   const { onClose, editor } = await renderEditor();
   typeInto(editor, 'hello edited');
 
@@ -178,12 +194,12 @@ test('Escape is left to an open menu or marked escape layer', async () => {
     layer.remove();
   }
 
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   assert.equal(onClose.mock.calls.length, 0);
 });
 
 test('a CRLF file is not dirty just because CodeMirror reports LF', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   readFile.mockImplementationOnce(async () => ({ ok: true, json: async () => ({ content: 'first\r\nsecond' }) }));
 
   const onClose = vi.fn();
@@ -201,12 +217,12 @@ test('a CRLF file is not dirty just because CodeMirror reports LF', async () => 
 
   assert.equal(isDirtyDotShown(), false);
   pressEscape();
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   assert.equal(onClose.mock.calls.length, 1);
 });
 
 test('a save still in flight when another file opens leaves that file clean', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   let releaseSave: (() => void) | null = null;
   saveFile.mockImplementationOnce(async () => {
     await new Promise<void>((resolve) => { releaseSave = resolve; });
@@ -237,7 +253,7 @@ test('a save still in flight when another file opens leaves that file clean', as
 
   assert.equal(isDirtyDotShown(), false);
   pressEscape();
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   assert.equal(onClose.mock.calls.length, 1);
 });
 
@@ -245,7 +261,7 @@ test('a save still in flight when another file opens leaves that file clean', as
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('a slow read of the previous file never replaces the one open now', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   let releaseFirstRead: (() => void) | null = null;
   readFile.mockImplementationOnce(async () => {
     await new Promise<void>((resolve) => { releaseFirstRead = resolve; });
@@ -268,7 +284,7 @@ test('a slow read of the previous file never replaces the one open now', async (
   assert.equal(screen.getByTestId<HTMLTextAreaElement>('editor').value, 'other file edited');
   assert.equal(isDirtyDotShown(), true);
   pressEscape();
-  assert.equal(confirm.mock.calls.length, 1);
+  assert.equal(requestConfirmMock.mock.calls.length, 1);
   assert.equal(onClose.mock.calls.length, 0);
 });
 
@@ -303,19 +319,19 @@ test('a failed save of the previous file is not reported on the one open now', a
 });
 
 test('the header close button is guarded the same way', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   const { onClose, editor } = await renderEditor();
 
   typeInto(editor, 'hello edited');
   // No i18n instance is initialised here, so labels without a default render as their key.
   fireEvent.click(screen.getByTitle('actions.close'));
 
-  assert.equal(confirm.mock.calls.length, 1);
+  assert.equal(requestConfirmMock.mock.calls.length, 1);
   assert.equal(onClose.mock.calls.length, 0);
 });
 
 test('a successful save clears the dirty state', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  declineConfirms();
   const { onClose, editor } = await renderEditor();
 
   typeInto(editor, 'hello edited');
@@ -326,7 +342,7 @@ test('a successful save clears the dirty state', async () => {
 
   pressEscape();
 
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   assert.equal(onClose.mock.calls.length, 1);
 });
 
@@ -373,63 +389,68 @@ test('dirtiness is reported upward and reset when the editor unmounts', async ()
 
 const project: Project = { projectId: 'p1', displayName: 'repo', fullPath: '/repo', path: '/repo' };
 
-test('switching to another file while dirty asks first and keeps the current one when declined', () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+test('switching to another file while dirty asks first and keeps the current one when declined', async () => {
+  declineConfirms();
   const { result } = renderHook(() => useEditorSidebar({ selectedProject: project, isMobile: false }));
 
-  act(() => result.current.handleFileOpen('/repo/a.txt'));
-  act(() => result.current.handleUnsavedChangesChange(true));
+  await act(async () => { await result.current.handleFileOpen('/repo/a.txt'); });
+  await act(async () => { result.current.handleUnsavedChangesChange(true); });
   let opened: boolean | null = null;
-  act(() => { opened = result.current.handleFileOpen('/repo/b.txt'); });
+  await act(async () => { opened = await result.current.handleFileOpen('/repo/b.txt'); });
 
-  assert.equal(confirm.mock.calls.length, 1);
+  assert.equal(requestConfirmMock.mock.calls.length, 1);
+  // No i18n instance is initialised here, so t() renders the key itself (see the
+  // header-close test below): body 即 confirmClose 键、title/ariaLabel 即 indicator 键。
+  assert.equal(requestConfirmMock.mock.calls[0]![0].body, 'unsavedChanges.confirmClose');
+  assert.equal(requestConfirmMock.mock.calls[0]![0].title, 'unsavedChanges.indicator');
   // Reported so the command palette does not switch tabs for a declined open.
   assert.equal(opened, false);
   assert.equal(result.current.editingFile?.path, '/repo/a.txt');
 
-  confirm.mockReturnValue(true);
-  act(() => { opened = result.current.handleFileOpen('/repo/b.txt'); });
+  // 只换「用户回答」，不清调用计数（第二次询问的断言还要数到 2）。
+  requestConfirmMock.mockResolvedValue(true);
+  await act(async () => { opened = await result.current.handleFileOpen('/repo/b.txt'); });
 
-  assert.equal(confirm.mock.calls.length, 2);
+  assert.equal(requestConfirmMock.mock.calls.length, 2);
   assert.equal(opened, true);
   assert.equal(result.current.editingFile?.path, '/repo/b.txt');
 });
 
-test('re-opening the open file, or opening while clean, never asks', () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+test('re-opening the open file, or opening while clean, never asks', async () => {
+  declineConfirms();
   const { result } = renderHook(() => useEditorSidebar({ selectedProject: project, isMobile: false }));
 
   // Nothing open yet: the first open can have nothing to lose.
-  act(() => result.current.handleUnsavedChangesChange(true));
-  act(() => result.current.handleFileOpen('/repo/a.txt'));
-  assert.equal(confirm.mock.calls.length, 0);
+  await act(async () => { result.current.handleUnsavedChangesChange(true); });
+  await act(async () => { await result.current.handleFileOpen('/repo/a.txt'); });
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
 
   // Same path again reuses the buffer, so there is nothing to confirm.
-  act(() => result.current.handleFileOpen('/repo/a.txt'));
-  assert.equal(confirm.mock.calls.length, 0);
+  await act(async () => { await result.current.handleFileOpen('/repo/a.txt'); });
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   assert.equal(result.current.editingFile?.path, '/repo/a.txt');
 
   // Clean buffer: another file opens straight away.
-  act(() => result.current.handleUnsavedChangesChange(false));
-  act(() => result.current.handleFileOpen('/repo/b.txt'));
-  assert.equal(confirm.mock.calls.length, 0);
+  await act(async () => { result.current.handleUnsavedChangesChange(false); });
+  await act(async () => { await result.current.handleFileOpen('/repo/b.txt'); });
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   assert.equal(result.current.editingFile?.path, '/repo/b.txt');
 });
 
-test('re-opening the open path with a diff payload reloads the buffer, so it asks first', () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+test('re-opening the open path with a diff payload reloads the buffer, so it asks first', async () => {
+  declineConfirms();
   const { result } = renderHook(() => useEditorSidebar({ selectedProject: project, isMobile: false }));
 
-  act(() => result.current.handleFileOpen('/repo/a.txt'));
-  act(() => result.current.handleUnsavedChangesChange(true));
-  act(() => result.current.handleFileOpen('/repo/a.txt', { old_string: 'a', new_string: 'b' }));
+  await act(async () => { await result.current.handleFileOpen('/repo/a.txt'); });
+  await act(async () => { result.current.handleUnsavedChangesChange(true); });
+  await act(async () => { await result.current.handleFileOpen('/repo/a.txt', { old_string: 'a', new_string: 'b' }); });
 
-  assert.equal(confirm.mock.calls.length, 1);
+  assert.equal(requestConfirmMock.mock.calls.length, 1);
   assert.equal(result.current.editingFile?.diffInfo, null);
 });
 
-test('the same path in another project is a different file, so it asks first', () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+test('the same path in another project is a different file, so it asks first', async () => {
+  declineConfirms();
   // Nested projects list the same absolute paths, and the editor re-reads the
   // file whenever its project changes.
   const nestedProject: Project = { projectId: 'p2', displayName: 'sub', fullPath: '/repo/sub', path: '/repo/sub' };
@@ -438,15 +459,15 @@ test('the same path in another project is a different file, so it asks first', (
     { initialProps: { selectedProject: project } },
   );
 
-  act(() => result.current.handleFileOpen('/repo/sub/a.txt'));
-  act(() => result.current.handleUnsavedChangesChange(true));
-  rerender({ selectedProject: nestedProject });
-  act(() => result.current.handleFileOpen('/repo/sub/a.txt'));
+  await act(async () => { await result.current.handleFileOpen('/repo/sub/a.txt'); });
+  await act(async () => { result.current.handleUnsavedChangesChange(true); });
+  await act(async () => { rerender({ selectedProject: nestedProject }); });
+  await act(async () => { await result.current.handleFileOpen('/repo/sub/a.txt'); });
 
-  assert.equal(confirm.mock.calls.length, 1);
+  assert.equal(requestConfirmMock.mock.calls.length, 1);
   assert.equal(result.current.editingFile?.projectId, 'p1');
 
-  confirm.mockReturnValue(true);
-  act(() => result.current.handleFileOpen('/repo/sub/a.txt'));
+  requestConfirmMock.mockResolvedValue(true);
+  await act(async () => { await result.current.handleFileOpen('/repo/sub/a.txt'); });
   assert.equal(result.current.editingFile?.projectId, 'p2');
 });

@@ -22,6 +22,15 @@ import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { RenameDialog } from '@/m3x/overlays/RenameDialog'
+import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
+import { IssueDialog } from '@/m3x/overlays/IssueDialog'
+import { LoginScreen } from '@/m3x/overlays/LoginScreen'
+import { Palette, makePaletteProviders, type PaletteProviders } from '@/m3x/overlays/Palette'
+import { WizardDialog } from '@/m3x/overlays/WizardDialog'
+import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
+import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
+import type { SettingsSectionId } from '@/m3x/settings/sections'
+import type { M3xTheme } from '@/m3x/theme'
 import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
@@ -33,7 +42,7 @@ import { PanePortal } from '@/m3x/tools/PanePortal'
 import { CliSurface } from '@/m3x/tools/cli/CliSurface'
 import type { DemoTerminal } from '@/m3x/tools/terminal/TerminalSurface'
 import { DEMO_GIT } from '@/m3x/fixture/demoGit'
-import { nextNodePlacement, toConstellationVM, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
+import { nextNodePlacement, toConstellationVM, FIXED_TOOLS, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
 import type { LLMProvider, Project } from '@/shared/types'
 
@@ -69,10 +78,45 @@ export const ConfirmState = () => (
   />
 )
 
+// SSOT L1685–1698：新建 worktree 对话框（ov.worktree）。任务 1 曾以 SSOT 直录的静态标记占位对账；
+// 任务 3 起换 WorktreeDialog 真组件（喂 SSOT 同值演示 props：分支 feat/expressive-ui、基于 main、
+// 候选两支——目标文件夹 rulechip 是真 sanitizeBranchForFolder 的产出，逐字符等于设计稿字面量）。
+export const WorktreeState = () => (
+  <WorktreeDialog
+    open
+    branch="feat/expressive-ui"
+    base="main"
+    branches={['main', 'feat/terminal-v2']}
+    repositoryRoot="/repos/devanywhere"
+    onClose={() => {}}
+    onCreate={async () => false}
+  />
+)
 // SSOT L1715–1726：/cost 对话框（任务 5.8，ov.cost 对账状态）。开态由 React 状态持有
 // （ConfirmState 同款：直接挂 open，不手写 class 冒充）；五行值用 CostDialog 的缺省演示值
 // （SSOT 逐字）。设计侧由 designSetup 的 openDlg('#dlgCost') 呈现同态。
 export const CostState = () => <CostDialog open />
+
+// SSOT L1702–1711：Issue 详情对话框（ov.issue，第 7 期任务 3）。#214 / Open / refactor / 两评论的
+// SSOT 同值演示数据；正文换行 = 设计稿 <br> 的换行。
+export const IssueState = () => (
+  <IssueDialog
+    open
+    issue={{
+      number: 214,
+      title: '会话列表虚拟化',
+      state: 'Open',
+      label: 'refactor',
+      body: '长会话（500+ 条消息）时列表滚动掉帧。方案：仅渲染视口 ±10 条，配合块级缓存。\n验收：长会话滚动稳定 60fps。',
+      url: 'https://github.com/devanywhere/devanywhere/issues/214',
+      comments: [
+        { user: 'bai', body: '先用 IntersectionObserver 兜底，再看虚拟化收益。' },
+        { user: 'lin', body: '回复：StreamingMarkdown 的 settled/pending 结构可以直接复用。' },
+      ],
+    }}
+    onClose={() => {}}
+  />
+)
 
 // ---------------- SSOT L2 画布（顶栏 + 星尘 + 世界，SSOT L1107-1116 / L2885-2896） ----------------
 
@@ -225,6 +269,9 @@ export const FabMenuState = () => {
     onSessionDeleted: (sessionId) => {
       setConstellations((prev) => prev.map((c) => ({ ...c, sessions: c.sessions.filter((s) => s.id !== sessionId) })))
     },
+    // 任务 7.5（统一反馈）：固定装置没有 FeedbackHost 常驻（ov.snackbar 状态自挂），演示新建
+    // 会话的 notify 落到 no-op（SSOT L2312 的 snack 在固定装置里不呈现，与「不连真实数据」同口径）。
+    notify: () => {},
     loadLayout: () => layoutRef.current,
     saveLayout: (next) => { layoutRef.current = next },
   })
@@ -254,6 +301,16 @@ export const FabMenuState = () => {
 
 // 演示副本的会话 id 序号（模块级内存计数，SSOT L2296 的 var newSeq=1 同款；仅固定装置用）。
 let layoutSeq = 1
+
+// ---------------- 设置 8 分区（ov.settings.*，第 7 期任务 2） ----------------
+
+// SettingsDialog 的对账路径（demo 数据 = SSOT 字面量同值，逐字转录 SSOT L1567–1672；固定装置不发
+// 网络请求）。产品入口由 App 挂真路径（旧 hooks），对账八状态各以 demo.section 开一节；theme 来自
+// 固定装置 URL（设计侧 harness 先 setTheme 再 openSettings，主题卡的 .on 两侧同源）。data-demo
+// 占位按钮的处置逐行登记见 SettingsDialog/panes 源注与车道报告。
+export const SettingsState = ({ section, theme }: { section: SettingsSectionId; theme: M3xTheme }) => (
+  <SettingsDialog open demo={{ section, theme }} onClose={() => {}} />
+)
 
 // ---------------- 补稿件 C24 四空态（任务 8，补充说明 §1.2/§1.3） ----------------
 
@@ -741,8 +798,9 @@ export const GitState = ({ variant }: { variant?: 'history' | 'branches' | 'work
 // 数据 = BoardSurface 内置的 DEMO_BOARD 字面量（SSOT L2690-2691），不发网络请求；l0.board.loading
 // 的 loadbar 直出态由 parity 的两侧同段 interact 呈现（states.ts 注释同源），ov.issue 的 #dlgIssue
 // 开态由 issueOpen 直出（designSetup 的 openDlg('#dlgIssue') 同态，静态默认字段两侧同源）。
-// 落位裁定（batch5 简报）：#dlgIssue 的最小对话框在 src/m3x/tools/board/IssueDialog.tsx（车道内，
-// 不进 overlays/**——该目录归 p7；7.1/7.3 进来后由集成者并轨迁文件），ov.issue 由本批单注册。
+// 落位裁定（batch5 简报）+ 集成并轨（2026-12-05）：ov.issue 归 p7 登记（overlays/IssueDialog.tsx +
+// IssueState 装置）；BoardState 仍服务 l0.board / l0.board.loading，其 issueOpen 装置入口随
+// tools/board/IssueDialog.tsx 的并轨删除一并退役（见合并报告 C）。
 export const BoardState = ({ issueOpen }: { issueOpen?: boolean }) => {
   const projects = useFixtureConstellations()
   return (
@@ -794,5 +852,114 @@ export const ToolStressState = (props: { tool: 'git'; kind: ToolGitStressKind } 
   }
   return (
     <ToolPanes route={{ name: 'tool', projectId, tool: 'files' }} pane="files" projects={projects} demoFiles={demoFiles} />
+  )
+}
+
+// SSOT L1743/L1889：统一反馈 snackbar（ov.snackbar，第 7 期任务 4）。App 侧的呈现 = 真实的
+// FeedbackHost + 真实的 showSnackbar（不手写 class 冒充——与 l1.project「走引擎」同一纪律）：
+// 文案取 ov.snackbar 的 designSetup 同值「已新建「新会话 · 第 1 号」」（useCanvasActions 新建
+// 会话成功 snack 的字面量）。.show 加上后 2600ms 自动退场的计时由 parity freeze 统一清掉。
+export const SnackbarState = () => {
+  useLayoutEffect(() => {
+    showSnackbar('已新建「新会话 · 第 1 号」')
+  }, [])
+  return <FeedbackHost />
+}
+
+// SSOT L1731–1741：登录屏（ov.login，第 7 期任务 5）。版本号喂 SSOT 字面量 '3.49.0'。
+export const LoginState = () => <LoginScreen open mode="login" version="3.49.0" />
+
+// 补稿 sup-01 L2210–2220：C21 首账户初始化（c21-setup，第 7 期任务 5）。#canvas[data-sup="c21-setup"]
+// 由 DesignFixturePage 同步写入，驱动 s22-sup.css 放出 .login-card.sup；版本号喂补稿字面量 '3.49.0'。
+export const SetupState = () => <LoginScreen open mode="setup" version="3.49.0" />
+
+// 补稿 sup-01 L2223–2252：C28 新建项目向导两态（c28-wizard1 / c28-wizard2，第 7 期任务 6）。
+// demo 喂补稿字面量同值且禁止发任何网络请求；#canvas[data-sup] 由 WizardDialog 按步骤写入。
+export const WizardStep1State = () => (
+  <WizardDialog
+    open
+    onClose={() => {}}
+    demo={{
+      step: 1,
+      workspaceType: 'new',
+      workspacePath: '~/Documents/DevAnyWhereApp/devanywhere-ui',
+      githubUrl: '',
+      tokenMode: 'none',
+    }}
+  />
+)
+
+export const WizardStep2State = () => (
+  <WizardDialog
+    open
+    onClose={() => {}}
+    demo={{
+      step: 2,
+      workspaceType: 'new',
+      workspacePath: '~/Documents/DevAnyWhereApp/devanywhere-ui',
+      githubUrl: 'https://github.com/username/repository',
+      tokenMode: 'none',
+    }}
+  />
+)
+
+// ---------------- C18 会话管理（c18-l1 / c18-node-menu，第 7 期任务 8a；补稿 sup-01） ----------------
+// 两个对账状态不走本文件：c18-node-menu 复用 WorldState（同 l2.node-menu 的演示世界），c18-l1
+// 的归档卡演示数据（C18_DEMO_ARCHIVED）在唯一消费点 DesignFixturePage.tsx（only-export-components
+// 禁组件文件导出非常量组件，同 T0 的先例）；data-sup 由 DesignFixturePage 经 useSupState override
+// 写入（s22-sup.css 的 `.sess-filters.sup` / `.big-node.sup` 显隐规则），产品成立条件随后续施工补进。
+
+// ---------------- ⌘K 空间搜索（ov.palette，第 7 期任务 7） ----------------
+
+// SSOT buildPalette L2796–2820 的固定装置态：providers 喂全部分区演示数据。星座 / 会话 / 工具走与
+// 产品入口同一 makePaletteProviders（数据源 = useFixtureConstellations 的 SSOT PROJECTS 同值演示 +
+// FIXED_TOOLS 的 SSOT TOOLS 同值），演示数据的名称 / sub 因此与 SSOT 逐字同值；Git / 文件 / 提交 ·
+// 分支（SSOT L2810–2820 字面量逐值）产品入口在第 6 期面板落地前不注册（跨任务接线登记表行），
+// 固定装置按计划喂演示数据做对账。固定装置静态对账（parity 不点击），go 一律 no-op（其余对账态
+// onClose={() => {}} 同款口径）。open 直接挂载 = App 侧 togglePalette(true) 之后的稳定态
+// （清空输入 + 空过滤 → 条目全带 display:flex + #svInput 聚焦，与设计侧 designSetup 同行为）。
+export const PaletteState = () => {
+  const constellations = useFixtureConstellations()
+  const noop = useMemo(() => () => {}, [])
+  const providers = useMemo<PaletteProviders>(
+    () => ({
+      ...makePaletteProviders({
+        constellations,
+        tools: FIXED_TOOLS,
+        currentSession: () => null,
+        newSessionNode: noop,
+        fabTerminal: noop,
+        openSettings: noop,
+        cycleTheme: noop,
+        onBubble: noop,
+        notify: noop,
+        openProject: noop,
+        openNode: noop,
+        openTool: noop,
+      }),
+      git: () => [
+        { icon: 'i-fetch', label: '从远程获取', sub: 'fetch', go: noop },
+        { icon: 'i-pull', label: '拉取', sub: 'pull', go: noop },
+        { icon: 'i-push', label: '推送', sub: 'push', go: noop },
+      ],
+      files: () => [
+        { icon: 'i-file', label: 'src/modules/terminal/TerminalPanel.tsx', sub: '打开', go: noop },
+        { icon: 'i-file', label: 'src/modules/github-board/GithubBoardPanel.tsx', sub: '打开', go: noop },
+      ],
+      commits: () => [
+        { icon: 'i-commit', label: 'a3f21c7 fix: 流式渲染抖动', sub: 'commit', go: noop },
+        { icon: 'i-branch', label: 'main', sub: '当前', go: noop },
+        { icon: 'i-branch', label: 'feat/terminal-v2', sub: '↑2↓1', go: noop },
+      ],
+    }),
+    [constellations, noop],
+  )
+  return (
+    <Palette
+      open
+      providers={providers}
+      sources={{ projects: constellations, tools: FIXED_TOOLS }}
+      onToggle={() => {}}
+    />
   )
 }

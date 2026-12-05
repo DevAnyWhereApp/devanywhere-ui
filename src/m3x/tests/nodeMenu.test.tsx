@@ -113,6 +113,7 @@ const defaultDeps = (vms: ConstellationVM[], overrides: Partial<CanvasActionsDep
   api: { deleteSession: async () => new Response('{}', { status: 200 }) },
   createSession: async () => ({ ok: true, sessionId: 'new-9' }),
   registerSession: () => {},
+  notify: () => {},
   onSessionDeleted: () => {},
   loadLayout: () => ({ nodes: {}, projects: {} }),
   saveLayout: () => {},
@@ -318,7 +319,8 @@ test('菜单 delete 打开 #dlgConfirm，取消关闭且不调 api；确认调�
   expect(dlg.classList.contains('open'), '确认对话框已打开').toBe(true)
 
   fireEvent.click(dlg.querySelector('.btn-text')!) // 取消
-  expect(dlg.classList.contains('open'), '取消关闭').toBe(false)
+  // 第 7 期任务 1 起容器由 DialogLayer 承载：关闭 = open=false 不渲染（不再只是摘类）
+  expect(document.getElementById('dlgConfirm'), '取消关闭').toBeNull()
   expect(deleteSession.mock.calls.length, '取消不调 api').toBe(0)
 
   fireEvent.click(moreBtn('dui-1'))
@@ -328,7 +330,7 @@ test('菜单 delete 打开 #dlgConfirm，取消关闭且不调 api；确认调�
   })
   expect(deleteSession.mock.calls, 'deleteSessionPure → api.deleteSession(id, hardDelete)').toStrictEqual([['dui-1', true]])
   expect(onSessionDeleted.mock.calls, '成功后回调 onSessionDeleted（数据层摘除）').toStrictEqual([['dui-1']])
-  expect(dlg.classList.contains('open'), '确认后关闭').toBe(false)
+  expect(document.getElementById('dlgConfirm'), '确认后关闭').toBeNull()
   void rerenderWith
 })
 
@@ -370,6 +372,27 @@ test('新建会话：route 在会话上时目标 = 该会话所属项目', async
     await captured!.newSessionNode()
   })
   expect(registerSession.mock.calls[0][0].project.projectId).toBe('p2p')
+})
+
+// 任务 7.5（统一反馈）：新建会话成功弹 snack「已新建「<标题>」」（notify 注入，App 传 showSnackbar）；
+// 失败（!ok / 无 sessionId）不弹——SSOT L2312 的 snack 属第 7 期统一反馈，成功才报。
+test('新建会话：成功弹 notify「已新建「新会话 · 第 1 号」」，失败不弹', async () => {
+  const notify = vi.fn()
+  const createSession = vi.fn(async () => ({ ok: true, sessionId: 'new-1' }))
+  await renderHarness([DUI, P2P], defaultDeps([DUI, P2P], { createSession, notify }))
+
+  await act(async () => {
+    await captured!.newSessionNode()
+  })
+  expect(notify.mock.calls, '成功才弹，文案含标题').toStrictEqual([['已新建「新会话 · 第 1 号」']])
+
+  const notifyFail = vi.fn()
+  const createSessionFail = vi.fn(async () => ({ ok: false, sessionId: null, status: 500 }))
+  await renderHarness([DUI, P2P], defaultDeps([DUI, P2P], { createSession: createSessionFail, notify: notifyFail }))
+  await act(async () => {
+    await captured!.newSessionNode()
+  })
+  expect(notifyFail.mock.calls.length, '创建失败不弹成功 snack').toBe(0)
 })
 
 test('新建会话：nextNodePlacement 收到压入前的会话数（3 → n=3），saveLayout 收到含新坐标的新对象、不改入参', async () => {

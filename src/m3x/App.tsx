@@ -1,13 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
+import { t as i18nT } from 'i18next'
+import type { TFunction } from 'i18next'
 
 import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
+import { restoreSessionPure, toggleStarProjectPure } from '@/modules/sidebar/hooks/useSidebarController'
 import { api } from '@/shared/api'
 import { SessionChatPane } from '@/m3x/chat/SessionChatPane'
 import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { RenameDialog } from '@/m3x/overlays/RenameDialog'
+import { AuthGate } from '@/m3x/overlays/AuthGate'
+import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
+import { IssueDialog } from '@/m3x/overlays/IssueDialog'
+import { Palette, makePaletteProviders, type PaletteSources } from '@/m3x/overlays/Palette'
+import { useDialogs } from '@/m3x/overlays/useDialogs'
+import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
+import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
+import type { ArchivedSessionListItem, WizardStep } from '@/shared/types'
+import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { CanvasRoot, type Size } from '@/m3x/shell/CanvasRoot'
@@ -20,6 +32,8 @@ import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { useSupState } from '@/m3x/shell/supState'
+import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
+import { THEMES } from '@/m3x/theme'
 import { DELETE_CONFIRM_PROPS, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
 import type { FabAction } from '@/m3x/shell/FabMenu'
 import { seededRandom } from '@/m3x/motion/seededRandom'
@@ -59,18 +73,22 @@ const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs)
 // 不包：I18nextProvider（i18n 在 main.tsx 的模块导入里已对默认实例 init，useTranslation 可用）、
 // ThemeProvider / UiPreferencesProvider（新壳有自己的 M3xThemeProvider，已在入口挂）、
 // PluginsProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区 UI 的依赖，新壳本期不渲染它们）。
-// 不挂 ProtectedRoute：新壳本期不做自己的鉴权门（与旧壳共享会话，未登录时的接口行为由 api 层决定）。
-// dock FAB 菜单的两个占位回调（SSOT fabAction L2314-2324 的 dock 分支，补充说明 §1.2「这里只到回调」）：
-// project → 新建项目向导（第 7 期 C28）；terminal 分支自任务 1 起接真实行为（openDockFabAction 里
-// openTool+setPane 之后经终端命令总线新建标签），不再需要占位回调。
-const onNewProjectRequest = () => {}
+// 不挂旧壳的 ProtectedRoute：新壳的鉴权门由第 7 期的 AuthGate 承担（见下；与旧壳共享会话，
+// 未登录时的接口行为由 api 层决定）。
+// 鉴权门：第 7 期任务 5（§7.5 任务 7.4）在 AuthProvider 内挂 AuthGate（门序同 ProtectedRoute：
+// isLoading → AuthLoadingScreen；needsSetup → C21 初始化卡；!user → 登录卡；user 就绪 → 工作区）。
+// Esc 链第⑧条（#scrLogin.open）按裁定④在产品侧为 no-op：真实鉴权门不可 Esc 退出。
+const onScrLoginEscNoop = () => {}
 
-// 键盘的占位回调（补充说明 §1.3）：⌘K 面板第 7 期仍是占位；终端的三个快捷键自任务 1 起在
-// kbRef 里接真实行为（终端命令总线 → ToolPanes 的 TerminalSurface）。
-const onPalettePlaceholder = () => {}
-// Esc 链第⑥条的指示器停止回调（任务 6 的登记接线）：show class 由 React 状态持有（Indicator 的
-// running），键盘必须走状态回调而不是摘类。真实会话指示器的 running 状态随任务 5.9 的会话接线，
-// 本期产品树尚无 #indicator——占位回调与 onPalette 同款（Esc ⑥ 在产品里命中不了）。
+// dock FAB 菜单（SSOT fabAction L2314-2324 的 dock 分支）：project → 新建项目向导（第 7 期 C28，
+// 任务 7.6 起经 openWizard 接通，不再占位）；terminal 分支自第 6 期任务 1 起接真实行为
+//（onDockFabAction 里 openTool+setPane 之后经终端命令总线新建标签），不再需要占位回调。
+
+// 键盘回调（补充说明 §1.3）：⌘K 面板第 7 期任务 7 起接 App 的 togglePalette（不再占位）；终端的
+// 三快捷键自第 6 期任务 1 起在 kbRef 里接真实行为（终端命令总线 → ToolPanes 的 TerminalSurface）；
+// Esc 链第⑥条的指示器停止回调（第 5 期任务 6 的登记接线）：show class 由 React 状态持有
+//（Indicator 的 running），键盘必须走状态回调而不是摘类。真实会话指示器的 running 状态随任务
+// 5.9 的会话接线，本期产品树尚无 #indicator——占位回调（Esc ⑥ 在产品里命中不了）。
 const onIndicatorStopPlaceholder = () => {}
 
 export function M3xApp() {
@@ -83,11 +101,13 @@ export function M3xApp() {
           48 个对账状态每个都开一份会把这个套件压垮。只有真实数据外壳吃它们（补充说明 §1.8）。 */}
       <DesignFixture>
         <AuthProvider>
-          <WebSocketProvider>
-            <SessionProtectionProvider>
-              <M3xWorkspace size={size} />
-            </SessionProtectionProvider>
-          </WebSocketProvider>
+          <AuthGate size={size}>
+            <WebSocketProvider>
+              <SessionProtectionProvider>
+                <M3xWorkspace size={size} />
+              </SessionProtectionProvider>
+            </WebSocketProvider>
+          </AuthGate>
         </AuthProvider>
       </DesignFixture>
     </BrowserRouter>
@@ -153,12 +173,36 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 状态关闭——摘类会失配复活）。开入口（tokenChip / 斜杠 /cost → showCostModal 语义）随
   // composer 的产品接线进来；本期先立结构（Esc 可关、onDialogClose 泛化的持有层）。
   const [costOpen, setCostOpen] = useState(false)
+  // 顶层对话框状态机（第 7 期任务 1）：Esc 链第④条先关 useDialogs 里最上层开着的对话框
+  // （settings→wizard→worktree→issue→cost，SSOT DOM 顺序）；全关落空再回退到 #dlgConfirm 的
+  // 状态关闭（canvas.cancelDelete）。
+  const dialogs = useDialogs()
+
+  // 任务 7.6（新建项目向导 C28）：画布 FAB / dock FAB / 空态「新建项目」与「添加现有工作区」
+  // 四处入口统一经 openWizard 打开同一向导（「添加现有工作区」预选 existing）；wizardStep 由
+  // WizardDialog 的 onStepChange 上报，喂下面 useSupState 的 override。
+  const [wizardInitialType, setWizardInitialType] = useState<WizardWorkspaceType>('new')
+  const [wizardStep, setWizardStep] = useState<WizardStep>(1)
+  const openWizard = (workspaceType: WizardWorkspaceType = 'new') => {
+    setWizardInitialType(workspaceType)
+    setWizardStep(1)
+    dialogs.openDialog('wizard')
+  }
 
   // 补稿件状态属性（任务 8，补充说明 §1.1 裁定 1 / PROP-007）：某个 C24 状态成立时在 #canvas
   // 上如实设 data-sup、不成立时摘掉——s22-sup.css 的全部状态规则以它为作用域，CSS 一字不改。
   // 引擎对「会话不存在」深链维持 L2（既定口径），所以 c24-chat 在产品里目前只在属性上成立，
   // 可见呈现随第 5 期 5.9「会话 404」。
-  useSupState({ projects: constellations, route: nav.route, pane: nav.pane })
+  // 任务 7.6：向导打开期间 data-sup 单写者归 useSupState（override = 当前向导步骤的 c28 状态）——
+  // 抗 projects 5s 对账重渲染（useSupState 重跑时仍写 override 值），关闭（undefined）后如实回到
+  // c24 计算态。c28 两值已进 SupStateId（批 6 评审 P2-1），调用点不再需要断言。
+  const wizardSup = dialogs.isOpen('wizard') ? (wizardStep === 1 ? 'c28-wizard1' : 'c28-wizard2') : undefined
+  useSupState({
+    projects: constellations,
+    route: nav.route,
+    pane: nav.pane,
+    override: wizardSup,
+  })
 
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
   // 的产出在路由离开后仍留在 DOM——openProject/openTool 只摘 #l1 的 .show，从不清内容；W4 trail2
@@ -180,7 +224,27 @@ function M3xWorkspace({ size }: { size: Size }) {
   if (l1Desired && l1Desired !== l1Sticky) setL1Sticky(l1Desired)
   const l1Project = l1Desired ?? l1Sticky
 
-  // 任务 5 的画布动作接线（节点菜单四动作 / FAB 三动作 / 新建会话 / 删除确认链）：
+  // C18 任务 8a：归档会话列表（L1 的 sess-filters 已归档计数与归档卡）。
+  // 数据源 = api.getArchivedSessions（GET /api/providers/sessions/archived，旧侧栏同源）；
+  // 归档 / 恢复成功后经 reloadArchived 刷新（归档计数进筛选胶囊、恢复后卡片消失）。
+  const [archivedSessions, setArchivedSessions] = useState<ArchivedSessionListItem[]>([])
+  const reloadArchived = useCallback(async () => {
+    const response = await api.getArchivedSessions()
+    if (!response.ok) return
+    const payload = (await response.json().catch(() => null)) as { data?: { sessions?: ArchivedSessionListItem[] } } | null
+    setArchivedSessions(payload?.data?.sessions ?? [])
+  }, [])
+  // mount 取数经 ref 中转调用（WizardDialog loadFoldersRef 同款形状）——避免 effect 直呼
+  // 组件内 setState（react/set-state-in-effect；lint 基线不增长）。
+  const reloadArchivedRef = useRef<() => Promise<void>>()
+  useEffect(() => {
+    reloadArchivedRef.current = reloadArchived
+  }, [reloadArchived])
+  useEffect(() => {
+    void reloadArchivedRef.current?.()
+  }, [])
+
+  // 任务 5 的画布动作接线（节点菜单五动作 / FAB 三动作 / 新建会话 / 删除确认链）：
   // 依赖全部来自旧数据层（补充说明 §1.6：复用既有新建会话流程，不另起一套 API 调用）。
   // openTerminal（任务 1，跨任务接线登记表第一行）：canvas FAB 的 terminal 分支走 SSOT L2862
   // 的三连——与键盘 Ctrl+Shift+` 共用同一实现（下面 openTerminalViaShortcut）。
@@ -200,14 +264,56 @@ function M3xWorkspace({ size }: { size: Size }) {
     // 重命名成功后的数据层刷新（侧栏 updateSessionSummary 的 onRefresh 对应物；服务端 rename
     // 不广播 upsert——sessions.service.ts renameSessionById 无 broadcast，侧栏也是显式刷新）。
     onRenamed: refreshProjectsSilently,
+    // C18 任务 8a：归档成功后刷新归档列表（归档计数进筛选胶囊）。
+    reloadArchived: () => void reloadArchived(),
+    // 任务 7.5（统一反馈）：新建会话成功的 snack 走模块级 store 的唯一入口。
+    notify: showSnackbar,
     loadLayout: readLayout,
     saveLayout,
-    openTerminal: openTerminalViaShortcut,
+    // 任务 7.6：画布 FAB 菜单「新建项目」接通向导。
+    onNewProject: () => openWizard('new'),
   })
 
   // 装饰随机按 DEV-009：产品运行时用按 id 播种的伪随机源（重渲染不跳变）
   const starsRng = useMemo(() => seededRandom('m3x:stars'), [])
   const worldRng = useMemo(() => seededRandom('m3x:world'), [])
+
+  // ---------------- C18 任务 8a：星座头星标与项目菜单（sup-01 c18-l1） ----------------
+  // 星标态来自数据层 Project.isStarred（星座头 const-star 的 aria-pressed / data-starred）；
+  // 切换星标 = toggleStarProjectPure（api.toggleProjectStar）→ 成功 / 回滚都静默刷新项目列表，
+  // isStarred 随之回真值（App 无乐观副本，旧侧栏的乐观序号机制在数据层刷新下不必要）。
+  const starredProjectIds = useMemo(
+    () => new Set(projects.filter((p) => p.isStarred).map((p) => p.projectId)),
+    [projects],
+  )
+  const onToggleProjectStar = useCallback((projectId: string) => {
+    void toggleStarProjectPure(api, {
+      projectId,
+      t: i18nT as TFunction,
+      previousStarState: starredProjectIds.has(projectId),
+      isLatestSequence: () => true,
+      onOptimisticToggle: () => {},
+      onServerState: () => void refreshProjectsSilently(),
+      onRollback: () => void refreshProjectsSilently(),
+    })
+  }, [starredProjectIds, refreshProjectsSilently])
+  // 重命名项目：口径同节点重命名的裁定 4——接到占位回调为止（canvas.onProjectRenameRequest）。
+  // 归档项目：api.deleteProject(id, false)（软删 = 归档，restoreProject 可逆）→ 数据层摘除（会话随项目出画布）。
+  const onArchiveProject = useCallback(async (projectId: string) => {
+    const response = await api.deleteProject(projectId, false)
+    if (response.ok) sidebarSharedProps.onProjectDelete(projectId)
+    else console.error('[m3x] 归档项目失败', response.status)
+  }, [sidebarSharedProps])
+  // L1 归档卡的恢复：restoreSessionPure → 刷新项目列表与归档列表（卡片消失、会话回列表）。
+  const onRestoreSession = useCallback((sessionId: string) => {
+    void restoreSessionPure(api, {
+      sessionId,
+      t: i18nT as TFunction,
+      onSuccess: async () => {
+        await Promise.all([refreshProjectsSilently(), reloadArchived()])
+      },
+    })
+  }, [refreshProjectsSilently, reloadArchived])
 
   // dock 的五钮点击（SSOT L2273-2279）：canvas → toCanvas(false)；其余 → openTool(k) + setPane(k)
   // （引擎的 openTool 内部已带 setPane 语义，这里照 SSOT 再显式调一次 setPane，幂等）。
@@ -220,50 +326,95 @@ function M3xWorkspace({ size }: { size: Size }) {
     nav.setPane(k)
   }
 
-  // dock FAB 菜单（fabAction L2314-2324）：session 同画布 FAB 的新建会话；project 仍占位（第 7 期）；
-  // terminal 与键盘 Ctrl+Shift+` 同款三连（任务 1：openTool+setPane 后经命令总线新建标签）。
+  // dock FAB 菜单（fabAction L2314-2324）：session 同画布 FAB 的新建会话；project 接新建项目向导（第 7 期
+  // 任务 7.6 的 openWizard）；terminal 与键盘 Ctrl+Shift+` 同款三连（第 6 期任务 1：openTool+setPane 后经命令总线新建标签）。
   const onDockFabAction = (k: FabAction) => {
     if (k === 'session') {
       void canvas.newSessionNode()
       return
     }
     if (k === 'project') {
-      onNewProjectRequest()
+      openWizard('new')
       return
     }
     openTerminalViaShortcut()
   }
 
+  // ⌘K 空间搜索（第 7 期任务 7）：togglePalette（SSOT L2841-2846）的 React 化——open 状态在 App，
+  // 「开时清空输入、重跑空过滤、聚焦 #svInput」由 Palette 在 open 翻转时做。三个入口都走它：
+  // ⌘K（onPalette 无参翻转）/ Esc ③（onPaletteClose）/ btnSearch（CanvasTopBar onSearchClick）。
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const togglePalette = (force?: boolean) => {
+    setPaletteOpen((prev) => (force === undefined ? !prev : force))
+  }
+
+  // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
+  // useCallback（批 7 评审 P3-1）：身份稳定后 paletteProviders 的 useMemo 不再因它每渲染重算。
+  const { theme, setTheme } = useM3xTheme()
+  const cycleTheme = useCallback(() => {
+    setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])
+  }, [theme, setTheme])
+
+  // ⌘K 的 providers（makePaletteProviders 的现役回调组装；Git/文件/提交不注册——第 6 期面板落地前
+  // 产品入口不渲染这三个分区，跨任务接线登记表行）。条目数据源与 providers 各自 useMemo：
+  // Palette 内部按它们记忆化条目列表，无渲染期取数 → setState 的环。
+  const paletteSources = useMemo<PaletteSources>(
+    () => ({ projects: constellations, tools: FIXED_TOOLS }),
+    [constellations],
+  )
+  const paletteProviders = useMemo(
+    () =>
+      makePaletteProviders({
+        constellations,
+        tools: FIXED_TOOLS,
+        currentSession: () => (nav.route.name === 'session' ? findNodeVM(constellations, nav.route.sessionId) : null),
+        newSessionNode: () => { void canvas.newSessionNode() },
+        fabTerminal: () => onDockFabAction('terminal'),
+        openSettings: () => dialogs.openDialog('settings'),
+        cycleTheme,
+        onBubble: (node, proj) => canvas.onBubbleRequest(node.id, proj.id),
+        notify: showSnackbar,
+        openProject: (projectId) => nav.openProject(projectId),
+        openNode: (sessionId) => nav.openNode(sessionId),
+        openTool: (toolId, projectId) => nav.openTool(toolId, projectId),
+      }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [constellations, canvas, dialogs.openDialog, cycleTheme, nav.route, nav.openProject, nav.openNode, nav.openTool, onDockFabAction],
+  )
+
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
-  // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onDialogClose = Esc 链
-  // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框（#dlgConfirm ← canvas.confirmOpen、
-  // #dlgRename ← canvas.renameOpen、#dlgCost ← costOpen）必须经状态关闭，摘类会在重渲染/重挂载时
-  // 复活。三个对话框各由各自的 React 状态持有，这里「关最上层的 .dialog-layer.open」：层检测仍是
-  // keyboard.ts 的 DOM 查询，这里只决定「关谁」与「怎么关」（一律经状态回调，Esc 纪律）。上下序 =
-  // 挂载序（后挂者在上）：下方按 #dlgConfirm → #dlgRename → #dlgCost 挂载，所以开着的那一层里
-  // 先 cost、再 rename、最后 confirm（输入框上的 Esc 在 RenameDialog 里就地接并 stopPropagation，
-  // sup-02 同款；全局链只收输入框之外的 Esc）。任务 1：onTermNew/onTermSearch 接终端命令总线
-  // （Ctrl+Shift+` 的三连与 FAB 分支共用 openTerminalViaShortcut）；onTermSearchClose = Esc 链第⑤条
-  // 的状态关闭（终端搜索条是 React 状态，同 I1 口径，keyboard.ts 不再摘类）。
+  // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onPalette / onPaletteClose =
+  // Esc 链第③条的状态开合（⌘K 面板 open 状态在本组件，第 7 期任务 7）；onDialogClose = Esc 链
+  // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框必须经状态关闭，摘类会在重渲染/
+  // 重挂载时复活——分发次序：先 dialogs.closeTopmost()（第 7 期通用状态机 settings→wizard→
+  // worktree→issue→cost，SSOT DOM 顺序），落空再按集成树的自持状态对话框收尾：#dlgCost
+  //（costOpen）→ #dlgRename（canvas.renameOpen）→ #dlgConfirm（canvas.cancelDelete）。打开的
+  // DialogLayer 系对话框（第 7 期五类 + #dlgConfirm 的 overlays 版）在 capture 阶段先拦 Esc
+  //（stopPropagation），本分发只在没有容器拦住时到达；多层 DialogLayer 叠开的 Esc 双关与滚动锁
+  // 泄漏是 CP5 议程⑩的已知未修项。挂载序（后挂者在上）见下方 return 的注释。
   const kbRef = useRef<KeyboardHandlers>({
-    onPalette: onPalettePlaceholder,
+    onPalette: () => togglePalette(),
     onTermNew: () => {},
     onTermSearch: () => {},
     onTermSearchClose: () => {},
     toCanvas: () => {},
     backToL1: () => {},
+    onPaletteClose: () => togglePalette(false),
     onDialogClose: () => {},
     onIndicatorStop: onIndicatorStopPlaceholder,
+    onScrLoginEsc: onScrLoginEscNoop,
   })
   useEffect(() => {
     kbRef.current = {
-      onPalette: onPalettePlaceholder,
+      onPalette: () => togglePalette(),
       onTermNew: openTerminalViaShortcut,
       onTermSearch: () => terminalCommands.openSearch(),
       onTermSearchClose: () => terminalCommands.closeSearch(),
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
+      onPaletteClose: () => togglePalette(false),
       onDialogClose: () => {
+        if (dialogs.closeTopmost()) return
         if (costOpen) {
           setCostOpen(false)
           return
@@ -272,6 +423,7 @@ function M3xWorkspace({ size }: { size: Size }) {
         else canvas.cancelDelete()
       },
       onIndicatorStop: onIndicatorStopPlaceholder,
+      onScrLoginEsc: onScrLoginEscNoop,
     }
   })
   useEffect(() => installKeyboard({
@@ -281,15 +433,20 @@ function M3xWorkspace({ size }: { size: Size }) {
     onTermSearchClose: () => kbRef.current.onTermSearchClose(),
     toCanvas: (opts) => kbRef.current.toCanvas(opts),
     backToL1: () => kbRef.current.backToL1(),
+    onPaletteClose: () => kbRef.current.onPaletteClose(),
     onDialogClose: () => kbRef.current.onDialogClose(),
     onIndicatorStop: () => kbRef.current.onIndicatorStop?.(),
+    onScrLoginEsc: () => kbRef.current.onScrLoginEsc(),
   }), [])
 
   return (
     // CanvasRoot 受控写法：不传 level → #canvas 不带 data-level，层级由导航引擎直接写（补充说明 §1.9）
     <CanvasRoot size={size}>
       <div id="l2">
-        <CanvasTopBar />
+        {/* gearBtn → openSettings('settings')（SSOT L2761 的 openSettings；对话框开合由
+            useDialogs 状态持有，Esc 第④条经 closeTopmost 状态关闭——不摘类）。
+            btnSearch → togglePalette(true)（SSOT L2851，任务 7 接线）。 */}
+        <CanvasTopBar onGearClick={() => dialogs.openDialog('settings')} onSearchClick={() => togglePalette(true)} />
         <Stars rng={starsRng} />
         <World
           constellations={constellations}
@@ -297,6 +454,11 @@ function M3xWorkspace({ size }: { size: Size }) {
           onOpenProject={nav.openProject}
           onOpenNode={(nodeId) => nav.openNode(nodeId)}
           onOpenTool={(toolId, projectId) => nav.openTool(toolId, projectId)}
+          // C18 任务 8a：星座头星标与项目菜单（重命名占位 / toggleStarProjectPure / api 归档项目）。
+          starredProjectIds={starredProjectIds}
+          onToggleProjectStar={onToggleProjectStar}
+          onRenameProject={canvas.onProjectRenameRequest}
+          onArchiveProject={(projectId) => void onArchiveProject(projectId)}
           onRenameRequest={canvas.onRenameRequest}
           onNodeMenuAction={canvas.onNodeMenuAction}
           onBubbleRequest={canvas.onBubbleRequest}
@@ -306,7 +468,8 @@ function M3xWorkspace({ size }: { size: Size }) {
             setLayoutVersion((v) => v + 1)
           }}
           onFabAction={canvas.onFabAction}
-          onNewProject={onNewProjectRequest}
+          onNewProject={() => openWizard('new')}
+          onAddWorkspace={() => openWizard('existing')}
         />
       </div>
       {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）= 任务 6 的 ProjectLayer。
@@ -323,6 +486,18 @@ function M3xWorkspace({ size }: { size: Size }) {
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
             onNewSession={() => void canvas.newSessionNode()}
+            // C18 任务 8a：本项目的归档会话（sess-filters 计数与归档卡；无归档则不渲染）。
+            // msgs 无数据源（archived 接口不带计数）→ 不渲染计数；accent 缺省 a1。
+            archivedSessions={archivedSessions
+              .filter((s) => s.projectId === l1Project.id)
+              .map((s) => ({
+                id: s.sessionId,
+                title: s.sessionTitle,
+                provider: s.provider,
+                icon: s.provider === 'claude' ? 'i-claude' : s.provider === 'zcode' ? 'i-zcode' : 'i-chat',
+                accent: 0 as const,
+              }))}
+            onRestoreSession={onRestoreSession}
           />
         )}
       </div>
@@ -357,6 +532,10 @@ function M3xWorkspace({ size }: { size: Size }) {
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
       <Dock onDock={onDock} onFabAction={onDockFabAction} />
+      {/* ⌘K 空间搜索（第 7 期任务 7，SSOT L1557-1564 的 #searchview；与 SSOT 同位——dock 之后、
+          对话框层之前）。open 状态在本组件（togglePalette）；Esc ③ 经 keyboard 的 onPaletteClose
+          状态关闭（键盘链不摘类），条目命中先关面板再 go（paletteGo L2829-2833）。 */}
+      <Palette open={paletteOpen} providers={paletteProviders} sources={paletteSources} onToggle={togglePalette} />
       {/* 删除会话节点的确认对话框（SSOT L1671-1678：#dlgConfirm 在 #canvas 之内；
           属性与文案复用 ov.confirm 对账通过的那套）。焦点陷阱与 Esc 随第 7 期。 */}
       <ConfirmDialog
@@ -379,6 +558,52 @@ function M3xWorkspace({ size }: { size: Size }) {
           在 #dlgConfirm / #dlgRename 之后挂载（后挂者在上）——Esc ④ 的分发按此序先关它。
           开入口随 composer 的产品接线进来；闭口走状态（Esc ④ + scrim/关闭钮）。 */}
       <CostDialog open={costOpen} onClose={() => setCostOpen(false)} />
+      {/* 设置对话框（第 7 期任务 2，SSOT L1567-1672）：initialTab = useDialogs 的 settingsTab
+          （openDialog('settings', {settingsTab}) 带初值、不带参数重开保持上一分区）；令牌删除确认
+          随任务 5 的 requestConfirm 接线（先留回调 prop）。 */}
+      <SettingsDialog
+        open={dialogs.isOpen('settings')}
+        initialTab={dialogs.settingsTab}
+        onClose={() => dialogs.closeDialog('settings')}
+      />
+      {/* 新建项目向导（第 7 期任务 6，sup-01 L2223–2252）：四处入口（画布/FAB/dock/空态）统一经
+          openWizard 打开；「添加现有工作区」预选 existing；创建成功后静默刷新项目列表。
+          onStepChange 上报步骤给 useSupState 的 override（data-sup 单写者口径，见上方注）。 */}
+      <WizardDialog
+        open={dialogs.isOpen('wizard')}
+        initialWorkspaceType={wizardInitialType}
+        onStepChange={setWizardStep}
+        onClose={() => dialogs.closeDialog('wizard')}
+        onProjectCreated={() => {
+          void refreshProjectsSilently()
+        }}
+      />
+      {/* 新建 worktree 对话框（第 7 期任务 3，SSOT L1685–1698）：产品入口 = git 面板的 btnWtNew
+          （SSOT L2688；git 面板属第 6 期——本树未并轨，入口未触发属登记表现状，固定装置可开）。
+          onCreate 注入 git 侧创建流程：与旧 NewWorktreeModal 同一服务端端点（api.worktrees.create，
+          openAfter 时 api.worktrees.open，见 WorktreesView/useWorktreesController）；真项目上下文
+          （branch/base/branches/repositoryRoot 与真 onCreate）随第 6 期并轨替换占位。 */}
+      <WorktreeDialog
+        open={dialogs.isOpen('worktree')}
+        branch=""
+        base={null}
+        branches={[]}
+        repositoryRoot=""
+        onClose={() => dialogs.closeDialog('worktree')}
+        onCreate={async () => false}
+      />
+      {/* Issue 详情对话框（第 7 期任务 3，SSOT L1702–1711）：数据源 = github-board 的 issue detail
+          （第 6 期；p6 车道另有 tools/board 最小版待集成期并轨）——issue=null 占位，入口未触发属
+          登记表现状。 */}
+      <IssueDialog
+        open={dialogs.isOpen('issue')}
+        issue={null}
+        onClose={() => dialogs.closeDialog('issue')}
+      />
+      {/* 统一反馈 snackbar（第 7 期任务 4/7.5，SSOT L1743/L1889）：#snackbar 挂在 #canvas 之内
+          （SSOT 同位），呈现模块级 store 的反馈——FileTree toast 替换与各处 showSnackbar /
+          requestConfirm 都经它落 DOM。 */}
+      <FeedbackHost />
     </CanvasRoot>
   )
 }

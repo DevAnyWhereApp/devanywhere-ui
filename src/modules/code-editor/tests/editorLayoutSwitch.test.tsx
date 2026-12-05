@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { test, vi } from 'vitest';
 
+import type { ConfirmRequestOptions } from '@/m3x/overlays/feedback';
 import type { CodeEditorFile } from '@/shared/types';
 
 /**
@@ -25,6 +26,16 @@ vi.mock('@/shared/api', () => ({
 
 vi.mock('@/shared/context/ThemeContext', () => ({
   useTheme: () => ({ isDarkMode: false, toggleDarkMode: () => undefined }),
+}));
+
+// 第 7 期任务 7.5（统一反馈）：丢弃确认走 requestConfirm（不再是原生 confirm）。布局切换
+// 不该丢弃 buffer，也就不该有确认——这里 mock 服务只当「不该被调」的守卫用。
+
+type ConfirmOpts = ConfirmRequestOptions;
+const requestConfirmMock = vi.fn<(opts: ConfirmOpts) => Promise<boolean>>();
+vi.mock('@/m3x/overlays/feedback', () => ({
+  requestConfirm: (opts: ConfirmOpts) => requestConfirmMock(opts),
+  showSnackbar: () => {},
 }));
 
 vi.mock('@uiw/react-codemirror', () => {
@@ -129,7 +140,7 @@ const assertBufferSurvived = () => {
 };
 
 test('the pop-out button keeps the unsaved buffer and the dirty dot', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  requestConfirmMock.mockReset().mockResolvedValue(false);
   const { container, editor } = await renderSidebar();
   assert.ok(isDocked());
 
@@ -144,7 +155,7 @@ test('the pop-out button keeps the unsaved buffer and the dirty dot', async () =
   assert.equal(isDocked(), false);
   assertBufferSurvived();
   // The buffer was kept, so nothing had to be confirmed away.
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
   // The modal drops the sidebar chrome, as it always did: no pop-out or expand
   // button inside it, and a fullscreen toggle instead.
   assert.equal(toolbarPanels.at(-1)?.isSidebar, false);
@@ -155,7 +166,7 @@ test('the pop-out button keeps the unsaved buffer and the dirty dot', async () =
 });
 
 test('a container too narrow to split pops the editor out without losing edits', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  requestConfirmMock.mockReset().mockResolvedValue(false);
   const { container, editor } = await renderSidebar();
 
   typeInto(editor, 'hello edited');
@@ -166,7 +177,7 @@ test('a container too narrow to split pops the editor out without losing edits',
 
   await waitFor(() => assert.ok(isFloating(container)));
   assertBufferSurvived();
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
 
   // Widening again leaves the editor floating (it always has), and the text is
   // still there either way.
@@ -176,7 +187,7 @@ test('a container too narrow to split pops the editor out without losing edits',
 });
 
 test('crossing the mobile breakpoint in both directions keeps the unsaved buffer', async () => {
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  requestConfirmMock.mockReset().mockResolvedValue(false);
   const { container, editor, rerender } = await renderSidebar();
 
   typeInto(editor, 'hello edited');
@@ -195,7 +206,7 @@ test('crossing the mobile breakpoint in both directions keeps the unsaved buffer
   assert.equal(toolbarPanels.at(-1)?.isSidebar, true);
   assert.ok(toolbarPanels.at(-1)?.onPopOut);
 
-  assert.equal(confirm.mock.calls.length, 0);
+  assert.equal(requestConfirmMock.mock.calls.length, 0);
 });
 
 test('an editor opened on mobile is floating from the start', async () => {

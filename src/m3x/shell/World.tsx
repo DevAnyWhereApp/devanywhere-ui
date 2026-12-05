@@ -36,9 +36,15 @@ export type WorldProps = {
   /** C24 空态（任务 8）：0 项目时画布上的空星座卡。新建项目向导与添加现有工作区随第 7 期，先到回调。 */
   onNewProject?: () => void
   onAddWorkspace?: () => void
+  /** C18 任务 8a：已星标项目的 id 集合（星座头 const-star 的 aria-pressed / data-starred），
+      与项目菜单三动作（App：toggleStarProjectPure / 重命名占位 / api 归档项目）。 */
+  starredProjectIds?: ReadonlySet<string>
+  onToggleProjectStar?: (projectId: string) => void
+  onRenameProject?: (projectId: string) => void
+  onArchiveProject?: (projectId: string) => void
 }
 
-export function World({ constellations, level, rng, onOpenProject, onOpenNode, onOpenTool, onRenameRequest, onNodeMenuAction, onBubbleRequest, onSaveNodePosition, onFabAction, onNewProject, onAddWorkspace }: WorldProps) {
+export function World({ constellations, level, rng, onOpenProject, onOpenNode, onOpenTool, onRenameRequest, onNodeMenuAction, onBubbleRequest, onSaveNodePosition, onFabAction, onNewProject, onAddWorkspace, starredProjectIds, onToggleProjectStar, onRenameProject, onArchiveProject }: WorldProps) {
   void level
   // 预览环控制器（第 4 期任务 4.2）：World 内部闭环，不出 World——方法经 ref 委托到 PreviewRing
   // 的 imperative handle，对象身份跨渲染稳定（Constellation/Node 的监听器闭包不重挂）。
@@ -59,12 +65,16 @@ export function World({ constellations, level, rng, onOpenProject, onOpenNode, o
             vm={vm}
             rng={rng}
             preview={preview}
+            starred={starredProjectIds?.has(vm.id) ?? false}
             onOpenProject={onOpenProject}
             onOpenNode={onOpenNode}
             onRenameRequest={onRenameRequest}
             onNodeMenuAction={onNodeMenuAction}
             onBubbleRequest={onBubbleRequest}
             onSaveNodePosition={onSaveNodePosition}
+            onToggleProjectStar={onToggleProjectStar}
+            onRenameProject={onRenameProject}
+            onArchiveProject={onArchiveProject}
           />
         ))}
         {/* C24 空态（sup-01 L1434-1442）：#world 的末位（设计稿里 sup-empty-canvas 在星座之后）。

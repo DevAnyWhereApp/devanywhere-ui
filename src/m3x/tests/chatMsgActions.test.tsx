@@ -227,6 +227,7 @@ const StateHeldCost = ({ onDialogClose, dialogKey }: { onDialogClose: () => void
       onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
       onDialogClose: () => { onDialogClose(); setOpen(false) },
       onIndicatorStop: noop,
+      onPaletteClose: noop, onScrLoginEsc: noop,
     });
     return uninstall;
   }, [onDialogClose]);

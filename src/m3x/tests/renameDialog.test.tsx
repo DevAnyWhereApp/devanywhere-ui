@@ -157,6 +157,7 @@ const defaultDeps = (overrides: Partial<CanvasActionsDeps> = {}): Omit<CanvasAct
   onSessionDeleted: () => {},
   loadLayout: () => ({ nodes: {}, projects: {} }),
   saveLayout: () => {},
+  notify: () => {},
   t,
   ...overrides,
 })

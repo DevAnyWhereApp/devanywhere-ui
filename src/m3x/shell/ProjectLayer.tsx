@@ -5,14 +5,28 @@
 // 数据来自任务 1 的视图模型（ConstellationVM / ToolVM，工具用 FIXED_TOOLS——SSOT L1910-1916
 // 的固定副标题，真实的分支状态 / 改动数在后续期接入）；事件层是 renderL1 的 click 绑定
 // （L2194-2196 big-node → openNode、L2205-2207 tool-node → openTool）的 React 化。
-// 与 SSOT 的不同（补充说明裁定）：archived 变体本期不做——视图模型没有「已归档」字段，
-// 没有字段的钩子是空转，随第 7 期任务 7.8（C18 归档/恢复）一起加字段与样式。
-import type { CSSProperties } from 'react'
+//
+// C18 任务 8a（sup-01 c18-l1，CP2 批准的补稿）：项目有归档会话时，#l1Sess 顶部多
+// .sess-filters 四胶囊（全部 / 运行中 / 需注意 / 已归档，带 .cnt 计数，role=tablist——DOM 与
+// 静态中文逐字取 sup-01 L1476-1481），归档会话以 .big-node.archived 渲染（虚线卡 + bn-restore
+// 「恢复」，sup-01 L1482-1487）。渲染规则：项目没有归档会话时不渲染筛选条与归档卡——演示数据
+// 因此不触发 l1.project 的结构差。胶囊过滤是组件内状态（默认「全部」；已归档视图只显示归档卡）。
+import { useState, type CSSProperties } from 'react'
 
 import { EmptySessions } from '@/m3x/shell/EmptyStates'
 import { Icon } from '@/m3x/ui/Icon'
 import { StatusChip } from '@/m3x/ui/StatusChip'
-import { acc, type ConstellationVM, type ToolVM } from '@/m3x/viewmodels'
+import { acc, type AccentIndex, type ConstellationVM, type ToolVM } from '@/m3x/viewmodels'
+
+/** 归档会话卡的数据形状（sup-01 c18-l1 的两张卡）。msgs 产品侧无数据源时可缺省（不渲染计数）。 */
+export type ArchivedSessionCardVM = {
+  id: string
+  title: string
+  provider: string
+  icon: string
+  msgs?: number
+  accent: AccentIndex
+}
 
 export type ProjectLayerProps = {
   project: ConstellationVM
@@ -25,7 +39,14 @@ export type ProjectLayerProps = {
   onNewSession?: () => void
   /** C01 补稿（c01-cli）成立时由宿主传入：#l1Tools 末位追加 sup CLI 工具节点（sup-01 L1501）。 */
   supCli?: boolean
+  /** C18 任务 8a：本项目的归档会话（产品入口由 App 从 api.getArchivedSessions 按项目过滤）。
+      非空时渲染 sess-filters 四胶囊与归档卡；缺省 / 空数组 = 无归档（不渲染，渲染规则见文件头）。 */
+  archivedSessions?: ReadonlyArray<ArchivedSessionCardVM>
+  /** C18 任务 8a：bn-restore → restoreSessionPure（App 接 api.restoreSession + 刷新）。 */
+  onRestoreSession?: (sessionId: string) => void
 }
+
+export type SessionFilter = 'all' | 'run' | 'attn' | 'archived'
 
 // L2189：三态 statuschip——run → ok 运行中、attn → warn 需注意、其余 → off 空闲
 const STATUSCHIP_TONE = { run: 'ok', attn: 'warn', idle: 'off' } as const
@@ -35,12 +56,53 @@ const STATUSCHIP_TEXT: Record<ConstellationVM['sessions'][number]['st'], string>
   idle: '空闲',
 }
 
-export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSession, supCli }: ProjectLayerProps) {
+// sess-filters 四胶囊（sup-01 L1477-1480 逐字：文案与 dot-ok 位置）。计数渲染时按数据算。
+const FILTERS: ReadonlyArray<{ key: SessionFilter; label: string; dotOk?: boolean }> = [
+  { key: 'all', label: '全部' },
+  { key: 'run', label: '运行中', dotOk: true },
+  { key: 'attn', label: '需注意' },
+  { key: 'archived', label: '已归档' },
+]
+
+export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSession, supCli, archivedSessions, onRestoreSession }: ProjectLayerProps) {
+  const archived = archivedSessions ?? []
+  const [filter, setFilter] = useState<SessionFilter>('all')
+  // 过滤：全部 → 全部活动会话；运行中 / 需注意 → 按状态；已归档 → 活动卡不显示（归档卡只在此视图出现）
+  const visibleSessions = filter === 'all' ? project.sessions
+    : filter === 'run' ? project.sessions.filter((n) => n.st === 'run')
+    : filter === 'attn' ? project.sessions.filter((n) => n.st === 'attn')
+    : []
+  const showArchived = archived.length > 0 && (filter === 'all' || filter === 'archived')
+  const counts: Record<SessionFilter, number> = {
+    all: project.sessions.length,
+    run: project.sessions.filter((n) => n.st === 'run').length,
+    attn: project.sessions.filter((n) => n.st === 'attn').length,
+    archived: archived.length,
+  }
+
   return (
     <div id="l1Body">
       <div className="sess-col" id="l1Sess">
-        <div className="l1-col-t">会话节点 · {project.sessions.length}</div>
-        {project.sessions.map((n) => (
+        {/* C18 筛选条（sup-01 L1476-1481 逐字）：role=tablist + 四胶囊（全部 on 默认；运行中带 dot-ok），
+            .cnt 计数按数据；点击切过滤（组件内状态，aria-selected / .on 跟随）。仅在有归档会话时渲染。 */}
+        {archived.length > 0 && (
+          <div className="sess-filters sup" role="tablist" aria-label="会话筛选">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                className={filter === f.key ? 'ppill on' : 'ppill'}
+                role="tab"
+                aria-selected={filter === f.key}
+                onClick={() => setFilter(f.key)}
+              >
+                {f.dotOk && <span className="dot-ok" />}
+                {f.label} <span className="cnt">{counts[f.key]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="l1-col-t">会话节点 · {visibleSessions.length}</div>
+        {visibleSessions.map((n) => (
           <button
             key={n.id}
             className={`big-node ${n.st}`}
@@ -65,6 +127,32 @@ export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSess
             </span>
             <span className="od-body">{n.summary || ''}</span>
           </button>
+        ))}
+        {/* C18 归档卡（sup-01 L1482-1487 逐字）：.big-node.archived 的 div（非 button，无 data-l1node /
+            ring / bn-open / od-body），bn-t 不带 title 属性；bn-restore（btn btn-outlined sm）→
+            onRestoreSession。跟在全部活动会话之后。 */}
+        {showArchived && archived.map((a) => (
+          <div
+            key={a.id}
+            className="big-node archived sup"
+            style={{ '--na': acc(a.accent) } as CSSProperties}
+            title={a.title}
+          >
+            <span className="bn-head">
+              <span className="bn-ava"><Icon id={a.icon} size={20} /></span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span className="bn-t">{a.title}</span>
+                <span className="bn-sub" style={{ marginTop: '4px' }}>
+                  <span className="prov-chip">{a.provider}</span>
+                  {a.msgs !== undefined && <span className="node-msgs">{a.msgs} 条</span>}
+                  <span className="statuschip off">已归档</span>
+                </span>
+              </span>
+              <button className="btn btn-outlined sm bn-restore" onClick={() => onRestoreSession?.(a.id)}>
+                <Icon id="i-archive" size={16} />恢复
+              </button>
+            </span>
+          </div>
         ))}
         {/* C24 空态（sup-01 L1488-1496）：0 会话时 #l1Sess 的末位。显示与否由
             #canvas[data-sup="c24-l1"] 的切片规则决定（supState.ts）；0 会话时它就是全部内容。 */}

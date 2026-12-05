@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { usePaletteOps } from '@/modules/command-palette';
 import { useTheme } from '@/shared/context/ThemeContext';
+import { requestConfirm } from '@/m3x/overlays/feedback';
 import { useCodeEditorDocument } from '@/modules/code-editor/hooks/useCodeEditorDocument';
 import { useCodeEditorSettings } from '@/modules/code-editor/hooks/useCodeEditorSettings';
 import { useEditorKeyboardShortcuts } from '@/modules/code-editor/hooks/useEditorKeyboardShortcuts';
@@ -81,10 +82,17 @@ export default function CodeEditor({
 
   // Every way of closing (Escape, the header X, the binary and media views)
   // goes through here: a dirty buffer asks first, a clean one closes at once.
-  const requestClose = useCallback(() => {
+  // 第 7 期任务 7.5（统一反馈）：丢弃确认走 requestConfirm（Esc=取消，确认=丢弃关闭）；
+  // 破坏性确认的语义不变——拒绝就不关（Review Focus 4：丢弃确认变 no-op 是数据丢失）。
+  const requestClose = useCallback(async () => {
     if (
       hasUnsavedChanges
-      && !window.confirm(t('unsavedChanges.confirmClose', 'You have unsaved changes. Close this file and discard them?'))
+      && !(await requestConfirm({
+        ariaLabel: t('unsavedChanges.indicator', 'Unsaved changes'),
+        title: t('unsavedChanges.indicator', 'Unsaved changes'),
+        body: t('unsavedChanges.confirmClose', 'You have unsaved changes. Close this file and discard them?'),
+        confirmLabel: '放弃并关闭',
+      }))
     ) {
       return;
     }

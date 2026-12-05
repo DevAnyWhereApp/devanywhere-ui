@@ -1,0 +1,124 @@
+/* 旧壳（src/App.tsx）专用作用域样式：给新旧两壳共用的 <FeedbackHost /> 在旧壳下补
+ * fixed 定位与高于全屏工作区（ProjectWorkspaceShell fixed inset-0）及既有旧壳弹窗
+ * （Settings / CodeEditor z-[9999]、McpServerFormModal / ProviderSkills z-[10000]）的层叠。
+ * 配色复用 src/index.css 的旧壳 HSL 三元组变量（自动跟随 .dark 切换），禁止导入 m3x 切片；
+ * 第 10 期入口切换并移除旧壳 App.tsx 时随之一并删除。
+ */
+
+.legacy-feedback-host .snackbar {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10020;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+}
+
+.legacy-feedback-host .snackbar.show {
+  display: flex;
+}
+
+.legacy-feedback-host .snackbar button {
+  border: 0;
+  background: transparent;
+  color: hsl(var(--background));
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.legacy-feedback-host .dialog-layer {
+  display: none;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10010;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.legacy-feedback-host .dialog-layer.open {
+  display: flex;
+}
+
+.legacy-feedback-host .dlg-scrim {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.legacy-feedback-host .dlg {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px;
+  border-radius: var(--radius);
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.3);
+}
+
+.legacy-feedback-host .dlg h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+}
+
+.legacy-feedback-host .dlg .dlg-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: hsl(var(--muted-foreground));
+}
+
+.legacy-feedback-host .dlg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.legacy-feedback-host .dlg-actions .btn {
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.legacy-feedback-host .dlg-actions .btn-text {
+  border: 1px solid hsl(var(--border));
+  background: transparent;
+  color: hsl(var(--foreground));
+}
+
+.legacy-feedback-host .dlg-actions .btn-text:hover {
+  background: hsl(var(--accent));
+}
+
+.legacy-feedback-host .dlg-actions .btn-err {
+  border: 1px solid transparent;
+  background: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+}

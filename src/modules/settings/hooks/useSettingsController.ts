@@ -54,7 +54,9 @@ type NotificationPreferencesResponse = {
 
 type ActiveLoginProvider = AgentProvider | '';
 
-const KNOWN_MAIN_TABS: SettingsMainTab[] = ['agents', 'appearance', 'git', 'api', 'notifications', 'about'];
+// §1.6 清单修正（第 7 期任务 2）：统一到 SettingsMainTab（types.ts:1301）的 8 值。
+// 旧表缺 security / remoteAccess，深链与侧栏在这两个分区会回落 agents。
+const KNOWN_MAIN_TABS: SettingsMainTab[] = ['agents', 'appearance', 'git', 'api', 'notifications', 'security', 'remoteAccess', 'about'];
 
 const normalizeMainTab = (tab: string): SettingsMainTab => {
   // Keep backwards compatibility with older callers that still pass "tools".
