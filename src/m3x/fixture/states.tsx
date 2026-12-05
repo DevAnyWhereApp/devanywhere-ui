@@ -663,6 +663,7 @@ export const ChatDemoComposer = () => (
 export const ChatStressTranscriptState = ({ kind }: { kind: StressTranscriptKind }) => (
   <ChatPane messages={makeStressTranscript(kind)} hasMore />
 )
+
 // ---------------- SSOT L2592-2653 Terminal v2（第 6 期任务 1：l0.term 四状态） ----------------
 
 // 与 WorldState 同源的演示星座（fixtureConstellations）；层级/trail/pane 的 .on 由 DesignFixturePage
