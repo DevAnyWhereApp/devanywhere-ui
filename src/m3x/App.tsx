@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 
 import { AuthProvider } from '@/modules/auth'
@@ -271,10 +271,11 @@ function M3xWorkspace({ size }: { size: Size }) {
   }
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
+  // useCallback（批 7 评审 P3-1）：身份稳定后 paletteProviders 的 useMemo 不再因它每渲染重算。
   const { theme, setTheme } = useM3xTheme()
-  const cycleTheme = () => {
+  const cycleTheme = useCallback(() => {
     setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])
-  }
+  }, [theme, setTheme])
 
   // ⌘K 的 providers（makePaletteProviders 的现役回调组装；Git/文件/提交不注册——第 6 期面板落地前
   // 产品入口不渲染这三个分区，跨任务接线登记表行）。条目数据源与 providers 各自 useMemo：
