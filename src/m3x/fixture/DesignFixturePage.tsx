@@ -11,10 +11,10 @@ import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
 import { useSupState } from '@/m3x/shell/supState'
-import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
+import { STRESS_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, GitState, BoardState, ModelMenuState, StatsState, StressState, TerminalState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, CliState, ConfirmState, FabMenuState, FilesState, GitState, BoardState, ModelMenuState, StatsState, StressState, TerminalState, ToolStressState, WorldState } from '@/m3x/fixture/states'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
@@ -55,6 +55,10 @@ export default function DesignFixturePage() {
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50
   const kind = oneOf<StressKind>(q.get('kind'), STRESS_KINDS, 'sessions50')
+  // 工具面压力档的数据档（l0.stress-git / l0.stress-files，任务 7）：同一个 kind 参数、各自的白名单
+  // （一次 URL 只会有一个状态在跑，互不相扰）；非法值各回落自己档位的首个 kind。
+  const gitStressKind = oneOf<ToolGitStressKind>(q.get('kind'), TOOL_GIT_STRESS_KINDS, 'changes30')
+  const filesStressKind = oneOf<ToolFilesStressKind>(q.get('kind'), TOOL_FILES_STRESS_KINDS, 'nodes2000')
 
   const demoConstellations = useFixtureConstellations()
   // C24 状态的构造星座列表（补充说明 §1.3：固定装置里用构造好的星座列表实现，不手写 class 冒充）：
@@ -152,6 +156,22 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openTool('stats', proj.id)
+      return
+    }
+    // 第 6 期任务 7（l0.stress-git / l0.stress-files）：同款——openTool('git' | 'files', 第一个项目)。
+    // 必须在泛化的 l0.* 分支之前拦截（那条走 openNode，pane 落 chat）。
+    if (state.startsWith('l0.stress-git')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('git', proj.id)
+      return
+    }
+    if (state.startsWith('l0.stress-files')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('files', proj.id)
       return
     }
     if (state.startsWith('l0.')) {
@@ -311,6 +331,11 @@ export default function DesignFixturePage() {
       {/* 第 6 期任务 6（l0.stats）：StatsState 经 ToolPanes/PanePortal 挂进 #pane-stats
           （演示 = SSOT L1503-1523 示意值字面量，DEC-10：对账不发网络请求）。 */}
       {state.startsWith('l0.stats') && <StatsState />}
+      {/* 第 6 期任务 7（l0.stress-git / l0.stress-files）：ToolStressState 把压力工厂的数据
+          （fixture/stress.ts 的 makeStressGit / makeStressFiles）经 ToolPanes 挂进 #pane-git /
+          #pane-files。只进 geometry 的 W5 审计（stress.spec.ts），没有 SSOT 一侧、不进 parity。 */}
+      {state.startsWith('l0.stress-git') && <ToolStressState tool="git" kind={gitStressKind} />}
+      {state.startsWith('l0.stress-files') && <ToolStressState tool="files" kind={filesStressKind} />}
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
       <Dock

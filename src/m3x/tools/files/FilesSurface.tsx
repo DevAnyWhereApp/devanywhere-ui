@@ -29,8 +29,17 @@ import { getLanguageExtensions } from '@/modules/code-editor/utils/editorExtensi
 import { deriveCodeMirrorTheme, CSS_CODE_TOKENS } from '@/modules/code-editor/utils/editorTheme'
 import type { CodeEditorFile, FileTreeNode, Project } from '@/shared/types'
 
-/** 演示模式 props（各表面同名约定）：不传 = 产品模式。演示 = SSOT 字面量，无变体（C19 深化随任务 8）。 */
-export type DemoFiles = Record<string, never>
+/** 演示模式 props（各表面同名约定）：不传 = 产品模式。缺省演示 = SSOT 字面量（l0.files 对账态）；
+ *  任务 7 压力档经可选的 tree/openGroups/selectedPath 喂入自定义演示树（fixture/stress.ts 的
+ *  makeStressFiles），三个字段全部缺省时 DOM 与 SSOT 字面量逐字符一致（filesPane.test 钉住）。 */
+export type DemoFiles = {
+  /** 演示树；缺省 = SSOT L1354-1379 的字面量（DEMO_TREE）。 */
+  tree?: readonly TreeModel[]
+  /** 初始展开组（组 id = 路径）；缺省 = SSOT L1354/1357/1360 的三组（DEMO_OPEN_GROUPS）。 */
+  openGroups?: readonly string[]
+  /** 初始选中行；null = 无选中；缺省 = SSOT L1363 的 StreamingMarkdown.tsx 行（DEMO_SELECTED）。 */
+  selectedPath?: string | null
+}
 
 export type FilesSurfaceProps = {
   /** 产品模式的 PTY 宿主项目（旧数据层 Project：文件树 readFile 的 projectId 来源）。演示模式忽略。 */
@@ -42,7 +51,9 @@ export type FilesSurfaceProps = {
 
 type TreeGroup = { kind: 'group'; id: string; name: string; children: TreeModel[] }
 type TreeFile = { kind: 'file'; path: string; name: string }
-type TreeModel = TreeGroup | TreeFile
+/** 树模型（演示字面量与产品 FileTreeNode[] 走同一条渲染路径）；任务 7 压力档经 DemoFiles.tree
+ *  从 fixture/stress.ts 喂入同构的树，导出类型供工厂对齐。 */
+export type TreeModel = TreeGroup | TreeFile
 
 /** SSOT L1354-1379 的演示树字面量（路径即组 id；src/modules/chat 展开、composer 收起）。 */
 const DEMO_TREE: readonly TreeModel[] = [
@@ -119,17 +130,20 @@ const useCanvasDataFiles = (editorOpen: boolean): void => {
 
 export function FilesSurface(props: FilesSurfaceProps): JSX.Element {
   if (props.demo !== undefined) {
-    return <FilesDemoSurface />
+    return <FilesDemoSurface demo={props.demo} />
   }
   return <FilesProductSurface project={props.project ?? null} />
 }
 
-// ---------------- 演示模式：SSOT L1350-1393 字面量（不发请求） ----------------
+// ---------------- 演示模式：SSOT L1350-1393 字面量（不发请求；任务 7 可喂压力树） ----------------
 
-function FilesDemoSurface(): JSX.Element {
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(DEMO_OPEN_GROUPS))
-  const [selectedPath, setSelectedPath] = useState<string | null>(DEMO_SELECTED)
-  const [edFile, setEdFile] = useState(DEMO_SELECTED)
+function FilesDemoSurface({ demo }: { demo: DemoFiles }): JSX.Element {
+  const demoTree = demo.tree ?? DEMO_TREE
+  const demoOpen = demo.openGroups ?? DEMO_OPEN_GROUPS
+  const demoSelected = demo.selectedPath !== undefined ? demo.selectedPath : DEMO_SELECTED
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(demoOpen))
+  const [selectedPath, setSelectedPath] = useState<string | null>(demoSelected)
+  const [edFile, setEdFile] = useState(demoSelected ?? '')
   const [editorOpen, setEditorOpen] = useState(false)
   useCanvasDataFiles(editorOpen)
 
@@ -154,7 +168,7 @@ function FilesDemoSurface(): JSX.Element {
   return (
     <FilesShell
       title="devanywhere-ui"
-      tree={DEMO_TREE}
+      tree={demoTree}
       openGroups={openGroups}
       onToggleGroup={toggleGroup}
       selectedPath={selectedPath}

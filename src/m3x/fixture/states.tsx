@@ -7,7 +7,7 @@ import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasActions'
-import { makeStressWorld, type StressKind } from '@/m3x/fixture/stress'
+import { makeStressFiles, makeStressGit, makeStressWorld, type StressKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { ToolPanes } from '@/m3x/tools/ToolPanes'
 import { PanePortal } from '@/m3x/tools/PanePortal'
@@ -471,5 +471,29 @@ export const StatsState = () => {
       projects={projects}
       demoStats={{}}
     />
+  )
+}
+
+// ---------------- 工具面压力档（第 6 期任务 7：l0.stress-git / l0.stress-files） ----------------
+
+// 与 GitState/FilesState 同款：演示星座的第一个项目走 ToolPanes 的 git/files 路由，层级/trail/
+// pane 的 .on 由 DesignFixturePage 的导航引擎走出（openTool('git'|'files', 第一个项目)，l0.* 同款
+// 纪律）。演示数据 = fixture/stress.ts 的工具面工厂（makeStressGit / makeStressFiles，固定装置
+// 专用、不入产品）：commits200 在工厂内已按控制器 RECENT_COMMITS_LIMIT=50 的口径、于喂表面之前
+// 截断（注释钉在工厂里；表面层不截断、不虚拟化，Review Focus 5）。这个状态没有 SSOT 一侧，只进
+// geometry 的 W5 审计（stress.spec.ts 的 l0.stress 用例），不进 parity。工厂是纯函数但产出大
+// （2000 节点的树），useMemo 固定引用——导航过渡引起的重渲染不重复建树。
+export const ToolStressState = (props: { tool: 'git'; kind: ToolGitStressKind } | { tool: 'files'; kind: ToolFilesStressKind }): JSX.Element => {
+  const projects = useFixtureConstellations()
+  const projectId = projects[0]?.id ?? ''
+  const demoGit = useMemo(() => (props.tool === 'git' ? makeStressGit(props.kind) : undefined), [props.tool, props.kind])
+  const demoFiles = useMemo(() => (props.tool === 'files' ? { ...makeStressFiles(props.kind) } : undefined), [props.tool, props.kind])
+  if (props.tool === 'git') {
+    return (
+      <ToolPanes route={{ name: 'tool', projectId, tool: 'git' }} pane="git" projects={projects} demoGit={demoGit} />
+    )
+  }
+  return (
+    <ToolPanes route={{ name: 'tool', projectId, tool: 'files' }} pane="files" projects={projects} demoFiles={demoFiles} />
   )
 }

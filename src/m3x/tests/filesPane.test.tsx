@@ -16,6 +16,7 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { makeStressFiles } from '@/m3x/fixture/stress'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { FilesSurface } from '@/m3x/tools/files/FilesSurface'
 import { ToolPanes } from '@/m3x/tools/ToolPanes'
@@ -247,6 +248,33 @@ test('ToolPanes：files 路由 + demoFiles → .fileswrap 挂进 #pane-files（P
   )
   expect(document.querySelector('#pane-files .fileswrap'), 'FilesSurface 经 PanePortal 挂进 #pane-files').toBeTruthy()
   expect(document.querySelector('#pane-files .ftree-list'), '树在 pane 里').toBeTruthy()
+})
+
+// ---------------- 任务 7 压力档：DemoFiles.tree 演示树入口（fixture/stress.ts makeStressFiles 喂入） ----------------
+
+// demo={} 的缺省字面量行为已由上面的逐字符测试钉住；这里钉压力档新增的可选字段：自定义树 +
+// openGroups + selectedPath=null 经同一条 TreeRows 渲染路径真实落到 DOM（2000 行全量渲染、
+// 无虚拟化——geometry 的 l0.stress-files 用例量的是同一棵树在真实浏览器里的 W5 几何）。
+test('DemoFiles.tree：nodes2000 压力树经演示入口全量渲染（2000 行；深链展开、收起区/空目录不展开）', () => {
+  const stress = makeStressFiles('nodes2000')
+  render(
+    <div id="paneFilesHost">
+      <FilesSurface demo={stress} />
+    </div>,
+  )
+  // 全量渲染：树的全部条目（组头 + 文件行）各渲染一个 .trow，共 2000（含收起区 display:none 的行）
+  expect(document.querySelectorAll('#paneFilesHost .trow').length).toBe(2000)
+  // 4 条深链的末端文件行（唯一以 x.ts 结尾的路径）都在 DOM 里
+  expect(document.querySelectorAll('#paneFilesHost [data-file$="x.ts"]').length).toBe(4)
+  // 深链组按 openGroups 展开（第 10 层 'ten-seg'），其子层 'penult' 也开；深空目录 'tip' 未列入
+  // openGroups → 头行在、kids 不展开；收起区组头在、不展开
+  expect(groupOf('ten-seg').classList.contains('open'), '深链第 10 层展开').toBe(true)
+  expect(groupOf('penult').classList.contains('open'), '深链第 11 层展开').toBe(true)
+  expect(groupOf('tip'), '深空目录头行在 DOM').toBeTruthy()
+  expect(groupOf('tip').classList.contains('open'), '深空目录不在 openGroups → 不展开').toBe(false)
+  expect(groupOf('collapsed-area-01'), '收起区组头在 DOM').toBeTruthy()
+  expect(groupOf('collapsed-area-01').classList.contains('open'), '收起区不展开').toBe(false)
+  expect(document.querySelectorAll('#paneFilesHost .trow.sel').length, 'selectedPath=null → 无选中行').toBe(0)
 })
 
 // ---------------- 清理 ----------------

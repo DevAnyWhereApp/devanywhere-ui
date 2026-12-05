@@ -1,8 +1,10 @@
 // src/m3x/fixture/stress.ts —— 压力装置态（l2.stress，§7.5 任务 3.8）的数据工厂。
 // 固定装置专用，不入产品：验证真实用户的长标题、几百个会话不会把界面挤坏（W5 四类归零线）。
 // 数据确定：不取随机数、不取时间，同一 kind 每次产出逐字节一致。
+import type { TreeModel } from '@/m3x/tools/files/FilesSurface'
+import type { DemoGit } from '@/m3x/tools/git/GitSurface'
 import { toConstellationVM, type ConstellationVM } from '@/m3x/viewmodels'
-import type { LLMProvider, Project, ProjectSession } from '@/shared/types'
+import type { FileStatusCode, LLMProvider, Project, ProjectSession } from '@/shared/types'
 
 export const STRESS_KINDS = ['sessions50', 'sessions200', 'longTitles', 'english', 'emoji'] as const
 export type StressKind = (typeof STRESS_KINDS)[number]
@@ -63,5 +65,268 @@ export function makeStressWorld(kind: StressKind): ConstellationVM[] {
       return toWorld(LONG_WORD, titledSessions((i) => (i < 3 ? UNBREAKABLE_TITLE : ORDINARY_TITLE)))
     case 'emoji':
       return toWorld(EMOJI_NAME, titledSessions(emojiTitle))
+  }
+}
+
+// ---------------- 工具面压力档（X1-412 第 6 期任务 7：l0.stress-git / l0.stress-files） ----------------
+// 三档工具面压力数据（计划任务 7 的 makeStressGit / makeStressFiles，固定装置专用、不入产品）。
+// 同上面 makeStressWorld 的纪律：数据确定（不取随机数、不取时间），同一 kind 逐字节一致。
+// 边角覆盖（计划 Step 3 原文）：超长路径（git 行 400+ 字符走 .chg .nm 的设计省略；files 树用
+// 12 层深链，整条路径 ~180 字符）、长 hash（16 位十六进制，超出 SSOT 样例的 7 位）、
+// 没有 expando 内容的深目录（链末端的空组 + 全收起的深组）。
+
+export const TOOL_GIT_STRESS_KINDS = ['changes30', 'commits200'] as const
+export type ToolGitStressKind = (typeof TOOL_GIT_STRESS_KINDS)[number]
+
+export const TOOL_FILES_STRESS_KINDS = ['nodes2000'] as const
+export type ToolFilesStressKind = (typeof TOOL_FILES_STRESS_KINDS)[number]
+
+// ---------- git：changes30（30 条更改行）与 commits200（生成 200 条、喂表面前截断到 50） ----------
+
+// 十六进制伪 hash（确定性）：取 16 位——比 SSOT 样例的 7 位长（长 hash 边角），同时留出 compact
+// 394px 行宽的预算（graph 23px + hash 16×7.2≈115px + 日期 ~35px + 间隙 30px ≈ 203px < 294px 可用）。
+// 真实控制器走 git log --pretty=%H（40 位全 hash）：40 位在 compact 需要 ~288px，与 graph/日期同行
+// 必然横向溢出——这是设计层缺口（.hash 无省略号，切片 s09 没有 max-width），登记在任务报告的
+// 「疑虑清单」走 PROP-004/005 同款 SSOT 修订流程，不在本批数据里硬塞。
+const hexHash = (seed: number, len: number): string => {
+  const HEX = '0123456789abcdef'
+  let out = ''
+  for (let i = 0; i < len; i++) out += HEX[(seed * 7 + i * 13) % 16]
+  return out
+}
+
+// 相对时间（确定性分段：分钟 / 小时 / 天），与 GitSurface 的 .nums 段同形。
+const commitDate = (i: number): string =>
+  i === 0 ? '刚刚' : i < 60 ? `${i} 分钟前` : i < 1440 ? `${Math.floor(i / 60)} 小时前` : `${Math.floor(i / 720)} 天前`
+
+// 提交信息模板（i % 7 轮转）：混入 90+ 字符的中文长主题与 100+ 字符的英文长主题——
+// .commit-row 的信息段是内联 ellipsis（SSOT L1441 同款），任意长度都收在行内。
+const commitMessage = (i: number): string => {
+  switch (i % 7) {
+    case 0: return `fix: 压力样例提交 ${i + 1}（${'块级缓存与流式渲染归一'.repeat(6)}）`
+    case 1: return `feat: deterministic stress commit ${i + 1} with a fairly long english subject line that keeps going well past the usual column width`
+    case 2: return `chore: 升级依赖批次 ${i + 1}`
+    case 3: return `refactor: 抽出模块 ${hexHash(i, 8)} 的公共渲染段`
+    case 4: return `test: 补压力用例 ${i + 1}（几何归零线）`
+    case 5: return `docs: 修订第 ${i + 1} 篇接入说明`
+    default: return `style: 排版微调 ${i + 1}`
+  }
+}
+
+// 200 条完整提交史（i = 0 最新）。不直接喂表面！
+const generateCommits = (count: number): NonNullable<DemoGit['commits']> =>
+  Array.from({ length: count }, (_, i) => ({
+    hash: hexHash(i + 1, 16),
+    message: commitMessage(i),
+    date: commitDate(i),
+  }))
+
+// 长路径行（.chg .nm 是 flex:1 + min-width:0 + ellipsis，任意长度都收在行内——超长路径边角的载体）。
+const LONG_CHANGES_PATH = [
+  'stress-changes',
+  ...Array.from({ length: 14 }, (_, i) => `segment-${String(i + 1).padStart(2, '0')}-with-long-name`),
+  'deeply-nested-stress-fixture-file.tsx',
+].join('/')
+
+// 更改行路径族（确定性轮转）：深路径 / 中文路径 / 带空格路径 / 浅短路径。
+const changePath = (i: number): string => {
+  switch (i % 8) {
+    case 0: return `src/modules/area${i}/StressComponent${i}.tsx`
+    case 1: return `docs/说明文档/第${i}节-接入指南.md`
+    case 2: return `assets/brand images/banner ${i}.png`
+    case 3: return `scripts/e2e/stress-${i}.machine.json`
+    case 4: return `server/modules/area${i}/stressRoutes${i}.ts`
+    case 5: return `README.md`
+    case 6: return `src/shared/stressTypes${i}.ts`
+    default: return i === 7 ? LONG_CHANGES_PATH : `packages/ui/Field${i}.stories.tsx`
+  }
+}
+
+const STRESS_STATUS: readonly FileStatusCode[] = ['M', 'A', 'D', 'U']
+
+// nums 段：仿 SSOT 的 +38 −6（U+2212）；U 行给「未跟踪」原文（L1434 同款）。
+const changeNums = (i: number, status: FileStatusCode): string | undefined =>
+  status === 'U' ? '未跟踪' : i % 3 === 0 ? `+${(i * 13) % 400} −${(i * 7) % 60}` : undefined
+
+const changeRows = (count: number, offset: number): NonNullable<DemoGit['staged']> =>
+  Array.from({ length: count }, (_, k) => {
+    const i = offset + k
+    const status = STRESS_STATUS[i % 4]!
+    return { path: changePath(i), status, nums: changeNums(i, status) }
+  })
+
+// 分支 / worktree 样例（形状与 DEMO_GIT 一致，压力态只换名字——W5 审计压的是行家族，这两族
+// 各 3 行只负责把四视图填成非空）。
+const STRESS_BRANCHES: DemoGit['localBranches'] = [
+  { name: 'feat/stress-tools', current: true, mark: '当前 · ↑12↓3', deletable: true, menuSub: '↑12↓3 origin' },
+  { name: 'main', mark: '落后 3', switchable: true },
+  { name: 'release/stress', switchable: true },
+]
+const STRESS_WORKTREES: DemoGit['worktrees'] = [
+  { key: 'main', icon: 'i-folder', name: 'main', path: '…/devanywhere-ui', main: true, current: true },
+  { key: 'stress-tools', icon: 'i-branch', name: 'feat/stress-tools', path: '…/worktrees/stress-tools', current: true, canMerge: true, canRemove: true },
+  { key: 'stress-locked', icon: 'i-lock', name: 'stress-locked', path: '…/worktrees/stress-locked', locked: true, canOpen: true, canMerge: true, mergeDisabled: true },
+]
+
+/** git 压力档唯一入口：kind → 喂给 GitSurface 的演示数据。
+ *  commits200 的截断落点（计划任务 7 Interfaces 原文口径）：先生成 200 条提交，**喂给表面之前**
+ *  截断到 50——模拟控制器 `RECENT_COMMITS_LIMIT = 50`（src/modules/git-panel/hooks/
+ *  useGitPanelController.ts:10、:569）的输出口径；截断之后的 DemoGit 才是「控制器会交给表面」的
+ *  形状。表面层不许再截断、也不引入虚拟化（Review Focus 5）；表面拿到多少就渲染多少。 */
+export function makeStressGit(kind: ToolGitStressKind): DemoGit {
+  switch (kind) {
+    case 'changes30':
+      // 30 条更改行 = 已暂存 12 + 未暂存 18（stress.spec.ts 的 CHANGES30_ROWS 钉的就是它）。
+      return {
+        branch: 'feat/stress-tools',
+        aheadBehind: '↑12↓3',
+        remoteName: 'origin',
+        staged: changeRows(12, 0),
+        changes: changeRows(18, 12),
+        commits: generateCommits(200).slice(0, 3),
+        localBranches: STRESS_BRANCHES,
+        remoteBranches: ['origin/main', 'origin/feat/stress-tools'],
+        worktrees: STRESS_WORKTREES,
+      }
+    case 'commits200':
+      return {
+        branch: 'feat/stress-tools',
+        aheadBehind: '↑12↓3',
+        remoteName: 'origin',
+        staged: changeRows(2, 0),
+        changes: changeRows(3, 2),
+        // 截断落点：生成 200 → slice(0, 50)。stress.spec.ts 断言 history 视图渲染行数 = 50。
+        commits: generateCommits(200).slice(0, 50),
+        localBranches: STRESS_BRANCHES,
+        remoteBranches: ['origin/main', 'origin/feat/stress-tools'],
+        worktrees: STRESS_WORKTREES,
+      }
+  }
+}
+
+// ---------- files：nodes2000（精确 2000 个节点的树，组 id = 路径，与 FilesSurface 的树模型同构） ----------
+
+// 深链的逐层段名（字符数按 300px 树宽 + 每层 18px 缩进的行内文本预算递减，见 tests/design-geometry/
+// stress.spec.ts 的口径注记；全部显式字符串、无运行期拼算）。12 层全展开 + 末端文件：
+// 整条路径 183 字符（超长路径边角），而每一行都仍在自己那层的预算内——设计对「深路径」的
+// 展示能力就这样被真实压到。
+const CHAIN_SEGMENTS: readonly string[] = [
+  'stress-root-area-long-segment',   // 29 —— d0 组头预算 ~34 字符
+  'second-level-longer-name',        // 24 —— d1 ~31
+  'third-level-segment',             // 19 —— d2 ~28
+  'fourth-level-seg',                // 16 —— d3 ~25
+  'fifth-level-seg',                 // 15 —— d4 ~23
+  'fifth-level-seg',                 // 15 —— d5 ~20
+  'seventh-seg',                    // 11 —— d6 ~17
+  'eighth-seg',                     // 10 —— d7 ~14
+  'ninth-seg',                      //  9 —— d8 ~12
+  'ten-seg',                        //  7 —— d9 ~9
+  'penult',                         //  6 —— d10 ~6
+  'end',                            //  3 —— d11 ~3
+] as const
+const CHAIN_ROOTS: readonly string[] = ['stress-area-alpha-root-segment', 'stress-area-beta-root-segment', 'stress-area-gamma-root-segment', 'stress-area-delta-root-segment'] as const
+const CHAIN_LEAF = 'x.ts' // d12 文件预算 ~28px，4 字符收在行内
+
+// 全展开深链：12 层组（组 id = 整条路径）+ 末端文件 + 一个「没有 expando 内容」的深空目录
+// （作为第 10 层组（下标 9）的子节点、自身在 d10、无 children——组头有折叠钮但没有可展开的内容）。
+const buildChain = (root: string): TreeModel => {
+  let current: TreeModel = { kind: 'file', path: `${root}/${CHAIN_SEGMENTS.join('/')}/${CHAIN_LEAF}`, name: CHAIN_LEAF }
+  for (let d = CHAIN_SEGMENTS.length - 1; d >= 0; d--) {
+    const id = d === 0 ? root : `${root}/${CHAIN_SEGMENTS.slice(1, d + 1).join('/')}`
+    const children: TreeModel[] = [current]
+    if (d === 9) children.unshift({ kind: 'group', id: `${id}/tip`, name: 'tip', children: [] })
+    current = { kind: 'group', id, name: CHAIN_SEGMENTS[d]!, children }
+  }
+  return current
+}
+
+// 深链组 id 的收集（openGroups 用：整条链全展开）。
+const chainGroupIds = (root: string): string[] =>
+  CHAIN_SEGMENTS.map((_, d) => (d === 0 ? root : `${root}/${CHAIN_SEGMENTS.slice(1, d + 1).join('/')}`))
+
+// 行内文本预算的安全上限（d0 文件行 ~37 字符），长短混排不越线。
+const wideName = (i: number): string => {
+  const pad = String(i).padStart(4, '0')
+  switch (i % 7) {
+    case 0: return `long-name-row-${pad}.module.css`          // 29
+    case 1: return `widget-${i}.ts`                            // 短
+    case 2: return `组件-表格-行-${i}.tsx`                       // CJK（≤15 汉字预算）
+    case 3: return `bundle.min.${i}.js`                        // 多点扩展名
+    case 4: return `pretty-long-stress-fixture-${pad}.svg`     // 34
+    case 5: return `Config${i}Options.json`                    // 驼峰
+    default: return `README-${pad}.md`
+  }
+}
+const longTopName = (i: number): string => {
+  const pad = String(i).padStart(4, '0')
+  const SHAPES = [
+    `a-very-long-fixture-name-${pad}.md`,          // 31
+    `lengthy-stress-fixture-file-${pad}.txt`,      // 34
+    `another-descriptive-top-file-${pad}.json`,    // 34
+    `wide-shallow-area-long-name-${pad}.tsx`,      // 33
+  ] as const
+  return SHAPES[i % SHAPES.length]!
+}
+
+const fileList = (parent: string, count: number, nameOf: (i: number) => string): TreeModel[] =>
+  Array.from({ length: count }, (_, i) => {
+    const name = nameOf(i)
+    return { kind: 'file', path: parent === '' ? name : `${parent}/${name}`, name }
+  })
+
+const makeGroup = (parent: string, name: string, children: TreeModel[]): TreeModel => ({
+  kind: 'group',
+  id: parent === '' ? name : `${parent}/${name}`,
+  name,
+  children,
+})
+
+export type StressFilesDemo = {
+  tree: readonly TreeModel[]
+  openGroups: readonly string[]
+  selectedPath: string | null
+}
+
+/** files 压力档唯一入口：kind → 喂给 FilesSurface 演示模式的树。
+ *  构成（精确 2000 节点 = 组头 + 文件行，stress.spec.ts 用 .trow 的 DOM 总数钉住）：
+ *  - 4 条全展开深链 ×（12 组 + 1 文件 + 1 深空目录）= 56（超长路径 ~183 字符 / 深目录边角）；
+ *  - 3 个宽组 ×（1 组头 + 140 文件）= 423（长短混排、CJK、多点扩展名的可见行）；
+ *  - 1 个长名组 ×（1 + 30）= 31（贴近预算上限的浅层长名）；
+ *  - 收起区：70 组 ×（1 + 20）+ 1 组 ×（1 + 16）= 1487（DOM 全量渲染、display:none 的深目录，
+ *    渲染层不做任何虚拟化/截断——这正是要压的点）；
+ *  - 3 个顶层散文件。合计 56 + 423 + 31 + 1487 + 3 = 2000。 */
+export function makeStressFiles(kind: ToolFilesStressKind): StressFilesDemo {
+  switch (kind) {
+    case 'nodes2000': return buildNodes2000()
+  }
+}
+
+const buildNodes2000 = (): StressFilesDemo => {
+  const chains: TreeModel[] = CHAIN_ROOTS.map((root) => buildChain(root))
+  const chainIds = CHAIN_ROOTS.flatMap(chainGroupIds)
+  const wide = ['wide-area-one', 'wide-area-two', 'wide-area-three'].map((name, g) =>
+    makeGroup('', name, fileList(name, 140, (i) => wideName(g * 50 + i))),
+  )
+  const longTop = makeGroup('', 'long-name-area', fileList('long-name-area', 30, longTopName))
+  const loose: TreeModel[] = [
+    { kind: 'file', path: 'README.md', name: 'README.md' },
+    { kind: 'file', path: 'package.json', name: 'package.json' },
+    { kind: 'file', path: 'vite.config.ts', name: 'vite.config.ts' },
+  ]
+  const structured = [...chains, ...wide, longTop, ...loose]
+  const countEntries = (nodes: readonly TreeModel[]): number =>
+    nodes.reduce((sum, n) => sum + 1 + (n.kind === 'group' ? countEntries(n.children) : 0), 0)
+  let remaining = 2000 - countEntries(structured)
+  const collapsed: TreeModel[] = []
+  while (remaining > 1) {
+    const name = `collapsed-area-${String(collapsed.length + 1).padStart(2, '0')}`
+    const take = Math.min(20, remaining - 1)
+    collapsed.push(makeGroup('', name, fileList(name, take, (i) => `hidden-row-${String(i).padStart(4, '0')}.ts`)))
+    remaining -= take + 1
+  }
+  return {
+    tree: [...structured, ...collapsed],
+    openGroups: [...chainIds, 'wide-area-one', 'wide-area-two', 'wide-area-three', 'long-name-area'],
+    selectedPath: null,
   }
 }
