@@ -159,6 +159,8 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 
 **fixtureGate 预算统一**（控制者直改，四树同一份）：`src/m3x/tests/fixtureGate.test.tsx` 首例在 p5 / p6 树单文件冷跑必败——首挂耗时随固定装置的模块图增长（p5 实测 3.4–8.6s），waitFor 预算却还是 4s；四树此前是三个版本（集成 `548616d` 10s、p7 `338a959` 10s + 用例级超时 20s、p5 / p6 4s）。统一为 waitFor 15s + 用例级超时 20s，只放宽墙钟、不放宽断言；p5 连续三次 4151 / 3665 / 3381ms 通过，p7 首挂 6870ms、集成 1696ms 均过。提交：p5 `aa56848`、p7 `c6cdfec`、集成 `4b43a8a`（p6 待其代理结束后带入）。此前记录里反复出现的「fixtureGate 首例环境性抖动」是同一条曲线的早期采样。
 
+**fixtureGate 治本（二次修订，控制者直改）**：统一预算当天就再次贴线——p7 批 7 实现代理报该用例在 15.06–15.9s 上超时数次（安静窗口首挂 9.5–13.6s）。根因不是预算数字，是**计时起点错了**：固定装置页在 `DesignFixtureRoute` 里是懒加载的（`lazy(() => import(...))`），不先求值就 render，整张模块图的**首次转换 + 求值**全算在 waitFor 的预算里，耗时随模块图与整机负载增长，预算只好一转再转（4s → 10s → 15s）。对照实测（2026-12-05，p5 树，另一条车道的全量 parity 同时在跑）：现状写法 render → `#canvas` 两轮 **16.3s / 19.0s**（均超 15s）；先 `await import` 页再 render，render → `#canvas` **0.45s / 0.63s**。修法 = 在 `importGate()` 之后、render 之前先求值固定装置页（与 Route 的 lazy 共用 resetModules 之后的同一张模块登记表，lazy 命中已求值的模块），waitFor 只等挂载本身；冷转换 + 求值的时间由该 await 承担，用例级超时 20000 → 60000（只防挂死，不是判据）。改后同负载下两轮均过（用例总耗时 16.7s / 18.6s，都在 await 里）。提交：p5 `0f8d0e6`、集成 `139512a`、p7 `f8f3a04`、p6 `628b3fd`——四树同一 blob `deeeb309`（改前四树同为 `e70876a2`）。
+
 **p6 批 5**（`2f0e276` / `9b6b213` / `3290b9c`，基线 `2eb8059`；GitHub 看板表面（ghRender 移植）+ Stats 第一方表面（DEC-10）+ 批 4 P2-1 顺手修，14 files +1585/−2）：
 - 独立评审 **APPROVED_WITH_FOLLOWUPS**（P0/P1 零；P2 × 1；P3 × 7）；评审抽验 board / stats / git 三个测试文件 **44/44**（9.2s，峰值 127MB），`src/modules/**`、generated、chat、settings、overlays、shell、App.tsx 各 0 行 diff。
 - **P2-1**（实现者报告自查段的 console 计数勘误：源码实测 info = 2 / warn = 2，报告写 4 / 3；方向无害）→ 报告勘误，不改代码。
@@ -166,7 +168,7 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 - **P3-2**（`plugins.service.test.ts` 本批新增用例沿用 `node:assert/strict`——服务端用例不含 React 渲染对象，崩溃机制不适用；风格债）→ 该文件下次改写时换 `expect`。
 - **P3-3 / P3-4 / P3-5 / P3-6**（IssueDialog 标题回填未剥引号；statuschip 恒 `ok` + 「Closed」文案；看板搜索大小写口径与 `GithubBoardPanel` 不一致；`BoardSurface` 的 `project` prop 未接线）→ 随 7.1 并轨（`ov.issue` 归一见 CP5 议程⑨）与第 7 期产品化一并裁定。
 - **P3-7**（产品模式 snack 缝，board / stats 同款）→ 第 7 期 7.5 并轨统一补（承批 3 / 批 4 同族项，归并不重复计债）。
-- 控制者全量 test:client / parity / geometry / design:check：**并入 p6 下一批（任务 7 压力档）之后合并跑**，数字届时补记于此。
+- 控制者全量 test:client / parity / geometry / design:check：**已与任务 7 合并跑**（HEAD `884a0a0`），数字见下方「p6 任务 7」条目。
 
 **p5 批 10a**（`8fcb3cb`，C03 模型库 + C04 命令弹窗对账过批准草案（sup-01 正式入库），11 files +1953/−9）：
 - 控制者全量 test:client **146 文件 / 1104 过**（峰值 231MB/进程、565MB/组、231s）。
@@ -176,7 +178,7 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 - **P3-2**（`--cw` / `--frame-r` / `--cc-syntax-*` 自定义属性两侧不等，判据外）→ 备案，不处理。
 - **P3-3**（「产品 DOM 全部逐字」应表述为「除 Q1 落定的 Kimi 胶囊外逐字」）→ 报告措辞，备案。
 - **P3-4**（`CommandResultSup.tsx:275` 的 `#i-${activeProvider}`：sprite 只有 `i-claude` / `i-zcode`，其它 provider 无符号）→ C04 产品接线批补 symbol 或降级规则。
-- 控制者全量 parity / geometry / design:check：**并入 10b 之后合并跑**，数字届时补记于此。
+- 控制者全量 parity / geometry / design:check：**并入 10b 之后合并跑**，数字见下方「p5 批 10b」条目（`c03-modellib*` 24 + `c04-*` 36 = **60/60** 全过，未出现 P3-1 所述的负载敏感失败）。
 
 **p7 批 6**（`4bf19b1`，新建项目向导对账过 C28 补稿 + 画布 / FAB / dock / 空态四处入口，9 files +1385/−21；被杀代理的续跑批）：
 - 控制者全量 test:client **149 文件 / 1124 过**（峰值 235MB/进程、596MB/组、246s）。
@@ -192,9 +194,51 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 - **8 例超时的隔离复核**（全部是 30 秒上下的超时、零断言差异；在车道树、HEAD `9bb6c30`——比 `4bf19b1` 只多两个 `scripts/` 下的校准补丁，测试面相同）：`l0.chat.menu-model` 2 worker **12/12**（1.4m）；`theme` **五例全过**；`zoom-frames` 十帧单 worker **全过**（9.9–15.8s，含全量里超时的 `@180ms`）；`preview-frames` 悬停定格帧 `@100ms` / `@250ms` 过，`@0ms` 两次隔离都恰好排在冷服务器的第一个用例上（31.6s / 34.2s）。**每次 `npm run parity` 都新起一个 Vite，它第一次要转换整个模块图（约 25–30s），所以最先起的 N 个用例（N = worker 数）都在冷服务器上跑**——这也解释了 p5 批 10b 实现者「workers=2 两轮各败首两个并发例」的取证；Vite 监视器（每 2s 记录 5177 监听状态）确认运行期间服务器稳定，包括首个用例超时、worker 被重启之后。
 - **geometry**：4 worker 一轮 22/24（两例压力档 W5 超时），2 worker 一轮 **23/24**——前一轮超时的两例这次 14.4s / 25.1s 过，这一轮超时的是 `sessions200 @ expanded 首帧中位数`；压力档的重用例每轮随负载各超一两个，非确定性失败。
 - **常驻 Vite 预热后的最终复核**（自起 Vite + `GATE_PRECHECK_FORCE=1` 仅复用它；冷跑留证、热跑取结论）：entry.spec **2/2**（7.7s / 8.9s）；`preview-frames` **单 worker 一轮 3/3**（`hover-ring @ 0ms` 27.3s、`@100ms` 11.8s、`@250ms` 11.0s）——注意 `@0ms` 热跑也是 27.3s，是本身贴线的重用例；3 个 worker 并发时即便服务器已热三例仍败两例。geometry 的 `sessions200 @ expanded 首帧中位数` **单跑过（28.7s）**，同样贴线。
-- **结论**：parity 等价于 **305 过 / 10 跳 / 96 败（仅 DEV-021 家族）** = 批 5 基线 281 + 本批新增 24（`c28-wizard1/2`）；geometry **24/24**（2 worker 一轮 23/24 + 首帧中位数一例单独复核过）。记为「通过（DEV-021 家族除外，见议程③）」。
-- **包装器轮询开销 A/B（阴性）**：`ov.login` 交替四轮，每 60s 采样 vs 每 1s 采样，单例中位数 19.4–22.0s，无差别——包装器不是 parity 每例约 25s 的原因。design:check **过**。
+- **包装器轮询开销 A/B（阴性）**：`ov.login` 交替四轮，每 60s 采样 vs 每 1s 采样，单例中位数 19.4–22.0s，无差别——包装器不是 parity 每例约 25s 的原因。
+- **结论**：parity 等价于 **305 过 / 10 跳 / 96 败（仅 DEV-021 家族）** = 批 5 基线 281 + 本批新增 24（`c28-wizard1/2`）；geometry **24/24**（2 worker 一轮 23/24 + 首帧中位数一例单独复核过）；design:check **过**。记为「通过（DEV-021 家族除外，见议程③）」。
+
+**p5 批 10b**（`6f37950` 台账行 + `b2eb3cf`，C05 子代理面板 + C06 推理行对账过批准草案，12 files +1439/−17）：
+- 独立评审 **APPROVED_WITH_FOLLOWUPS**（P0/P1 零；P2 × 2；P3 × 4）；评审抽验 test:client 两文件 **33/33**（chatSupplements 23 + supState 10）、lint 164 警告 / 0 错误、typecheck 过、design:check 过。逐字迁移由评审自写脚本比对：CSS 草案 vs sup-01 **50/50 全同**、DOM 240 行 **0 差异**、SUPS 4/4、`#tbNav` 追加段全同、三方同文（草案 / sup-01 / 测试常量）四块全同；被包裹的既有默认转录 **74 行逐字节全同**、`#transcript` 树平衡；generated 哈希与钉值一致、SSOT 未变；React 18.3.1 对 `onsubmit` 字符串属性三种写法全丢弃（DEV-022 的事实成立）。parity 52/52（workers=1）是实现者数字，评审未复跑。
+- 实现者申报的两项「集成措施」（既有默认转录包进 `#transcriptDefault.tx-default`；c10 两态 interact 解包归一）经评审静态证明对账中性——真实验证以下条全量 parity 为准。
+- **P2-1**（报告超报：称 c10 / c03 / c04 / c24 / c02「全部通过」，实际四轮 parity 均带 `--grep 'c05|c06'`，这些状态一次未跑）→ 控制者批注更正，以全量 parity 为准。
+- **P2-2**（手起 vite 与 2026-12-05 08:01:01 那次跨车道 `pkill -f "vite"` 在报告中零申报）→ 流程档案；规则四第③条已据此改写。
+- **P3-1**（包装影响面列举漏 `c24-l1` / `c24-l2`，同为 root `#canvas`；经 `#l0{display:none}` 实际中性）→ 下次按 states.ts 的 root 字段全枚举。
+- **P3-2**（组件测试的序列化器折叠空白，pre-wrap 换行保真靠手抄常量 + W3 像素兜底）→ 测试头注补一句。
+- **P3-3**（DEV-022 行里「同行号段」易误读：草案的 onsubmit 在 L1675 / 1695，不是 2423 / 2443）→ DEV-022 批准移表时改写。
+- **P3-4**（`SubagentSup.tsx:244` 的 hiddenSteps 徽标图标写死 check，与主时间线的 kind 切换不一致）→ C05 产品接线批。
+- **控制者发现（全量 test:client）**：DEV-022 台账行没有同步进 `tests/design-parity/deviations.test.ts` 的 pending 断言（约 :47 仍钉 `expect(pending).toEqual([])`；该测试注释写明「今后新待定条目进入登记表时，把编号加回第一行断言」）→ 批 10c 步骤 0 修。10b 评审只抽验了两个测试文件，未碰到。
+- 控制者全量门禁（10a + 10b，HEAD `aa56848`；p6 / p7 车道同时有代理在跑任务级门禁）：
+  - **全量 parity**（冷起 Vite，`--workers=2`）：**523 例 = 522 过 / 1 败**，57.1 分钟；包装器 3426s、峰值 461MB/进程、2722MB/组——Playwright 墙钟校准到 5400s 之后的第一次完整全量，未被击杀。两批新增状态全过：10a 的 `c03-modellib*` / `c04-*` **60/60**，10b 的 `c05-subagent*` / `c06-reasoning*` **48/48**。唯一失败 = `entry.spec.ts:12`（冷 Vite 首次转换模块图，见 p7 批 6 条目）。
+  - **entry.spec**（常驻 Vite + 隔离后端 3013）：冷跑 **2/2**（10.3s / 12.0s）、热跑 **2/2**（8.1s / 10.1s）→ 通过。
+  - **geometry**（常驻 Vite，`--workers=2`）：冷跑 **26/26**、热跑 **26/26**。
+  - **design:check**：过。
+  - **全量 test:client**：146 文件，**1115 例 = 1114 过 / 1 败**（222s，峰值 232MB/进程、560MB/组）；败例即上面那条台账自测。
+  - **结论**：记为「通过」（台账自测一行待批 10c 步骤 0 补）。
+
+**p6 任务 7**（`9887c98`，工具面压力档：30 变更 / 200 提交截断口径 / 2000 节点树，6 files +507/−14）：
+- 实现者 DONE_WITH_CONCERNS：geometry 门禁因管道被占（控制者的 p5 全量 parity）14 次尝试均被前置检查拒绝，如实标「未跑」交回，未用 FORCE。
+- 独立评审 **APPROVED_WITH_FOLLOWUPS（放行待控制者 geometry 补跑确认）**（P0/P1 零；P2 × 2；P3 × 3）；评审抽验 filesPane + gitPane **26/26**（含 nodes2000 精确 2000 行的单元钉）、`npx oxlint tests/design-geometry` 0 / 0、lint 162 警告 / 0 错误（基线持平）、typecheck 过；边界核实：`src/m3x/shell/**`、generated、`src/modules/**`、parity 状态表、git 表面、ToolPanes 在 range 内零 diff；工厂只属固定装置、无调试残留。
+- **P2-1（→ CP5 议程⑬，需用户裁定）compact 档 tinyTargets 判据收窄**：计划 Review Focus 5 写「W5 四类发现为 0 是唯一判据」，实现者把 compact 档的 tinyTargets 一类收窄为「不引入清单之外的新违例种类」+ 其余三类绝对归零。评审独立核实这是**计划判据与已批准设计的真实冲突**，不是自行放宽：SSOT `design-X1-refine-412.html:867-873`（镜像切片 `s21-x1r412.css:90-96`）明写次级控件 40px，工具面行族 30–34px（`s08:8`、`s09:4,6,9,16,31`），都低于审计脚本固定的 44px 阈值（`tests/design-geometry/audit.ts:62-64`）；allowlist 的元素名与真实 DOM / 审计 name 格式逐一吻合。反向证据：`l2.stress` 确有绝对归零的先例（crail-chip 恰 44px）。
+- **P2-2 geometry 未跑、commit message 的「W5 归零」尚未验证** → 控制者补跑 `npm run geometry -- --grep 'l0.stress'`（10 条）；评审预判的风险点：files 深链最深两层的名字宽度（`.trow` 无 ellipsis，实现者自报余量 3–8px）。
+- **P3-1**（报告 / 注释的数字勘误：深链路径实测 211 字符（称约 183）、中文长主题实测 81–82（称 90+）；方向保守）→ 随手勘误。
+- **P3-2**（「绝对归零从无先例」表述不准）→ 记录在案。
+- **P3-3**（40 位全 hash 在 compact 必然横向溢出：`git.routes.ts:875` 用 `%H`，`s09:33` 无 max-width / ellipsis）→ 是否立项 PROP-flow 待裁。
+- 控制者全量门禁（批 5 + 任务 7，HEAD `884a0a0`）：
+  - **任务 7 压力档 geometry**（`--grep 'l0.stress'`，10 例）：冷起 Vite 的一轮 **6 过 / 4 败**——4 败恰是最先起跑的 4 例（4 worker），全部在 `page.goto` 上 30s 超时，审计未执行（冷启动，非判据失败）。改在常驻 Vite 上重跑（`--workers=2`）：冷跑 **10/10**（99.4s）、热跑 **10/10**（35.1s）。评审 P2-2 预判的深链名称宽度风险未出现 → geometry 门禁确认通过，commit message 的「W5 归零」成立（compact 档 tinyTargets 按 CP5 ⑬ 的 allowlist 口径）。任务 7 的放行自此不再带「待 geometry 确认」。
+  - **design:check**：过。**全量 test:client**：143 文件 **1099 过**（232s，峰值 217MB/进程、547MB/组）。
+  - **全量 parity**（冷起 Vite，`--workers=2`）：**399 例 = 388 过 / 10 跳 / 1 败**，32.0 分钟；包装器 1920s、峰值 472MB/进程、2637MB/组。10 跳 = `zoom-frames` 的 W4 `L1-L0-openNode` / `L0-L1-trail1` 两序列各 5 帧（按设计跳过，p7 同）。唯一失败 = `entry.spec.ts:12`（全量运行里没有后端，Vite 代理 500 → console 不干净；布置依赖）。
+  - **entry.spec**（常驻 Vite + 隔离后端 3014）：冷跑 **2/2**（10.5s / 15.4s）、热跑 **2/2**（11.9s / 10.3s）→ 通过。parity 等价于 **389 过 / 10 跳 / 0 败**。
+  - 全量 geometry（既有 26 + 新增 10 例）在常驻 Vite 上补跑——数字补记于此。
 - **取证途中的一次跨车道误杀（已纠正）**：隔离复核最初放在一个临时分离 worktree（独立端口 5187）里跑，08:01:01 **p5 批 10b 的实现代理**为停掉自己手起的 vite 执行了 `pkill -f "vite"`，把那里正在服务的 Vite 一并杀掉，该轮后半全部 `ERR_CONNECTION_REFUSED`（取证：会话数据库里该代理的 Bash 调用记录，`part.session_id` 完整映射到其会话；看门狗日志 05:00 后零击杀，排除了看门狗）。控制者起初只凭截断的会话 id 把这条命令误归属给 p6 任务 7 的代理并对其发出了纠正，经其申辩后按完整会话 id 核对更正——**取证定位到某条命令时，必须先把会话映射到具体代理再归属**。那一轮数字作废，上两条隔离数字全部来自车道树重跑。EXECUTION-RULES 规则四第③条据此改写：只杀自己启动的进程，按模式匹配必须带本工作树路径，禁用裸名字。
+
+**p7 批 7**（`04cc735` 步骤 0 + `2ae09d3`，⌘K 空间搜索对账过 SSOT（buildPalette / paletteFilter / togglePalette），键盘 ③ 与 btnSearch 接通，12 files +709/−30）：
+- 实现者 DONE_WITH_CONCERNS：任务级门禁全绿——m3x 目录 vitest **19 文件 / 270 例**（基线 257 + palette 13）、`--grep 'ov.palette'` parity **12/12**（第一轮 2 例 worker 冷启动超时，管道空闲后复跑）、lint 164 警告 / 0 错误、typecheck 过。唯一疑虑 = fixtureGate 首挂在 15s 预算线上波动（控制者已治本，见上文「fixtureGate 治本」）。
+- 独立评审 **APPROVED_WITH_FOLLOWUPS**（P0/P1/P2 零；P3 × 4）；评审抽验：四个被改动测试文件 **62/62**、lint 164 / 0、typecheck 过；**用独立脚本从 SSOT 原文推导期望 DOM**（不复用测试常量）——svBody 5149 字符全等、外壳全等、data-pi 30 项全等；工具区标题（SSOT L2808）与 Bubble 提示（L2803）逐字同；图标 **19/19** 在 sprite；`as SupStateId` 全树 0；`generated` / `modules` / `design-proposals` 在 range 内零触碰（登记表行 L77 未动）；stash 空、无探针残留。控制者读报告时起疑的两点经评审排除：「新建终端」直接复用 `onDockFabAction('terminal')`（非重写）；过滤口径 `(label + sub).toLowerCase()` 与 SSOT `textContent` 严格等价（条目模板无空白）。
+- **P3-1**（`paletteProviders` 的 useMemo 依赖每渲染新身份的 `cycleTheme`，记忆化被部分架空；无正确性影响）→ lane7 后续批次顺手修（`useCallback` 一行）。
+- **P3-2**（RED → GREEN 无留证：单原子 commit）→ 记录在案，后续批次报告附 RED 数字。
+- **P3-3**（`fixture/states.tsx` 既有 import 行被扩展，非纯追加；实体追加性，`8a94e13` 有先例）→ 记录在案。
+- **P3-4**（palette 演示值对 SSOT 的钉子链经 `generated/demo-data.json`，SSOT 数据段改动需再生成）→ 收尾终审任务 9。
+- 控制者全量门禁（批 6 + 批 7 + 步骤 0，源码态 HEAD `f8f3a04`）：全量 test:client → design:check → geometry → entry → 全量 parity——数字补记于此。
 
 ## CP5 议程（滚动收集，2026-12-02 开账）
 
@@ -212,3 +256,5 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 10. **多层 DialogLayer 叠开的 Esc 双关 + 滚动锁泄漏**（p7 批 4 评审 P2-2，任务 9 前置项）：`SettingsDialog` 之上叠 `requestConfirm` 时一次 Esc 同关两层，且 `body.style.overflow` 按挂载顺序还原导致永久锁 `hidden`——修法 = `DialogLayer` 栈感知 Esc + 引用计数滚动锁；`DialogLayer.tsx` 属任务 1 原样移植产物，**任务 9（Settings 删除确认接线）开工前必修**，或 CP5 一并裁。证据链与修法详见 p7 批 4 评审报告（`lane7-review-batch4.md` P2-2 节）。
 11. **`src/modules/auth` 错误信封失配**（p7 批 5 评审 P2-1，**第 10 期入口切换前必修**）：`AuthContext.resolveApiErrorMessage` 把 `AppError` 信封对象（`{code,message,details}`）当 string 透传，旧壳 `LoginForm/SetupForm` 真实 401/400 时直接向 React 传对象 → 渲染崩溃。m3x 侧已由 `AuthGate.normalizeAuthError` 边界防御（批 5，单测钉死）；逻辑层本体修复（兼容 `string | {message?}`）+ 单测在 `src/modules/auth` 所有权窗口立项。证据链：p7 批 5 评审报告 P2-1 节。同批 P2-2（SettingsDialog 开「需要登录」不自动 reload，可能 401 死路）**归口任务 9**（`SettingsDialog` 所有权）。
 12. **集成归一：`SupStateId`（`src/m3x/shell/supState.ts`）三树分叉**（控制者备案，2026-12-05；非缺陷，是三条车道各自登记新状态的结果）：p5 已改成多行联合并追加 `c02-picker` / `c10-question` / `c10-elicitation` / `c03-modellib` / `c03-modellib-custom-only` / `c04-help` / `c04-status` / `c04-models` 八值（含一段「产品成立条件随后续施工补进 supStateFor」的注释）；p6 在单行联合上追加 `'c01-cli'`（含成立条件注释一行块）；p7 批 7 步骤 0 将在单行联合上追加 `'c28-wizard1' | 'c28-wizard2'`；集成树仍是 c24 四值原样。集成者以 p5 的多行形态为底，并入 p6 / p7 的值与注释块，三树的 `supStateFor` diff 取并集；归一后四树 `typecheck` + `supState.test` 复跑。同批连带：`DesignFixturePage.tsx` 的 override 三元链三树各加了分支，同样取并集。
+13. **工具面 compact 档 tinyTargets 判据（p6 任务 7 评审 P2-1，需裁定）**：计划 Review Focus 5 写「W5 四类发现 = 0 是唯一判据」，与已批准设计冲突——SSOT `design-X1-refine-412.html:867-873`（切片 `s21-x1r412.css:90-96`）规定次级控件 40px，工具面行族 30–34px（`s08:8`、`s09:4,6,9,16,31`），而审计脚本 `tests/design-geometry/audit.ts:62-64` 的 compact 阈值固定为 44px。实现按「allowlist + 不引入清单之外的新违例种类，其余三类绝对归零」落地（`tests/design-geometry/stress.spec.ts`，注释钉明）。可选处置：① 追认 allowlist 口径；② 把 audit 的 compact 阈值按设计改为 40px 并恢复绝对归零（需先核对 412 触控补强的原意是否就是 40px 下限）；③ 修订 SSOT 把工具面行族提到 44px。`l2.stress` 的 crail-chip 恰为 44px，是世界面绝对归零的先例——两种口径在世界面与工具面并存是否可接受，一并裁。同批 P3-3：40 位全 hash 在 compact 必然横向溢出（`git.routes.ts:875` 用 `%H`，`s09:33` 无 max-width / ellipsis）——是否立项 PROP-flow。
+14. **SSOT 既有两处色对低于 WCAG AA（p6 任务 8a 起草时测得，实现者数字、未经复测；2026-12-05）**：`.ed-code .k`（代码关键字，`--secondary` #e0703a / `--surf-low`）≈ 2.13:1、`.chg .nums`（`--on-surface-var` / `--surf-low`）≈ 4.46:1（压线）。二者都是 sup-01 / SSOT 的既有字面，补稿草案按「不发明新样式族、对账逐字」原样保留。可选处置：① 认作设计既定、维持现状；② 走 SSOT 修订协议（§5.2）统一调整这两族色对并重提取（会动到已对账状态的像素，需回归）。
