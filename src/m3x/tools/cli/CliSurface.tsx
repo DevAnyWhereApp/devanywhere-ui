@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 // （fixtureGate 的 resetModules 全图重求值当场爆）。行为锚点不变（Shell.tsx:10 同一个函数）。
 import { getClaudeSettings } from '@/modules/chat/utils/chatStorage'
 import { useShellRuntime } from '@/modules/shell/hooks/useShellRuntime'
+import { ThemeProvider } from '@/shared/context/ThemeContext'
 import { readSelectedProvider } from '@/shared/selectedProvider'
 import type { Project, ProjectSession } from '@/shared/types'
 import { Icon } from '@/m3x/ui/Icon'
@@ -48,7 +49,18 @@ export function CliSurface(props: CliSurfaceProps): JSX.Element {
   if (props.demo !== undefined) {
     return <CliDemoSurface demo={props.demo} />
   }
-  return <CliProductSurface session={props.session ?? null} project={props.project ?? null} />
+  // 产品路径的 CliProductSurface → useShellRuntime（useShellRuntime.ts:69）消费旧壳 ThemeContext 的
+  // isDarkMode（xterm 兜底配色），不供给就抛「useTheme must be used within a ThemeProvider」、React
+  // 卸载整棵树（白屏）——与 TerminalSurface / SettingsDialog 同款处置：产品路径包一层被动挂载的
+  // ThemeProvider（只读既有偏好，不调 setThemeMode / toggleDarkMode；它会按偏好给 <html> 加 .dark
+  // 类，而 m3x 的切片里没有 .dark 规则）。注意：本批审计时点产品树还没有挂载本表面（#pane-cli 是
+  // ImmersiveLayer 的空容器，ProjectLayer 的 CLI 工具节点由 supCli 门控、App 不传）——这层包装是
+  // 防御性的：后续接线（产品入口出现）时不再复发同类白屏。
+  return (
+    <ThemeProvider>
+      <CliProductSurface session={props.session ?? null} project={props.project ?? null} />
+    </ThemeProvider>
+  )
 }
 
 // ---------------- 演示模式：sup-01 字面量（不发请求、不启 xterm/WS） ----------------

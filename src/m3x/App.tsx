@@ -71,8 +71,14 @@ const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs)
 // - SessionProtectionProvider：isSessionProcessing——运行状态 isRunning 的来源（api.runningSessions
 //   每 5s 对账 + ws status 帧），attention 用 useProjectsState 自己维护的 attentionSessionIds。
 // 不包：I18nextProvider（i18n 在 main.tsx 的模块导入里已对默认实例 init，useTranslation 可用）、
-// ThemeProvider / UiPreferencesProvider（新壳有自己的 M3xThemeProvider，已在入口挂）、
-// PluginsProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区 UI 的依赖，新壳本期不渲染它们）。
+// UiPreferencesProvider / PluginsProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区
+// UI 的依赖——Sidebar / WorkspaceMain / QuickSettingsPanel / WorkspaceTitle / PluginTabContent 等
+// 消费方，新壳产品树不渲染它们）。
+// 旧壳 ThemeContext（useTheme）不在入口挂：第 5–7 期把旧壳组件挂进产品树后，产品路径上带守卫的
+// 消费方由各表面在产品分支各自包一层被动挂载的 ThemeProvider（只读偏好、无写副作用；m3x 切片无
+// .dark 规则）——TerminalSurface（6 期终端）、CliSurface（6 期 CLI，本批防御性包装、产品树尚未
+// 挂载它）、SettingsDialog（7 期设置）。新壳主题走入口的 M3xThemeProvider；X1-412 集成修复批
+// 审计口径：产品树可达的旧壳守卫 Context 消费方只有这批 ThemeContext 调用点。
 // 不挂旧壳的 ProtectedRoute：新壳的鉴权门由第 7 期的 AuthGate 承担（见下；与旧壳共享会话，
 // 未登录时的接口行为由 api 层决定）。
 // 鉴权门：第 7 期任务 5（§7.5 任务 7.4）在 AuthProvider 内挂 AuthGate（门序同 ProtectedRoute：
