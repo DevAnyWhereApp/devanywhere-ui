@@ -79,7 +79,8 @@ export function TerminalSurface(props: TerminalSurfaceProps): JSX.Element {
   // colorScheme 与 xterm 兜底配色）。新壳不挂旧 ThemeProvider——缺了它，首个终端标签一渲染就抛
   // 「useTheme must be used within a ThemeProvider」，React 把整棵树卸载（白屏）。与 SettingsDialog
   // 同款处置：产品路径包一层被动挂载的 ThemeProvider（只读既有偏好，不调 setThemeMode /
-  // toggleDarkMode；它会按偏好给 <html> 加 .dark 类，而 m3x 的样式里没有 .dark 规则）。
+  // toggleDarkMode；它会按偏好给 <html> 加/摘 .dark 类、改两个 meta，可见面为零——理由见 App.tsx
+  // 的供给说明）。
   return (
     <ThemeProvider>
       <TerminalProductSurface project={props.project ?? null} active={props.active ?? false} />

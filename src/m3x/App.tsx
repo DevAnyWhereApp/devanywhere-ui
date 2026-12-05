@@ -75,9 +75,12 @@ const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs)
 // UI 的依赖——Sidebar / WorkspaceMain / QuickSettingsPanel / WorkspaceTitle / PluginTabContent 等
 // 消费方，新壳产品树不渲染它们）。
 // 旧壳 ThemeContext（useTheme）不在入口挂：第 5–7 期把旧壳组件挂进产品树后，产品路径上带守卫的
-// 消费方由各表面在产品分支各自包一层被动挂载的 ThemeProvider（只读偏好、无写副作用；m3x 切片无
-// .dark 规则）——TerminalSurface（6 期终端）、CliSurface（6 期 CLI，本批防御性包装、产品树尚未
-// 挂载它）、SettingsDialog（7 期设置）。新壳主题走入口的 M3xThemeProvider；X1-412 集成修复批
+// 消费方由各表面在产品分支各自包一层被动挂载的 ThemeProvider（只读既有偏好、不写偏好库——不调
+// setThemeMode / toggleDarkMode；文档级副作用两处：按偏好给 <html> 加/摘 .dark 类、改状态栏与
+// theme-color 两个 meta。m3x.html 不带这两个 meta；切片样式无 .dark 规则，页面里唯一的 .dark
+// 选择器是 chat/Md.tsx 注入的语法主题块，其 :root / .dark 两块引用同一批令牌、等值——可见面为零）
+// ——TerminalSurface（6 期终端）、CliSurface（6 期 CLI，本批防御性包装、产品树尚未挂载它）、
+// SettingsDialog（7 期设置）。新壳主题走入口的 M3xThemeProvider；X1-412 集成修复批
 // 审计口径：产品树可达的旧壳守卫 Context 消费方只有这批 ThemeContext 调用点。
 // 不挂旧壳的 ProtectedRoute：新壳的鉴权门由第 7 期的 AuthGate 承担（见下；与旧壳共享会话，
 // 未登录时的接口行为由 api 层决定）。

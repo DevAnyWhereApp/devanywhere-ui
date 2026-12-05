@@ -52,10 +52,10 @@ export function CliSurface(props: CliSurfaceProps): JSX.Element {
   // 产品路径的 CliProductSurface → useShellRuntime（useShellRuntime.ts:69）消费旧壳 ThemeContext 的
   // isDarkMode（xterm 兜底配色），不供给就抛「useTheme must be used within a ThemeProvider」、React
   // 卸载整棵树（白屏）——与 TerminalSurface / SettingsDialog 同款处置：产品路径包一层被动挂载的
-  // ThemeProvider（只读既有偏好，不调 setThemeMode / toggleDarkMode；它会按偏好给 <html> 加 .dark
-  // 类，而 m3x 的切片里没有 .dark 规则）。注意：本批审计时点产品树还没有挂载本表面（#pane-cli 是
-  // ImmersiveLayer 的空容器，ProjectLayer 的 CLI 工具节点由 supCli 门控、App 不传）——这层包装是
-  // 防御性的：后续接线（产品入口出现）时不再复发同类白屏。
+  // ThemeProvider（只读既有偏好，不调 setThemeMode / toggleDarkMode；它会按偏好给 <html> 加/摘 .dark
+  // 类、改两个 meta，可见面为零——理由见 App.tsx 的供给说明）。注意：本批审计时点产品树还没有挂载
+  // 本表面（#pane-cli 是 ImmersiveLayer 的空容器，ProjectLayer 的 CLI 工具节点由 supCli 门控、App
+  // 不传）——这层包装是防御性的：后续接线（产品入口出现）时不再复发同类白屏。
   return (
     <ThemeProvider>
       <CliProductSurface session={props.session ?? null} project={props.project ?? null} />

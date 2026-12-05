@@ -413,8 +413,9 @@ export function SettingsDialog({ open, initialTab, onClose, onRequestDeleteCrede
     return <SettingsDialogDemo open={open} section={demo.section} theme={demo.theme} onClose={onClose} />
   }
   // 产品路径：useSettingsController 内部消费旧壳 ThemeContext（isDarkMode/toggleDarkMode 仅透传），
-  // 新壳不挂旧 ThemeProvider——此处包一层无写副作用的 ThemeProvider（被动挂载只读偏好、不加类，
-  // m3x 切片也没有 .dark 规则；真正落库的 setThemeMode/toggleDarkMode 在 m3x 无调用方）。
+  // 新壳不挂旧 ThemeProvider——此处包一层被动挂载的 ThemeProvider（只读既有偏好、不写偏好库；它会
+  // 按偏好给 <html> 加/摘 .dark 类、改状态栏 / theme-color 两个 meta，可见面为零——理由见 App.tsx 的
+  // 供给说明；真正落库的 setThemeMode/toggleDarkMode 在 m3x 无调用方）。
   return (
     <ThemeProvider>
       <SettingsDialogProduct open={open} initialTab={initialTab} onClose={onClose} onRequestDeleteCredential={onRequestDeleteCredential} />
