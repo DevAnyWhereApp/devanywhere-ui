@@ -119,6 +119,7 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 
   p5 两边的唯一败例都是 fixtureGate 首例（waitFor 默认 1s 的负载敏感抖动，既有口径），安静条件下单跑 **2/2**；p6 基线全量一次出现 255/1，败例是 CP5 议程④登记的 terminalPane rAF 负载钟差，迁移前后同一表达式，单跑 18/18。p7 的 164 是该车道自身基线（迁移前后按规则逐项计数相同）。集成树全量 test:client（最终态）**138 文件 / 1027 过**。oxlint 规则探针：`.test.ts` 与 `.test.tsx` 两种后缀、`node:assert/strict` 默认导入与 `node:assert` 具名导入均报错；范围外的遗留文件不受影响。
 - **阈值校准数据**：集成树正常全量 `test:client`（138 文件，maxWorkers 2）峰值 **229MB/进程、541MB/组、234s**——对 3072/6144/1800 的默认上限余量充足；车道恢复后继续从包装器汇总行采集。
+  - **12-05 续采**：车道全量 `test:client`——p7 149 文件 / 1124 过（235MB / 596MB / 246s）、p5 146 文件 / 1104 过（231MB / 565MB / 231s），**内存上限余量充足；墙钟不充足**。全量 parity 411 例（Playwright 默认 4 worker = 逻辑核的一半）以约 25s/例推进，需 ≥45 分钟——p7 `4bf19b1` 的一轮在 1803.9s、第 275 例被 1800s 默认值击杀（组峰值 4700MB / 上限 6144、单进程 412MB，均未越限）；看门狗的「非 watch runner 存活 >1800s」同样会命中 Playwright 主进程。已按 suite 校准为 Playwright 5400s：包装器 `PLAYWRIGHT_TIMEOUT_S`（flag / `GUARDED_TEST_TIMEOUT_S` 显式给出时照旧优先）+ 看门狗 `PW_AGE_S`（仅 `pw` 类）；vitest / worker 仍 1800s。验证：包装器 14 个取值用例 + 3 个端到端（正常退出、墙钟击杀仍为 exit 86、环境变量仍可收紧）；看门狗隔离实验 4 例（`ps` / `kill` 垫片 + DRY_RUN，对照组证实原脚本会杀超龄的 Playwright 主进程），真实机器零触碰。提交：集成 `05235fe`、p6 `1de408b`、p7 `9bb6c30`（p5 随其后一批带入）。
 
 **待裁——未覆盖的残留面**：`src/m3x` 之外仍有 103 个遗留测试文件在用 `node:assert`（57 个 `.test.tsx`，其中 56 个渲染 React；「DOM 查询结果与 null/undefined 比较」的直接形态 12 处）。那是上游 fork 的代码，全量改写会造成永久合并冲突，本次未动；它们由 L2/L3 在进程级兜底（失控会被杀在 3GB，但一条失败断言仍会先吃掉数秒与数 GB）。是否迁移请裁定。
 
@@ -156,6 +157,8 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 
 **12-05 恢复后首批（三车道在包装器 + 看门狗下恢复；调度口径变更）**：同一时刻至多**一条重门禁 + 一个实现代理**（研发并发 ≠ 门禁并发，见上节）。各车道全量门禁不再随批次即时跑，**并入该车道下一批之后合并跑**（两批共用一次全量；批次间由独立评审的任务级抽验兜底）。实现代理的 grep parity 与控制者的重门禁撞车时会被前置检查拒绝——代理侧先跑其余门禁、再以约 2 分钟间隔重试至多 25 分钟，仍被拒则如实标「未跑」交回由控制者补跑；简报明令禁用 `GATE_PRECHECK_FORCE`。
 
+**fixtureGate 预算统一**（控制者直改，四树同一份）：`src/m3x/tests/fixtureGate.test.tsx` 首例在 p5 / p6 树单文件冷跑必败——首挂耗时随固定装置的模块图增长（p5 实测 3.4–8.6s），waitFor 预算却还是 4s；四树此前是三个版本（集成 `548616d` 10s、p7 `338a959` 10s + 用例级超时 20s、p5 / p6 4s）。统一为 waitFor 15s + 用例级超时 20s，只放宽墙钟、不放宽断言；p5 连续三次 4151 / 3665 / 3381ms 通过，p7 首挂 6870ms、集成 1696ms 均过。提交：p5 `aa56848`、p7 `c6cdfec`、集成 `4b43a8a`（p6 待其代理结束后带入）。此前记录里反复出现的「fixtureGate 首例环境性抖动」是同一条曲线的早期采样。
+
 **p6 批 5**（`2f0e276` / `9b6b213` / `3290b9c`，基线 `2eb8059`；GitHub 看板表面（ghRender 移植）+ Stats 第一方表面（DEC-10）+ 批 4 P2-1 顺手修，14 files +1585/−2）：
 - 独立评审 **APPROVED_WITH_FOLLOWUPS**（P0/P1 零；P2 × 1；P3 × 7）；评审抽验 board / stats / git 三个测试文件 **44/44**（9.2s，峰值 127MB），`src/modules/**`、generated、chat、settings、overlays、shell、App.tsx 各 0 行 diff。
 - **P2-1**（实现者报告自查段的 console 计数勘误：源码实测 info = 2 / warn = 2，报告写 4 / 3；方向无害）→ 报告勘误，不改代码。
@@ -168,19 +171,37 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 **p5 批 10a**（`8fcb3cb`，C03 模型库 + C04 命令弹窗对账过批准草案（sup-01 正式入库），11 files +1953/−9）：
 - 控制者全量 test:client **146 文件 / 1104 过**（峰值 231MB/进程、565MB/组、231s）。
 - 独立评审 **APPROVED_WITH_FOLLOWUPS**（P0/P1 零；P2 × 1；P3 × 4）；评审抽验 chatSupplements + supState **22/22**、fixtureGate **2/2**、design:check 过、lint 164 警告 / 0 错误、typecheck 过；逐字迁移经程序化 diff ×3（草案 CSS/DOM vs sup-01；测试常量 vs sup-01），唯二 DOM 实差 = onsubmit 豁免 + Q1 批准的 Kimi 胶囊。
-- **P2-1**（草案 `<form onsubmit="return false">` 在 React 组件里以 `onSubmit` + `preventDefault` 承接——已申报的逐字豁免，零对账影响，但按台账「每一处一行」口径应登记）→ 10b 步骤 0 以 **DEV-022** 登记进 `X1-412-DEVIATIONS.md` 文末「待用户决定」一节（台账现行规则：新条目先入该节、批准后移入上表），**待用户裁定**。
+- **P2-1**（草案 `<form onsubmit="return false">` 在 React 组件里以 `onSubmit` + `preventDefault` 承接——已申报的逐字豁免，零对账影响，但按台账「每一处一行」口径应登记）→ **已登记**：10b 步骤 0 提交 `6f37950`，DEV-022 落在 `X1-412-DEVIATIONS.md` 文末「待用户决定」一节（台账现行规则：新条目先入该节、批准后移入上表），**待用户裁定**。
 - **P3-1**（实现者首跑 c03-modellib 4 例 parity 失败 = 负载敏感亚像素抖动，解释成立）→ 合并窗口口径：全量 parity 里 c03 / c04 的失败一律单跑隔离复核后再判。
 - **P3-2**（`--cw` / `--frame-r` / `--cc-syntax-*` 自定义属性两侧不等，判据外）→ 备案，不处理。
 - **P3-3**（「产品 DOM 全部逐字」应表述为「除 Q1 落定的 Kimi 胶囊外逐字」）→ 报告措辞，备案。
 - **P3-4**（`CommandResultSup.tsx:275` 的 `#i-${activeProvider}`：sprite 只有 `i-claude` / `i-zcode`，其它 provider 无符号）→ C04 产品接线批补 symbol 或降级规则。
 - 控制者全量 parity / geometry / design:check：**并入 10b 之后合并跑**，数字届时补记于此。
 
+**p7 批 6**（`4bf19b1`，新建项目向导对账过 C28 补稿 + 画布 / FAB / dock / 空态四处入口，9 files +1385/−21；被杀代理的续跑批）：
+- 控制者全量 test:client **149 文件 / 1124 过**（峰值 235MB/进程、596MB/组、246s）。
+- 独立评审 **APPROVED_WITH_FOLLOWUPS**（P0/P1 零；P2 × 1；P3 × 3）；评审抽验 lint 164 警告 / 0 错误、typecheck 过；`--grep c28` parity 26/26（实现者）/ 24 过 2 败（评审复跑：败例为双 worker 争用下的 30s 超时，`--workers=1` 隔离 2/2 过）。
+- **P2-1**（`SupStateId` 仅含 c24 四值，`c28-wizard1/2` 以 `as SupStateId` 断言绕过）→ 批 7 步骤 0：扩联合类型 + 摘两处断言（独立小 commit）。
+- **P3-1**（parity 双 worker 偶发 `page closed` / 30s 超时，`c28-wizard1 @ expanded`；非挂死）→ 非代码缺陷，并入 CP5 议程②（本轮全量里 c28 两态 24/24 全过）。
+- **P3-2**（浏览面板一处自加内联样式 + 13 条非 SSOT 中文文案；面板不在 sup-01 的 DOM 契约内）→ 第 9 期补稿回填时统一处置。
+- **P3-3**（dock FAB / 添加现有工作区两处入口无组件级单测，由可达性 N11 / N11b 实点覆盖）→ 备案。
+- 控制者全量 parity **411 例：297 过 / 10 跳 / 104 败**。96 败恰好 = DEV-021 家族（`ov.settings.*` 八状态 × 12，零越界，见 CP5 议程③）；另 8 败全是 30 秒超时（entry ×2、`l0.chat.menu-model @ medium / lilac`、`preview-frames` W4 悬停定格帧 ×3、`theme` sky 首帧 ×1、`zoom-frames @180ms` ×1），隔离复核见下两条。本批新增 **`c28-wizard1` / `c28-wizard2` parity 24/24 全过**（另 sup-states 冒烟 2/2）；`ov.snackbar` / `ov.login` / `c21-setup` 各 12/12。按批 5 基线推算应过 281 + 24 = 305 = 297 + 8，数字闭合。
+  - **两段式说明**：首段 `npm run parity`（4 worker）在 1803.9s、第 275 例处被包装器的 1800s 墙钟击杀（`BREACH timeout`；峰值 412MB/进程、组 4700MB/测量上限 8192——内存远未越限，用例以约 9 例/分钟稳定推进，**不是挂死**）。续跑未到达的尾段（84 例，574.7s，与首段重叠 6 例）及其后 7 个 spec 文件（58 例，211.0s），三段按用例标题取并集 = 411 例全部有归属。
+  - **由此暴露并已修的接线缺口**：全量 parity 现需 ≥45 分钟，包装器的 1800s 墙钟与看门狗的「runner 存活 >1800s」都会在第 30 分钟杀掉它。已按 suite 校准——Playwright 墙钟 / 存活上限 5400s，vitest 不变（集成 `05235fe`、p6 `1de408b`、p7 `9bb6c30`；launchd 副本已重装）；验证与数字见「12-04」节的「阈值校准数据」。
+- **entry.spec**（布置依赖：需要隔离后端，既有口径）：12-05 取证发现真实瓶颈是 **Vite 冷启动**——trace 实测 `page.goto('/m3x.html')` 25.5s（新起的 Vite 进程首次转换整个模块图；依赖预构建缓存并未重建），之后 `data-size` / `data-level` 断言各约 1s 即过；两例共用 30s 预算必然贴线（12-02 的 29.3s 是擦线过）。带隔离后端 + 常驻 Vite：冷跑两例均 32.2s 超时（当时另一车道的浏览器车队也在跑，不干净）；**预热后 2/2 过（7.7s / 8.9s）**。记为通过；数据点补入 CP5 议程②。
+- **8 例超时的隔离复核**（全部是 30 秒上下的超时、零断言差异；在车道树、HEAD `9bb6c30`——比 `4bf19b1` 只多两个 `scripts/` 下的校准补丁，测试面相同）：`l0.chat.menu-model` 2 worker **12/12**（1.4m）；`theme` **五例全过**；`zoom-frames` 十帧单 worker **全过**（9.9–15.8s，含全量里超时的 `@180ms`）；`preview-frames` 悬停定格帧 `@100ms` / `@250ms` 过，`@0ms` 两次隔离都恰好排在冷服务器的第一个用例上（31.6s / 34.2s）。**每次 `npm run parity` 都新起一个 Vite，它第一次要转换整个模块图（约 25–30s），所以最先起的 N 个用例（N = worker 数）都在冷服务器上跑**——这也解释了 p5 批 10b 实现者「workers=2 两轮各败首两个并发例」的取证；Vite 监视器（每 2s 记录 5177 监听状态）确认运行期间服务器稳定，包括首个用例超时、worker 被重启之后。
+- **geometry**：4 worker 一轮 22/24（两例压力档 W5 超时），2 worker 一轮 **23/24**——前一轮超时的两例这次 14.4s / 25.1s 过，这一轮超时的是 `sessions200 @ expanded 首帧中位数`；压力档的重用例每轮随负载各超一两个，非确定性失败。
+- **常驻 Vite 预热后的最终复核**（自起 Vite + `GATE_PRECHECK_FORCE=1` 仅复用它；冷跑留证、热跑取结论）：entry.spec **2/2**（7.7s / 8.9s）；`preview-frames` **单 worker 一轮 3/3**（`hover-ring @ 0ms` 27.3s、`@100ms` 11.8s、`@250ms` 11.0s）——注意 `@0ms` 热跑也是 27.3s，是本身贴线的重用例；3 个 worker 并发时即便服务器已热三例仍败两例。geometry 的 `sessions200 @ expanded 首帧中位数` **单跑过（28.7s）**，同样贴线。
+- **结论**：parity 等价于 **305 过 / 10 跳 / 96 败（仅 DEV-021 家族）** = 批 5 基线 281 + 本批新增 24（`c28-wizard1/2`）；geometry **24/24**（2 worker 一轮 23/24 + 首帧中位数一例单独复核过）。记为「通过（DEV-021 家族除外，见议程③）」。
+- **包装器轮询开销 A/B（阴性）**：`ov.login` 交替四轮，每 60s 采样 vs 每 1s 采样，单例中位数 19.4–22.0s，无差别——包装器不是 parity 每例约 25s 的原因。design:check **过**。
+- **取证途中的一次跨车道误杀（已纠正）**：隔离复核最初放在一个临时分离 worktree（独立端口 5187）里跑，08:01:01 **p5 批 10b 的实现代理**为停掉自己手起的 vite 执行了 `pkill -f "vite"`，把那里正在服务的 Vite 一并杀掉，该轮后半全部 `ERR_CONNECTION_REFUSED`（取证：会话数据库里该代理的 Bash 调用记录，`part.session_id` 完整映射到其会话；看门狗日志 05:00 后零击杀，排除了看门狗）。控制者起初只凭截断的会话 id 把这条命令误归属给 p6 任务 7 的代理并对其发出了纠正，经其申辩后按完整会话 id 核对更正——**取证定位到某条命令时，必须先把会话映射到具体代理再归属**。那一轮数字作废，上两条隔离数字全部来自车道树重跑。EXECUTION-RULES 规则四第③条据此改写：只杀自己启动的进程，按模式匹配必须带本工作树路径，禁用裸名字。
+
 ## CP5 议程（滚动收集，2026-12-02 开账）
 
 各评审/复核标注「留 CP5 议决」的事项集中在此，CP5（第 8 期收尾检查点）时逐项呈裁；来源随车道收口继续追加：
 
 1. **W4 rAF 时钟接管 `takeOverRaf`**（p5 批 4 评审 P2-1）：rAF 驱动循环（morph loader 等）目前不在定格协议接管范围；p5 任务 9 的 W4 L0 序列转正若涉及 rAF 循环动画，按既有钉值口径处理并在报告申报，最终口径 CP5 裁。
-2. **parity 稳定性收敛三案**（CP4 落地节遗留观察 + 独立复核节）：zoom-frames spec 固定 workers=1 / 全量 parity 默认降 workers / 提高 30s 默认用例超时裕量——均不改变定格语义，CP5 择一或组合。
+2. **parity 稳定性收敛三案**（CP4 落地节遗留观察 + 独立复核节）：zoom-frames spec 固定 workers=1 / 全量 parity 默认降 workers / 提高 30s 默认用例超时裕量——均不改变定格语义，CP5 择一或组合。**12-05 数据点**：(a) 每例约 25s（4 worker），对 30s 的裕量只剩约 20%；p7 `4bf19b1` 全量里 6 例时序敏感用例在「4 worker + 两个并行实现代理」下以 32–33s 超时（`preview-frames` 悬停定格帧 ×3、`theme` sky 首帧、`zoom-frames @180ms`、`l0.chat.menu-model @ medium / lilac`）。(b) `entry.spec` 两例的 `page.goto` 在**新起的 Vite 进程**上耗时 25.5s（首次转换整个模块图；依赖预构建缓存并未重建），断言本身只要几秒——每次 `npm run parity` 都起一个新 Vite，所以这两例每次都贴线；同一常驻 Vite 预热后整例 7.7s / 8.9s。可选修法（均不改定格语义）：entry.spec 用 `test.slow()` / 显式加长超时，或 globalSetup 先访问一次两个入口做预热。(c) **worker 数才是每例约 25s 的主因**（p7 `4bf19b1` 实测）：1 worker ≈ 13s/例（W4 十帧 9.9–15.8s）、2 worker ≈ 11s/例、4 worker ≈ 25s/例——4 个物理核上 4 个 worker 把 CPU 打满，吞吐并不高于 2 worker（约 0.16 vs 0.18 例/秒），超时却多得多；常驻 Vite 预热后用 3 个 worker 并发跑 `preview-frames` 三例仍败两例，单 worker 全过。包装器轮询开销已排除（A/B 阴性）。建议组合：parity 默认 `--workers=2` + globalSetup 预热 + 个别重用例单独加长超时（geometry 的 `sessions200 @ expanded 首帧中位数` 单跑就要 28.7s，贴着 30s）。控制者的全量运行自此以 `--workers=2` 执行并注明，配置默认值待裁。
 3. **DEV-021 段②**：`span.tb-dot` 管线三选项（p7 批 2 复评遗留；「申报口径成立」待正式裁）。
 4. **terminalPane 重开环 rAF 容差**（0.01px）放宽与否：p6 批 1 产物，负载窗口钟差翻滚（p6 批 2 疑虑 8、批 3 疑虑 3 同款；p6 批 3 评审复跑证实单跑 18/18）——归 p6 批 1 责任人裁定，列此备查。
 5. **偏差追认批次**：DEV-016（C30 sup-02 登记，其 sup-02 回写随第 9 期补稿回填）、DEV-017～020（p6 批 1 评审跟进）、DEV-021（p7 主题卡圆点）——CP5 一并追认。
