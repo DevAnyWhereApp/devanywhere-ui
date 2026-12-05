@@ -19,6 +19,15 @@ import type { SettingsSectionId } from '@/m3x/settings/sections'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
 
+// C18 任务 8a：sup-01 c18-l1 的两张归档卡（L1482-1487 逐字：标题 / provider / 条数 / accent）。
+// 走 ProjectLayer 的 archivedSessions prop（产品入口由 App 从 api.getArchivedSessions 喂真数据）；
+// 演示条数（14 / 6）是补稿字面量——真实归档接口不带计数，产品侧不渲染 node-msgs。
+// 放在本文件：它是唯一的消费点（states.tsx 的 only-export-components 禁组件文件导出非常量组件）。
+const C18_DEMO_ARCHIVED = [
+  { id: 'demo-arch-1', title: '调研：流式渲染的帧预算', provider: 'claude', icon: 'i-claude', msgs: 14, accent: 1 as const },
+  { id: 'demo-arch-2', title: '整理 CI 的缓存策略', provider: 'zcode', icon: 'i-zcode', msgs: 6, accent: 3 as const },
+]
+
 // 压力装置态首帧测量的起点（l2.stress 专用）：固定装置页是懒加载的独立 chunk，本模块开始求值
 // 就是固定装置挂载流程的起点——从这里到 StressState 的 useLayoutEffect 强制布局完成，
 // 量到的是「渲染 + 样式 + 布局」，不含页面加载（补充说明 §3）。取在模块作用域、不经渲染期，
@@ -49,9 +58,10 @@ export default function DesignFixturePage() {
   const size = oneOf(q.get('size'), SIZES, 'expanded')
   const theme = oneOf(q.get('theme'), THEMES, 'spring')
   const state = q.get('state') ?? ''
-  // C24 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 → level 1、c24-chat/c24-transcript → level 0）
+  // C24 / C18 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 / c18-l1 → level 1、
+  // c24-chat/c24-transcript → level 0、c18-node-menu → level 2 缺省）
   const level: ZoomLevel =
-    state.startsWith('l1.') || state === 'c24-l1' ? 1
+    state.startsWith('l1.') || state === 'c24-l1' || state === 'c18-l1' ? 1
     : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50
@@ -130,6 +140,16 @@ export default function DesignFixturePage() {
       nav.openProject(proj.id)
       return
     }
+    // C18 任务 8a：c18-l1 与 l1.project 同款——openProject 走到 L1 稳定态（#l1.show / trail 已填），
+    // 筛选条与归档卡由 ProjectLayer 按 archivedSessions prop 渲染；c18-node-menu 不用驱动
+    // （世界静态挂着，菜单由 #canvas[data-sup] 的切片规则放出，两侧同机制）。
+    if (state === 'c18-l1') {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openProject(proj.id)
+      return
+    }
     if (state === 'c24-chat' || state === 'c24-transcript') {
       const node = constellations[0]?.sessions[0]
       if (!node) return
@@ -151,7 +171,9 @@ export default function DesignFixturePage() {
         ? 'c24-chat'
         : state === 'c28-wizard1' || state === 'c28-wizard2'
           ? state
-          : undefined,
+          : state === 'c18-l1' || state === 'c18-node-menu'
+            ? state // C18 两态（任务 8a）：演示状态，产品成立条件随后续施工补进（supState.ts 注）
+            : undefined,
   })
   // C21 首账户初始化（第 7 期任务 5，PROP-007）：在 useSupState 之后同序写入 data-sup="c21-setup"，
   // 驱动 s22-sup.css 放出 #scrLogin .login-card.sup（与 AuthGate 产品态同一机制）。
@@ -190,7 +212,7 @@ export default function DesignFixturePage() {
       <div id="l2">
         {/* l2.node-menu：与世界态同一份演示世界（比对根是第一个节点，任务 5）；l2.fab-menu：
             FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。 */}
-        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state.startsWith('l0.') ? <WorldState /> : null}
+        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') ? <WorldState /> : null}
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
@@ -230,6 +252,11 @@ export default function DesignFixturePage() {
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
             onNewSession={() => {}} // 固定装置不建真实会话（c24-l1 的「新建会话」按钮到回调即可）
+            // C18 任务 8a：c18-l1 喂 sup-01 同值的归档卡（states.tsx 的 C18_DEMO_ARCHIVED）；
+            // 其余状态不喂（无归档 → 不渲染筛选条与归档卡，渲染规则见 ProjectLayer）。
+            // 对账是静态比，bn-restore 到回调即可（固定装置 no-op）。
+            archivedSessions={state === 'c18-l1' ? C18_DEMO_ARCHIVED : undefined}
+            onRestoreSession={() => {}}
           />
         )}
       </div>

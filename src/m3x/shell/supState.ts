@@ -23,7 +23,10 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 
 // c28 两值（批 6 评审 P2-1）：向导两态的 data-sup override 也走同一单写者通道（App.tsx /
 // DesignFixturePage.tsx 的 wizardSup），进类型后调用点不再需要 as 断言。
-export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript' | 'c28-wizard1' | 'c28-wizard2'
+// c18 两值（任务 8a，批 7 步骤 0 方式：追加，不动既有成员）：只对账用的演示状态——c18-l1
+// （L1 筛选与归档卡）与 c18-node-menu（第一个节点的菜单放出归档项）在产品里的成立条件
+// 随后续施工补进（同其它车道「只在固定装置经 override 生效」的口径）。
+export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript' | 'c28-wizard1' | 'c28-wizard2' | 'c18-l1' | 'c18-node-menu'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

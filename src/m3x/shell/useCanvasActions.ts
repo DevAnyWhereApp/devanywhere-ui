@@ -21,7 +21,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { t as i18nT } from 'i18next'
 import type { TFunction } from 'i18next'
 
-import { deleteSessionPure, type DeleteSessionResult } from '@/modules/sidebar/hooks/useSidebarController'
+import { archiveSessionPure, deleteSessionPure, type DeleteSessionResult } from '@/modules/sidebar/hooks/useSidebarController'
 import { findConstellation, findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { FabAction } from '@/m3x/shell/FabMenu'
 import type { NodeMenuAction } from '@/m3x/shell/Node'
@@ -62,6 +62,8 @@ export type CanvasActionsDeps = {
   registerSession: (args: RegisterSessionArgs) => void
   /** 删除成功后把会话从数据层摘除（sidebarSharedProps.onSessionDelete）。 */
   onSessionDeleted: (sessionId: string) => void
+  /** C18 任务 8a：归档成功后刷新归档列表（App 传自己的 reloadArchived；归档计数进筛选胶囊）。 */
+  reloadArchived?: () => void
   /** 任务 7.5（统一反馈）：新建会话成功的 snack（App 传 showSnackbar；测试传 spy）。 */
   notify: (message: string) => void
   /** 画布布局偏好（DEC-05）：读 / 写均为注入——App 传 viewmodels 的 readLayout/saveLayout。 */
@@ -148,6 +150,11 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     // rename 的行内编辑界面设计稿没画（裁定 4：接到回调为止，缺口由控制者登记 CP3）。
   }
 
+  const onProjectRenameRequest = (_projectId: string) => {
+    // C18 项目菜单「重命名项目」的落点（sup-01 c18-l1）：口径同节点重命名的裁定 4——
+    // 接到回调为止，行内编辑界面缺口由控制者登记 CP3。
+  }
+
   const onBubbleRequest = (_nodeId: string, _projectId: string) => {
     // Bubbles 第 8 期，回调占位（裁定 3）。
   }
@@ -168,10 +175,23 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
     })
   }
 
-  /** delete → 开 #dlgConfirm（SSOT L1962）；其余动作 Node 直接分发到上面各回调，不经这里。 */
+  /** delete → 开 #dlgConfirm（SSOT L1962）；archive → archiveSessionPure（C18 补稿，非破坏性
+   * 无确认：成功即交数据层摘除（会话出 VM）+ 刷新归档列表（归档计数进筛选胶囊））；
+   * 其余动作 Node 直接分发到上面各回调，不经这里。 */
   const onNodeMenuAction = (action: NodeMenuAction, nodeId: string, projectId: string) => {
-    if (action !== 'delete') return
-    setPendingDelete({ sessionId: nodeId, projectId })
+    if (action === 'delete') {
+      setPendingDelete({ sessionId: nodeId, projectId })
+      return
+    }
+    if (action === 'archive') {
+      void archiveSessionPure(deps.api, {
+        sessionId: nodeId,
+        t: deps.t ?? (i18nT as TFunction),
+        onSessionDeleted: deps.onSessionDeleted,
+        onRemoved: () => {},          // recents 是旧壳侧栏的状态，新壳没有
+        reloadArchived: () => deps.reloadArchived?.(),
+      })
+    }
   }
 
   const cancelDelete = () => setPendingDelete(null)
@@ -207,6 +227,7 @@ export function useCanvasActions(deps: CanvasActionsDeps) {
 
   return {
     onRenameRequest,
+    onProjectRenameRequest,
     onNodeMenuAction,
     onBubbleRequest,
     onNodeMoved,

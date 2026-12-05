@@ -77,14 +77,24 @@ export const STATES: ParityState[] = [
     // #l2 的文档流，expanded 档 #world 的盒子从顶栏之下开始）。
     // medium 档 #world 本就 display:none（SSOT L206，让位轨道视图，两侧一致）：isolateRoot 对
     // 全隐藏的根回退整幅内容框，两侧都是全透明截图，W3 记 0。
+    // DEV-030（C18 任务 8a）：星座头多 const-star / const-menu-anchor（项目菜单）——SSOT 基线的
+    // 星座头没有这两个元素，App 按 sup-01（CP2 已批准的补稿）逐字补齐。root '#world' 同时含
+    // 节点子树，DEV-031 的「归档」菜单项也在比对里——interact 在两侧把这两类元素归一到无
+    //（SSOT 侧无匹配为 no-op；App 侧移除）——与 c24-l2 的轨道行归一同一既有做法，不改 SSOT、
+    // 不改补稿件；新元素本身的 DOM 由 c18-node-menu / c18-l1 的新状态对账。
     id: 'l2.world', sizes: ['expanded', 'medium', 'compact'], root: '#world',
+    interact: "document.querySelectorAll('#world .const-star,#world .const-menu-anchor,#world [data-nact=archive]').forEach(function(el){el.remove();});",
+    exempt: ['DEV-030', 'DEV-031'],
   },
   {
     // 第一个节点的展开菜单（SSOT bindNode L1938-1966，任务 5）。SSOT 无打开菜单的全局函数，
     // 两侧用同一段 interact 呈现展开态（与 l0.chat.menu-model 同款写法，states.ts 既有注释）。
+    // DEV-031（C18 任务 8a）：菜单多「归档」项（data-nact=archive，位置照 sup-01 在分隔线之上）——
+    // interact 在两侧把该项归一到无（SSOT 侧 no-op），五动作本体由 c18-node-menu 状态对账。
     id: 'l2.node-menu', sizes: ['expanded', 'medium', 'compact'],
     root: '#world .node:first-of-type',   // 第一个节点的菜单
-    interact: "const n=document.querySelector('#world .node'); n.querySelector('.node-more').setAttribute('aria-expanded','true'); n.querySelector('[data-nodemenu]').classList.add('open');",
+    interact: "const n=document.querySelector('#world .node'); n.querySelector('.node-more').setAttribute('aria-expanded','true'); n.querySelector('[data-nodemenu]').classList.add('open'); document.querySelectorAll('#world [data-nact=archive]').forEach(function(el){el.remove();});",
+    exempt: ['DEV-031'],
   },
   {
     // FAB Menu 展开（SSOT L1128-1135 + bindFab L2283-2292，任务 5）。同上：interact 直接开。
@@ -269,5 +279,32 @@ export const STATES: ParityState[] = [
     // App/固定装置的持有方，同一行为），providers 喂 SSOT 同值演示数据（含 Git / 文件 / 提交）。
     id: 'ov.palette', sizes: ['expanded', 'medium', 'compact'], root: '#searchview',
     designSetup: 'togglePalette(true);',
+  },
+  // ---------------- C18 会话管理前半（任务 8a；事实源 = design-X1-412-sup-01 的 c18 段，CP2 批准） ----------------
+  // visibleOnly 与 c24/c21/c28 同口径：补稿件的静态演示后台不参与比对。data-sup 由固定装置经
+  // useSupState override 如实写入（演示状态，产品成立条件随后续施工补进——supState.ts 注）。
+  {
+    // L1 的会话筛选与归档卡（sup-01 c18-l1：sess-filters 四胶囊 + 2 张归档卡）。root '#l1'
+    // 不透明整层；level 1 下 #l2 visibility:hidden（#world 的星座头两元素不参与比对）。
+    // App 侧固定装置走导航引擎 openProject（l1.project 同款纪律）+ ProjectLayer 的
+    // archivedSessions prop 喂 sup-01 同值演示卡（DesignFixturePage 的 C18_DEMO_ARCHIVED）。
+    // interact 同 c24-l1：sup-01 的 #l1 静态标记带手摆 transform-origin（8% 27.7359%），
+    // openSup 只切类不动它；两侧归一到产品的 50% 40%（App 侧同值写 = no-op）。
+    id: 'c18-l1', sizes: ['expanded', 'medium', 'compact'], root: '#l1',
+    designUrl: SUP01_URL, designSetup: "openSup('c18-l1');", visibleOnly: true,
+    interact: "document.getElementById('l1').style.transformOrigin='50% 40%';",
+  },
+  {
+    // 第一个节点的展开菜单（sup-01 c18-node-menu：四动作 + 归档五动作）。菜单的放出由
+    // #canvas[data-sup] 的切片规则承担（display:block + menuin 动画，freeze 推到终态——两侧同机制）；
+    // root 与 l2.node-menu 同款取法。世界用与 l2.node-menu 同一份演示世界（WorldState）。
+    // interact 归一一处（两侧同段执行，App 侧同值为等值写、设计侧同值 no-op）：sup-01 的节点
+    // 微漂时长是静态烙在标记里的（8.7s / -2.3s），App 侧按 WorldState 的种子随机现取——把两侧
+    // 第一个节点的 animation-duration/delay 归一到补稿字面量（l2.preview-ring 归 left/top、
+    // c24-chat 归 transform-origin 的同一既有做法，不改补稿件）。
+    id: 'c18-node-menu', sizes: ['expanded', 'medium', 'compact'],
+    root: '#world .constellation:first-of-type .node:first-of-type',
+    designUrl: SUP01_URL, designSetup: "openSup('c18-node-menu');", visibleOnly: true,
+    interact: "const n=document.querySelector('#world .constellation:first-of-type .node:first-of-type'); n.style.animationDuration='8.7s'; n.style.animationDelay='-2.3s';",
   },
 ];

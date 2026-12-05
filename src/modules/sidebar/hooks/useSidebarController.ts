@@ -25,6 +25,8 @@ import {
 type SessionMutationApi = {
   renameSession: (sessionId: string, summary: string) => Promise<Response>;
   deleteSession: (sessionId: string, hardDelete: boolean) => Promise<Response>;
+  restoreSession: (sessionId: string) => Promise<Response>;
+  toggleProjectStar: (projectId: string) => Promise<Response>;
 };
 
 export type RenameSessionResult =
@@ -113,6 +115,131 @@ export async function deleteSessionPure(
     alert(hardDelete
       ? t('messages.deleteSessionError')
       : t('messages.archiveSessionError', 'Error archiving session. Please try again.'));
+    return { kind: 'error' };
+  }
+}
+
+
+// ---------------- 归档 / 恢复 / 项目星标的纯函数（§7.5 任务 7.8 = C18 任务 8a 抽取） ----------------
+//
+// 逻辑分支逐行来自下方 hook 原实现（archiveSession :928 → removeSession(id,false) /
+// restoreArchivedSession :1044 / toggleStarProject :645），React 状态更新与刷新动作经回调注入，
+// api 用现有 api.deleteSession(…,false) / api.restoreSession / api.toggleProjectStar（测试传假 api）。
+// m3x 新壳的节点菜单归档调用 archiveSessionPure（useCanvasActions），L1 归档卡与星座头星标
+// 分别调用 restoreSessionPure / toggleStarProjectPure（App.tsx）。
+
+export type ArchiveSessionResult = DeleteSessionResult;
+
+/**
+ * 归档会话（归档复用删除的同一路由，hardDelete=false；deleteSessionPure 的 !ok 文案本来就是
+ * 归档专用——archiveSessionFailed / archiveSessionError）。原 hook 的 archiveSession 改调本函数。
+ */
+export function archiveSessionPure(
+  api: Pick<SessionMutationApi, 'deleteSession'>,
+  args: {
+    sessionId: string;
+    t: TFunction;
+    /** response.ok 的第一个动作（原 removeSession：onSessionDelete?.(sessionId)）。 */
+    onSessionDeleted: (sessionId: string) => void;
+    /** recents 原地过滤 + total 递减（原 removeSession 的 setRecentConversations 补丁）。 */
+    onRemoved: () => void;
+    /** await fetchArchivedSessions()。 */
+    reloadArchived: () => Promise<void> | void;
+  },
+): Promise<ArchiveSessionResult> {
+  return deleteSessionPure(api, { ...args, hardDelete: false });
+}
+
+export type RestoreSessionResult =
+  | { kind: 'restored' }
+  | { kind: 'failed'; status: number }
+  | { kind: 'error' };
+
+export async function restoreSessionPure(
+  api: Pick<SessionMutationApi, 'restoreSession'>,
+  args: {
+    sessionId: string;
+    t: TFunction;
+    /** response.ok：await Promise.all([onRefresh(), reloadArchived()])（抛错会进 catch 分支）。 */
+    onSuccess: () => Promise<void> | void;
+  },
+): Promise<RestoreSessionResult> {
+  const { sessionId, t } = args;
+  try {
+    const response = await api.restoreSession(sessionId);
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('[Sidebar] Failed to restore session:', {
+        status: response.status,
+        error: errorText,
+      });
+      alert(t('messages.restoreSessionFailed', 'Failed to restore session. Please try again.'));
+      return { kind: 'failed', status: response.status };
+    }
+
+    await args.onSuccess();
+    return { kind: 'restored' };
+  } catch (error) {
+    console.error('[Sidebar] Error restoring session:', error);
+    alert(t('messages.restoreSessionError', 'Error restoring session. Please try again.'));
+    return { kind: 'error' };
+  }
+}
+
+export type ToggleStarProjectResult =
+  | { kind: 'toggled'; isStarred: boolean }
+  | { kind: 'stale' }
+  | { kind: 'error' };
+
+export async function toggleStarProjectPure(
+  api: Pick<SessionMutationApi, 'toggleProjectStar'>,
+  args: {
+    projectId: string;
+    t: TFunction;
+    /** 乐观基线（原 hook：resolveProjectStarState(projectId) 的返回值）。 */
+    previousStarState: boolean;
+    /** 判断本次切换是否仍是最新序号（原 hook 的 starToggleSequenceByProjectRef 判读；序号自增与写入 ref 留在调用点）。 */
+    isLatestSequence: () => boolean;
+    /** 乐观翻转（原 hook：upsert optimisticStarState = !previousStarState）。 */
+    onOptimisticToggle: (optimisticStarState: boolean) => void;
+    /** 服务端确认值回写（原 hook：upsert Boolean(payload.isStarred)；仅 isLatest 时触发）。 */
+    onServerState: (isStarred: boolean) => void;
+    /** 回滚到基线（原 hook：upsert previousStarState + alert；仅 isLatest 时触发）。 */
+    onRollback: () => void;
+  },
+): Promise<ToggleStarProjectResult> {
+  const { projectId, t, previousStarState } = args;
+  args.onOptimisticToggle(!previousStarState);
+  try {
+    const response = await api.toggleProjectStar(projectId);
+    if (!response.ok) {
+      const payload = (await response.json()) as { error?: string | { message?: string } };
+      const errorPayload = payload.error;
+      const message =
+        typeof errorPayload === 'string'
+          ? errorPayload
+          : errorPayload && typeof errorPayload === 'object' && errorPayload.message
+            ? errorPayload.message
+            : t('messages.updateProjectError');
+      throw new Error(message);
+    }
+
+    const payload = (await response.json()) as { isStarred?: boolean };
+    if (!args.isLatestSequence()) {
+      return { kind: 'stale' };
+    }
+
+    const isStarred = Boolean(payload.isStarred);
+    args.onServerState(isStarred);
+    return { kind: 'toggled', isStarred };
+  } catch (error) {
+    if (!args.isLatestSequence()) {
+      return { kind: 'stale' };
+    }
+
+    args.onRollback();
+    console.error('[Sidebar] Failed to toggle project star:', error);
+    alert(t('messages.updateProjectError'));
     return { kind: 'error' };
   }
 }
@@ -642,61 +769,30 @@ export function useSidebarController({
     [optimisticStarByProjectId, projects],
   );
 
+  // 逻辑分支抽到 toggleStarProjectPure（任务 8a）；这里只注入本 hook 的乐观状态与序号 ref
+  // （序号自增与写入 ref 仍在调用点，纯函数里只经 isLatestSequence 判读）。
   const toggleStarProject = useCallback((projectId: string) => {
     const previousStarState = resolveProjectStarState(projectId);
-    const optimisticStarState = !previousStarState;
     const latestSequence = (starToggleSequenceByProjectRef.current.get(projectId) ?? 0) + 1;
     starToggleSequenceByProjectRef.current.set(projectId, latestSequence);
 
-    setOptimisticStarByProjectId((previous) => {
-      const next = new Map(previous);
-      next.set(projectId, optimisticStarState);
-      return next;
-    });
-
-    const updateStar = async () => {
-      try {
-        const response = await api.toggleProjectStar(projectId);
-        if (!response.ok) {
-          const payload = (await response.json()) as { error?: string | { message?: string } };
-          const errorPayload = payload.error;
-          const message =
-            typeof errorPayload === 'string'
-              ? errorPayload
-              : errorPayload && typeof errorPayload === 'object' && errorPayload.message
-                ? errorPayload.message
-                : t('messages.updateProjectError');
-          throw new Error(message);
-        }
-
-        const payload = (await response.json()) as { isStarred?: boolean };
-        const isLatestSequence = starToggleSequenceByProjectRef.current.get(projectId) === latestSequence;
-        if (!isLatestSequence) {
-          return;
-        }
-
-        setOptimisticStarByProjectId((previous) => {
-          const next = new Map(previous);
-          next.set(projectId, Boolean(payload.isStarred));
-          return next;
-        });
-      } catch (error) {
-        const isLatestSequence = starToggleSequenceByProjectRef.current.get(projectId) === latestSequence;
-        if (!isLatestSequence) {
-          return;
-        }
-
-        setOptimisticStarByProjectId((previous) => {
-          const next = new Map(previous);
-          next.set(projectId, previousStarState);
-          return next;
-        });
-        console.error('[Sidebar] Failed to toggle project star:', error);
-        alert(t('messages.updateProjectError'));
-      }
+    const upsert = (value: boolean) => {
+      setOptimisticStarByProjectId((previous) => {
+        const next = new Map(previous);
+        next.set(projectId, value);
+        return next;
+      });
     };
 
-    void updateStar();
+    void toggleStarProjectPure(api, {
+      projectId,
+      t,
+      previousStarState,
+      isLatestSequence: () => starToggleSequenceByProjectRef.current.get(projectId) === latestSequence,
+      onOptimisticToggle: upsert,
+      onServerState: (isStarred) => upsert(isStarred),
+      onRollback: () => upsert(previousStarState),
+    });
   }, [resolveProjectStarState, t]);
 
   const isProjectStarred = useCallback(
@@ -900,13 +996,11 @@ export function useSidebarController({
 
   // Shared by archive and permanent delete: the server takes the same route for
   // both, and either way the session leaves the active lists.
-  // 逻辑分支抽到 deleteSessionPure（任务 3.4）；这里只注入本 hook 的状态更新与刷新。
-  const removeSession = useCallback(async (sessionId: string, hardDelete: boolean) => {
-    await deleteSessionPure(api, {
-      sessionId,
-      hardDelete,
-      t,
-      onSessionDeleted: (deletedId) => onSessionDelete?.(deletedId),
+  // 逻辑分支抽到 deleteSessionPure（任务 3.4）与 archiveSessionPure（任务 8a）；
+  // 这里只注入本 hook 的状态更新与刷新（归档与硬删共用同一组回调组装）。
+  const sessionMutationCallbacks = useCallback(
+    (sessionId: string) => ({
+      onSessionDeleted: (deletedId: string) => onSessionDelete?.(deletedId),
       // Same gap as rename: nothing refetched the recents feed, so the row the
       // user just archived stayed in the list. Archiving keeps the session, so
       // only the non-archived total moves.
@@ -920,14 +1014,28 @@ export function useSidebarController({
         });
       },
       reloadArchived: () => fetchArchivedSessions(),
+    }),
+    [fetchArchivedSessions, onSessionDelete],
+  );
+
+  const removeSession = useCallback(async (sessionId: string, hardDelete: boolean) => {
+    await deleteSessionPure(api, {
+      sessionId,
+      hardDelete,
+      t,
+      ...sessionMutationCallbacks(sessionId),
     });
-  }, [fetchArchivedSessions, onSessionDelete, t]);
+  }, [sessionMutationCallbacks, t]);
 
   // Archiving is reversible from the archive list, so it skips the confirmation
   // that guards a permanent delete.
   const archiveSession = useCallback((sessionId: string) => {
-    void removeSession(sessionId, false);
-  }, [removeSession]);
+    void archiveSessionPure(api, {
+      sessionId,
+      t,
+      ...sessionMutationCallbacks(sessionId),
+    });
+  }, [sessionMutationCallbacks, t]);
 
   const confirmDeleteSession = useCallback(async () => {
     if (pendingDeletion?.kind !== 'session') {
@@ -1041,27 +1149,18 @@ export function useSidebarController({
     }
   }, [fetchArchivedSessions, onRefresh, t]);
 
+  // 逻辑分支抽到 restoreSessionPure（任务 8a）；这里只注入本 hook 的刷新动作。
   const restoreArchivedSession = useCallback(async (sessionId: string) => {
-    try {
-      const response = await api.restoreSession(sessionId);
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('[Sidebar] Failed to restore session:', {
-          status: response.status,
-          error: errorText,
-        });
-        alert(t('messages.restoreSessionFailed', 'Failed to restore session. Please try again.'));
-        return;
-      }
-
-      await Promise.all([
-        Promise.resolve(onRefresh()),
-        fetchArchivedSessions(),
-      ]);
-    } catch (error) {
-      console.error('[Sidebar] Error restoring session:', error);
-      alert(t('messages.restoreSessionError', 'Error restoring session. Please try again.'));
-    }
+    await restoreSessionPure(api, {
+      sessionId,
+      t,
+      onSuccess: async () => {
+        await Promise.all([
+          Promise.resolve(onRefresh()),
+          fetchArchivedSessions(),
+        ]);
+      },
+    });
   }, [fetchArchivedSessions, onRefresh, t]);
 
   const refreshProjects = useCallback(async () => {

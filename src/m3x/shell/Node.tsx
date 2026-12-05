@@ -18,8 +18,9 @@ import type { PreviewRingController } from '@/m3x/shell/PreviewRing'
 import { Icon } from '@/m3x/ui/Icon'
 import { acc, type NodeVM } from '@/m3x/viewmodels'
 
-/** 节点菜单的四动作（SSOT data-nact）。delete 走 onNodeMenuAction（壳层开 #dlgConfirm）。 */
-export type NodeMenuAction = 'open' | 'rename' | 'bubble' | 'delete'
+/** 节点菜单的五动作（SSOT data-nact 四动作 + C18 补稿的 archive）。delete 走 onNodeMenuAction
+ * （壳层开 #dlgConfirm），archive 同走 onNodeMenuAction（壳层派发 archiveSessionPure，无确认）。 */
+export type NodeMenuAction = 'open' | 'rename' | 'bubble' | 'archive' | 'delete'
 
 export type NodeProps = {
   node: NodeVM
@@ -48,6 +49,8 @@ const MENU_ITEMS: ReadonlyArray<{ nact: NodeMenuAction; icon: string; label: str
   { nact: 'open', icon: 'i-maximize', label: '打开节点' },
   { nact: 'rename', icon: 'i-edit', label: '重命名' },
   { nact: 'bubble', icon: 'i-bubble', label: '拖出为气泡' },
+  // C18（sup-01 c18-node-menu）：归档在「拖出为气泡」之后、分隔线之上（非破坏性，不与删除为伍）。
+  { nact: 'archive', icon: 'i-archive', label: '归档' },
   { nact: 'delete', icon: 'i-delete', label: '删除…', danger: true },
 ]
 
@@ -113,6 +116,7 @@ export function Node({ node: n, projectId, projectName, rng = Math.random, onOpe
       if (act === 'open') cbRef.current.onOpenNode?.(id, projectId)
       else if (act === 'rename') cbRef.current.onRenameRequest?.(id, projectId)
       else if (act === 'bubble') cbRef.current.onBubbleRequest?.(id, projectId)
+      else if (act === 'archive') cbRef.current.onNodeMenuAction?.('archive', id, projectId)
       else if (act === 'delete') cbRef.current.onNodeMenuAction?.('delete', id, projectId)
     }
 

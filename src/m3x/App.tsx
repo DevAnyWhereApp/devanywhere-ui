@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
+import { t as i18nT } from 'i18next'
+import type { TFunction } from 'i18next'
 
 import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
+import { restoreSessionPure, toggleStarProjectPure } from '@/modules/sidebar/hooks/useSidebarController'
 import { api } from '@/shared/api'
 import { AuthGate } from '@/m3x/overlays/AuthGate'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
@@ -13,7 +16,7 @@ import { Palette, makePaletteProviders, type PaletteSources } from '@/m3x/overla
 import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
-import type { WizardStep } from '@/shared/types'
+import type { ArchivedSessionListItem, WizardStep } from '@/shared/types'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
@@ -214,7 +217,27 @@ function M3xWorkspace({ size }: { size: Size }) {
   if (l1Desired && l1Desired !== l1Sticky) setL1Sticky(l1Desired)
   const l1Project = l1Desired ?? l1Sticky
 
-  // 任务 5 的画布动作接线（节点菜单四动作 / FAB 三动作 / 新建会话 / 删除确认链）：
+  // C18 任务 8a：归档会话列表（L1 的 sess-filters 已归档计数与归档卡）。
+  // 数据源 = api.getArchivedSessions（GET /api/providers/sessions/archived，旧侧栏同源）；
+  // 归档 / 恢复成功后经 reloadArchived 刷新（归档计数进筛选胶囊、恢复后卡片消失）。
+  const [archivedSessions, setArchivedSessions] = useState<ArchivedSessionListItem[]>([])
+  const reloadArchived = useCallback(async () => {
+    const response = await api.getArchivedSessions()
+    if (!response.ok) return
+    const payload = (await response.json().catch(() => null)) as { data?: { sessions?: ArchivedSessionListItem[] } } | null
+    setArchivedSessions(payload?.data?.sessions ?? [])
+  }, [])
+  // mount 取数经 ref 中转调用（WizardDialog loadFoldersRef 同款形状）——避免 effect 直呼
+  // 组件内 setState（react/set-state-in-effect；lint 基线不增长）。
+  const reloadArchivedRef = useRef<() => Promise<void>>()
+  useEffect(() => {
+    reloadArchivedRef.current = reloadArchived
+  }, [reloadArchived])
+  useEffect(() => {
+    void reloadArchivedRef.current?.()
+  }, [])
+
+  // 任务 5 的画布动作接线（节点菜单五动作 / FAB 三动作 / 新建会话 / 删除确认链）：
   // 依赖全部来自旧数据层（补充说明 §1.6：复用既有新建会话流程，不另起一套 API 调用）。
   const canvas = useCanvasActions({
     constellations,
@@ -224,6 +247,8 @@ function M3xWorkspace({ size }: { size: Size }) {
     createSession: createSessionViaApi,
     registerSession: registerOptimisticSession,
     onSessionDeleted: sidebarSharedProps.onSessionDelete,
+    // C18 任务 8a：归档成功后刷新归档列表（归档计数进筛选胶囊）。
+    reloadArchived: () => void reloadArchived(),
     // 任务 7.5（统一反馈）：新建会话成功的 snack 走模块级 store 的唯一入口。
     notify: showSnackbar,
     loadLayout: readLayout,
@@ -235,6 +260,43 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 装饰随机按 DEV-009：产品运行时用按 id 播种的伪随机源（重渲染不跳变）
   const starsRng = useMemo(() => seededRandom('m3x:stars'), [])
   const worldRng = useMemo(() => seededRandom('m3x:world'), [])
+
+  // ---------------- C18 任务 8a：星座头星标与项目菜单（sup-01 c18-l1） ----------------
+  // 星标态来自数据层 Project.isStarred（星座头 const-star 的 aria-pressed / data-starred）；
+  // 切换星标 = toggleStarProjectPure（api.toggleProjectStar）→ 成功 / 回滚都静默刷新项目列表，
+  // isStarred 随之回真值（App 无乐观副本，旧侧栏的乐观序号机制在数据层刷新下不必要）。
+  const starredProjectIds = useMemo(
+    () => new Set(projects.filter((p) => p.isStarred).map((p) => p.projectId)),
+    [projects],
+  )
+  const onToggleProjectStar = useCallback((projectId: string) => {
+    void toggleStarProjectPure(api, {
+      projectId,
+      t: i18nT as TFunction,
+      previousStarState: starredProjectIds.has(projectId),
+      isLatestSequence: () => true,
+      onOptimisticToggle: () => {},
+      onServerState: () => void refreshProjectsSilently(),
+      onRollback: () => void refreshProjectsSilently(),
+    })
+  }, [starredProjectIds, refreshProjectsSilently])
+  // 重命名项目：口径同节点重命名的裁定 4——接到占位回调为止（canvas.onProjectRenameRequest）。
+  // 归档项目：api.deleteProject(id, false)（软删 = 归档，restoreProject 可逆）→ 数据层摘除（会话随项目出画布）。
+  const onArchiveProject = useCallback(async (projectId: string) => {
+    const response = await api.deleteProject(projectId, false)
+    if (response.ok) sidebarSharedProps.onProjectDelete(projectId)
+    else console.error('[m3x] 归档项目失败', response.status)
+  }, [sidebarSharedProps])
+  // L1 归档卡的恢复：restoreSessionPure → 刷新项目列表与归档列表（卡片消失、会话回列表）。
+  const onRestoreSession = useCallback((sessionId: string) => {
+    void restoreSessionPure(api, {
+      sessionId,
+      t: i18nT as TFunction,
+      onSuccess: async () => {
+        await Promise.all([refreshProjectsSilently(), reloadArchived()])
+      },
+    })
+  }, [refreshProjectsSilently, reloadArchived])
 
   // dock 的五钮点击（SSOT L2273-2279）：canvas → toCanvas(false)；其余 → openTool(k) + setPane(k)
   // （引擎的 openTool 内部已带 setPane 语义，这里照 SSOT 再显式调一次 setPane，幂等）。
@@ -358,6 +420,11 @@ function M3xWorkspace({ size }: { size: Size }) {
           onOpenProject={nav.openProject}
           onOpenNode={(nodeId) => nav.openNode(nodeId)}
           onOpenTool={(toolId, projectId) => nav.openTool(toolId, projectId)}
+          // C18 任务 8a：星座头星标与项目菜单（重命名占位 / toggleStarProjectPure / api 归档项目）。
+          starredProjectIds={starredProjectIds}
+          onToggleProjectStar={onToggleProjectStar}
+          onRenameProject={canvas.onProjectRenameRequest}
+          onArchiveProject={(projectId) => void onArchiveProject(projectId)}
           onRenameRequest={canvas.onRenameRequest}
           onNodeMenuAction={canvas.onNodeMenuAction}
           onBubbleRequest={canvas.onBubbleRequest}
@@ -385,6 +452,18 @@ function M3xWorkspace({ size }: { size: Size }) {
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
             onNewSession={() => void canvas.newSessionNode()}
+            // C18 任务 8a：本项目的归档会话（sess-filters 计数与归档卡；无归档则不渲染）。
+            // msgs 无数据源（archived 接口不带计数）→ 不渲染计数；accent 缺省 a1。
+            archivedSessions={archivedSessions
+              .filter((s) => s.projectId === l1Project.id)
+              .map((s) => ({
+                id: s.sessionId,
+                title: s.sessionTitle,
+                provider: s.provider,
+                icon: s.provider === 'claude' ? 'i-claude' : s.provider === 'zcode' ? 'i-zcode' : 'i-chat',
+                accent: 0 as const,
+              }))}
+            onRestoreSession={onRestoreSession}
           />
         )}
       </div>

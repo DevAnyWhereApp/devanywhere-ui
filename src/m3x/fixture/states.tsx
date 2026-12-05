@@ -483,6 +483,12 @@ export const WizardStep2State = () => (
   />
 )
 
+// ---------------- C18 会话管理（c18-l1 / c18-node-menu，第 7 期任务 8a；补稿 sup-01） ----------------
+// 两个对账状态不走本文件：c18-node-menu 复用 WorldState（同 l2.node-menu 的演示世界），c18-l1
+// 的归档卡演示数据（C18_DEMO_ARCHIVED）在唯一消费点 DesignFixturePage.tsx（only-export-components
+// 禁组件文件导出非常量组件，同 T0 的先例）；data-sup 由 DesignFixturePage 经 useSupState override
+// 写入（s22-sup.css 的 `.sess-filters.sup` / `.big-node.sup` 显隐规则），产品成立条件随后续施工补进。
+
 // ---------------- ⌘K 空间搜索（ov.palette，第 7 期任务 7） ----------------
 
 // SSOT buildPalette L2796–2820 的固定装置态：providers 喂全部分区演示数据。星座 / 会话 / 工具走与
