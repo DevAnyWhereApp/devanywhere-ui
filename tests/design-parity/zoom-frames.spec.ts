@@ -138,7 +138,8 @@ const pauseTransitions = (page: Page) =>
 // 延迟相位，CSSTransition 要 seek 到 DELAY+t 才还原真实时刻（visibility 的 400ms 延迟语义由同一
 // 补偿还原）；其余动画（装饰/panein/shimmer）照 kit 的做法 seek 到 t。到期定时器先补触发
 // （类移除会终结对应过渡）——与 kit 同序。
-const FREEZE_DELAY_S = 1e6;
+// 注意 1e9 只能写成页面函数里的字面量：page.evaluate 的函数在浏览器里求值，取不到本文件的常量
+// （p5 车道并入时曾把它提成 Node 侧常量，定格一律 ReferenceError——2026-12-05 集成树全量 parity 抓出）。
 const freezeAtZoom = (page: Page, ms: number) =>
   page.evaluate(
     (t) => {
@@ -153,7 +154,8 @@ const freezeAtZoom = (page: Page, ms: number) =>
       }
       document.getAnimations().forEach((a) => {
         a.pause();
-        a.currentTime = a.constructor.name === 'CSSTransition' ? FREEZE_DELAY_S * 1000 + t : t;
+        // 1e9 = armDeterministicFreeze 注入的 1e6s transition-delay（毫秒）
+        a.currentTime = a.constructor.name === 'CSSTransition' ? 1e9 + t : t;
       });
     },
     ms,
