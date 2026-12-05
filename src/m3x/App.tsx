@@ -12,7 +12,6 @@ import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
-import type { SupStateId } from '@/m3x/shell/supState'
 import type { WizardStep } from '@/shared/types'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
@@ -183,14 +182,13 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 可见呈现随第 5 期 5.9「会话 404」。
   // 任务 7.6：向导打开期间 data-sup 单写者归 useSupState（override = 当前向导步骤的 c28 状态）——
   // 抗 projects 5s 对账重渲染（useSupState 重跑时仍写 override 值），关闭（undefined）后如实回到
-  // c24 计算态。SupStateId 目前只含 c24 四值，c28 两值在其之外，调用点 cast（扩 SupStateId 属
-  // shell 文件、非本批所有权，随批申报）。
+  // c24 计算态。c28 两值已进 SupStateId（批 6 评审 P2-1），调用点不再需要断言。
   const wizardSup = dialogs.isOpen('wizard') ? (wizardStep === 1 ? 'c28-wizard1' : 'c28-wizard2') : undefined
   useSupState({
     projects: constellations,
     route: nav.route,
     pane: nav.pane,
-    override: wizardSup as SupStateId | undefined,
+    override: wizardSup,
   })
 
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）

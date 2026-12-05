@@ -10,7 +10,7 @@ import { L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
-import { useSupState, type SupStateId } from '@/m3x/shell/supState'
+import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
@@ -150,7 +150,7 @@ export default function DesignFixturePage() {
       state === 'c24-chat'
         ? 'c24-chat'
         : state === 'c28-wizard1' || state === 'c28-wizard2'
-          ? (state as SupStateId)
+          ? state
           : undefined,
   })
   // C21 首账户初始化（第 7 期任务 5，PROP-007）：在 useSupState 之后同序写入 data-sup="c21-setup"，

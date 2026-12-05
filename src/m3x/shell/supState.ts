@@ -21,7 +21,9 @@ import { useEffect } from 'react'
 import { findNodeVM, type M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { ConstellationVM } from '@/m3x/viewmodels'
 
-export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript'
+// c28 两值（批 6 评审 P2-1）：向导两态的 data-sup override 也走同一单写者通道（App.tsx /
+// DesignFixturePage.tsx 的 wizardSup），进类型后调用点不再需要 as 断言。
+export type SupStateId = 'c24-l2' | 'c24-l1' | 'c24-chat' | 'c24-transcript' | 'c28-wizard1' | 'c28-wizard2'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
