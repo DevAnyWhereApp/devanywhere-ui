@@ -362,4 +362,49 @@ export const STATES: ParityState[] = [
     id: 'c06-reasoning-streaming', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
     designUrl: SUP01_URL, designSetup: "openSup('c06-reasoning-streaming');", visibleOnly: true,
   },
+  // ---------------- 第二批补稿（三）（批 10c；批准草案 C07/C08/C09/C11 段用户整体批准，sup-01 迁入段为事实源） ----------------
+  // 转录态（C07/C08/C09）：root 取 #transcript（批准草案 data-note 的建议口径——三个状态里默认
+  // 转录由迁入段的 #transcriptDefault 隐藏规则整层收起，比对根内只剩状态本体；整画布 #canvas 不取：
+  // 稿架 chrome（tb-nav 等）不进切片、两侧不齐——批 10b 同款论证）。visibleOnly：其余隐藏 .sup 与
+  // 隐藏的 #transcriptDefault 不参与比对（任务 8 既有口径）。
+  // App 侧：固定装置在真实 #transcript 壳里常挂五个转录补稿组件（批 10b 的 SubagentSup/ReasoningSup
+  // + 本批 MemoryCitationsSup/CompactionSup/TaskNotificationSup，组件零开合状态），data-sup 走 URL
+  // 声明的状态名 override（c05-/c06- 同款）；无 interact（比对根内没有需要归一的元素）。
+  {
+    // C07 记忆引用：普通回复下展开态（3 条：有 note / 无 note / 长路径折行）+ 计划卡下折叠态（1 条）。
+    id: 'c07-memory-citations', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c07-memory-citations');", visibleOnly: true,
+  },
+  {
+    // C08 压缩分隔行三态：done+折叠摘要 / running 脉冲（sdot 动画由 freeze 定格）/ failed 高对比。
+    id: 'c08-compaction', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c08-compaction');", visibleOnly: true,
+  },
+  {
+    // C08 摘要展开态：done 分隔行 + <details open> 展开完整 Markdown 摘要卡（含 strong/ul/code）。
+    id: 'c08-compaction-summary', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c08-compaction-summary');", visibleOnly: true,
+  },
+  {
+    // C09 任务通知行：completed 绿态 + 紧随其后的普通助手结果消息 + 非 completed 琥珀态。
+    id: 'c09-task-notification', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c09-task-notification');", visibleOnly: true,
+  },
+  // composer 上方堆叠态（C11）：root 取 .comp-top（批准草案两个建议口径取 .comp-top——同
+  // l0.chat.queue 既有根口径，状态本体（.sched-list 与 .qcard）全在 comp-top 内；#composer 备选
+  // 不取：inputcard 不是状态本体）。visibleOnly：隐藏的另一半 .sched-list、.qcard（非 withq 态）、
+  // permcard 与 attRow 不参与比对。C11 保留默认转录作上下文（批准草案注释），转录不入比对根。
+  // App 侧：固定装置 ChatScheduledState = 真实 ChatPane（chatDemo 转录语境）+ ScheduledDemoComposer
+  // （comp-top 孩子序照 sup-01 迁入段：steer-slot → 两 .sched-list → sup 化 #qcard → permcard → attRow）。
+  {
+    // C11 定时列表：pending×2（含长文案省略）+ failed×1。
+    id: 'c11-scheduled', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
+    designUrl: SUP01_URL, designSetup: "openSup('c11-scheduled');", visibleOnly: true,
+  },
+  {
+    // C11 定时列表 + SSOT .qcard 共存堆叠（sup-01 集成措施：既有 #qcard 加 .sup .sup-c11-qcard，
+    // 仅本状态放开——全枚举受影响状态见 lane5-report-batch10c.md「集成措施」节）。
+    id: 'c11-scheduled-with-qcard', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
+    designUrl: SUP01_URL, designSetup: "openSup('c11-scheduled-with-qcard');", visibleOnly: true,
+  },
 ];

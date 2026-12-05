@@ -8,6 +8,11 @@
 // 期望 DOM 从 sup-01 迁入段（= 批准草案 C05/C06 段逐字迁移）原样手抄，两端同文：
 //   .sup-c05-collapsed / .sup-c05-open（C05 两状态分支同挂）；
 //   .sup-c06-done / .sup-c06-stream（C06 两状态分支同挂）。
+// 批 10c 追加（文件只追加）：C07 记忆引用（MemoryCitationsSup）、C08 压缩行（CompactionSup）、
+// C09 任务通知（TaskNotificationSup）、C11 定时列表（ScheduledListSup，含 sup 化 #qcard）——
+// 期望 DOM 从 sup-01 迁入段（= 批准草案 C07/C08/C09/C11 段逐字迁移）原样手抄，两端同文：
+//   .sup-c07；.sup-c08-states / .sup-c08-summary；.sup-c09；
+//   .sup-c11-only / .sup-c11-with-q / #qcard（.qcard.sup.sup-c11-qcard，批 10c 集成措施元素）。
 // 逻辑消费（子计划任务 10 的 C 表）：数据形状对照锚点 ModelLibraryPanel.tsx
 // （PROVIDERS / customModels(recordId+confirmDeleteRecordId) / predefinedModels / CUSTOM_MODELS_ONLY /
 //  notice / onDone）与 CommandResultModal.tsx（HelpCommandData.commands / StatusCommandData /
@@ -22,6 +27,10 @@ import { CommandResultSup, PROVIDER_LABELS } from '@/m3x/chat/supplements/Comman
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
 import { ReasoningSup } from '@/m3x/chat/supplements/ReasoningSup'
 import { SubagentSup } from '@/m3x/chat/supplements/SubagentSup'
+import { MemoryCitationsSup } from '@/m3x/chat/supplements/MemoryCitationsSup'
+import { CompactionSup } from '@/m3x/chat/supplements/CompactionSup'
+import { TaskNotificationSup } from '@/m3x/chat/supplements/TaskNotificationSup'
+import { ScheduledListSup } from '@/m3x/chat/supplements/ScheduledListSup'
 
 // —— 批准草案（= sup-01 迁入段）#dlgModelLib 的 .dlg 子树，原样手抄 ——
 // 逐字豁免（申报：lane5-report-batch10a.md）：草案两个 <form> 的 onsubmit="return false" 是草案页
@@ -966,4 +975,424 @@ test('C06 流式态：shimmer 标题 + 推理中徽标 + 文末 .caret（锚点 
   expect(body.querySelector('.caret')!.getAttribute('aria-hidden')).toBe('true');
   // caret 之后的空白由 plain 串自身携带（草案逐字：正文直接以 …… 接 caret，无插入空白）
   expect(body.childNodes[body.childNodes.length - 1]!.nodeType).toBe(1);
+});
+
+// ---------------- 批 10c：C07 记忆引用 + C08 压缩行 + C09 任务通知 + C11 定时列表 ----------------
+// 期望 DOM 从 sup-01 迁入段（= 批准草案 c07-c11 逐字迁移，2026-12-05 用户整体批准）原样手抄，
+// 两端同文；与迁入段的程序化比对（6 个 .sup 块 + qcard，lane5-report-batch10c.md）归零后取文。
+
+// —— sup-01 迁入段 .sup-c07 子树，原样手抄 ——
+const DRAFT_C07_HTML = `
+<div class="sup sup-c07">
+  <div class="msg-user">结合之前记过的部署约束，先说明这次为什么跳过旧镜像重建，再给我列一个容器预置计划</div>
+
+  <!-- 助手回复 1：普通 Markdown 回复 + 展开态记忆引用（多条：含带 note / 无 note / 长路径） -->
+  <div class="msg-ai" style="--na:var(--a1)">
+    <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+    <div class="ai-body">
+      <div class="md">
+        <p>上次排障时已经确认基础层依赖没有变化，直接复用已签名缓存能把构建耗时从 6 分钟压到 40 秒以内，同时避开内网镜像源的偶发限流。</p>
+      </div>
+      <div class="mc-wrap open" data-mc>
+        <button class="mc-trigger" type="button" aria-expanded="true">
+          <svg class="ic"><use href="#i-archive"/></svg>
+          <span>引用了 3 条记忆</span>
+          <svg class="ic mc-chev"><use href="#i-chev-r"/></svg>
+        </button>
+        <ul class="mc-list">
+          <li class="mc-item">
+            <span class="mc-src">MEMORY.md:137-142</span>
+            <span class="mc-note">复用已验证的容器预置参数与缓存层策略</span>
+          </li>
+          <li class="mc-item">
+            <span class="mc-src">notes/deploy.md:4-9</span>
+          </li>
+          <li class="mc-item">
+            <span class="mc-src">.codex/memories/workspace/registry-rate-limit-mitigation.md:18-31</span>
+            <span class="mc-note">内网镜像源限流阈值与回退镜像配置记录</span>
+          </li>
+        </ul>
+      </div>
+      <div class="msg-actions" style="opacity:1">
+        <button class="icon-btn small" title="复制 Markdown" aria-label="复制 Markdown"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+        <button class="icon-btn small" title="复制纯文本" aria-label="复制纯文本"><svg class="ic s16"><use href="#i-check"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 助手回复 2：计划卡 + 折叠态记忆引用（验证 MessageComponent.tsx:381 普通回复与计划卡双挂载） -->
+  <div class="msg-ai" style="--na:var(--a1)">
+    <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+    <div class="ai-body">
+      <div class="plan-card">
+        <div class="pc-t"><svg class="ic s18"><use href="#i-checklist"/></svg>容器预置执行计划</div>
+        <ol>
+          <li>复用已验证的基础镜像缓存层，跳过 <code>apt-get</code> 全量重建</li>
+          <li>挂载只读凭据卷并校验 <code>HEALTHCHECK</code> 探针端口</li>
+          <li>执行增量迁移后切换流量并保留上一版本快照</li>
+        </ol>
+      </div>
+      <div class="mc-wrap" data-mc>
+        <button class="mc-trigger" type="button" aria-expanded="false">
+          <svg class="ic"><use href="#i-archive"/></svg>
+          <span>引用了 1 条记忆</span>
+          <svg class="ic mc-chev"><use href="#i-chev-r"/></svg>
+        </button>
+        <ul class="mc-list">
+          <li class="mc-item">
+            <span class="mc-src">MEMORY.md:1-2</span>
+            <span class="mc-note">沿用先前验证过的发布前检查步骤</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+// —— sup-01 迁入段 .sup-c08-states 子树，原样手抄 ——
+const DRAFT_C08_STATES_HTML = `
+<div class="sup sup-c08-states">
+  <div class="msg-user">前面已经定位完三轮日志，先压缩一下上下文再继续改测试</div>
+
+  <!-- 相态 1：done + 折叠态「完整摘要」（点击可真实展开） -->
+  <div class="cmp-block" role="separator" aria-label="上下文压缩记录">
+    <div class="cmp-line">
+      <span class="cmp-pill">
+        <span class="cmp-dot" aria-hidden="true"></span>
+        <span class="cmp-txt">已压缩 · 手动 · <span class="mono">335k → 10k tokens</span> · <span class="mono">2m 22s</span></span>
+      </span>
+    </div>
+    <details class="cmp-details">
+      <summary class="cmp-summary">
+        <svg class="ic"><use href="#i-chev-r"/></svg>
+        <span>完整摘要</span>
+      </summary>
+      <div class="cmp-summary-body">
+        <div class="md">
+          <p>已保留当前分支 <code>feat/m3x-p5-chat</code> 的修改上下文与未完成测试项，折叠早先 48 轮原始日志输出。</p>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="msg-ai" style="--na:var(--a1)">
+    <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+    <div class="ai-body">
+      <div class="md"><p>上下文已压缩完成，现在继续补齐边界用例。</p></div>
+    </div>
+  </div>
+
+  <!-- 相态 2：running（脉冲进行中） -->
+  <div class="cmp-block" role="status" aria-live="polite">
+    <div class="cmp-line">
+      <span class="cmp-pill running">
+        <span class="cmp-dot" aria-hidden="true"></span>
+        <span class="cmp-txt">正在压缩上下文…</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- 相态 3：failed（错误高对比） -->
+  <div class="cmp-block" role="status">
+    <div class="cmp-line">
+      <span class="cmp-pill failed">
+        <span class="cmp-dot" aria-hidden="true"></span>
+        <span class="cmp-txt">压缩失败：上下文仍超出模型窗口上限</span>
+      </span>
+    </div>
+  </div>
+</div>
+`;
+
+// —— sup-01 迁入段 .sup-c08-summary 子树，原样手抄 ——
+const DRAFT_C08_SUMMARY_HTML = `
+<div class="sup sup-c08-summary">
+  <div class="msg-user">继续处理剩余的 Markdown 分段缓存和 diff 行号回归</div>
+
+  <div class="cmp-block" role="separator" aria-label="上下文压缩记录与完整摘要">
+    <div class="cmp-line">
+      <span class="cmp-pill">
+        <span class="cmp-dot" aria-hidden="true"></span>
+        <span class="cmp-txt">已压缩 · 自动 · <span class="mono">1.2M → 18k tokens</span> · <span class="mono">45s</span></span>
+      </span>
+    </div>
+    <details class="cmp-details" open>
+      <summary class="cmp-summary">
+        <svg class="ic"><use href="#i-chev-r"/></svg>
+        <span>完整摘要</span>
+      </summary>
+      <div class="cmp-summary-body">
+        <div class="md">
+          <p><strong>会话目标</strong>：在 <code>feat/m3x-p5-chat</code> 完成流式 Markdown 分段缓存与 diff 行号回归验证。</p>
+          <ul>
+            <li><strong>已完成</strong>：定位 <code>StreamingMarkdown.tsx</code> 末段围栏未闭合导致的重挂载点，补齐 <code>splitStableBlocks</code> 单元测试。</li>
+            <li><strong>关键约束</strong>：保持 <code>src/modules/chat/**</code> 逻辑锚点只读，仅在 <code>src/m3x/chat/**</code> 侧适配渲染层。</li>
+            <li><strong>下一步</strong>：核对空新行 diff 边界并复跑 <code>npm run parity</code>。</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="msg-ai" style="--na:var(--a1)">
+    <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+    <div class="ai-body">
+      <div class="md"><p>已承接上方摘要，接下来直接检查 <code>calculateDiff</code> 在空新行处的行号偏移。</p></div>
+    </div>
+  </div>
+</div>
+`;
+
+// —— sup-01 迁入段 .sup-c09 子树，原样手抄 ——
+const DRAFT_C09_HTML = `
+<div class="sup sup-c09">
+  <div class="msg-user">把全量 parity 校验和长日志扫描丢到后台任务跑，跑完直接给我结论</div>
+
+  <!-- 任务通知 1：completed（绿态） + 紧随其后的普通助手结果消息（useChatMessages.ts:342-349） -->
+  <div class="tn-row ok" role="status">
+    <span class="tn-dot" aria-hidden="true"></span>
+    <span class="tn-tag">已完成</span>
+    <span class="tn-text">后台任务已完成：扫描 src/modules/chat 全部 24 个测试文件与设计切片引用</span>
+  </div>
+
+  <div class="msg-ai" style="--na:var(--a1)">
+    <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+    <div class="ai-body">
+      <div class="md">
+        <p>后台扫描已完成：24 个测试文件中 23 项直接通过，仅 <code>compactionRows.test.ts</code> 的旧夹具需要核对空摘要回退文案，未发现跨模块非法导入。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 任务通知 2：非 completed（琥珀态：锚点 taskStatus !== 'completed' 分支） -->
+  <div class="tn-row warn" role="status">
+    <span class="tn-dot" aria-hidden="true"></span>
+    <span class="tn-tag">已中止</span>
+    <span class="tn-text">后台任务未正常完成：隔离端口 5174 在 60 秒内未就绪，已自动终止基准采集进程</span>
+  </div>
+</div>
+`;
+
+// —— sup-01 迁入段 .sup-c11-only 子树，原样手抄 ——
+const DRAFT_C11_ONLY_HTML = `
+<div class="sup sched-list sup-c11-only" data-sched-group="only" aria-label="定时发送列表">
+  <div class="sched-card" data-sched-item>
+    <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+    <div class="sched-body">
+      <span class="sched-meta">将于 2026/12/02 22:30 发送</span>
+      <span class="sched-msg">跑完夜间构建后检查一次 npm run parity 汇总并输出失败列表</span>
+    </div>
+    <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="sched-card" data-sched-item>
+    <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+    <div class="sched-body">
+      <span class="sched-meta">将于 2026/12/03 09:00 发送</span>
+      <span class="sched-msg">汇总 feat/m3x-p5-chat 分支本周已合入 commit 与第二批补稿评审遗留项，准备晨会同步给前端与设计同学</span>
+    </div>
+    <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="sched-card failed" data-sched-item>
+    <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-shield-alert"/></svg></span>
+    <div class="sched-body">
+      <span class="sched-meta">未发送 — 提供者会话连接已超时</span>
+      <span class="sched-msg">检查 staging 环境健康探针并拉取最近 50 行错误日志</span>
+    </div>
+    <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="关闭失败提示" aria-label="关闭失败提示"><svg class="ic s16"><use href="#i-close"/></svg></button>
+  </div>
+  <button class="btn btn-outlined sm sched-reset" type="button" data-sched-reset>恢复演示定时消息</button>
+</div>
+`;
+
+// —— sup-01 迁入段 .sup-c11-with-q 子树，原样手抄 ——
+const DRAFT_C11_WITHQ_HTML = `
+<div class="sup sched-list sup-c11-with-q" data-sched-group="withq" aria-label="定时发送列表">
+  <div class="sched-card" data-sched-item>
+    <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+    <div class="sched-body">
+      <span class="sched-meta">将于 2026/12/02 22:30 发送</span>
+      <span class="sched-msg">跑完夜间构建后检查一次 npm run parity 汇总并输出失败列表</span>
+    </div>
+    <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="sched-card failed" data-sched-item>
+    <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-shield-alert"/></svg></span>
+    <div class="sched-body">
+      <span class="sched-meta">未发送 — 提供者会话连接已超时</span>
+      <span class="sched-msg">检查 staging 环境健康探针并拉取最近 50 行错误日志</span>
+    </div>
+    <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="关闭失败提示" aria-label="关闭失败提示"><svg class="ic s16"><use href="#i-close"/></svg></button>
+  </div>
+  <button class="btn btn-outlined sm sched-reset" type="button" data-sched-reset>恢复演示定时消息</button>
+</div>
+`;
+
+// —— sup-01 迁入段 sup 化 #qcard（批 10c 集成措施：SSOT 既有元素加 .sup .sup-c11-qcard），原样手抄 ——
+const DRAFT_C11_QCARD_HTML = `
+<div class="qcard sup sup-c11-qcard" id="qcard"><svg class="ic s18" style="color:var(--on-surface-var)"><use href="#i-clock"/></svg><span class="qc-t"><span class="qc-msg" id="qMsg">排队中 · 顺便补一条 compact 档 412px 下的堆叠截图</span></span><button class="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg class="ic s16"><use href="#i-bolt"/></svg></button></div>
+`;
+
+// ---------------- 批 10c 层壳与静息 DOM 契约 ----------------
+
+test('MemoryCitationsSup 层壳：.sup-c07 单挂（可见性由 #canvas[data-sup] 切片规则决定）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<MemoryCitationsSup />);
+  const sup = host.firstElementChild!;
+  expect(sup.className).toBe('sup sup-c07');
+  expect([...host.querySelectorAll('.msg-ai')].length).toBe(2);
+});
+
+test('MemoryCitationsSup DOM 与 sup-01 迁入段手抄逐树相等（展开态 3 条 + 计划卡折叠态 1 条）', () => {
+  expect(rendered(<MemoryCitationsSup />, '.sup-c07')).toBe(hand(DRAFT_C07_HTML));
+});
+
+test('CompactionSup 层壳：两 .sup 同挂（sup-c08-states / sup-c08-summary，sup-01 同机制）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<CompactionSup />);
+  expect([...host.querySelectorAll(':scope > div')].map((d) => d.className)).toStrictEqual([
+    'sup sup-c08-states',
+    'sup sup-c08-summary',
+  ]);
+});
+
+test('CompactionSup DOM 与 sup-01 迁入段手抄逐树相等（三态 / 摘要展开）', () => {
+  expect(rendered(<CompactionSup />, '.sup-c08-states')).toBe(hand(DRAFT_C08_STATES_HTML));
+  expect(rendered(<CompactionSup />, '.sup-c08-summary')).toBe(hand(DRAFT_C08_SUMMARY_HTML));
+});
+
+test('TaskNotificationSup 层壳：.sup-c09 单挂（sup-01 同机制）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<TaskNotificationSup />);
+  expect(host.firstElementChild!.className).toBe('sup sup-c09');
+});
+
+test('TaskNotificationSup DOM 与 sup-01 迁入段手抄逐树相等（绿态 + 伴随结果消息 + 琥珀态）', () => {
+  expect(rendered(<TaskNotificationSup />, '.sup-c09')).toBe(hand(DRAFT_C09_HTML));
+});
+
+test('ScheduledListSup 层壳：两 .sched-list 与 sup 化 #qcard 同挂（qcard 仅 c11-scheduled-with-qcard 放出）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<ScheduledListSup />);
+  expect([...host.querySelectorAll(':scope > div')].map((d) => `${d.id ? '#' + d.id : ''} ${d.className}`.trim())).toStrictEqual([
+    'sup sched-list sup-c11-only',
+    'sup sched-list sup-c11-with-q',
+    '#qcard qcard sup sup-c11-qcard',
+  ]);
+});
+
+test('ScheduledListSup DOM 与 sup-01 迁入段手抄逐树相等（only 三卡 / withq 两卡 + qcard）', () => {
+  expect(rendered(<ScheduledListSup />, '.sup-c11-only')).toBe(hand(DRAFT_C11_ONLY_HTML));
+  expect(rendered(<ScheduledListSup />, '.sup-c11-with-q')).toBe(hand(DRAFT_C11_WITHQ_HTML));
+  expect(rendered(<ScheduledListSup />, '#qcard')).toBe(hand(DRAFT_C11_QCARD_HTML));
+});
+
+// ---------------- 批 10c 数据形状派生（锚点 MemoryCitations / CompactionInfo / taskStatus / ScheduledMessage） ----------------
+
+test('C07 触发器文案经条数派生（引用了 N 条记忆——单串模板；note 可选，无 note 条目只有 mc-src）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(
+    <MemoryCitationsSup
+      replies={[
+        { citations: [{ source: 'A.md:1-2', note: 'n1' }, { source: 'B.md:3-4' }] },
+        { plan: { title: 'T', items: [[{ text: 'x' }]] }, citations: [{ source: 'C.md:5-6' }] },
+      ]}
+    />,
+  );
+  const triggers = [...host.querySelectorAll('.mc-trigger > span')];
+  expect(triggers.map((t) => t.textContent)).toStrictEqual(['引用了 2 条记忆', '引用了 1 条记忆']);
+  const items = [...host.querySelectorAll('.mc-item')];
+  expect(items[1]!.querySelectorAll('.mc-src').length).toBe(1);
+  expect(items[1]!.querySelector('.mc-note')).toBeNull();
+  expect(items[0]!.querySelector('.mc-note')!.textContent).toBe('n1');
+  // 锚点 citations.length === 0 → 不挂 mc-wrap（MemoryCitations 返回 null 的形状）
+  const empty = document.createElement('div');
+  empty.innerHTML = renderToStaticMarkup(<MemoryCitationsSup replies={[{ citations: [] }]} />);
+  expect(empty.querySelector('.mc-wrap')).toBeNull();
+});
+
+test('C07 开合形态经 open prop 声明（mc-wrap.open + aria-expanded；锚点 isOpen 的静态两形态）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(
+    <MemoryCitationsSup
+      replies={[
+        { citations: [{ source: 'A:1' }], open: true },
+        { citations: [{ source: 'B:1' }] },
+      ]}
+    />,
+  );
+  const wraps = [...host.querySelectorAll('.mc-wrap')];
+  expect(wraps[0]!.className).toBe('mc-wrap open');
+  expect(wraps[0]!.querySelector('.mc-trigger')!.getAttribute('aria-expanded')).toBe('true');
+  expect(wraps[1]!.className).toBe('mc-wrap');
+  expect(wraps[1]!.querySelector('.mc-trigger')!.getAttribute('aria-expanded')).toBe('false');
+});
+
+test('C08 相态经 phase 派生胶囊类与 role（done=separator / running=status+polite / failed=status）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<CompactionSup />);
+  const pills = [...host.querySelectorAll('.sup-c08-states .cmp-pill')];
+  expect(pills.map((p) => p.className)).toStrictEqual(['cmp-pill', 'cmp-pill running', 'cmp-pill failed']);
+  const blocks = [...host.querySelectorAll('.sup-c08-states .cmp-block')];
+  expect(blocks[0]!.getAttribute('role')).toBe('separator');
+  expect(blocks[0]!.getAttribute('aria-label')).toBe('上下文压缩记录');
+  expect(blocks[1]!.getAttribute('role')).toBe('status');
+  expect(blocks[1]!.getAttribute('aria-live')).toBe('polite');
+  expect(blocks[2]!.getAttribute('aria-live')).toBeNull();
+  // 摘要 <details> 的开合形态由 open prop 声明（原生属性，无 JS 开合）
+  expect(blocks[0]!.querySelector('.cmp-details')!.hasAttribute('open')).toBe(false);
+  expect(host.querySelector('.sup-c08-summary .cmp-details')!.hasAttribute('open')).toBe(true);
+});
+
+test('C08 胶囊指标段 .mono 与摘要 strong/ul/code 经 run 派生（run 边界 = 草案源码文本节点）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<CompactionSup />);
+  const txt = host.querySelector('.sup-c08-states .cmp-txt')!;
+  expect([...txt.childNodes].filter((n) => n.nodeType === 1).map((n) => (n as Element).className)).toStrictEqual(['mono', 'mono']);
+  expect(txt.textContent).toBe('已压缩 · 手动 · 335k → 10k tokens · 2m 22s');
+  const strongs = [...host.querySelectorAll('.sup-c08-summary .cmp-summary-body strong')];
+  expect(strongs.map((s) => s.textContent)).toStrictEqual(['会话目标', '已完成', '关键约束', '下一步']);
+  expect(host.querySelectorAll('.sup-c08-summary .cmp-summary-body li').length).toBe(3);
+});
+
+test('C09 行态与徽标经 completed 派生（已完成/已中止缺省；tag 可覆盖；failed 归琥珀态——批准草案既定取舍）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(
+    <TaskNotificationSup
+      entries={[
+        { row: { completed: true, text: 'a' } },
+        { row: { completed: false, text: 'b' } },
+        { row: { completed: false, text: 'c', tag: '已失败' } },
+      ]}
+    />,
+  );
+  const rows = [...host.querySelectorAll('.tn-row')];
+  expect(rows.map((r) => r.className)).toStrictEqual(['tn-row ok', 'tn-row warn', 'tn-row warn']);
+  expect(rows.map((r) => r.querySelector('.tn-tag')!.textContent)).toStrictEqual(['已完成', '已中止', '已失败']);
+  expect(rows.map((r) => r.getAttribute('role'))).toStrictEqual(['status', 'status', 'status']);
+});
+
+test('C11 meta 与关闭钮文案经 status 派生（将于 N 发送 / 未发送 — reason；取消 / 关闭；图标 clock / shield-alert）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(
+    <ScheduledListSup
+      onlyCards={[
+        { status: 'pending', when: '2030/01/01 08:00', message: 'm1' },
+        { status: 'failed', reason: '端口不通', message: 'm2' },
+      ]}
+      withQCards={[]}
+    />,
+  );
+  const cards = [...host.querySelectorAll('.sup-c11-only .sched-card')];
+  expect(cards.map((c) => c.className)).toStrictEqual(['sched-card', 'sched-card failed']);
+  expect(cards.map((c) => c.querySelector('.sched-meta')!.textContent)).toStrictEqual([
+    '将于 2030/01/01 08:00 发送',
+    '未发送 — 端口不通',
+  ]);
+  expect(cards.map((c) => c.querySelector('.sched-x')!.getAttribute('title'))).toStrictEqual(['取消定时消息', '关闭失败提示']);
+  expect(cards.map((c) => c.querySelector('.sched-ic use')!.getAttribute('href'))).toStrictEqual(['#i-clock', '#i-shield-alert']);
+  // withq 列表可为空（卡片缺省但恢复钮仍在——DOM 契约常挂）
+  const withq = host.querySelector('.sup-c11-with-q')!;
+  expect(withq.querySelectorAll('.sched-card').length).toBe(0);
+  expect(withq.querySelector('.sched-reset')!.textContent).toBe('恢复演示定时消息');
 });

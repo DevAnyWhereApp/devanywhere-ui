@@ -475,3 +475,104 @@
 #canvas[data-size="compact"] .ml-custom-acts .icon-btn{width:44px;height:44px}
 #canvas[data-size="compact"] .rs-actions .icon-btn{width:44px;height:44px}
 
+/* ============================================================
+   第二批补稿（三）：C07 记忆引用 + C08 压缩行 + C09 任务通知 + C11 定时发送列表（6 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c07-c11.html 的 C07/C08/C09/C11 段
+   经 §5.2 补稿通道整合（用户整体批准；批 10c 逐字迁移，2026-12-05）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   令牌与组件族全部复用 SSOT（.msg-ai/.ai-body/.md/.plan-card/.msg-actions/.chip/
+   .comp-top/.qcard/.icon-btn/.btn）与 sup-01 既有约定，不发明新样式族。
+   草案里与本页既有规则同文的两行——[data-sup] .sup{display:none}（本段首规则）与
+   .tx-default{display:flex;flex-direction:column;gap:16px}（批 10b 迁入）——不再重复；
+   C07/C08/C09 替换默认转录（#transcriptDefault 隐藏规则扩到本批三态），C11 保留默认
+   转录作上下文；C11 定时列表与 SSOT .qcard 共存（.qcard 加 .sup 见 DOM 迁入段集成措施）。
+   ============================================================ */
+/* ---------- 转录默认区切换（C07/C08/C09 替换默认转录；C11 保留默认转录作上下文） ---------- */
+#canvas[data-sup="c07-memory-citations"] #transcriptDefault,
+#canvas[data-sup="c08-compaction"] #transcriptDefault,
+#canvas[data-sup="c08-compaction-summary"] #transcriptDefault,
+#canvas[data-sup="c09-task-notification"] #transcriptDefault{display:none}
+#canvas[data-sup="c07-memory-citations"] .sup-c07,
+#canvas[data-sup="c08-compaction"] .sup-c08-states,
+#canvas[data-sup="c08-compaction-summary"] .sup-c08-summary,
+#canvas[data-sup="c09-task-notification"] .sup-c09{display:flex;flex-direction:column;gap:16px}
+
+/* ---------- C07 · 记忆引用（.mc-wrap，挂载于 .ai-body 内正文/计划卡之后、.msg-actions 之前） ---------- */
+.mc-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%}
+.mc-trigger{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 10px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12px;line-height:1.5;font-weight:600;max-width:100%;transition:border-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast)}
+.mc-trigger:hover{border-color:var(--outline);color:var(--on-surface)}
+.mc-trigger:active{transform:scale(.97)}
+.mc-trigger .ic{width:14px;height:14px;flex:none}
+.mc-trigger .mc-chev{transition:transform var(--sp-fast-d) var(--sp-fast)}
+.mc-wrap.open .mc-trigger{border-color:color-mix(in srgb,var(--primary) 42%,var(--outline-var));background:var(--surf-low);color:var(--on-surface)}
+.mc-wrap.open .mc-trigger .mc-chev{transform:rotate(90deg)}
+.mc-list{display:none;list-style:none;margin:0;padding:4px 0 4px 12px;border-left:2px solid var(--outline-var);flex-direction:column;gap:6px;max-width:100%}
+.mc-wrap.open .mc-list{display:flex}
+.mc-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:12.5px;line-height:1.55;min-width:0}
+.mc-src{font-family:var(--font-mono);font-size:12px;line-height:1.5;font-weight:600;color:var(--on-surface);background:var(--surf-high);border-radius:var(--sh-xs);padding:1px 7px;overflow-wrap:anywhere}
+.mc-note{font-size:12.5px;line-height:1.55;color:var(--on-surface-var);overflow-wrap:anywhere}
+
+/* ---------- C08 · 压缩上下文行（.cmp-block，全宽转录分隔行 + 可选折叠完整摘要） ---------- */
+.cmp-block{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+.cmp-line{width:100%;display:flex;align-items:center;gap:12px}
+.cmp-line::before,.cmp-line::after{content:"";flex:1 1 16px;height:1px;background:var(--outline-var);min-width:12px}
+.cmp-pill{display:inline-flex;align-items:center;gap:8px;max-width:min(100%,640px);padding:5px 14px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12px;line-height:1.5;font-weight:600}
+.cmp-pill.running{border-color:color-mix(in srgb,var(--secondary) 45%,var(--outline-var));background:var(--sec-cont);color:var(--on-sec-cont)}
+.cmp-pill.failed{border-color:color-mix(in srgb,var(--error) 42%,var(--outline-var));background:var(--err-cont);color:var(--on-err-cont)}
+.cmp-dot{width:8px;height:8px;border-radius:99px;background:var(--outline);flex:none}
+.cmp-pill.running .cmp-dot{background:var(--secondary);animation:sdot 1.6s var(--ef-slow) infinite}
+.cmp-pill.failed .cmp-dot{background:var(--error)}
+.cmp-txt{min-width:0;overflow-wrap:anywhere}
+.cmp-details{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center}
+.cmp-summary{list-style:none;display:inline-flex;align-items:center;gap:5px;padding:3px 12px;border-radius:var(--sh-full);font-size:12px;line-height:1.5;font-weight:700;color:var(--on-surface-var);cursor:pointer;transition:background-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+.cmp-summary::-webkit-details-marker{display:none}
+.cmp-summary:hover{background:color-mix(in srgb,currentColor 7%,transparent);color:var(--on-surface)}
+.cmp-summary .ic{width:14px;height:14px;flex:none;transition:transform var(--sp-fast-d) var(--sp-fast)}
+.cmp-details[open]>.cmp-summary{color:var(--on-surface)}
+.cmp-details[open]>.cmp-summary .ic{transform:rotate(90deg)}
+.cmp-summary-body{width:100%;margin-top:8px;padding:12px 14px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface)}
+.cmp-summary-body .md{font-size:13.5px;line-height:1.65}
+.cmp-summary-body .md code{font-size:12px}
+.cmp-summary-body .md ul{padding-left:20px;margin:6px 0 0;display:flex;flex-direction:column;gap:4px}
+
+/* ---------- C09 · 任务通知行（.tn-row，左对齐轻量化后台任务状态行） ---------- */
+.tn-row{width:100%;display:flex;align-items:flex-start;gap:9px;padding:8px 12px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12.5px;line-height:1.55}
+.tn-row.ok{border-color:color-mix(in srgb,var(--tertiary) 36%,var(--outline-var))}
+.tn-row.warn{border-color:color-mix(in srgb,var(--warn) 38%,var(--outline-var));background:color-mix(in srgb,var(--warn-cont) 48%,var(--surface))}
+.tn-dot{width:8px;height:8px;border-radius:99px;margin-top:6px;flex:none;background:var(--warn)}
+.tn-row.ok .tn-dot{background:var(--tertiary)}
+.tn-tag{flex:none;font-size:12px;line-height:1.5;font-weight:700;padding:1px 8px;border-radius:var(--sh-full);background:var(--warn-cont);color:var(--on-warn-cont);white-space:nowrap}
+.tn-row.ok .tn-tag{background:var(--tert-cont);color:var(--on-tert-cont)}
+.tn-text{flex:1;min-width:0;color:var(--on-surface);overflow-wrap:anywhere}
+
+/* ---------- C11 · 定时发送列表（.sched-list，挂载于 .comp-top 内 .qcard 旁） ---------- */
+.comp-top>.sched-list{width:100%}
+#canvas[data-sup="c11-scheduled"] .sup-c11-only,
+#canvas[data-sup="c11-scheduled-with-qcard"] .sup-c11-with-q{display:flex}
+#canvas[data-sup="c11-scheduled-with-qcard"] .sup-c11-qcard{display:flex}
+
+.sched-list{flex-direction:column;gap:6px;width:100%}
+.sched-card{width:100%;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:var(--sh-l);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface)}
+.sched-card.failed{border:1.5px solid color-mix(in srgb,var(--error) 45%,transparent);background:var(--err-cont);color:var(--on-err-cont)}
+.sched-ic{width:28px;height:28px;border-radius:10px;background:var(--surf-high);color:var(--on-surface-var);display:grid;place-items:center;flex:none}
+.sched-ic .ic{width:16px;height:16px}
+.sched-card.failed .sched-ic{background:color-mix(in srgb,var(--error) 16%,transparent);color:var(--on-err-cont)}
+.sched-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sched-meta{font-size:12px;line-height:1.5;font-weight:600;color:var(--on-surface-var);overflow-wrap:anywhere}
+.sched-card.failed .sched-meta{color:var(--on-err-cont)}
+.sched-msg{font-size:13px;line-height:1.55;font-weight:600;color:var(--on-surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sched-card.failed .sched-msg{color:var(--on-err-cont)}
+.sched-x{flex:none;color:var(--on-surface-var)}
+.sched-card.failed .sched-x{color:var(--on-err-cont)}
+.sched-card.dismissed{display:none}
+.sched-reset{align-self:flex-start;display:none}
+.sched-reset.show{display:inline-flex}
+
+/* ---------- 三档自适应（compact 触控与窄屏折行补强） ---------- */
+#canvas[data-size="compact"] .mc-trigger{min-height:44px;padding:6px 14px}
+#canvas[data-size="compact"] .cmp-line{gap:8px}
+#canvas[data-size="compact"] .cmp-pill{border-radius:var(--sh-m);padding:6px 12px}
+#canvas[data-size="compact"] .cmp-summary{min-height:44px;padding:6px 14px}
+#canvas[data-size="compact"] .tn-row{padding:8px 10px;gap:8px}
+#canvas[data-size="compact"] .sched-card{padding:8px 6px 8px 10px;gap:8px}
+

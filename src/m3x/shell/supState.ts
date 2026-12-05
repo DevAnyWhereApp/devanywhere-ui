@@ -31,6 +31,14 @@
 // 施工补进 supStateFor；本期与 c03-/c04- 同款，只在固定装置经 override 生效（两 .sup 常挂于
 // #transcript，可见性由 #canvas[data-sup] 的切片规则决定）。
 //
+// c07-memory-citations / c08-compaction / c08-compaction-summary / c09-task-notification /
+// c11-scheduled / c11-scheduled-with-qcard（批 10c 登记进 SupStateId，批准草案 C07/C08/C09/C11
+// 段用户整体批准）的产品成立条件是「转录里挂着记忆引用 / 压缩分隔行 / 任务通知行的对应形态，
+// 或 composer 上方挂着定时发送列表（含与排队卡的共存态）」——依赖会话转录与 MemoryCitations /
+// MessageComponent / ScheduledMessageList 的接线，随后续施工补进 supStateFor；本期与
+// c03-/c04-/c05-/c06- 同款，只在固定装置经 override 生效（补稿元素常挂于 #transcript /
+// #compTop，可见性由 #canvas[data-sup] 的切片规则决定）。
+//
 // 与导航引擎的关系：引擎对「会话不存在」的深链维持 L2（修复轮 3 N2 的既定口径，nav.test.tsx
 // 钉死；数据层「查找完成且为空」的信号不存在且禁止改旧数据层）——所以产品里 c24-chat 目前只在
 // 属性上成立（L2 的 #l0 隐藏，空态看不见），可见呈现随第 5 期 5.9「会话 404」接线。固定装置的
@@ -57,6 +65,12 @@ export type SupStateId =
   | 'c05-subagent-open'
   | 'c06-reasoning'
   | 'c06-reasoning-streaming'
+  | 'c07-memory-citations'
+  | 'c08-compaction'
+  | 'c08-compaction-summary'
+  | 'c09-task-notification'
+  | 'c11-scheduled'
+  | 'c11-scheduled-with-qcard'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

@@ -13,6 +13,10 @@ import { SteerCard } from '@/m3x/chat/queue/SteerCard'
 import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo'
 import { SubagentSup } from '@/m3x/chat/supplements/SubagentSup'
 import { ReasoningSup } from '@/m3x/chat/supplements/ReasoningSup'
+import { MemoryCitationsSup } from '@/m3x/chat/supplements/MemoryCitationsSup'
+import { CompactionSup } from '@/m3x/chat/supplements/CompactionSup'
+import { TaskNotificationSup } from '@/m3x/chat/supplements/TaskNotificationSup'
+import { ScheduledListSup } from '@/m3x/chat/supplements/ScheduledListSup'
 import { Composer } from '@/m3x/chat/composer/Composer'
 import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
@@ -470,26 +474,73 @@ export const ChatPanelState = () => (
 
 // ---------------- 批 10b：C05 子代理面板 + C06 推理行（c05-subagent(-open) / c06-reasoning(-streaming)） ----------------
 
-// 转录内补稿（批准草案 C05/C06 段，sup-01 迁入段同机制）：两个 Sup 组件常挂在真实 .chat-inner
-// #transcript 里（设计侧迁入段同位——C05/C06 的切片规则只按 #canvas[data-sup] 放出状态本体，
+// 转录内补稿（批准草案 C05/C06 段，sup-01 迁入段同机制）：Sup 组件常挂在真实 .chat-inner
+// #transcript 里（设计侧迁入段同位——切片规则只按 #canvas[data-sup] 放出状态本体，
 // 与 DOM 位置无关，但同位让 W2 的继承样式两侧同链）。不动 ChatPanelState / ChatState（共享文件
-// 只追加）：本态不走 ChatPane——四个状态里设计侧的默认转录由 #transcriptDefault 隐藏规则整层
-// 收起（sup-01 迁入段注释），比对根 = #transcript 只剩状态本体，App 侧同理：#transcriptDefault
-// 空占位（同一规则收起，隐藏后两侧可见集都是「状态本体」），不重演 chatDemo 转录。
+// 只追加）：本态不走 ChatPane——七个转录状态（c05-/c06-/c07-/c08-/c09-，批 10c 追加四个组件）
+// 里设计侧的默认转录由 #transcriptDefault 隐藏规则整层收起（sup-01 迁入段注释），比对根 =
+// #transcript 只剩状态本体，App 侧同理：#transcriptDefault 空占位（同一规则收起，隐藏后两侧
+// 可见集都是「状态本体」），不重演 chatDemo 转录。批 10c 追加的四个 .sup 在 c05-/c06- 态由
+// [data-sup] .sup 规则隐藏，visibleOnly 跳过隐藏子树——对 c05-/c06- 既有对账零影响
+// （受影响状态全枚举见 lane5-report-batch10c.md「集成措施」节）。
 // composer 挂 C24DemoComposer 保持 L0 语境（比对根外，c10 同款）。
 export const ChatSupplementsState = () => (
   <>
     <div className="chat-scroll" id="chatScroll">
       <div className="chat-inner" id="transcript">
-        {/* 默认后台转录占位（sup-01 集成措施同名的隐藏载体；c05-/c06- 态被切片规则整层收起，
+        {/* 默认后台转录占位（sup-01 集成措施同名的隐藏载体；转录态被切片规则整层收起，
             visibleOnly 对账两侧都跳过它）。 */}
         <div className="tx-default" id="transcriptDefault" />
         <SubagentSup />
         <ReasoningSup />
+        {/* 批 10c：C07 记忆引用 + C08 压缩行 + C09 任务通知（sup-01 迁入段同位，同上隐藏机制）。 */}
+        <MemoryCitationsSup />
+        <CompactionSup />
+        <TaskNotificationSup />
       </div>
     </div>
     <C24DemoComposer />
   </>
+)
+
+// ---------------- 批 10c：C11 定时发送列表（c11-scheduled(-with-qcard)） ----------------
+
+// composer 上方补稿（批准草案 C11 段，sup-01 迁入段同机制）：ScheduledListSup 的两个 .sched-list
+// 与 sup 化 #qcard 常挂在真实 .comp-top 里，孩子序照 sup-01 迁入段逐位（steer-slot → sup-c11-only →
+// sup-c11-with-q → qcard → permcard → attRow——QueueDemoComposer/PermDemoComposer 的
+// 「隐藏孩子进比对根必须逐字在场」先例；本态 visibleOnly 下隐藏孩子跳过，保留只为两侧 DOM 同构）。
+// 与转录态不同：C11 保留默认转录作上下文（批准草案注释），不走 ChatSupplementsState 的空壳——
+// 走真实 ChatPane + chatDemo（l0.chat.queue 同款；比对根是 .comp-top，转录两侧同为语境背景不入根）。
+// inputcard 只留 splitbtn 段（QueueDemoComposer 同款：inputcard 不在比对根内）。
+export const ChatScheduledState = () => (
+  <ChatPane messages={CHAT_DEMO_MESSAGES} hasMore composer={<ScheduledDemoComposer />} />
+)
+
+const ScheduledDemoComposer = () => (
+  <div className="composer" id="composer">
+    <div className="comp-top" id="compTop">
+      <div className="steer-slot" id="steerArea" />
+      <ScheduledListSup />
+      <PermCard
+        visible={false}
+        title="Bash 命令请求权限"
+        description="npm run bench -- --save"
+        rule="规则：Bash(npm run *)"
+        input='{"command":"npm run bench -- --save","cwd":"…/devanywhere-ui","timeout":120000}'
+      />
+      <AttachRow attachments={[...QUEUE_DEMO_ATTACHMENTS]} onRemove={() => {}} />
+    </div>
+    <div className="inputcard">
+      <div className="comp-tools">
+        <div className="splitbtn">
+          <button className="sb-main" id="sendBtn" aria-label="发送（空输入触发演示回合）"><svg className="ic"><use href="#i-send" /></svg></button>
+          <div className="anchor" style={{ display: 'flex' }}>
+            <button className="sb-arrow" id="sbArrow" aria-expanded="false" aria-label="定时发送"><svg className="ic"><use href="#i-down" /></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 )
 
 // ---------------- 任务 5（§7.5 5.5）：排队/转向/附件/定时（l0.chat.queue/steer/attach/menu-sched） ----------------

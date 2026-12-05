@@ -37,6 +37,13 @@ const EXPECTED: Array<[string, string | null]> = [
   ['c05-subagent-open', '.sup-c05-open'],
   ['c06-reasoning', '.sup-c06-done'],
   ['c06-reasoning-streaming', '.sup-c06-stream'],
+  // 第二批补稿（三）（批 10c 迁移，用户整体批准）：C07 记忆引用 + C08 压缩行 + C09 任务通知 + C11 定时列表。
+  ['c07-memory-citations', '.sup-c07'],
+  ['c08-compaction', '.sup-c08-states'],
+  ['c08-compaction-summary', '.sup-c08-summary'],
+  ['c09-task-notification', '.sup-c09'],
+  ['c11-scheduled', '.sup-c11-only'],
+  ['c11-scheduled-with-qcard', '.sup-c11-with-q'],
 ];
 
 test.beforeEach(async ({ page }) => {

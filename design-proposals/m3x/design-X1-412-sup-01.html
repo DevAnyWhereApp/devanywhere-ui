@@ -1488,6 +1488,107 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-size="compact"] .sa-timeline{padding-left:10px}
 #canvas[data-size="compact"] .ml-custom-acts .icon-btn{width:44px;height:44px}
 #canvas[data-size="compact"] .rs-actions .icon-btn{width:44px;height:44px}
+
+/* ============================================================
+   第二批补稿（三）：C07 记忆引用 + C08 压缩行 + C09 任务通知 + C11 定时发送列表（6 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c07-c11.html 的 C07/C08/C09/C11 段
+   经 §5.2 补稿通道整合（用户整体批准；批 10c 逐字迁移，2026-12-05）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   令牌与组件族全部复用 SSOT（.msg-ai/.ai-body/.md/.plan-card/.msg-actions/.chip/
+   .comp-top/.qcard/.icon-btn/.btn）与 sup-01 既有约定，不发明新样式族。
+   草案里与本页既有规则同文的两行——[data-sup] .sup{display:none}（本段首规则）与
+   .tx-default{display:flex;flex-direction:column;gap:16px}（批 10b 迁入）——不再重复；
+   C07/C08/C09 替换默认转录（#transcriptDefault 隐藏规则扩到本批三态），C11 保留默认
+   转录作上下文；C11 定时列表与 SSOT .qcard 共存（.qcard 加 .sup 见 DOM 迁入段集成措施）。
+   ============================================================ */
+/* ---------- 转录默认区切换（C07/C08/C09 替换默认转录；C11 保留默认转录作上下文） ---------- */
+#canvas[data-sup="c07-memory-citations"] #transcriptDefault,
+#canvas[data-sup="c08-compaction"] #transcriptDefault,
+#canvas[data-sup="c08-compaction-summary"] #transcriptDefault,
+#canvas[data-sup="c09-task-notification"] #transcriptDefault{display:none}
+#canvas[data-sup="c07-memory-citations"] .sup-c07,
+#canvas[data-sup="c08-compaction"] .sup-c08-states,
+#canvas[data-sup="c08-compaction-summary"] .sup-c08-summary,
+#canvas[data-sup="c09-task-notification"] .sup-c09{display:flex;flex-direction:column;gap:16px}
+
+/* ---------- C07 · 记忆引用（.mc-wrap，挂载于 .ai-body 内正文/计划卡之后、.msg-actions 之前） ---------- */
+.mc-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%}
+.mc-trigger{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 10px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12px;line-height:1.5;font-weight:600;max-width:100%;transition:border-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast)}
+.mc-trigger:hover{border-color:var(--outline);color:var(--on-surface)}
+.mc-trigger:active{transform:scale(.97)}
+.mc-trigger .ic{width:14px;height:14px;flex:none}
+.mc-trigger .mc-chev{transition:transform var(--sp-fast-d) var(--sp-fast)}
+.mc-wrap.open .mc-trigger{border-color:color-mix(in srgb,var(--primary) 42%,var(--outline-var));background:var(--surf-low);color:var(--on-surface)}
+.mc-wrap.open .mc-trigger .mc-chev{transform:rotate(90deg)}
+.mc-list{display:none;list-style:none;margin:0;padding:4px 0 4px 12px;border-left:2px solid var(--outline-var);flex-direction:column;gap:6px;max-width:100%}
+.mc-wrap.open .mc-list{display:flex}
+.mc-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:12.5px;line-height:1.55;min-width:0}
+.mc-src{font-family:var(--font-mono);font-size:12px;line-height:1.5;font-weight:600;color:var(--on-surface);background:var(--surf-high);border-radius:var(--sh-xs);padding:1px 7px;overflow-wrap:anywhere}
+.mc-note{font-size:12.5px;line-height:1.55;color:var(--on-surface-var);overflow-wrap:anywhere}
+
+/* ---------- C08 · 压缩上下文行（.cmp-block，全宽转录分隔行 + 可选折叠完整摘要） ---------- */
+.cmp-block{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+.cmp-line{width:100%;display:flex;align-items:center;gap:12px}
+.cmp-line::before,.cmp-line::after{content:"";flex:1 1 16px;height:1px;background:var(--outline-var);min-width:12px}
+.cmp-pill{display:inline-flex;align-items:center;gap:8px;max-width:min(100%,640px);padding:5px 14px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12px;line-height:1.5;font-weight:600}
+.cmp-pill.running{border-color:color-mix(in srgb,var(--secondary) 45%,var(--outline-var));background:var(--sec-cont);color:var(--on-sec-cont)}
+.cmp-pill.failed{border-color:color-mix(in srgb,var(--error) 42%,var(--outline-var));background:var(--err-cont);color:var(--on-err-cont)}
+.cmp-dot{width:8px;height:8px;border-radius:99px;background:var(--outline);flex:none}
+.cmp-pill.running .cmp-dot{background:var(--secondary);animation:sdot 1.6s var(--ef-slow) infinite}
+.cmp-pill.failed .cmp-dot{background:var(--error)}
+.cmp-txt{min-width:0;overflow-wrap:anywhere}
+.cmp-details{width:100%;max-width:680px;display:flex;flex-direction:column;align-items:center}
+.cmp-summary{list-style:none;display:inline-flex;align-items:center;gap:5px;padding:3px 12px;border-radius:var(--sh-full);font-size:12px;line-height:1.5;font-weight:700;color:var(--on-surface-var);cursor:pointer;transition:background-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+.cmp-summary::-webkit-details-marker{display:none}
+.cmp-summary:hover{background:color-mix(in srgb,currentColor 7%,transparent);color:var(--on-surface)}
+.cmp-summary .ic{width:14px;height:14px;flex:none;transition:transform var(--sp-fast-d) var(--sp-fast)}
+.cmp-details[open]>.cmp-summary{color:var(--on-surface)}
+.cmp-details[open]>.cmp-summary .ic{transform:rotate(90deg)}
+.cmp-summary-body{width:100%;margin-top:8px;padding:12px 14px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface)}
+.cmp-summary-body .md{font-size:13.5px;line-height:1.65}
+.cmp-summary-body .md code{font-size:12px}
+.cmp-summary-body .md ul{padding-left:20px;margin:6px 0 0;display:flex;flex-direction:column;gap:4px}
+
+/* ---------- C09 · 任务通知行（.tn-row，左对齐轻量化后台任务状态行） ---------- */
+.tn-row{width:100%;display:flex;align-items:flex-start;gap:9px;padding:8px 12px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);font-size:12.5px;line-height:1.55}
+.tn-row.ok{border-color:color-mix(in srgb,var(--tertiary) 36%,var(--outline-var))}
+.tn-row.warn{border-color:color-mix(in srgb,var(--warn) 38%,var(--outline-var));background:color-mix(in srgb,var(--warn-cont) 48%,var(--surface))}
+.tn-dot{width:8px;height:8px;border-radius:99px;margin-top:6px;flex:none;background:var(--warn)}
+.tn-row.ok .tn-dot{background:var(--tertiary)}
+.tn-tag{flex:none;font-size:12px;line-height:1.5;font-weight:700;padding:1px 8px;border-radius:var(--sh-full);background:var(--warn-cont);color:var(--on-warn-cont);white-space:nowrap}
+.tn-row.ok .tn-tag{background:var(--tert-cont);color:var(--on-tert-cont)}
+.tn-text{flex:1;min-width:0;color:var(--on-surface);overflow-wrap:anywhere}
+
+/* ---------- C11 · 定时发送列表（.sched-list，挂载于 .comp-top 内 .qcard 旁） ---------- */
+.comp-top>.sched-list{width:100%}
+#canvas[data-sup="c11-scheduled"] .sup-c11-only,
+#canvas[data-sup="c11-scheduled-with-qcard"] .sup-c11-with-q{display:flex}
+#canvas[data-sup="c11-scheduled-with-qcard"] .sup-c11-qcard{display:flex}
+
+.sched-list{flex-direction:column;gap:6px;width:100%}
+.sched-card{width:100%;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:var(--sh-l);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface)}
+.sched-card.failed{border:1.5px solid color-mix(in srgb,var(--error) 45%,transparent);background:var(--err-cont);color:var(--on-err-cont)}
+.sched-ic{width:28px;height:28px;border-radius:10px;background:var(--surf-high);color:var(--on-surface-var);display:grid;place-items:center;flex:none}
+.sched-ic .ic{width:16px;height:16px}
+.sched-card.failed .sched-ic{background:color-mix(in srgb,var(--error) 16%,transparent);color:var(--on-err-cont)}
+.sched-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sched-meta{font-size:12px;line-height:1.5;font-weight:600;color:var(--on-surface-var);overflow-wrap:anywhere}
+.sched-card.failed .sched-meta{color:var(--on-err-cont)}
+.sched-msg{font-size:13px;line-height:1.55;font-weight:600;color:var(--on-surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sched-card.failed .sched-msg{color:var(--on-err-cont)}
+.sched-x{flex:none;color:var(--on-surface-var)}
+.sched-card.failed .sched-x{color:var(--on-err-cont)}
+.sched-card.dismissed{display:none}
+.sched-reset{align-self:flex-start;display:none}
+.sched-reset.show{display:inline-flex}
+
+/* ---------- 三档自适应（compact 触控与窄屏折行补强） ---------- */
+#canvas[data-size="compact"] .mc-trigger{min-height:44px;padding:6px 14px}
+#canvas[data-size="compact"] .cmp-line{gap:8px}
+#canvas[data-size="compact"] .cmp-pill{border-radius:var(--sh-m);padding:6px 12px}
+#canvas[data-size="compact"] .cmp-summary{min-height:44px;padding:6px 14px}
+#canvas[data-size="compact"] .tn-row{padding:8px 10px;gap:8px}
+#canvas[data-size="compact"] .sched-card{padding:8px 6px 8px 10px;gap:8px}
 </style>
 <style>
 /* 稿架 chrome（非产品，不进切片）：补稿状态切换器的分组标签 */
@@ -1502,7 +1603,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -2081,6 +2182,193 @@ input,textarea,select{font-family:inherit;color:inherit}
               </div>
             </div>
 
+            <!-- ============ 第二批补稿（三）：C07 记忆引用 + C08 压缩行 + C09 任务通知（批准草案 c07-c11 逐字迁移，2026-12-05） ============ -->
+
+            <!-- ===== C07 状态：c07-memory-citations（普通回复下展开态 + 计划卡下折叠态） ===== -->
+            <div class="sup sup-c07">
+              <div class="msg-user">结合之前记过的部署约束，先说明这次为什么跳过旧镜像重建，再给我列一个容器预置计划</div>
+
+              <!-- 助手回复 1：普通 Markdown 回复 + 展开态记忆引用（多条：含带 note / 无 note / 长路径） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md">
+                    <p>上次排障时已经确认基础层依赖没有变化，直接复用已签名缓存能把构建耗时从 6 分钟压到 40 秒以内，同时避开内网镜像源的偶发限流。</p>
+                  </div>
+                  <div class="mc-wrap open" data-mc>
+                    <button class="mc-trigger" type="button" aria-expanded="true">
+                      <svg class="ic"><use href="#i-archive"/></svg>
+                      <span>引用了 3 条记忆</span>
+                      <svg class="ic mc-chev"><use href="#i-chev-r"/></svg>
+                    </button>
+                    <ul class="mc-list">
+                      <li class="mc-item">
+                        <span class="mc-src">MEMORY.md:137-142</span>
+                        <span class="mc-note">复用已验证的容器预置参数与缓存层策略</span>
+                      </li>
+                      <li class="mc-item">
+                        <span class="mc-src">notes/deploy.md:4-9</span>
+                      </li>
+                      <li class="mc-item">
+                        <span class="mc-src">.codex/memories/workspace/registry-rate-limit-mitigation.md:18-31</span>
+                        <span class="mc-note">内网镜像源限流阈值与回退镜像配置记录</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div class="msg-actions" style="opacity:1">
+                    <button class="icon-btn small" title="复制 Markdown" aria-label="复制 Markdown"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+                    <button class="icon-btn small" title="复制纯文本" aria-label="复制纯文本"><svg class="ic s16"><use href="#i-check"/></svg></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 助手回复 2：计划卡 + 折叠态记忆引用（验证 MessageComponent.tsx:381 普通回复与计划卡双挂载） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="plan-card">
+                    <div class="pc-t"><svg class="ic s18"><use href="#i-checklist"/></svg>容器预置执行计划</div>
+                    <ol>
+                      <li>复用已验证的基础镜像缓存层，跳过 <code>apt-get</code> 全量重建</li>
+                      <li>挂载只读凭据卷并校验 <code>HEALTHCHECK</code> 探针端口</li>
+                      <li>执行增量迁移后切换流量并保留上一版本快照</li>
+                    </ol>
+                  </div>
+                  <div class="mc-wrap" data-mc>
+                    <button class="mc-trigger" type="button" aria-expanded="false">
+                      <svg class="ic"><use href="#i-archive"/></svg>
+                      <span>引用了 1 条记忆</span>
+                      <svg class="ic mc-chev"><use href="#i-chev-r"/></svg>
+                    </button>
+                    <ul class="mc-list">
+                      <li class="mc-item">
+                        <span class="mc-src">MEMORY.md:1-2</span>
+                        <span class="mc-note">沿用先前验证过的发布前检查步骤</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C08 状态 1：c08-compaction（压缩分隔行三态：done+折叠摘要 / running / failed） ===== -->
+            <div class="sup sup-c08-states">
+              <div class="msg-user">前面已经定位完三轮日志，先压缩一下上下文再继续改测试</div>
+
+              <!-- 相态 1：done + 折叠态「完整摘要」（点击可真实展开） -->
+              <div class="cmp-block" role="separator" aria-label="上下文压缩记录">
+                <div class="cmp-line">
+                  <span class="cmp-pill">
+                    <span class="cmp-dot" aria-hidden="true"></span>
+                    <span class="cmp-txt">已压缩 · 手动 · <span class="mono">335k → 10k tokens</span> · <span class="mono">2m 22s</span></span>
+                  </span>
+                </div>
+                <details class="cmp-details">
+                  <summary class="cmp-summary">
+                    <svg class="ic"><use href="#i-chev-r"/></svg>
+                    <span>完整摘要</span>
+                  </summary>
+                  <div class="cmp-summary-body">
+                    <div class="md">
+                      <p>已保留当前分支 <code>feat/m3x-p5-chat</code> 的修改上下文与未完成测试项，折叠早先 48 轮原始日志输出。</p>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>上下文已压缩完成，现在继续补齐边界用例。</p></div>
+                </div>
+              </div>
+
+              <!-- 相态 2：running（脉冲进行中） -->
+              <div class="cmp-block" role="status" aria-live="polite">
+                <div class="cmp-line">
+                  <span class="cmp-pill running">
+                    <span class="cmp-dot" aria-hidden="true"></span>
+                    <span class="cmp-txt">正在压缩上下文…</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- 相态 3：failed（错误高对比） -->
+              <div class="cmp-block" role="status">
+                <div class="cmp-line">
+                  <span class="cmp-pill failed">
+                    <span class="cmp-dot" aria-hidden="true"></span>
+                    <span class="cmp-txt">压缩失败：上下文仍超出模型窗口上限</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C08 状态 2：c08-compaction-summary（压缩分隔行 + 完整摘要展开态） ===== -->
+            <div class="sup sup-c08-summary">
+              <div class="msg-user">继续处理剩余的 Markdown 分段缓存和 diff 行号回归</div>
+
+              <div class="cmp-block" role="separator" aria-label="上下文压缩记录与完整摘要">
+                <div class="cmp-line">
+                  <span class="cmp-pill">
+                    <span class="cmp-dot" aria-hidden="true"></span>
+                    <span class="cmp-txt">已压缩 · 自动 · <span class="mono">1.2M → 18k tokens</span> · <span class="mono">45s</span></span>
+                  </span>
+                </div>
+                <details class="cmp-details" open>
+                  <summary class="cmp-summary">
+                    <svg class="ic"><use href="#i-chev-r"/></svg>
+                    <span>完整摘要</span>
+                  </summary>
+                  <div class="cmp-summary-body">
+                    <div class="md">
+                      <p><strong>会话目标</strong>：在 <code>feat/m3x-p5-chat</code> 完成流式 Markdown 分段缓存与 diff 行号回归验证。</p>
+                      <ul>
+                        <li><strong>已完成</strong>：定位 <code>StreamingMarkdown.tsx</code> 末段围栏未闭合导致的重挂载点，补齐 <code>splitStableBlocks</code> 单元测试。</li>
+                        <li><strong>关键约束</strong>：保持 <code>src/modules/chat/**</code> 逻辑锚点只读，仅在 <code>src/m3x/chat/**</code> 侧适配渲染层。</li>
+                        <li><strong>下一步</strong>：核对空新行 diff 边界并复跑 <code>npm run parity</code>。</li>
+                      </ul>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>已承接上方摘要，接下来直接检查 <code>calculateDiff</code> 在空新行处的行号偏移。</p></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C09 状态：c09-task-notification（completed 绿态 + 伴随结果消息 + 非 completed 琥珀态） ===== -->
+            <div class="sup sup-c09">
+              <div class="msg-user">把全量 parity 校验和长日志扫描丢到后台任务跑，跑完直接给我结论</div>
+
+              <!-- 任务通知 1：completed（绿态） + 紧随其后的普通助手结果消息（useChatMessages.ts:342-349） -->
+              <div class="tn-row ok" role="status">
+                <span class="tn-dot" aria-hidden="true"></span>
+                <span class="tn-tag">已完成</span>
+                <span class="tn-text">后台任务已完成：扫描 src/modules/chat 全部 24 个测试文件与设计切片引用</span>
+              </div>
+
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md">
+                    <p>后台扫描已完成：24 个测试文件中 23 项直接通过，仅 <code>compactionRows.test.ts</code> 的旧夹具需要核对空摘要回退文案，未发现跨模块非法导入。</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 任务通知 2：非 completed（琥珀态：锚点 taskStatus !== 'completed' 分支） -->
+              <div class="tn-row warn" role="status">
+                <span class="tn-dot" aria-hidden="true"></span>
+                <span class="tn-tag">已中止</span>
+                <span class="tn-text">后台任务未正常完成：隔离端口 5174 在 60 秒内未就绪，已自动终止基准采集进程</span>
+              </div>
+            </div>
+
             </div><!-- /#transcript（chat-inner）；下行闭合 .chat-scroll -->
           </div>
           <div class="indicator" id="indicator"><span class="morph-ind" id="indLoader"></span><span class="shimmer" id="indText">正在思考…</span><span class="ind-time" id="indTime">0s</span><button class="icon-btn small" id="indStop" aria-label="停止（Esc）" title="停止"><svg class="ic s16"><use href="#i-stop"></use></svg></button></div>
@@ -2129,7 +2417,63 @@ input,textarea,select{font-family:inherit;color:inherit}
 </div><div class="composer" id="composer">
             <div class="comp-top" id="compTop">
               <div class="steer-slot" id="steerArea"></div>
-              <div class="qcard" id="qcard"><svg class="ic s18" style="color:var(--on-surface-var)"><use href="#i-clock"></use></svg><span class="qc-t"><span class="qc-msg" id="qMsg">排队中 · 修复 Chat 流式 Markdown 抖动（续）</span></span><button class="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg class="ic s16"><use href="#i-bolt"></use></svg></button></div>
+              <!-- ============ 第二批补稿（三）：C11 定时发送列表（批准草案 c07-c11 逐字迁移，2026-12-05） ============ -->
+
+              <!-- ===== C11 状态 1：c11-scheduled（pending×2 + failed×1） ===== -->
+              <div class="sup sched-list sup-c11-only" data-sched-group="only" aria-label="定时发送列表">
+                <div class="sched-card" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">将于 2026/12/02 22:30 发送</span>
+                    <span class="sched-msg">跑完夜间构建后检查一次 npm run parity 汇总并输出失败列表</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <div class="sched-card" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">将于 2026/12/03 09:00 发送</span>
+                    <span class="sched-msg">汇总 feat/m3x-p5-chat 分支本周已合入 commit 与第二批补稿评审遗留项，准备晨会同步给前端与设计同学</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <div class="sched-card failed" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-shield-alert"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">未发送 — 提供者会话连接已超时</span>
+                    <span class="sched-msg">检查 staging 环境健康探针并拉取最近 50 行错误日志</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="关闭失败提示" aria-label="关闭失败提示"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <button class="btn btn-outlined sm sched-reset" type="button" data-sched-reset>恢复演示定时消息</button>
+              </div>
+
+              <!-- ===== C11 状态 2：c11-scheduled-with-qcard（定时列表 + SSOT .qcard 共存堆叠） ===== -->
+              <div class="sup sched-list sup-c11-with-q" data-sched-group="withq" aria-label="定时发送列表">
+                <div class="sched-card" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-clock"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">将于 2026/12/02 22:30 发送</span>
+                    <span class="sched-msg">跑完夜间构建后检查一次 npm run parity 汇总并输出失败列表</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="取消定时消息" aria-label="取消定时消息"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <div class="sched-card failed" data-sched-item>
+                  <span class="sched-ic" aria-hidden="true"><svg class="ic"><use href="#i-shield-alert"/></svg></span>
+                  <div class="sched-body">
+                    <span class="sched-meta">未发送 — 提供者会话连接已超时</span>
+                    <span class="sched-msg">检查 staging 环境健康探针并拉取最近 50 行错误日志</span>
+                  </div>
+                  <button class="icon-btn small sched-x" type="button" data-sched-dismiss title="关闭失败提示" aria-label="关闭失败提示"><svg class="ic s16"><use href="#i-close"/></svg></button>
+                </div>
+                <button class="btn btn-outlined sm sched-reset" type="button" data-sched-reset>恢复演示定时消息</button>
+              </div>
+
+              <!-- SSOT 既有 .qcard（批 10c 集成措施：加 .sup .sup-c11-qcard 两类，仅在 c11-scheduled-with-qcard
+                   放开对照共存层次——批准草案 c11-withq 段逐字；排队文案随草案样例更新。本元素在 sup-01 全部
+                   既有状态里本就 display:none（基础 .qcard 规则、无 .show），改类与文案对既有对账零影响
+                   （visibleOnly 跳过隐藏子树；受影响状态全枚举见 lane5-report-batch10c.md）。 -->
+              <div class="qcard sup sup-c11-qcard" id="qcard"><svg class="ic s18" style="color:var(--on-surface-var)"><use href="#i-clock"></use></svg><span class="qc-t"><span class="qc-msg" id="qMsg">排队中 · 顺便补一条 compact 档 412px 下的堆叠截图</span></span><button class="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg class="ic s16"><use href="#i-bolt"></use></svg></button></div>
               <div class="permcard" id="permPending" style="display:none">
                 <div class="perm-head">
                   <span class="perm-ic"><svg class="ic"><use href="#i-shield-alert"></use></svg></span>
@@ -3263,6 +3607,61 @@ input,textarea,select{font-family:inherit;color:inherit}
     <li><b>疑虑落定（2026-12-04 批准）</b>：① 图标保留复用 <code>i-sparkles</code>（不新画 <code>i-brain</code>，零新增 symbol）；② 锚点 <code>defaultGetThinkingMessage</code> 文案目前硬编码英文（<code>Thinking...</code> / <code>Thought for N seconds</code>）——补稿组件静态中文逐字取批准草案（批 10a QuestionPanel 同口径），成对补进 <code>en/zh-CN</code> <code>chat.json</code> 归 C06 产品真实接线批。</li>
   </ul>
 </div>
+
+<div data-note="c07-memory-citations"><h4>C07 · 记忆引用（<code>c07-memory-citations</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/transcript/MemoryCitations.tsx</code> + <code>MessageComponent.tsx:381-385</code>。</li>
+    <li><b>数据形状对照</b>：<code>MemoryCitation[] = { source: string; note?: string }[]</code>；非空时挂载在 <code>.ai-body</code> 内正文 <code>.md</code> 或 <code>.plan-card</code> 之后、<code>.msg-actions</code> 之前；默认折叠为单行胶囊按钮（<code>aria-expanded</code>），点击展开竖线缩进清单（等宽 <code>source</code> + 可选 <code>note</code>）。</li>
+    <li><b>状态粒度建议</b>：单状态同屏覆盖「计划卡下折叠态（单数 1 条）」+「普通回复下展开态（复数 3 条，覆盖有 note / 无 note / 长路径折行）」，两处均可点击实时切换，避免为轻量脚注拆出过多碎片状态。</li>
+    <li><b>对账通道</b>：<code>openSup('c07-memory-citations')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（批准草案建议口径；默认转录由本批 #transcriptDefault 隐藏规则整层收起，比对根内只剩状态本体——批 10b 集成措施的容器沿用，见 DOM 迁入段注释）。</li>
+    <li><b>疑虑落定（批准草案既定取舍）</b>：① 锚点硬编码英文 <code>Used N memory/memories</code> 且字号 <code>11px</code>——按硬规则升为 <code>12px</code> 并中文化为「引用了 N 条记忆」，草案实现即批准形态，成对补进 <code>en/zh-CN</code> <code>chat.json</code> 归 C07 产品真实接线批；② 图标复用既有 <code>i-archive</code> + <code>i-chev-r</code>，不新画 <code>i-bookmark</code>（零新增 symbol）。</li>
+  </ul>
+</div>
+
+<div data-note="c08-compaction"><h4>C08 · 压缩上下文行（三态：<code>c08-compaction</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/transcript/MessageComponent.tsx:162-191</code> + <code>useChatMessages.ts:84-183</code> + <code>CompactionInfo</code>。</li>
+    <li><b>数据形状对照</b>：<code>compact.phase</code> 三相态（<code>done</code> / <code>running</code> / <code>failed</code>），<code>content</code> 承载压缩指标（空时回退 <code>misc.compacted</code> =「已压缩」），<code>compactSummary</code> 折叠在原生 <code>&lt;details&gt;</code> 内（摘要按钮取 <code>misc.compactionSummary</code> =「完整摘要」）。</li>
+    <li><b>视觉定位</b>：承接任务 10「转录分隔行」定性，用左右 <code>1px var(--outline-var)</code> 水平线 + 居中胶囊 <code>.cmp-pill</code> 区分上下文截断边界；<code>running</code> 走 <code>--sec-cont</code> + 脉冲点，<code>failed</code> 走 <code>--err-cont</code> 高对比。</li>
+    <li><b>对账通道</b>：<code>openSup('c08-compaction')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（批准草案建议口径；默认转录由本批 #transcriptDefault 隐藏规则整层收起；对账期 <code>running</code> 脉冲点动画由 harness freeze 定格）。</li>
+    <li><b>疑虑落定（批准草案既定取舍）</b>：① 分隔行文案取批准草案样例的中文静态文案（服务端 <code>message.content</code> 的透传 vs 结构化中文格式化归 C08 产品真实接线批——草案实现即批准形态）；② 版式取「居中分隔行」——批准草案即此版式，锚点左对齐纯文本行不取。</li>
+  </ul>
+</div>
+
+<div data-note="c08-compaction-summary"><h4>C08 · 压缩上下文行（摘要展开态：<code>c08-compaction-summary</code>）</h4>
+  <ul>
+    <li><b>覆盖分支</b>：<code>message.compactSummary</code> 存在且用户展开 <code>&lt;details open&gt;</code>，下方呈现 <code>.cmp-summary-body</code> 卡片（复用 SSOT <code>.md</code> 渲染标题、无序列表与行内代码，<code>code</code> 显式保底 <code>12px</code>）。</li>
+    <li><b>状态粒度建议</b>：拆出独立展开态（同 9a C05 折叠/展开二态节奏），保证 compact 394×725 下展开的 Markdown 摘要卡能完整入镜对账而不与 running/failed 相互顶挤。</li>
+    <li><b>对账通道</b>：<code>openSup('c08-compaction-summary')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（默认转录同上由 #transcriptDefault 规则收起）。</li>
+  </ul>
+</div>
+
+<div data-note="c09-task-notification"><h4>C09 · 任务通知行（<code>c09-task-notification</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/transcript/MessageComponent.tsx:192-199</code> + <code>useChatMessages.ts:47-71, 329-350, 441-449</code>。</li>
+    <li><b>数据形状对照</b>：<code>message.isTaskNotification === true</code>，<code>taskStatus === 'completed'</code> 走绿态（<code>--tertiary</code> / <code>--tert-cont</code>），其余走琥珀态（<code>--warn</code> / <code>--warn-cont</code>）；若原始 XML 含 <code>&lt;result&gt;</code>，<code>useChatMessages</code> 会在其紧下方追加一条普通助手 Markdown 消息（本态完整演示该上下文）。</li>
+    <li><b>与 C08 的视觉区分</b>：C08 为水平居中时间线分隔带，C09 为左对齐轻量化事件条（<code>.tn-row</code>），不带头像，避免与厚重 <code>.toolcard</code> 或普通回复气泡混淆。</li>
+    <li><b>对账通道</b>：<code>openSup('c09-task-notification')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（默认转录同上由 #transcriptDefault 规则收起）。</li>
+    <li><b>疑虑落定（批准草案既定取舍）</b>：① 8px 色点旁的轻量状态文字徽标（「已完成」/「已中止」）保留——色弱可读性的批准形态；② <code>taskStatus === 'failed'</code> 沿用锚点归入琥珀态（<code>--warn</code> / <code>--warn-cont</code>），不单独分流 <code>--error</code> 红态（批准草案即此形态）。</li>
+  </ul>
+</div>
+
+<div data-note="c11-scheduled"><h4>C11 · 定时发送列表（<code>c11-scheduled</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/composer/ScheduledMessageList.tsx</code> + <code>ChatComposer.tsx:289-292</code> + <code>ScheduledMessage</code>。</li>
+    <li><b>数据形状对照</b>：仅渲染 <code>status === 'pending' || 'failed'</code>；文案逐字取自 <code>zh-CN/chat.json</code>（<code>schedule.pending</code>「将于 {{when}} 发送」、<code>schedule.failed</code>「未发送 — {{reason}}」、<code>schedule.cancel</code>「取消定时消息」、<code>schedule.dismiss</code>「关闭失败提示」）；正文单行省略，右侧关闭钮触发 <code>onCancel(id)</code>（本状态可真实点击关闭并一键恢复）。</li>
+    <li><b>复用组件族</b>：挂在 <code>.composer &gt; .comp-top</code> 内，沿用 <code>.qcard</code> 圆角与密度语汇，但以实线边框 + 图标块区分「已排程定时」与「虚线框排队」；<code>failed</code> 卡片走 <code>--err-cont</code> / <code>--on-err-cont</code> 高对比。</li>
+    <li><b>对账通道</b>：<code>openSup('c11-scheduled')</code> + <code>visibleOnly: true</code>，<code>root: '.comp-top'</code>（批准草案两个建议口径取 <code>.comp-top</code>——同 <code>l0.chat.queue</code> 既有根口径，状态本体（.sched-list 与 .qcard）全在 comp-top 内；<code>#composer</code> 备选不取：inputcard 不是状态本体）。</li>
+  </ul>
+</div>
+
+<div data-note="c11-scheduled-with-qcard"><h4>C11 · 定时发送列表 + 排队卡共存（<code>c11-scheduled-with-qcard</code>）</h4>
+  <ul>
+    <li><b>覆盖分支</b>：直接呈现任务 10 C 表「composer 上方，qcard 旁」的真实共存态——上方 <code>.sched-list</code>（实线定时卡 + 失败卡），紧下方 SSOT 既有 <code>.qcard</code>（虚线排队卡 + 转向闪电钮；sup-01 集成措施：加 <code>.sup .sup-c11-qcard</code> 由本状态放开，见 DOM 迁入段注释）。</li>
+    <li><b>状态粒度建议</b>：保留共存态便于三档（尤其 compact 412px）直观检视 <code>.comp-top</code> 叠加高度与层次区分；批准草案即 6 状态形态（Q18 的「精简为单态」选项未取）。</li>
+    <li><b>对账通道</b>：<code>openSup('c11-scheduled-with-qcard')</code> + <code>visibleOnly: true</code>，<code>root: '.comp-top'</code>（同 <code>c11-scheduled</code>）。</li>
+  </ul>
+</div>
   </div>
 </aside>
 <script>
@@ -3302,7 +3701,14 @@ var SUPS={
   'c05-subagent':{level:0,pane:'pane-chat'},
   'c05-subagent-open':{level:0,pane:'pane-chat'},
   'c06-reasoning':{level:0,pane:'pane-chat'},
-  'c06-reasoning-streaming':{level:0,pane:'pane-chat'}
+  'c06-reasoning-streaming':{level:0,pane:'pane-chat'},
+  /* 第二批补稿（三）：C07 记忆引用 + C08 压缩行 + C09 任务通知 + C11 定时列表（批准草案 c07-c11 的 SUPS 表逐字，批 10c 2026-12-05） */
+  'c07-memory-citations':{level:0,pane:'pane-chat'},
+  'c08-compaction':{level:0,pane:'pane-chat'},
+  'c08-compaction-summary':{level:0,pane:'pane-chat'},
+  'c09-task-notification':{level:0,pane:'pane-chat'},
+  'c11-scheduled':{level:0,pane:'pane-chat'},
+  'c11-scheduled-with-qcard':{level:0,pane:'pane-chat'}
 };
 function openSup(id){
   var s=SUPS[id]||{level:2};
