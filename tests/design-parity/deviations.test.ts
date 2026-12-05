@@ -43,8 +43,10 @@ describe('偏差登记表本身', () => {
     expect(approved.length).toBeGreaterThan(0);
     // CP2 批准 PROP-001～003（模型菜单三件）；CP3（2026-11-29）批准 PROP-004/005（SSOT 长文本溢出
     // 缺陷按登记表方案修订回写）并追认 PROP-006、维持 PROP-007——「待用户决定」节清零。
-    // 今后新待定条目进入登记表时，把编号加回第一行断言（pending 数组Containing）。
-    expect(pending).toEqual([]);
+    // 批 10b 步骤 0（2026-12-05）在「待用户决定」节登记 DEV-022（C03 表单 onsubmit 平台必需豁免，
+    // 待用户批准），pending 不再为空——按下方既定做法把编号加回断言。
+    // 今后新待定条目进入登记表时，把编号加回本断言（pending 数组Containing）。
+    expect(pending).toEqual(expect.arrayContaining(['DEV-022']));
     expect(approved).toEqual(expect.arrayContaining(['PROP-001', 'PROP-002', 'PROP-003', 'PROP-004', 'PROP-005', 'PROP-006', 'PROP-007', 'DEV-013', 'DEV-014']));
   });
 });
