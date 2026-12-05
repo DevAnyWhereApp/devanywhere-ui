@@ -26,8 +26,13 @@ import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasActions'
-import { makeStressTranscript, makeStressWorld, type StressKind, type StressTranscriptKind } from '@/m3x/fixture/stress'
+import { makeStressFiles, makeStressGit, makeStressTranscript, makeStressWorld, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
+import { ToolPanes } from '@/m3x/tools/ToolPanes'
+import { PanePortal } from '@/m3x/tools/PanePortal'
+import { CliSurface } from '@/m3x/tools/cli/CliSurface'
+import type { DemoTerminal } from '@/m3x/tools/terminal/TerminalSurface'
+import { DEMO_GIT } from '@/m3x/fixture/demoGit'
 import { nextNodePlacement, toConstellationVM, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
 import type { LLMProvider, Project } from '@/shared/types'
@@ -658,3 +663,135 @@ export const ChatDemoComposer = () => (
 export const ChatStressTranscriptState = ({ kind }: { kind: StressTranscriptKind }) => (
   <ChatPane messages={makeStressTranscript(kind)} hasMore />
 )
+// ---------------- SSOT L2592-2653 Terminal v2（第 6 期任务 1：l0.term 四状态） ----------------
+
+// 与 WorldState 同源的演示星座（fixtureConstellations）；层级/trail/pane 的 .on 由 DesignFixturePage
+// 的导航引擎走出（openTool('term', 第一个项目)，l0.* 同款纪律），本组件只按变体声明演示态并经
+// ToolPanes/PanePortal 挂进 #pane-term。reopen 定格 offset=0、不启 rAF——parity 的 interact 在两侧
+// 执行同一段（offset=0、文案「重新打开 zsh（8s）」），App 侧同值为 no-op（states.ts 注释同源）。
+export const TerminalState = ({ variant }: { variant?: 'search' | 'reopen' | 'empty' }) => {
+  const projects = useFixtureConstellations()
+  const demo: DemoTerminal = variant === 'empty' ? { empty: true }
+    : variant === 'reopen' ? { reopen: { name: 'zsh', offset: 0, secs: 8 } }
+      : variant === 'search' ? { searchOpen: true }
+        : {}
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'terminal' }}
+      pane="term"
+      projects={projects}
+      demoTerminal={demo}
+    />
+  )
+}
+
+// ---------------- C01 补稿（第 6 期任务 2：c01-cli 状态） ----------------
+
+// CLI 会话面（sup-01 L1767-1781）：c01-cli 状态的 #pane-cli 内容。data-sup 属性由固定装置页的
+// useSupState override（URL 声明状态名，c24-chat 同款）设置、#pane-cli.on 由 nav.setPane('cli')
+// 写出（DesignFixturePage 的驱动分支），本组件只把演示表面经 PanePortal 挂进容器。
+// 演示模式渲染 sup-01 L1773-1781 的字面量（.cli-name 的「claude · 修复 Chat 流式 Markdown 抖动」
+// 与固定装置演示星座的首会话同名同源）。
+export const CliState = () => (
+  <PanePortal paneId="pane-cli">
+    <CliSurface demo={{}} />
+  </PanePortal>
+)
+
+// ---------------- SSOT L1349-1393 Files 与编辑器（第 6 期任务 3：l0.files 状态） ----------------
+
+// 与 TerminalState 同款：演示星座（fixtureConstellations）的第一个项目走 ToolPanes 的 files 路由，
+// 层级/trail/pane 的 .on 由 DesignFixturePage 的导航引擎走出（openTool('files', 第一个项目)，
+// l0.* 同款纪律）。演示模式渲染 SSOT L1350-1393 的同一棵树字面量（.fbar「devanywhere-ui」、
+// StreamingMarkdown.tsx 行 .sel、编辑器隐藏），不发网络请求；交互路径由 filesPane.test 钉住。
+export const FilesState = () => {
+  const projects = useFixtureConstellations()
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'files' }}
+      pane="files"
+      projects={projects}
+      demoFiles={{}}
+    />
+  )
+}
+
+// ---------------- SSOT L1398-1467 Git 四视图（第 6 期任务 4：l0.git 五状态） ----------------
+
+// 演示数据常量 DEMO_GIT（SSOT L1430-1456 字面量，与 GitSurface 的 DemoGit 同构）在
+// fixture/demoGit.ts——states.tsx 按 fast-refresh 口径只导组件（fixture/stress.ts 先例），
+// GitState 与 gitPane.test 从那里取同一份常量做逐字段比对。
+export const GitState = ({ variant }: { variant?: 'history' | 'branches' | 'worktrees' }) => {
+  const projects = useFixtureConstellations()
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'git' }}
+      pane="git"
+      projects={projects}
+      demoGit={{ ...DEMO_GIT, view: variant ?? 'changes' }}
+    />
+  )
+}
+
+// ---------------- SSOT L1472-1497 GitHub 看板（第 6 期任务 5：l0.board / l0.board.loading / ov.issue） ----------------
+
+// 与 FilesState/GitState 同款：演示星座的第一个项目走 ToolPanes 的 board 路由，层级/trail/pane 的
+// .on 由 DesignFixturePage 的导航引擎走出（openTool('board', 第一个项目)，l0.* 同款纪律）。演示
+// 数据 = BoardSurface 内置的 DEMO_BOARD 字面量（SSOT L2690-2691），不发网络请求；l0.board.loading
+// 的 loadbar 直出态由 parity 的两侧同段 interact 呈现（states.ts 注释同源），ov.issue 的 #dlgIssue
+// 开态由 issueOpen 直出（designSetup 的 openDlg('#dlgIssue') 同态，静态默认字段两侧同源）。
+// 落位裁定（batch5 简报）：#dlgIssue 的最小对话框在 src/m3x/tools/board/IssueDialog.tsx（车道内，
+// 不进 overlays/**——该目录归 p7；7.1/7.3 进来后由集成者并轨迁文件），ov.issue 由本批单注册。
+export const BoardState = ({ issueOpen }: { issueOpen?: boolean }) => {
+  const projects = useFixtureConstellations()
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'board' }}
+      pane="board"
+      projects={projects}
+      demoBoard={issueOpen ? { issueOpen: true } : {}}
+    />
+  )
+}
+
+// ---------------- SSOT L1502-1523 Project Stats（第 6 期任务 6：l0.stats，DEC-10） ----------------
+
+// 与 FilesState/BoardState 同款：演示星座的第一个项目走 ToolPanes 的 stats 路由，层级/trail/pane
+// 的 .on 由 DesignFixturePage 的导航引擎走出（openTool('stats', 第一个项目)，l0.* 同款纪律）。演示
+// 模式渲染 SSOT 示意值字面量（DEC-10 mock 策略：对账不发网络请求——真实取数走 rpc /stats，只存在
+// 于产品模式，由 statsPane.test 钉住）。
+export const StatsState = () => {
+  const projects = useFixtureConstellations()
+  return (
+    <ToolPanes
+      route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'stats' }}
+      pane="stats"
+      projects={projects}
+      demoStats={{}}
+    />
+  )
+}
+
+// ---------------- 工具面压力档（第 6 期任务 7：l0.stress-git / l0.stress-files） ----------------
+
+// 与 GitState/FilesState 同款：演示星座的第一个项目走 ToolPanes 的 git/files 路由，层级/trail/
+// pane 的 .on 由 DesignFixturePage 的导航引擎走出（openTool('git'|'files', 第一个项目)，l0.* 同款
+// 纪律）。演示数据 = fixture/stress.ts 的工具面工厂（makeStressGit / makeStressFiles，固定装置
+// 专用、不入产品）：commits200 在工厂内已按控制器 RECENT_COMMITS_LIMIT=50 的口径、于喂表面之前
+// 截断（注释钉在工厂里；表面层不截断、不虚拟化，Review Focus 5）。这个状态没有 SSOT 一侧，只进
+// geometry 的 W5 审计（stress.spec.ts 的 l0.stress 用例），不进 parity。工厂是纯函数但产出大
+// （2000 节点的树），useMemo 固定引用——导航过渡引起的重渲染不重复建树。
+export const ToolStressState = (props: { tool: 'git'; kind: ToolGitStressKind } | { tool: 'files'; kind: ToolFilesStressKind }): JSX.Element => {
+  const projects = useFixtureConstellations()
+  const projectId = projects[0]?.id ?? ''
+  const demoGit = useMemo(() => (props.tool === 'git' ? makeStressGit(props.kind) : undefined), [props.tool, props.kind])
+  const demoFiles = useMemo(() => (props.tool === 'files' ? { ...makeStressFiles(props.kind) } : undefined), [props.tool, props.kind])
+  if (props.tool === 'git') {
+    return (
+      <ToolPanes route={{ name: 'tool', projectId, tool: 'git' }} pane="git" projects={projects} demoGit={demoGit} />
+    )
+  }
+  return (
+    <ToolPanes route={{ name: 'tool', projectId, tool: 'files' }} pane="files" projects={projects} demoFiles={demoFiles} />
+  )
+}

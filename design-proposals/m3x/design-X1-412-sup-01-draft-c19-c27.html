@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="spring" data-zcode-design>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>DevAnyWhere · X1-412 第二批补稿草案（工具面）· C19/C20/C26/C27（待评审）</title>
+<style>
+/* ============================================================
+   X1-refine · Spatial Canvas 空间画布（SSOT 切片原文 + 稿架 chrome）
+   本页是【草案】：§5.2 补稿通道起草件（2026-12-05 起草，只起草不施工）。
+   覆盖第 6 期任务 8 工具面第二批 4 项：C19 编辑器能力、C20 Git 操作确认弹窗、
+   C26 插件页签通用容器、C27 Stats 数据源。格式范本 = sup-02 草案 C30 先例 +
+   p5 车道 sup-01 草案 c07-c11（#tbNav 逐状态切换、三档、四主题、data-note）。
+   规则：令牌与组件族全部复用 SSOT / sup-01 既有切片，不发明新样式族；
+   补稿增量全部收在 style#sup 块（[data-sup="<id>"] 作用域）。
+   ============================================================ */
+:root{
+  /* —— spring 春绿 —— */
+  --bg:#e0ead8; --surface:#eef5e8; --surf-low:#f4f9ef; --surf-cont:#e8f0e0; --surf-high:#dfead2; --surf-highest:#d4e3c5;
+  --on-surface:#20351f; --on-surface-var:#3e4d37;
+  --primary:#2e7d43; --on-primary:#fff; --prim-cont:#a7e79c; --on-prim-cont:#17532a;
+  --secondary:#e0703a; --on-secondary:#fff; --sec-cont:#fadfd0; --on-sec-cont:#8a4a20;
+  --tertiary:#7aa03a; --tert-cont:#e2efc0; --on-tert-cont:#44561a;
+  --outline:#8fa088; --outline-var:#ccdac0;
+  --error:#b3261e; --err-cont:#fbdbcf; --on-err-cont:#8c1d18;
+  --warn:#b26a00; --warn-cont:#ffe9c2; --on-warn-cont:#6d4300;
+  --inverse:#2f3d2b; --on-inverse:#eef5e8;
+  --a1:#2e7d43;--a2:#1fb5e0;--a3:#e0703a;--a4:#8d78e8;--a5:#d8578f;--a6:#c9a22e;
+  /* shape / motion */
+  --sh-xs:6px; --sh-m:14px; --sh-l:20px; --sh-xl:28px; --sh-full:999px;
+  --sp-fast-d:240ms; --sp-def-d:520ms; --sp-slow-d:700ms;
+  --ef-fast-d:110ms; --ef-def-d:180ms; --ef-slow-d:300ms;
+  --sp-fast:cubic-bezier(.2,0,0,1); --sp-def:cubic-bezier(.2,0,0,1); --sp-slow:cubic-bezier(.2,0,0,1);
+  --ef-fast:ease-out; --ef-def:ease-out; --ef-slow:ease-out;
+  --elev-1:0 1px 2px rgba(24,46,24,.10),0 1px 3px rgba(24,46,24,.08);
+  --elev-2:0 2px 6px rgba(24,46,24,.12),0 6px 16px rgba(24,46,24,.10);
+  --elev-3:0 4px 10px rgba(24,46,24,.14),0 14px 32px rgba(24,46,24,.14);
+  --font-ui:"Google Sans","Roboto","Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --font-mono:"JetBrains Mono","SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
+}
+html[data-theme="sky"]{
+  --bg:#d9d0f2; --surface:#dcebf9; --surf-low:#ecf5fd; --surf-cont:#e2eefb; --surf-high:#d6e8f7; --surf-highest:#c8dff2;
+  --on-surface:#1d3050; --on-surface-var:#3a4f63;
+  --primary:#1493df; --on-primary:#fff; --prim-cont:#8fd0f5; --on-prim-cont:#0d4a77;
+  --secondary:#8d78e8; --on-secondary:#fff; --sec-cont:#c9baf6; --on-sec-cont:#2d2570;
+  --tertiary:#3f9e63; --tert-cont:#c8ecd4; --on-tert-cont:#1d5c34;
+  --outline:#8b9db5; --outline-var:#c2d3e4; --inverse:#273a4d; --on-inverse:#dcebf9;
+  --a1:#1493df;--a2:#3f9e63;--a3:#e0703a;--a4:#8d78e8;--a5:#d8578f;--a6:#c9a22e;
+}
+html[data-theme="lime"]{
+  --bg:#dcedd2; --surface:#e7f4e0; --surf-low:#f0f9ea; --surf-cont:#e0efd6; --surf-high:#d5e9c8; --surf-highest:#c8e2b8;
+  --on-surface:#1e3a22; --on-surface-var:#3d5842;
+  --primary:#1fb5e0; --on-primary:#fff; --prim-cont:#5ce668; --on-prim-cont:#0e4a2b;
+  --secondary:#2e9e56; --on-secondary:#fff; --sec-cont:#bfe9c6; --on-sec-cont:#1d5c34;
+  --tertiary:#8fd04a; --tert-cont:#e3f3c8; --on-tert-cont:#44561a;
+  --outline:#83a287; --outline-var:#c4dcc2; --inverse:#25402a; --on-inverse:#e7f4e0;
+  --a1:#1fb5e0;--a2:#2e9e56;--a3:#e0703a;--a4:#8d78e8;--a5:#d8578f;--a6:#c9a22e;
+}
+html[data-theme="lilac"]{
+  --bg:#e3dff6; --surface:#edeafa; --surf-low:#f5f3fd; --surf-cont:#e6e2f8; --surf-high:#dbd6f2; --surf-highest:#cec9ea;
+  --on-surface:#26224d; --on-surface-var:#4a4472;
+  --primary:#6d5bd0; --on-primary:#fff; --prim-cont:#a9b4f5; --on-prim-cont:#232a72;
+  --secondary:#2fbf8f; --on-secondary:#fff; --sec-cont:#a9ecd0; --on-sec-cont:#0e4d38;
+  --tertiary:#8f7ae0; --tert-cont:#e2ddf6; --on-tert-cont:#33296e;
+  --outline:#8f89b5; --outline-var:#cbc7e6; --inverse:#2f2a55; --on-inverse:#edeafa;
+  --a1:#6d5bd0;--a2:#2fbf8f;--a3:#d8578f;--a4:#1493df;--a5:#d8578f;--a6:#c9a22e;
+}
+/* base */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font-ui);background:#1d1a17;color:var(--on-surface);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+#app{display:flex;flex-direction:column;flex:1;min-height:0;height:100%}
+button{font-family:inherit;background:none;border:none;color:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;color:inherit}
+.theming,.theming *,.theming *::before,.theming *::after{transition:background-color var(--ef-slow-d) var(--ef-slow),border-color var(--ef-slow-d) var(--ef-slow),color var(--ef-slow-d) var(--ef-slow),fill var(--ef-slow-d) var(--ef-slow),stroke var(--ef-slow-d) var(--ef-slow)!important}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--outline) 40%,transparent);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+/* type scale */
+.t-display{font-size:42px;line-height:48px;font-weight:700;letter-spacing:-.5px}
+.t-headline{font-size:24px;line-height:32px;font-weight:700}
+.t-title-l{font-size:20px;line-height:28px;font-weight:700}
+.t-title{font-size:16px;line-height:24px;font-weight:600}
+.t-title-s{font-size:14px;line-height:20px;font-weight:600}
+.t-body{font-size:14px;line-height:22px;font-weight:400}
+.t-body-s{font-size:12.5px;line-height:18px;font-weight:400}
+.t-label{font-size:13px;line-height:18px;font-weight:600}
+.t-label-s{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.4px}
+.mono{font-family:var(--font-mono)}
+/* icons */
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.ic.s20{width:20px;height:20px}.ic.s18{width:18px;height:18px}.ic.s16{width:16px;height:16px}.ic.s14{width:14px;height:14px}
+.kbd{font-family:var(--font-mono);font-size:12px;border:1px solid var(--outline-var);border-radius:6px;padding:2px 6px;color:var(--on-surface-var);background:var(--surface)}
+/* ============ 稿架 chrome（中性炭色，非产品，不进切片） ============ */
+#toolbar{flex:none;background:#262220;color:#eceae7;border-bottom:1px solid #3b3531;display:flex;align-items:center;gap:14px;padding:8px 24px 8px 16px;flex-wrap:wrap;min-height:52px;z-index:300;position:relative}
+.tb-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.tb-badge{width:30px;height:30px;border-radius:10px;background:#4a443f;display:grid;place-items:center;font-weight:700;font-size:12px;color:#b8ecc0;flex:none}
+.tb-brand>div{min-width:0}
+.tb-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-desc{font-size:12px;color:#b6aea7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+.tb-nav{display:flex;gap:4px;flex-wrap:wrap}
+.tb-btn{height:30px;padding:0 12px;border-radius:var(--sh-full);border:1px solid #4a443f;color:#d9d3cd;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:background-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+.tb-btn.on{background:#f0e8e2;color:#2b241f;border-color:#f0e8e2;font-weight:600}
+.tb-grp{font-size:12px;font-weight:700;color:#b6aea7;margin:0 4px 0 6px;white-space:nowrap}
+.tb-sep{width:1px;height:22px;background:#48413c;flex:none}
+#sizebar{display:inline-flex;border:1px solid #4a443f;border-radius:var(--sh-full);overflow:hidden}
+#sizebar button{height:30px;padding:0 12px;font-size:12px;font-weight:500;color:#d9d3cd;display:inline-flex;align-items:center;gap:6px;transition:background-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast)}
+#sizebar button.on{background:#f0e8e2;color:#2b241f;font-weight:600}
+.tb-icon{width:34px;height:34px;border-radius:var(--sh-full);border:1px solid #4a443f;display:grid;place-items:center;color:#d9d3cd;transition:background-color var(--ef-fast-d) var(--ef-fast)}
+.tb-theme-chip{height:30px;padding:0 12px;border-radius:var(--sh-full);border:1px solid #4a443f;display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:#e9e2da}
+.tb-dot{width:10px;height:10px;border-radius:4px;background:#a7e79c;flex:none;transition:background-color var(--ef-slow-d) var(--ef-slow)}
+/* 说明面板（稿架侧） */
+#notesPanel{position:fixed;top:0;right:0;bottom:0;width:min(500px,94vw);background:#262220;color:#eceae7;z-index:400;display:none;flex-direction:column;box-shadow:-12px 0 40px rgba(0,0,0,.45);transform:translateX(24px);opacity:0;transition:transform var(--sp-def-d) var(--sp-def),opacity var(--ef-slow-d) var(--ef-slow)}
+#notesPanel.open{display:flex;transform:none;opacity:1}
+.np-head{flex:none;display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #3b3531}
+.np-head h3{font-size:15px;font-weight:700;flex:1;min-width:0}
+.np-body{flex:1;overflow-y:auto;padding:18px 20px 30px;font-size:13px;line-height:1.75;color:#d9d3cd}
+.np-body h4{color:#b8ecc0;font-size:14px;margin:18px 0 8px}
+.np-body table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:12px}
+.np-body th,.np-body td{border:1px solid #48413c;padding:6px 8px;text-align:left;vertical-align:top}
+.np-body th{color:#b8ecc0;font-weight:600}
+.np-body code{font-family:var(--font-mono);font-size:12px;color:#f0c9a8;background:#332d29;padding:1px 5px;border-radius:5px}
+.np-body ul{padding-left:18px;display:flex;flex-direction:column;gap:4px}
+/* ============ 舞台与设备画框 ============ */
+#stage{flex:1;min-height:0;display:flex;justify-content:center;align-items:stretch;padding:14px;position:relative}
+#canvas{--frame-r:16px;--cw:min(1280px,100%);position:relative;width:var(--cw);height:100%;overflow:hidden;border-radius:var(--frame-r);background:var(--surface);color:var(--on-surface);box-shadow:0 18px 50px rgba(12,16,12,.5),var(--elev-3);transition:width var(--sp-def-d) var(--sp-def),border-radius var(--sp-def-d) var(--sp-def)}
+#canvas[data-size="medium"]{--cw:min(760px,100%)}
+#canvas[data-size="compact"]{--cw:min(412px,100%);--frame-r:40px;border:9px solid #14100d}
+/* ============ 画布顶栏（L1 / L0 共用） ============ */
+.cv-top{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 16px;z-index:30}
+.cv-spacer{flex:1;min-width:0}
+.hint-chip{font-size:12px;color:var(--on-surface-var);border:1px dashed var(--outline-var);border-radius:var(--sh-full);padding:4px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{width:40px;height:40px;border-radius:var(--sh-full);display:grid;place-items:center;color:var(--on-surface-var);position:relative;flex:none;transition:background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast),border-radius var(--sp-fast-d) var(--sp-fast)}
+.icon-btn:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+.icon-btn:active{border-radius:var(--sh-m)!important;transform:scale(.92)}
+.icon-btn.small{width:32px;height:32px}
+/* zoom trail 面包屑 */
+.trail{display:flex;align-items:center;gap:2px;min-width:0;flex:1;padding-top:2px}
+.trail-chip{height:34px;padding:0 12px;border-radius:var(--sh-full);background:color-mix(in srgb,var(--surf-low) 85%,transparent);border:1px solid var(--outline-var);display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--on-surface);max-width:220px;white-space:nowrap;overflow:hidden;transition:background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast),border-radius var(--sp-fast-d) var(--sp-fast)}
+.trail-chip .ic{width:15px;height:15px;color:var(--on-surface-var)}
+.trail-chip:hover{border-color:var(--outline)}
+.trail-chip:active{border-radius:var(--sh-xs)!important;transform:scale(.96)}
+.trail-cur{height:34px;display:inline-flex;align-items:center;font-size:13px;font-weight:700;color:var(--on-surface);padding:0 6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trail-sep{width:16px;height:16px;color:var(--on-surface-var);flex:none}
+/* ============ L1 项目层（星座聚焦） ============ */
+#l1{position:absolute;inset:0;display:none;flex-direction:column;background:var(--surface);z-index:40;transform-origin:50% 50%;transition:transform var(--sp-slow-d) var(--sp-slow),opacity 340ms var(--ef-slow)}
+#l1.show{display:flex}
+#l1Body{flex:1;min-height:0;overflow:auto;padding:16px 24px 24px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:16px;align-content:start}
+.sess-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.l1-col-t{font-size:12px;font-weight:700;letter-spacing:.8px;color:var(--on-surface-var);text-transform:uppercase;padding:2px 4px}
+.big-node{position:relative;background:var(--surface);border:1px solid var(--outline-var);border-radius:26px;box-shadow:var(--elev-1);padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;transition:transform var(--sp-fast-d) var(--sp-fast),box-shadow var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast)}
+.big-node:hover{transform:translateY(-2px);box-shadow:var(--elev-2);border-color:color-mix(in srgb,var(--na) 55%,var(--outline-var))}
+.big-node:active{transform:scale(.98)}
+.big-node .ring{position:absolute;inset:-3px;border-radius:29px;border:2.5px solid var(--na);opacity:.85;pointer-events:none}
+.big-node.run .ring{animation:breathe 2s var(--ef-def) infinite}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--na) 40%,transparent)}55%{box-shadow:0 0 0 10px transparent}}
+.bn-head{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.bn-ava{width:44px;height:44px;border-radius:16px;background:color-mix(in srgb,var(--na) 14%,var(--surface));color:var(--na);display:grid;place-items:center;flex:none}
+.bn-t{font-size:15px;font-weight:700;line-height:1.5;min-width:0}
+.bn-sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bn-open{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--on-surface-var);background:var(--surf-high);border-radius:var(--sh-full);padding:4px 12px;flex:none}
+.od-body{font-size:12.5px;color:var(--on-surface-var);line-height:1.6}
+.prov-chip{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--on-surface-var);background:var(--surf-high);border-radius:var(--sh-full);padding:1px 8px;white-space:nowrap}
+.node-msgs{font-size:12px;color:var(--on-surface-var);white-space:nowrap}
+.unread-badge{min-width:20px;height:20px;border-radius:var(--sh-full);background:color-mix(in srgb,var(--na) 16%,var(--surface));color:color-mix(in srgb,var(--na) 60%,#000);border:1px solid color-mix(in srgb,var(--na) 42%,transparent);font-size:12px;font-weight:700;display:inline-grid;place-items:center;padding:0 6px}
+.statuschip{font-size:12px;font-weight:700;border-radius:var(--sh-full);padding:2px 9px;flex:none}
+.statuschip.ok{background:var(--tert-cont);color:var(--on-tert-cont)}
+.statuschip.off{background:var(--surf-high);color:var(--on-surface-var)}
+.statuschip.warn{background:var(--warn-cont);color:var(--on-warn-cont)}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.tool-node{position:relative;background:var(--surface);border:1px solid var(--outline-var);border-radius:24px;box-shadow:var(--elev-1);padding:16px 14px;display:flex;flex-direction:column;gap:9px;cursor:pointer;text-align:left;transition:transform var(--sp-fast-d) var(--sp-fast),box-shadow var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast)}
+.tool-node:hover{transform:translateY(-2px);box-shadow:var(--elev-2);border-color:color-mix(in srgb,var(--na) 55%,var(--outline-var))}
+.tool-node:active{transform:scale(.97)}
+.tool-node .ring{position:absolute;inset:-3px;border-radius:27px;border:2px solid color-mix(in srgb,var(--na) 55%,transparent);opacity:.7;pointer-events:none}
+.tool-node.dashed{border-style:dashed;box-shadow:none}
+.tn-ic{width:42px;height:42px;border-radius:15px;background:color-mix(in srgb,var(--na) 13%,var(--surface));color:var(--na);display:grid;place-items:center}
+.tn-ic .ic{width:21px;height:21px}
+.tn-t{font-size:14px;font-weight:700}
+.tn-s{font-size:12px;color:var(--on-surface-var);line-height:1.55}
+/* ============ L0 沉浸层 ============ */
+#l0{position:absolute;inset:0;display:none;flex-direction:column;background:var(--surface);z-index:50;transform-origin:50% 50%;transition:transform var(--sp-slow-d) var(--sp-slow),opacity 340ms var(--ef-slow)}
+#l0.show{display:flex}
+.l0-panes{flex:1;min-height:0;position:relative;overflow:hidden}
+.l0pane{position:absolute;inset:0;display:none;flex-direction:column;min-height:0}
+.l0pane.on{display:flex;animation:panein var(--sp-def-d) var(--sp-def) both}
+@keyframes panein{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+/* ============ Files ============ */
+.fileswrap{flex:1;display:flex;min-height:0;padding:12px;gap:12px}
+.ftree{width:300px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--surf-cont);border:1px solid var(--outline-var);border-radius:var(--sh-l);overflow:hidden}
+#canvas[data-size="compact"] .ftree{width:100%}
+.fbar{flex:none;display:flex;align-items:center;gap:2px;padding:8px 10px;border-bottom:1px solid var(--outline-var)}
+.fbar .htitle{margin-left:6px;font-size:12.5px;font-weight:700}
+.ftree-list{flex:1;overflow:auto;padding:6px}
+.trow{width:100%;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--sh-full);font-size:12.5px;text-align:left;white-space:nowrap}
+.trow:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+.trow.sel{background:var(--prim-cont);color:var(--on-prim-cont);font-weight:700}
+.trow .ic{width:16px;height:16px;flex:none;color:var(--on-surface-var)}
+.trow.sel .ic{color:var(--on-prim-cont)}
+.trow .chev{width:14px;height:14px;transition:transform var(--sp-fast-d) var(--sp-fast)}
+.kgroup .kids{padding-left:18px;display:none}
+.kgroup.open .kids{display:block}
+.kgroup.open>.trow .chev{transform:rotate(90deg)}
+.editor{flex:1;min-width:0;display:none;flex-direction:column;background:var(--surf-low);border:1px solid var(--outline-var);border-radius:var(--sh-l);overflow:hidden}
+#canvas[data-files="editor"] .ftree{display:none}
+#canvas[data-files="editor"] .editor{display:flex}
+.ed-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--outline-var)}
+.ed-file{font-size:12.5px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dirty{width:8px;height:8px;border-radius:99px;background:var(--secondary);flex:none}
+.ed-code{flex:1;overflow:auto;padding:12px 14px 24px;font-family:var(--font-mono);font-size:12px;line-height:1.75;white-space:pre;color:var(--on-surface)}
+.ed-code .ln{color:var(--on-surface-var);user-select:none;margin-right:14px}
+.ed-code .k{color:var(--secondary);font-weight:700}
+.ed-code .s{color:var(--tertiary)}
+.ed-code .c{color:var(--on-surface-var);font-style:italic}
+.ed-foot{flex:none;display:flex;align-items:center;gap:12px;padding:6px 14px;border-top:1px solid var(--outline-var);font-size:12px;color:var(--on-surface-var)}
+.ed-back{display:none}
+#canvas[data-size="compact"] .ed-back{display:grid}
+/* ============ Git 四视图 ============ */
+.gitwrap{flex:1;display:flex;flex-direction:column;min-height:0;padding:12px;gap:8px}
+.git-bar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.branch-chip{height:34px;padding:0 12px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-cont);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px;max-width:220px}
+.branch-chip .ic{width:15px;height:15px;color:var(--on-surface-var)}
+.gbtn{width:34px;height:34px;border-radius:var(--sh-full);display:grid;place-items:center;color:var(--on-surface-var);border:1px solid transparent;transition:background-color var(--ef-fast-d) var(--ef-fast)}
+.gbtn:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+.bgroup{display:inline-flex;border:1px solid var(--outline);border-radius:var(--sh-full);overflow:hidden;background:var(--surf-low);flex:none;margin-left:auto}
+.bgroup button{flex:1 1 0;height:34px;font-size:12px;font-weight:700;color:var(--on-surface-var);display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:0 12px;transition:flex-grow var(--sp-fast-d) var(--sp-fast),background-color var(--ef-def-d) var(--ef-def),color var(--ef-fast-d) var(--ef-fast)}
+.bgroup button+button{border-left:1px solid var(--outline)}
+.bgroup button:active{flex-grow:1.35}
+.bgroup button.on{background:var(--prim-cont);color:var(--on-prim-cont)}
+.git-main{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surf-low);border:1px solid var(--outline-var);border-radius:var(--sh-l);overflow:hidden}
+.git-scroll{flex:1;overflow:auto;padding:10px 12px 20px}
+.sec-label{font-size:12px;font-weight:700;letter-spacing:.8px;color:var(--on-surface-var);padding:12px 2px 4px;text-transform:uppercase}
+.chg{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--sh-full);font-size:12.5px;text-align:left;white-space:nowrap;overflow:hidden}
+.chg:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+.chg.sel{background:var(--prim-cont);color:var(--on-prim-cont)}
+.chg .st{width:20px;height:20px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;background:var(--surf-high);color:var(--on-surface-var)}
+.chg .st.m{background:color-mix(in srgb,var(--secondary) 22%,transparent);color:var(--on-sec-cont)}
+.chg .st.a{background:var(--tert-cont);color:var(--on-tert-cont)}
+.chg .st.d{background:var(--err-cont);color:var(--on-err-cont)}
+.chg .st.u{background:var(--surf-high);color:var(--on-surface-var)}
+.chg .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chg .nums{font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var);flex:none}
+.commit-box{flex:none;border-top:1px solid var(--outline-var);padding:10px 12px;display:none;flex-direction:column;gap:8px}
+.commit-box.show{display:flex}
+.commit-box textarea{width:100%;min-height:54px;border:1px solid var(--outline-var);border-radius:var(--sh-m);background:var(--surf-cont);padding:8px 12px;font-size:13px;resize:none;outline:none}
+.commit-foot{display:flex;align-items:center;gap:8px}
+.commit-foot .cnt2{color:var(--on-surface-var);font-size:12px}
+.ai-commit{height:32px;padding:0 12px;border-radius:var(--sh-full);border:1px dashed var(--outline);font-size:12px;font-weight:600;color:var(--on-surface-var);display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.commit-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--sh-m);font-size:12.5px}
+.commit-row .hash{font-family:var(--font-mono);font-size:12px;color:var(--primary);font-weight:700}
+.graph{display:flex;align-items:center;gap:0;padding:4px 6px}
+.graph .gl{width:2px;height:22px;background:var(--outline);position:relative}
+.graph .gd{width:9px;height:9px;border-radius:99px;background:var(--primary);border:2px solid var(--surface)}
+.wt-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--sh-m);background:var(--surf-cont);margin-bottom:6px}
+.wt-row .ic-l{width:34px;height:34px;border-radius:12px;background:var(--surf-high);display:grid;place-items:center;color:var(--on-surface-var);flex:none}
+.wt-name{font-size:13px;font-weight:700}
+.wt-path{font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var)}
+.wt-badge{font-size:12px;font-weight:700;border-radius:var(--sh-full);padding:1px 8px;background:var(--prim-cont);color:var(--on-prim-cont);flex:none}
+.wt-badge.main{background:var(--tert-cont);color:var(--on-tert-cont)}
+.wt-badge.lock{background:var(--surf-high);color:var(--on-surface-var)}
+.wt-acts{margin-left:auto;display:flex;gap:4px}
+/* ============ 菜单（anchor 模式） ============ */
+.menu{position:absolute;min-width:240px;background:var(--surf-low);border:1px solid var(--outline-var);border-radius:var(--sh-m);box-shadow:var(--elev-2);padding:8px 0;z-index:90;display:none;transform-origin:top left}
+.menu.open{display:block;animation:menuin 240ms var(--sp-fast) both}
+@keyframes menuin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.mi{width:100%;display:flex;align-items:center;gap:12px;padding:9px 14px;font-size:13.5px;text-align:left;min-height:42px}
+.mi:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+.mi .ic{width:19px;height:19px;color:var(--on-surface-var);flex:none}
+.mi .mi-t{flex:1;min-width:0}
+.mi .mi-sub{display:block;font-size:12px;color:var(--on-surface-var);margin-top:1px;font-weight:400}
+.mi .ck{color:var(--primary);width:18px;height:18px;visibility:hidden;flex:none}
+.mi.sel .ck{visibility:visible}
+.mi.sel .mi-t{font-weight:700;color:var(--primary)}
+.mi.danger,.mi.danger .ic{color:var(--error)}
+.menu-sep{height:1px;background:var(--outline-var);margin:6px 0}
+.anchor{position:relative}
+/* ============ 对话框 ============ */
+.dialog-layer{position:absolute;inset:0;z-index:150;display:none;align-items:center;justify-content:center;padding:20px}
+.dialog-layer.open{display:flex}
+.dlg-scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--on-surface) 30%,transparent)}
+.dlg{position:relative;background:var(--surf-low);border-radius:var(--sh-xl);box-shadow:var(--elev-3);width:min(440px,100%);padding:24px;animation:dlgin var(--sp-def-d) var(--sp-def) both;max-height:100%;overflow:auto}
+@keyframes dlgin{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+.dlg h3{font-size:18px;font-weight:700;margin-bottom:6px}
+.dlg .dlg-body{font-size:13.5px;color:var(--on-surface-var);line-height:1.6}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.tfield{width:100%;height:40px;border:1px solid var(--outline-var);border-radius:var(--sh-m);background:var(--surf-cont);padding:0 12px;font-size:13px;outline:none}
+.tfield:focus{border-color:var(--primary)}
+/* ============ 按钮 ============ */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 22px;border-radius:var(--sh-full);font-size:14px;font-weight:700;overflow:hidden;white-space:nowrap;transition:background-color var(--ef-fast-d) var(--ef-fast),color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast),border-radius var(--sp-fast-d) var(--sp-fast),box-shadow var(--ef-fast-d) var(--ef-fast)}
+.btn:active{border-radius:var(--sh-m)!important;transform:scale(.94)}
+.btn .ic{width:18px;height:18px}
+.btn-filled{background:var(--primary);color:var(--on-primary)}
+.btn-tonal{background:var(--sec-cont);color:var(--on-sec-cont)}
+.btn-outlined{border:1px solid var(--outline);color:var(--primary)}
+.btn-text{color:var(--primary);padding:0 12px}
+.btn-err{background:var(--err-cont);color:var(--on-err-cont)}
+.btn.sm{height:34px;padding:0 16px;font-size:13px}
+.btn:disabled{opacity:.38;cursor:default;pointer-events:none}
+/* ============ Project Stats + 看板横幅/加载族（C27 复用） ============ */
+.set-sec{font-size:12px;font-weight:700;letter-spacing:.8px;color:var(--on-surface-var);text-transform:uppercase;padding:14px 0 6px}
+.statswrap{flex:1;overflow:auto;padding:16px 18px 28px}
+.stats-grid{display:flex;gap:12px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:150px;background:var(--surf-cont);border:1px solid var(--outline-var);border-radius:var(--sh-l);padding:16px}
+.stat-card .sv{font-size:28px;font-weight:700;margin-top:4px}
+.stat-card .sl{font-size:12px;color:var(--on-surface-var);font-weight:600}
+.hbar-row{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:12px}
+.hbar-row .hn{width:64px;font-weight:600;color:var(--on-surface-var)}
+.hbar-row .hbar{flex:1;height:12px;border-radius:var(--sh-full);background:var(--surf-high);overflow:hidden}
+.hbar-row .hfill{height:100%;border-radius:var(--sh-full);background:var(--na)}
+.hbar-row .hv{width:44px;text-align:right;font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var)}
+.list-row{display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:12.5px;border-bottom:1px solid var(--outline-var)}
+.list-row .ic{width:16px;height:16px;color:var(--on-surface-var)}
+.list-row .lr-main{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-row .lr-sub{font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var);flex:none}
+.gh-banner{display:none;align-items:center;gap:10px;border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);background:var(--warn-cont);color:var(--on-warn-cont);border-radius:var(--sh-m);padding:10px 14px;font-size:12.5px;font-weight:600}
+.gh-banner.show{display:flex}
+.gh-loadbar{display:none;align-items:center;gap:10px;padding:4px 2px}
+.gh-loadbar.show{display:flex}
+.wave-svg{display:block}
+.wave-path{fill:none;stroke:var(--na);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:60 200;animation:waveline 1.6s linear infinite}
+@keyframes waveline{to{stroke-dashoffset:-260}}
+/* ============ 空态族（C24 先例，C19 搜索无匹配复用） ============ */
+.empty{flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:24px;color:var(--on-surface-var);animation:fmin var(--sp-slow-d) var(--sp-slow) both}
+.empty .e-ic{width:60px;height:60px;border-radius:20px;background:color-mix(in srgb,var(--primary) 12%,var(--surface));color:var(--primary);display:grid;place-items:center;margin-bottom:8px;box-shadow:var(--elev-1)}
+.empty .e-ic .ic{width:28px;height:28px}
+.empty .e-t{font-size:18px;font-weight:700;letter-spacing:-.2px;color:var(--on-surface)}
+.empty .e-d{font-size:13.5px;line-height:1.6;max-width:380px}
+@keyframes fmin{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+/* reduced motion 全量降级 */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* 真窄屏（手机直接打开设计稿） */
+@media (max-width:480px){#stage{padding:0}#canvas{--frame-r:0px;border:none;border-radius:0;width:100%}#toolbar{padding:6px 16px}.tb-desc{display:none}.cv-top{padding:8px 12px}#l1Body{padding:12px 16px 24px}}
+</style>
+<style id="sup">
+/* ============================================================
+   X1-412 第二批补稿草案（工具面）：C19 C20 C26 C27（7 个建议状态）
+   状态：§5.2 草案，呈用户评审（2026-12-05 起草）。
+   确认后按 sup-01 同款流程整合（CSS 追加补稿件状态区 → 标记追加 #canvas →
+   SUPS 表追加 → #tbNav 追加 → data-note 追加），再走 design:extract。
+   规则：
+   1. 补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   2. 令牌与组件族全部复用 SSOT / sup-01 既有切片（.fbar/.trow/.kgroup/.ed-head/
+      .menu/.mi/.dlg/.dlg-actions/.tfield/.btn/.gh-banner/.gh-loadbar/.stat-card/
+      .empty/.tool-node），不发明新样式族；增量成员均为既有族的scoped 变体；
+   3. 本段零稿架 chrome 选择器、零硬编码色值，
+      全部声明字号 ≥ 12px，可直接经 extract.mjs 校验并入切片。
+   ============================================================ */
+[data-sup] .sup{display:none}
+
+/* ---------- C19 · .fbar 工具行（上传/新建/刷新/收起 + 视图模式三键；挂 .fbar 标题行之后） ---------- */
+.sup-fbar-tools{margin-left:auto;display:none;align-items:center;gap:2px}
+.sup-fbar-tools .sep{width:1px;height:18px;background:var(--outline-var);margin:0 4px;flex:none}
+#canvas[data-sup="c19-editor-views"] .sup-fbar-tools,
+#canvas[data-sup="c19-editor-search"] .sup-fbar-tools,
+#canvas[data-sup="c19-editor-menu"] .sup-fbar-tools{display:inline-flex}
+#canvas[data-sup="c19-editor-views"] .fbar,
+#canvas[data-sup="c19-editor-search"] .fbar,
+#canvas[data-sup="c19-editor-menu"] .fbar{flex-wrap:wrap;gap:4px}
+/* 视图模式三键 = .icon-btn.small 族 + .on 态（ppill.on 同款着色语汇） */
+#canvas[data-sup="c19-editor-views"] .vm-btn.on,
+#canvas[data-sup="c19-editor-search"] .vm-btn.on,
+#canvas[data-sup="c19-editor-menu"] .vm-btn.on{background:var(--prim-cont);color:var(--on-prim-cont)}
+
+/* ---------- C19 · 搜索行（.fbar 之下第二行；同 FileTreeHeader 两行结构） ---------- */
+.sup-fbar-search{flex:none;display:none;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--outline-var);color:var(--on-surface-var)}
+.sup-fbar-search input{flex:1;min-width:0;height:30px;border:none;background:transparent;outline:none;font-size:12.5px;color:var(--on-surface)}
+.sup-fbar-search input::placeholder{color:var(--on-surface-var);opacity:1}
+#canvas[data-sup="c19-editor-search"] .sup-fbar-search{display:flex}
+
+/* ---------- C19 · 三种视图模式（行布局切换；选中/展开共享，同 FileTreeNode「只换行布局」口径） ---------- */
+.ft-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden}
+.ft-meta{display:none;font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var);white-space:nowrap}
+.trow.sel .ft-meta{color:var(--on-prim-cont)}
+/* simple：仅图标 + 名称（锚点 simple 分支） */
+#canvas[data-files-view="simple"] .ft-meta,
+#canvas[data-files-view="simple"] .sup-ft-head{display:none}
+/* compact：名称左 + 尺寸/权限靠右，时间收起（锚点 compact 分支） */
+#canvas[data-files-view="compact"] .sup-ft-head{display:none}
+#canvas[data-files-view="compact"] .ft-meta{display:inline-flex;gap:10px}
+#canvas[data-files-view="compact"] .ft-time{display:none}
+/* detailed：列头（名称/大小/修改时间/权限，同 FileTreeDetailedColumns 四列）+ 行网格 */
+.sup-ft-head{display:none;grid-template-columns:minmax(0,1fr) 56px 72px 78px;gap:8px;padding:6px 10px;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--on-surface-var);border-bottom:1px solid var(--outline-var)}
+#canvas[data-files-view="detailed"] .sup-ft-head{display:grid}
+#canvas[data-files-view="detailed"] .trow{display:grid;grid-template-columns:minmax(0,1fr) 56px 72px 78px;gap:8px;border-radius:var(--sh-xs)}
+#canvas[data-files-view="detailed"] .ft-meta{display:contents}
+#canvas[data-files-view="detailed"] .ft-size{grid-column:2}
+#canvas[data-files-view="detailed"] .ft-time{grid-column:3}
+#canvas[data-files-view="detailed"] .ft-perm{grid-column:4}
+/* compact 394px 下 detailed 降级：收「修改时间」列（Q4） */
+#canvas[data-size="compact"][data-files-view="detailed"] .sup-ft-head,
+#canvas[data-size="compact"][data-files-view="detailed"] .trow{grid-template-columns:minmax(0,1fr) 56px 78px}
+#canvas[data-size="compact"][data-files-view="detailed"] .ft-time{display:none}
+#canvas[data-size="compact"][data-files-view="detailed"] .ft-perm{grid-column:auto}
+
+/* ---------- C19 · expanded 档编辑器停靠（补稿增量：SSOT 现状编辑器仅 compact 交换可见，见 Q1） ---------- */
+#canvas[data-size="expanded"][data-sup="c19-editor-views"] .editor,
+#canvas[data-size="expanded"][data-sup="c19-editor-search"] .editor,
+#canvas[data-size="expanded"][data-sup="c19-editor-menu"] .editor{display:flex}
+
+/* ---------- C19 · 搜索过滤（JS 加 .ft-hide；空态复用 .empty 族） ---------- */
+#pane-files .ft-hide{display:none!important}
+.sup-ft-none{display:none}
+/* 搜索过滤时列头随结果隐藏（过滤态下列头语义不成立，与锚点 filteredFiles.length>0 判定一致） */
+#canvas[data-sup="c19-editor-search"][data-ft-filtered="1"] .sup-ft-head{display:none}
+
+/* ---------- C19 · 右键菜单（.menu/.mi 族；文件/目录两变体由 JS 按行型填充） ---------- */
+#canvas[data-sup="c19-editor-menu"] .fileswrap{position:relative}
+#canvas[data-sup="c19-editor-menu"] #ftMenu:not([data-closed]){display:block}
+
+/* ---------- C20 · 删除分支确认（#dlgConfirm 外壳；背后分支视图为动作来源上下文） ---------- */
+#canvas[data-sup="c20-git-confirm"] #dlgConfirm:not([data-closed]){display:flex}
+#canvas[data-sup="c20-git-confirm"] #gview-changes,
+#canvas[data-sup="c20-git-confirm"] #gview-history,
+#canvas[data-sup="c20-git-confirm"] #gview-worktrees{display:none}
+#canvas[data-sup="c20-git-confirm"] #gview-branches{display:block!important}
+#canvas[data-sup="c20-git-confirm"] #commitBox{display:none!important}
+#canvas[data-sup="c20-git-confirm"] #gviews [data-gview="changes"]{background:transparent;color:var(--on-surface-var)}
+#canvas[data-sup="c20-git-confirm"] #gviews [data-gview="branches"]{background:var(--prim-cont);color:var(--on-prim-cont)}
+
+/* ---------- C20 · 新建分支（#dlgNewBranch；背后分支菜单为入口上下文） ---------- */
+#canvas[data-sup="c20-git-newbranch"] #dlgNewBranch:not([data-closed]){display:flex}
+#canvas[data-sup="c20-git-newbranch"] #branchMenu:not([data-closed]){display:block;animation:menuin 240ms var(--sp-fast) both}
+#canvas[data-sup="c20-git-newbranch"] #branchChip{border-color:color-mix(in srgb,var(--primary) 42%,var(--outline-var))}
+#dlgNewBranch .tfield::placeholder{color:var(--on-surface-var);opacity:1}
+
+/* ---------- C26 · 第二个插件页签示例节点（.tool-node.dashed 泛化；c01-cli 同款放出规则） ---------- */
+#canvas[data-sup="c26-plugin-node"] #l1Tools .tool-node.sup{display:flex}
+
+/* ---------- C27 · 数据来源横幅（.gh-banner 盒族 neutral 变体，见 Q12） ---------- */
+.sup-src-banner{display:none;align-items:center;gap:10px;border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);border-radius:var(--sh-m);padding:10px 14px;font-size:12.5px;font-weight:600;line-height:1.6}
+.sup-src-banner .ic{width:16px;height:16px;flex:none;color:var(--primary)}
+#canvas[data-sup="c27-stats-source"] .sup-src-banner{display:flex}
+/* C27 · 加载 / 兜底对照块（草案说明性增量） */
+.sup-states-demo{display:none;flex-direction:column;gap:8px;margin-top:4px}
+#canvas[data-sup="c27-stats-source"] .sup-states-demo{display:flex}
+.sup-states-demo .gh-loadbar.show{display:flex;align-self:flex-start}
+.sup-fallback-grid{margin-top:2px}
+.sup-fallback-grid .stat-card .sv{color:var(--on-surface-var)}
+.sup-empty-line{font-size:12.5px;line-height:1.6;color:var(--on-surface-var);padding:6px 2px;border-bottom:1px solid var(--outline-var)}
+
+/* ---------- C19/C20/C26/C27 · 三档自适应补强 ---------- */
+#canvas[data-size="compact"] .sup-src-banner{align-items:flex-start;flex-wrap:wrap}
+#canvas[data-size="compact"] .dlg{width:calc(100% - 28px)}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true"><defs>
+<symbol id="i-logo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="5"/><polyline points="8 9 11 12 8 15"/><line x1="13" y1="15" x2="17" y2="15"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+<symbol id="i-chev-l" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="9.5" r="1.1"/><circle cx="15.5" cy="9.5" r="1.1"/><circle cx="9.5" cy="15" r="1.1"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r=".5"/></symbol>
+<symbol id="i-claude" viewBox="0 0 24 24"><path d="M12 3l1.7 5.4L19 6.6l-3.4 4.2 4.9 2.2-5.2 1.2L17 19l-5-2.9L7 19l1.7-4.8-5.2-1.2 4.9-2.2L5 6.6l5.3 1.8z"/></symbol>
+<symbol id="i-zcode" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 8h6l-6 8h6"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+<symbol id="i-sqterm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><polyline points="7 9 10 12 7 15"/><line x1="12" y1="15" x2="16" y2="15"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol>
+<symbol id="i-branch" viewBox="0 0 24 24"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></symbol>
+<symbol id="i-stats" viewBox="0 0 24 24"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="10"/></symbol>
+<symbol id="i-vdots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></symbol>
+<symbol id="i-hdots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+<symbol id="i-fork" viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 9v1a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V9"/><line x1="12" y1="14" x2="12" y2="15"/></symbol>
+<symbol id="i-delete" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+<symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="13"/><circle cx="12" cy="16" r=".5"/></symbol>
+<symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="8 12.5 11 15.5 16 9.5"/></symbol>
+<symbol id="i-loader" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-9 9"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66L9.4 17.4a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+<symbol id="i-token" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"/></symbol>
+<symbol id="i-slash" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="14.5" y1="7" x2="9.5" y2="17"/></symbol>
+<symbol id="i-clear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5"/><path d="M11 12 21 2M17 6l3 3M14 9l2 2"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M2 19V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v2"/><path d="M2 19l3.5-8h17L19 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+<symbol id="i-checklist" viewBox="0 0 24 24"><polyline points="4 6 6 8 10 4"/><line x1="14" y1="6" x2="21" y2="6"/><polyline points="4 13 6 15 10 11"/><line x1="14" y1="13" x2="21" y2="13"/><line x1="4" y1="19" x2="21" y2="19"/></symbol>
+<symbol id="i-commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="2" y1="12" x2="8" y2="12"/><line x1="16" y1="12" x2="22" y2="12"/></symbol>
+<symbol id="i-tree" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 7.5v9M8.5 5H14a4 4 0 0 1 4 4.5V9.5"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15 9 22 9.3 16.6 14 18.5 21.5 12 17.3 5.5 21.5 7.4 14 2 9.3 9 9"/></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></symbol>
+<symbol id="i-pull" viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 21h16"/></symbol>
+<symbol id="i-push" viewBox="0 0 24 24"><path d="M12 21V9"/><polyline points="7 14 12 9 17 14"/><path d="M4 3h16"/></symbol>
+<symbol id="i-fetch" viewBox="0 0 24 24"><path d="M12 3v10"/><polyline points="8 9 12 13 16 9"/><path d="M4 17h4M20 17h-4M4 21h16"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><polyline points="3 12 6 12 9 4 13 20 16 12 21 12"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><line x1="11" y1="18" x2="13" y2="18"/></symbol>
+<symbol id="i-tablet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="10" y1="17.5" x2="14" y2="17.5"/></symbol>
+<symbol id="i-desktop" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2.5"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM19 19h2v2h-2z"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/></symbol>
+<symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="i-wifi-off" viewBox="0 0 24 24"><line x1="2" y1="2" x2="22" y2="22"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 3-2M19 12.5a10 10 0 0 0-4.5-2.3M2 8.8a15 15 0 0 1 5-3M22 8.8a15 15 0 0 0-8-3.7"/><circle cx="12" cy="20" r=".8"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></symbol>
+<symbol id="i-bubble" viewBox="0 0 24 24"><circle cx="9.5" cy="9.5" r="5.5"/><circle cx="15.5" cy="15.5" r="4"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 21 8 12 13 3 8z"/><polyline points="4.5 12.5 12 16.5 19.5 12.5"/><polyline points="4.5 17 12 21 19.5 17"/></symbol>
+<symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9"/><polyline points="7 14 12 9 17 14"/><path d="M4 5h16"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+<!-- 补稿件 design-X1-412-sup-01 的 defs 增量（SSOT sprite 之外），逐字原样 -->
+<symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><line x1="10" y1="13" x2="14" y2="13"/></symbol>
+<!-- 本草案 defs 增量（i-archive 先例，Q2 请裁）：C19 视图模式 simple / detailed 两键 -->
+<symbol id="i-rows" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3.5" y1="6" x2="3.5" y2="6"/><line x1="3.5" y1="12" x2="3.5" y2="12"/><line x1="3.5" y1="18" x2="3.5" y2="18"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="10" y1="10" x2="10" y2="19"/></symbol>
+</defs></svg>
+<div id="app">
+<header id="toolbar" data-full-bleed>
+  <div class="tb-brand">
+    <div class="tb-badge">草案</div>
+    <div>
+      <div class="tb-name" title="X1-412 第二批补稿草案（工具面）· C19/C20/C26/C27（4 项，7 个状态）">X1-412 第二批补稿草案（工具面）· C19/C20/C26/C27</div>
+      <div class="tb-desc">§5.2 草案呈评审 · 未改动 sup-01 / 组件 / states · 确认后整合施工（任务 8b）</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <nav class="tb-nav" id="tbNav" aria-label="补稿草案状态切换">
+      <span class="tb-grp">C19</span>
+      <button class="tb-btn on" data-sup="c19-editor-views">视图模式三态</button>
+      <button class="tb-btn" data-sup="c19-editor-search">树搜索</button>
+      <button class="tb-btn" data-sup="c19-editor-menu">右键菜单</button>
+      <span class="tb-grp">C20</span>
+      <button class="tb-btn" data-sup="c20-git-confirm">删除分支确认</button>
+      <button class="tb-btn" data-sup="c20-git-newbranch">新建分支</button>
+      <span class="tb-grp">C26</span>
+      <button class="tb-btn" data-sup="c26-plugin-node">插件页签容器</button>
+      <span class="tb-grp">C27</span>
+      <button class="tb-btn" data-sup="c27-stats-source">Stats 数据源</button>
+    </nav>
+    <span class="tb-sep"></span>
+    <div id="sizebar" role="group" aria-label="视口档位">
+      <button data-size="expanded" class="on" title="1280">1280</button>
+      <button data-size="medium" title="760">760</button>
+      <button data-size="compact" title="412">412</button>
+    </div>
+    <span class="tb-sep"></span>
+    <button class="tb-theme-chip" id="tbTheme" title="循环主题：spring → sky → lime → lilac"><span class="tb-dot"></span><span id="tbThemeName">春绿</span><svg class="ic s16"><use href="#i-palette"/></svg></button>
+    <button class="tb-icon" id="tbNotes" title="查看设计说明、锚点对照、Q 项清单" aria-label="说明" aria-expanded="false"><svg class="ic"><use href="#i-info"/></svg></button>
+  </div>
+</header>
+
+<div id="stage">
+<div id="canvas" data-size="expanded" data-level="0" data-sup="c19-editor-views" data-files-view="detailed">
+
+  <!-- ============ L1 项目层（C26 的呈现面；工具格 sup 节点仅 c26-plugin-node 放出） ============ -->
+  <div id="l1" class="">
+    <div class="cv-top" data-full-bleed="">
+      <div class="trail">
+        <button class="trail-chip" data-trail="2" title="返回空间画布"><svg class="ic"><use href="#i-layers"></use></svg>画布</button>
+        <svg class="ic trail-sep"><use href="#i-chev-r"></use></svg>
+        <span class="trail-cur" id="l1ProjName" title="devanywhere-ui">devanywhere-ui</span>
+        <span class="hint-chip" style="margin-left:8px">点击会话节点进入 · 工具节点常驻此星座</span>
+      </div>
+      <span class="cv-spacer"></span>
+      <button class="icon-btn gearBtn" title="设置" aria-label="设置"><svg class="ic s20"><use href="#i-gear"></use></svg></button>
+    </div>
+    <div id="l1Body">
+      <div class="sess-col" id="l1Sess">
+        <div class="l1-col-t">会话节点 · 3</div>
+        <button class="big-node run" data-l1node="dui-1" style="--na:var(--a1)" title="修复 Chat 流式 Markdown 抖动"><span class="ring"></span><span class="bn-head"><span class="bn-ava"><svg class="ic s20"><use href="#i-claude"></use></svg></span><span style="flex:1;min-width:0"><span class="bn-t" title="修复 Chat 流式 Markdown 抖动">修复 Chat 流式 Markdown 抖动</span><span class="bn-sub" style="margin-top:4px"><span class="prov-chip">claude</span><span class="node-msgs">42 条</span><span class="unread-badge">3</span><span class="statuschip ok">运行中</span></span></span><span class="bn-open"><svg class="ic s14"><use href="#i-maximize"></use></svg>zoom 进入</span></span><span class="od-body">settled/pending 双段缓存 · Bash 基准待批</span></button>
+        <button class="big-node idle" data-l1node="dui-2" style="--na:var(--a2)" title="升级 Vite 到 7.0"><span class="ring"></span><span class="bn-head"><span class="bn-ava"><svg class="ic s20"><use href="#i-claude"></use></svg></span><span style="flex:1;min-width:0"><span class="bn-t" title="升级 Vite 到 7.0">升级 Vite 到 7.0</span><span class="bn-sub" style="margin-top:4px"><span class="prov-chip">claude</span><span class="node-msgs">18 条</span><span class="statuschip off">空闲</span></span></span><span class="bn-open"><svg class="ic s14"><use href="#i-maximize"></use></svg>zoom 进入</span></span><span class="od-body">依赖升级 · 待回归验证</span></button>
+        <button class="big-node attn" data-l1node="dui-3" style="--na:var(--a3)" title="重构 Quick Settings 抽屉"><span class="ring"></span><span class="bn-head"><span class="bn-ava"><svg class="ic s20"><use href="#i-zcode"></use></svg></span><span style="flex:1;min-width:0"><span class="bn-t" title="重构 Quick Settings 抽屉">重构 Quick Settings 抽屉</span><span class="bn-sub" style="margin-top:4px"><span class="prov-chip">zcode</span><span class="node-msgs">9 条</span><span class="unread-badge">2</span><span class="statuschip warn">需注意</span></span></span><span class="bn-open"><svg class="ic s14"><use href="#i-maximize"></use></svg>zoom 进入</span></span><span class="od-body">把手拖拽回归 · 需注意</span></button>
+      </div>
+      <div>
+        <div class="l1-col-t">工具节点 · 本项目</div>
+        <div class="tool-grid" id="l1Tools"><button class="tool-node" data-tool="term" style="--na:var(--a2)" title="Terminal"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-sqterm"></use></svg></span><span class="tn-t">Terminal</span><span class="tn-s">v2 · 2 个标签 · zsh/bash</span></button><button class="tool-node" data-tool="files" style="--na:var(--a5)" title="Files"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-folder"></use></svg></span><span class="tn-t">Files</span><span class="tn-s">树 + 编辑器 · 6 个改动文件</span></button><button class="tool-node" data-tool="git" style="--na:var(--a6)" title="Git"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-branch"></use></svg></span><span class="tn-t">Git</span><span class="tn-s">四视图 · feat/terminal-v2 ↑2↓1</span></button><button class="tool-node" data-tool="board" style="--na:var(--a3)" title="看板"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-board"></use></svg></span><span class="tn-t">看板</span><span class="tn-s">GitHub Issues · Open 5 · Closed 3</span></button><button class="tool-node dashed" data-tool="stats" style="--na:var(--a4)" title="Stats"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-stats"></use></svg></span><span class="tn-t">Stats</span><span class="tn-s">bundled 插件节点</span></button><button class="tool-node sup dashed" data-tool="plugin:docs" style="--na:var(--a1)" title="Docs（插件页签示例）"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-file"/></svg></span><span class="tn-t">Docs</span><span class="tn-s">插件页签示例 · plugin:docs</span></button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ L0 沉浸层（C19 / C20 / C27 的呈现面） ============ -->
+  <div id="l0" class="show">
+    <div class="cv-top l0-top" data-full-bleed="">
+      <div class="trail">
+        <button class="trail-chip" data-trail="2" title="返回空间画布"><svg class="ic"><use href="#i-layers"></use></svg>画布</button>
+        <svg class="ic trail-sep"><use href="#i-chev-r"></use></svg>
+        <button class="trail-chip" data-trail="1" id="trailProj" title="devanywhere-ui">devanywhere-ui</button>
+        <svg class="ic trail-sep"><use href="#i-chev-r"></use></svg>
+        <span class="trail-cur" id="l0Tool" title="Files">Files</span>
+      </div>
+      <span class="cv-spacer"></span>
+      <button class="icon-btn gearBtn" title="设置" aria-label="设置"><svg class="ic s20"><use href="#i-gear"></use></svg></button>
+    </div>
+    <div class="l0-panes">
+
+      <!-- ===== Files（sup-01 l0.files 段 + C19 增量） ===== -->
+      <section class="l0pane on" id="pane-files">
+        <div class="fileswrap">
+          <div class="ftree">
+            <div class="fbar"><svg class="ic s16" style="color:var(--on-surface-var)"><use href="#i-folder-open"></use></svg><span class="htitle">devanywhere-ui</span><span class="sup sup-fbar-tools" role="toolbar" aria-label="文件树工具">
+              <button class="icon-btn small" id="ftUpload" title="上传文件（单文件上限 10 MB）" aria-label="上传文件"><svg class="ic s16"><use href="#i-upload"></use></svg></button>
+              <button class="icon-btn small" id="ftNewFile" title="新建文件（Cmd+N）" aria-label="新建文件"><svg class="ic s16"><use href="#i-file"></use></svg></button>
+              <button class="icon-btn small" id="ftNewFolder" title="新建文件夹（Cmd+Shift+N）" aria-label="新建文件夹"><svg class="ic s16"><use href="#i-folder"></use></svg></button>
+              <button class="icon-btn small" id="ftRefresh" title="刷新" aria-label="刷新"><svg class="ic s16"><use href="#i-refresh"></use></svg></button>
+              <button class="icon-btn small" id="ftCollapse" title="全部收起" aria-label="全部收起"><svg class="ic s16"><use href="#i-down"></use></svg></button>
+              <span class="sep"></span>
+              <button class="icon-btn small vm-btn on" data-vm="simple" title="简单视图" aria-label="简单视图"><svg class="ic s16"><use href="#i-rows"></use></svg></button>
+              <button class="icon-btn small vm-btn" data-vm="compact" title="紧凑视图" aria-label="紧凑视图"><svg class="ic s16"><use href="#i-eye"></use></svg></button>
+              <button class="icon-btn small vm-btn" data-vm="detailed" title="详细视图" aria-label="详细视图"><svg class="ic s16"><use href="#i-table"></use></svg></button>
+            </span></div>
+            <div class="sup sup-fbar-search"><svg class="ic s16"><use href="#i-search"></use></svg><input id="ftSearch" placeholder="搜索文件…" aria-label="搜索文件" value="message"><button class="icon-btn small" id="ftSearchClear" title="清除搜索" aria-label="清除搜索" hidden><svg class="ic s14"><use href="#i-close"></use></svg></button></div>
+            <div class="ftree-list" id="ftreeList">
+              <div class="sup sup-ft-head" aria-hidden="true"><span>名称</span><span class="h-size">大小</span><span class="h-time">修改时间</span><span class="h-perm">权限</span></div>
+              <div class="kgroup open">
+                <button class="trow" data-kg=""><span class="ft-name"><svg class="ic chev"><use href="#i-chev-r"></use></svg><svg class="ic"><use href="#i-folder"></use></svg>src</span><span class="ft-meta"><span class="ft-time">2 小时前</span></span></button>
+                <div class="kids">
+                  <div class="kgroup open">
+                    <button class="trow" data-kg=""><span class="ft-name"><svg class="ic chev"><use href="#i-chev-r"></use></svg><svg class="ic"><use href="#i-folder"></use></svg>modules</span><span class="ft-meta"><span class="ft-time">3 小时前</span></span></button>
+                    <div class="kids">
+                      <div class="kgroup open">
+                        <button class="trow" data-kg=""><span class="ft-name"><svg class="ic chev"><use href="#i-chev-r"></use></svg><svg class="ic"><use href="#i-folder"></use></svg>chat</span><span class="ft-meta"><span class="ft-time">2 小时前</span></span></button>
+                        <div class="kids">
+                          <button class="trow sel" data-file="src/modules/chat/StreamingMarkdown.tsx" title="src/modules/chat/StreamingMarkdown.tsx"><span class="ft-name"><svg class="ic"><use href="#i-file"></use></svg>StreamingMarkdown.tsx</span><span class="ft-meta"><span class="ft-size">12.4 KB</span><span class="ft-time">2 小时前</span><span class="ft-perm">rw-r--r--</span></span></button>
+                          <button class="trow" data-file="src/modules/chat/MessageList.tsx" title="src/modules/chat/MessageList.tsx"><span class="ft-name"><svg class="ic"><use href="#i-file"></use></svg>MessageList.tsx</span><span class="ft-meta"><span class="ft-size">8.1 KB</span><span class="ft-time">5 小时前</span><span class="ft-perm">rw-r--r--</span></span></button>
+                          <div class="kgroup">
+                            <button class="trow" data-kg=""><span class="ft-name"><svg class="ic chev"><use href="#i-chev-r"></use></svg><svg class="ic"><use href="#i-folder"></use></svg>composer</span><span class="ft-meta"><span class="ft-time">2 小时前</span></span></button>
+                            <div class="kids"><button class="trow" data-file="src/modules/chat/composer/SteeredMessageCard.tsx" title="src/modules/chat/composer/SteeredMessageCard.tsx"><span class="ft-name"><svg class="ic"><use href="#i-file"></use></svg>SteeredMessageCard.tsx</span><span class="ft-meta"><span class="ft-size">6.7 KB</span><span class="ft-time">2 小时前</span><span class="ft-perm">rw-r--r--</span></span></button></div>
+                          </div>
+                        </div>
+                      </div>
+                      <button class="trow" data-file="src/modules/terminal/TerminalPanel.tsx" title="src/modules/terminal/TerminalPanel.tsx"><span class="ft-name"><svg class="ic"><use href="#i-file"></use></svg>TerminalPanel.tsx</span><span class="ft-meta"><span class="ft-size">21.0 KB</span><span class="ft-time">5 小时前</span><span class="ft-perm">rw-r--r--</span></span></button>
+                      <button class="trow" data-file="src/modules/github-board/GithubBoardPanel.tsx" title="src/modules/github-board/GithubBoardPanel.tsx"><span class="ft-name"><svg class="ic"><use href="#i-file"></use></svg>GithubBoardPanel.tsx</span><span class="ft-meta"><span class="ft-size">15.2 KB</span><span class="ft-time">3 天前</span><span class="ft-perm">rw-r--r--</span></span></button>
+                    </div>
+                  </div>
+                  <button class="trow" data-file="src/shared/types.ts" title="src/shared/types.ts"><span class="ft-name"><svg class="ic"><use href="#i-file"></use></svg>types.ts</span><span class="ft-meta"><span class="ft-size">64 KB</span><span class="ft-time">昨天</span><span class="ft-perm">rw-r--r--</span></span></button>
+                </div>
+              </div>
+              <button class="trow" data-file="server/index.ts" title="server/index.ts"><span class="ft-name"><svg class="ic"><use href="#i-file"></use></svg>server/index.ts</span><span class="ft-meta"><span class="ft-size">21 KB</span><span class="ft-time">5 小时前</span><span class="ft-perm">rw-r--r--</span></span></button>
+              <button class="trow" data-file="package.json" title="package.json"><span class="ft-name"><svg class="ic"><use href="#i-file"></use></svg>package.json</span><span class="ft-meta"><span class="ft-size">2.1 KB</span><span class="ft-time">刚刚</span><span class="ft-perm">rw-r--r--</span></span></button>
+              <div class="sup sup-ft-none empty" role="status">
+                <div class="e-ic"><svg class="ic"><use href="#i-search"/></svg></div>
+                <div class="e-t">没有匹配的文件</div>
+                <div class="e-d">换个关键词试试，或清除搜索查看完整文件树。</div>
+              </div>
+            </div>
+            <div class="menu sup sup-ftmenu" id="ftMenu" role="menu" aria-label="文件上下文菜单" style="min-width:200px;top:120px;left:150px" data-closed="1"></div>
+          </div>
+          <div class="editor">
+            <div class="ed-head"><button class="icon-btn small ed-back" id="edBack" aria-label="返回文件树"><svg class="ic s16"><use href="#i-back"></use></svg></button><svg class="ic s16" style="color:var(--on-surface-var)"><use href="#i-file"></use></svg><span class="ed-file" id="edFile" title="src/modules/chat/StreamingMarkdown.tsx">src/modules/chat/StreamingMarkdown.tsx</span><span class="dirty" title="有未保存改动"></span></div>
+            <div class="ed-code" id="edCode"><span class="ln">38</span><span class="k">export function</span> renderStream(container, message) {
+<span class="ln">39</span>  <span class="k">const</span> blocks = splitBlocks(message.fullText);
+<span class="ln">40</span>  <span class="k">const</span> closed = blocks.slice(0, -1);
+<span class="ln">41</span>  <span class="k">const</span> open = blocks.at(-1);
+<span class="ln">42</span>  <span class="c">// 已关闭块走 memo 缓存，仅重解析最后开放块</span>
+<span class="ln">43</span>  closed.forEach(commitBlock);
+<span class="ln">44</span>  <span class="k">if</span> (open) renderBlock(container, open);
+<span class="ln">45</span>}</div>
+            <div class="ed-foot"><span>TypeScript</span><span>UTF-8</span><span>Ln 38，Col 21</span><span style="margin-left:auto">空输入 = 演示样例文件</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Git（sup-01 l0.git 段 + C20 增量：弹窗挂 #canvas 层，见下方 dlg 区） ===== -->
+      <section class="l0pane" id="pane-git">
+        <div class="gitwrap">
+          <div class="git-bar">
+            <div class="anchor">
+              <button class="branch-chip" id="branchChip" aria-expanded="false" title="当前分支 feat/terminal-v2"><svg class="ic"><use href="#i-branch"></use></svg><span id="branchTxt">feat/terminal-v2</span><span class="mono t-label-s" style="color:var(--on-surface-var)">↑2↓1</span><svg class="ic s14"><use href="#i-down"></use></svg></button>
+              <div class="menu" id="branchMenu" style="min-width:260px;top:calc(100% + 8px)">
+                <button class="mi sel" data-branch="feat/terminal-v2"><svg class="ic"><use href="#i-branch"></use></svg><span class="mi-t">feat/terminal-v2<span class="mi-sub">↑2↓1 origin</span></span><svg class="ic ck"><use href="#i-check"></use></svg></button>
+                <button class="mi" data-branch="main"><svg class="ic"><use href="#i-branch"></use></svg><span class="mi-t">main<svg class="ic ck"><use href="#i-check"></use></svg></span></button>
+                <button class="mi" data-branch="feat/github-board"><svg class="ic"><use href="#i-branch"></use></svg><span class="mi-t">feat/github-board<svg class="ic ck"><use href="#i-check"></use></svg></span></button>
+                <div class="menu-sep"></div>
+                <button class="mi" data-act="newbranch"><svg class="ic"><use href="#i-add"></use></svg><span class="mi-t">新建分支…</span></button>
+                <button class="mi" data-act="worktrees"><svg class="ic"><use href="#i-tree"></use></svg><span class="mi-t">打开工作树视图</span></button>
+              </div>
+            </div>
+            <button class="gbtn" data-gop="fetch" title="从远程获取" aria-label="从远程获取"><svg class="ic s18"><use href="#i-fetch"></use></svg></button>
+            <button class="gbtn" data-gop="pull" title="拉取" aria-label="拉取"><svg class="ic s18"><use href="#i-pull"></use></svg></button>
+            <button class="gbtn" data-gop="push" title="推送" aria-label="推送"><svg class="ic s18"><use href="#i-push"></use></svg></button>
+            <button class="gbtn" data-gop="publish" title="发布分支" aria-label="发布分支"><svg class="ic s18"><use href="#i-upload"></use></svg></button>
+            <button class="gbtn" data-gop="refresh" title="刷新" aria-label="刷新"><svg class="ic s18"><use href="#i-refresh"></use></svg></button>
+            <div class="bgroup" id="gviews" role="group" aria-label="Git 视图">
+              <button class="on" data-gview="changes">更改</button>
+              <button data-gview="history">提交</button>
+              <button data-gview="branches">分支</button>
+              <button data-gview="worktrees">工作树</button>
+            </div>
+          </div>
+          <div class="git-main">
+            <div class="git-scroll" id="gview-changes">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div class="sec-label" style="padding-top:0">已暂存 · 1 个文件</div>
+                <button class="btn btn-text sm" style="height:28px" data-gop="unstage">全部取消暂存</button>
+              </div>
+              <button class="chg sel" data-chg="" title="src/modules/terminal/TerminalPanel.tsx"><span class="st m">M</span><span class="nm">src/modules/terminal/TerminalPanel.tsx</span><span class="nums">+38 −6</span></button>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+                <div class="sec-label" style="padding-top:0">更改 · 3 个文件</div>
+                <button class="btn btn-text sm" style="height:28px" data-gop="stage">全部暂存</button>
+              </div>
+              <button class="chg" data-chg="" title="src/modules/github-board/GithubBoardPanel.tsx"><span class="st a">A</span><span class="nm">src/modules/github-board/GithubBoardPanel.tsx</span></button>
+              <button class="chg" data-chg="" title="src/modules/chat/composer/SteeredMessageCard.tsx"><span class="st m">M</span><span class="nm">src/modules/chat/composer/SteeredMessageCard.tsx</span></button>
+              <button class="chg" data-chg="" title="scripts/e2e/machines.json"><span class="st u">U</span><span class="nm">scripts/e2e/machines.json</span><span class="nums">未跟踪</span></button>
+            </div>
+            <div class="git-scroll" id="gview-history" style="display:none">
+              <div class="commit-row"><span class="graph"><span class="gl"></span><span class="gd"></span></span><span class="hash">a3f21c7</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">fix: 流式渲染抖动（块级缓存）</span><span class="nums" style="margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var)">刚刚</span></div>
+              <div class="commit-row"><span class="graph"><span class="gl"></span><span class="gd"></span></span><span class="hash">8ce04d2</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">chore: 升级 Vite 依赖</span><span class="nums" style="margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var)">昨天</span></div>
+              <div class="commit-row"><span class="graph"><span class="gl"></span><span class="gd"></span></span><span class="hash">41c09ab</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">feat: GitHub Issues 看板 Phase 1</span><span class="nums" style="margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var)">3 天前</span></div>
+            </div>
+            <div class="git-scroll" id="gview-branches" style="display:none">
+              <div class="sec-label" style="padding-top:0">本地</div>
+              <div class="chg"><span class="st a">✓</span><span class="nm">feat/terminal-v2</span><span class="nums">当前 · ↑2↓1</span><span class="wt-acts"><button class="icon-btn small" data-gop="branchdel" title="删除分支" aria-label="删除分支"><svg class="ic s16"><use href="#i-delete"></use></svg></button></span></div>
+              <div class="chg"><span class="st u">·</span><span class="nm">main</span><span class="nums">落后 2</span><button class="btn btn-text sm" style="height:26px;margin-left:auto" data-gop="checkout">切换</button></div>
+              <div class="chg"><span class="st u">·</span><span class="nm">feat/github-board</span><button class="btn btn-text sm" style="height:26px;margin-left:auto" data-gop="checkout">切换</button></div>
+              <div class="sec-label">远程 · origin</div>
+              <div class="chg"><span class="st u">·</span><span class="nm">origin/main</span></div>
+              <div class="chg"><span class="st u">·</span><span class="nm">origin/feat/github-board</span></div>
+            </div>
+            <div class="git-scroll" id="gview-worktrees" style="display:none">
+              <div class="wt-row"><span class="ic-l"><svg class="ic s18"><use href="#i-folder"></use></svg></span><span style="flex:1;min-width:0"><span class="wt-name">main</span><span class="wt-path" style="display:block">…/devanywhere-ui</span></span><span class="wt-badge main">主工作树</span><span class="wt-badge">当前</span></div>
+              <div class="wt-row"><span class="ic-l"><svg class="ic s18"><use href="#i-branch"></use></svg></span><span style="flex:1;min-width:0"><span class="wt-name">feat/terminal-v2</span><span class="wt-path" style="display:block">…/worktrees/feat-terminal-v2</span></span><span class="wt-badge">当前</span><span class="wt-acts"><button class="btn btn-text sm" style="height:28px" data-gop="merge">合并</button><button class="icon-btn small" data-gop="wtdel" title="移除" aria-label="移除"><svg class="ic s16"><use href="#i-delete"></use></svg></button></span></div>
+              <div class="wt-row"><span class="ic-l"><svg class="ic s18"><use href="#i-lock"></use></svg></span><span style="flex:1;min-width:0"><span class="wt-name">docs-site</span><span class="wt-path" style="display:block">…/worktrees/docs-site</span></span><span class="wt-badge lock">已锁定</span><span class="wt-acts"><button class="btn btn-text sm" style="height:28px" data-gop="wtopen">打开</button><button class="btn btn-text sm" style="height:28px;opacity:.45" data-gop="merge">合并</button></span></div>
+              <button class="btn btn-tonal sm" id="btnWtNew" style="margin-top:8px"><svg class="ic s16"><use href="#i-add"></use></svg>新建 worktree</button>
+            </div>
+            <div class="commit-box show" id="commitBox">
+              <textarea placeholder="提交信息（Ctrl+Enter 提交）" name="commitMsg" aria-label="提交信息"></textarea>
+              <div class="commit-foot">
+                <span class="cnt2">已选择 4 个文件</span>
+                <button class="ai-commit" id="aiCommit"><svg class="ic s16"><use href="#i-sparkles"></use></svg>AI 生成提交信息</button>
+                <button class="btn btn-filled sm" id="btnCommit" disabled=""><svg class="ic s16"><use href="#i-commit"></use></svg>提交</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Project Stats（sup-01 l0.stats 段 + C27 增量） ===== -->
+      <section class="l0pane" id="pane-stats">
+        <div class="statswrap">
+          <div class="sup sup-src-banner" role="status"><svg class="ic"><use href="#i-info"></use></svg><span>数据来源：插件 rpc <b class="mono">/stats</b>（DEC-10）· <span class="mono">GET /api/plugins/project-stats/rpc/stats?path=&lt;项目路径&gt;</span> · 加载中显示下方波浪进度；失败或插件停用时三卡以「—」兜底并 console.warn</span></div>
+          <div class="t-title">Project Stats</div>
+          <div class="t-body-s" style="color:var(--on-surface-var);margin:2px 0 14px">bundled-plugins/project-stats · 画布上的插件节点 · 数值为示意</div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="sl">文件数</div><div class="sv">1,247</div></div>
+            <div class="stat-card"><div class="sl">代码行数</div><div class="sv">186,420</div></div>
+            <div class="stat-card"><div class="sl">总大小</div><div class="sv">42.6 MB</div></div>
+          </div>
+          <div class="set-sec">文件类型</div>
+          <div class="hbar-row"><span class="hn">TypeScript</span><span class="hbar"><span class="hfill" style="width:58%;background:var(--a1)"></span></span><span class="hv">58%</span></div>
+          <div class="hbar-row"><span class="hn">TSX</span><span class="hbar"><span class="hfill" style="width:22%;background:var(--a2)"></span></span><span class="hv">22%</span></div>
+          <div class="hbar-row"><span class="hn">CSS</span><span class="hbar"><span class="hfill" style="width:9%;background:var(--a4)"></span></span><span class="hv">9%</span></div>
+          <div class="hbar-row"><span class="hn">JSON</span><span class="hbar"><span class="hfill" style="width:6%;background:var(--a6)"></span></span><span class="hv">6%</span></div>
+          <div class="hbar-row"><span class="hn">其他</span><span class="hbar"><span class="hfill" style="width:5%;background:var(--a3)"></span></span><span class="hv">5%</span></div>
+          <div class="set-sec">最大文件</div>
+          <div class="list-row"><svg class="ic"><use href="#i-file"></use></svg><span class="lr-main" title="package-lock.json">package-lock.json</span><span class="lr-sub">962 KB</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-file"></use></svg><span class="lr-main" title="src/shared/types.ts">src/shared/types.ts</span><span class="lr-sub">64 KB</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-file"></use></svg><span class="lr-main" title="server/index.ts">server/index.ts</span><span class="lr-sub">21 KB</span></div>
+          <div class="set-sec">最近修改</div>
+          <div class="list-row"><svg class="ic"><use href="#i-edit"></use></svg><span class="lr-main" title="src/modules/chat/composer/SteeredMessageCard.tsx">src/modules/chat/composer/SteeredMessageCard.tsx</span><span class="lr-sub">2 小时前</span></div>
+          <div class="list-row"><svg class="ic"><use href="#i-edit"></use></svg><span class="lr-main" title="src/modules/terminal/TerminalPanel.tsx">src/modules/terminal/TerminalPanel.tsx</span><span class="lr-sub">5 小时前</span></div>
+          <div class="set-sec sup-states-demo-head">加载与兜底对照（草案说明）</div>
+          <div class="sup sup-states-demo">
+            <div class="gh-loadbar show" role="status" aria-label="加载中"><svg class="wave-svg" width="72" height="16" viewBox="0 0 72 16" aria-hidden="true"><path class="wave-path" style="stroke:var(--primary)" d="M2 8 q3.5 -4 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0"></path></svg><span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--on-surface-var)">加载中 · 正在读取项目统计（rpc /stats）…</span></div>
+            <div class="stats-grid sup-fallback-grid">
+              <div class="stat-card"><div class="sl">文件数</div><div class="sv">—</div></div>
+              <div class="stat-card"><div class="sl">代码行数</div><div class="sv">—</div></div>
+              <div class="stat-card"><div class="sl">总大小</div><div class="sv">—</div></div>
+            </div>
+            <div class="sup-empty-line">未选择项目（projectPath 为空）→ 静默空态：不发请求、不 warn，三卡保持「—」。</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ===== C20 · #dlgConfirm 外壳（一稿代表全部确认弹窗；内容 = GitSurface branchdel 请求真实形状；#canvas 层，sup-01 同位） ===== -->
+  <div class="dialog-layer" id="dlgConfirm">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg" role="alertdialog" aria-modal="true" aria-label="删除分支">
+      <h3 id="confirmTitle">删除分支</h3>
+      <div class="dlg-body">删除分支「feat/terminal-v2」？普通删除仅在分支已完全合并时才会成功。此操作无法撤销。</div>
+      <div class="dlg-actions"><button class="btn btn-text" data-dlg-close="">取消</button><button class="btn btn-err" id="confirmDelete"><svg class="ic s16"><use href="#i-delete"></use></svg>删除</button></div>
+    </div>
+  </div>
+
+  <!-- ===== C20 · #dlgNewBranch（NewBranchModal → .dlg 外观；Enter 创建 / Esc 取消） ===== -->
+  <div class="dialog-layer" id="dlgNewBranch">
+    <div class="dlg-scrim" data-dlg-close=""></div>
+    <div class="dlg" role="dialog" aria-modal="true" aria-label="创建新分支">
+      <h3>创建新分支</h3>
+      <div class="dlg-body" style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+        <label class="t-label-s" style="color:var(--on-surface-var)" for="nbName">分支名称</label>
+        <input class="tfield" id="nbName" value="" placeholder="feature/new-feature" aria-label="分支名称">
+        <div style="font-size:12px;color:var(--on-surface-var)">这将从当前分支（feat/terminal-v2）创建一个新分支 · Enter 创建 · Esc 取消</div>
+      </div>
+      <div class="dlg-actions"><button class="btn btn-text" data-dlg-close="">取消</button><button class="btn btn-filled" id="nbCreate" disabled><svg class="ic s16"><use href="#i-add"></use></svg>创建分支</button></div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ============ 说明面板（逐项 data-note：锚点对照 + 数据形状 + 粒度 + 对账通道预注 + Q 项） ============ -->
+<aside id="notesPanel" aria-label="说明">
+  <div class="np-head"><div class="tb-badge">草</div><h3>第二批补稿草案（工具面）· C19/C20/C26/C27</h3><button class="tb-icon" id="notesClose" aria-label="关闭说明"><svg class="ic"><use href="#i-close"/></svg></button></div>
+  <div class="np-body">
+    <div data-note="intro">
+      <h4>草案总览与状态粒度建议</h4>
+      <ul>
+        <li><b>本页定位</b>：§5.2 补稿通道起草件（只起草，不改 <code>sup-01</code> / 组件 / <code>states.ts</code>），覆盖第 6 期任务 8 工具面第二批 4 项：<b>C19 编辑器能力</b>、<b>C20 Git 操作确认弹窗</b>、<b>C26 插件页签通用容器</b>、<b>C27 Stats 数据源</b>。体例与 sup-02 草案（C30）及 p5 草案（C07–C11）同构。</li>
+        <li><b>零新样式族</b>：全部复用 SSOT 令牌与 sup-01 既有组件族（<code>.fbar/.trow/.kgroup/.ed-head/.editor</code>、<code>.menu/.mi</code>、<code>.dlg/.dlg-actions/.tfield</code>、<code>.btn</code>、<code>.gh-banner/.gh-loadbar/.stat-card</code>、<code>.empty</code>、<code>.tool-node.dashed</code>）；草案增量 symbol 仅 <code>i-rows</code>/<code>i-table</code> 两个（Q2），其余全部命中既有 sprite。</li>
+        <li><b>对账通道预注（未登记）</b>：批准并整合后走 <code>designUrl: SUP01_URL</code> + <code>openSup('&lt;id&gt;')</code> + <code>visibleOnly: true</code>；C19 三态建议 <code>root: '#pane-files'</code>，C20 两态建议 <code>root: '#pane-git'</code> + <code>#dlgConfirm/#dlgNewBranch .dlg</code>，C26 建议 <code>root: '#l1Tools'</code>，C27 建议 <code>root: '#pane-stats'</code>，同时兼容整画布 <code>#canvas</code>。</li>
+      </ul>
+      <table>
+        <thead><tr><th>项</th><th>建议状态 ID</th><th>SUPS 登记</th><th>覆盖范围</th></tr></thead>
+        <tbody>
+          <tr><td>C19</td><td><code>c19-editor-views</code></td><td><code>{level:0,pane:'pane-files'}</code></td><td>.fbar 工具行（上传/新建文件/新建文件夹/刷新/全部收起）+ 视图模式三键，树默认 detailed（点键实时切换 simple/compact/detailed）</td></tr>
+          <tr><td>C19</td><td><code>c19-editor-search</code></td><td><code>{level:0,pane:'pane-files'}</code></td><td>.fbar 下搜索行，预填「message」过滤树（2 处命中）；清空恢复，输「zzz」看无匹配空态</td></tr>
+          <tr><td>C19</td><td><code>c19-editor-menu</code></td><td><code>{level:0,pane:'pane-files'}</code></td><td>右键菜单默认在选中文件行展开（文件变体 4 项）；右键任意目录行可看目录变体 7 项（Q5）</td></tr>
+          <tr><td>C20</td><td><code>c20-git-confirm</code></td><td><code>{level:0,pane:'pane-git'}</code></td><td><code>#dlgConfirm</code> 外壳的删除分支确认（GitSurface branchdel 请求真实文案），背后分支视图为动作来源</td></tr>
+          <tr><td>C20</td><td><code>c20-git-newbranch</code></td><td><code>{level:0,pane:'pane-git'}</code></td><td><code>#dlgNewBranch</code>（NewBranchModal 迁 .dlg），背后分支菜单「新建分支…」为入口上下文</td></tr>
+          <tr><td>C26</td><td><code>c26-plugin-node</code></td><td><code>{level:1}</code>（Q10）</td><td>L1 工具格第二个虚线插件节点「Docs」（plugin:docs，a1），与 Stats 虚线节点并列演示 .tool-node.dashed 泛化</td></tr>
+          <tr><td>C27</td><td><code>c27-stats-source</code></td><td><code>{level:0,pane:'pane-stats'}</code></td><td>数据来源横幅（DEC-10 rpc /stats）+ 正常态 + 「加载中 / 三卡—兜底 / 无路径静默」对照块</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div data-note="questions">
+      <h4>Q 项清单（请逐条裁；批准后按既定取舍施工）</h4>
+      <ul>
+        <li><b>Q1 · C19</b>：expanded 档编辑器的呈现。SSOT 现状 = 编辑器只在 compact 交换（data-files="editor"）时可见，expanded 档隐藏。草案让三个 c19 状态在 expanded 档停靠显示（树 + 编辑器并排）。<b>建议并排</b>（锚点 EditorSidebar 桌面默认 docked；.ed-head 能力需要可视归宿），compact 交换保留。</li>
+        <li><b>Q2 · C19</b>：视图模式图标。草案新增 <code>i-rows</code>（simple）/ 复用 <code>i-eye</code>（compact）/ 新增 <code>i-table</code>（detailed）——有 sup-01 <code>i-archive</code> defs 增量先例。<b>建议新增两个</b>；否则近似复用 simple→i-checklist、detailed→i-board。</li>
+        <li><b>Q3 · C19</b>：.fbar 密度。标题行 = 项目名 + 5 动作钮 + 分隔 + 3 视图钮（300px 树宽下会折行）；搜索独立第二行（同锚点 FileTreeHeader 两行结构）。<b>建议维持两行 + 允许折行</b>；备选 = 动作收进「更多」菜单（加一次点击成本）。</li>
+        <li><b>Q4 · C19</b>：detailed 四列（名称/大小/修改时间/权限，同 FileTreeDetailedColumns）。compact 394px 藏不下四列，草案收「修改时间」列。<b>建议该降级</b>；备选 = compact 禁用 detailed。</li>
+        <li><b>Q5 · C19</b>：右键菜单三变体（文件 4 项 / 目录 7 项 / 空白区 4 项）。草案单状态默认文件变体，目录/空白变体经右键交互查看。<b>建议单状态</b>；若要对账目录变体可拆 <code>c19-editor-menu-dir</code>。</li>
+        <li><b>Q6 · C19</b>：弹出 / 展开布局、上传进度条、未保存守卫、Cmd+S 按计划「其余能力落在交互测试不画新稿」执行。<b>建议照计划不画</b>；如需画建议补 <code>c19-editor-popout</code>（浮窗布局）。</li>
+        <li><b>Q7 · C20</b>：一稿代表制。c20-git-confirm 用删除分支（GitSurface 真实请求，无 alternateConfirmation 字段）；ConfirmActionModal 的附加确认行（label/description/actionLabel）与 MergeWorktreeModal / RemoveWorktreeModal 的表单体（squash 开关、提交信息 textarea、合并后清理开关；未提交警告、同时删除分支 / 放弃更改开关）未画。<b>建议保持一稿 + 构建时同构迁移</b>；如需画建议补 <code>c20-git-worktree</code>。</li>
+        <li><b>Q8 · C20</b>：确认弹窗内的选项行（附加确认 / 同时删除分支等）构建时用 SSOT <code>.switch</code> 行还是保留锚点原生 checkbox。<b>建议 .switch</b>（外观迁移范围、行为不变，符合 DEC-13）。</li>
+        <li><b>Q9 · C26</b>：第二个插件节点画什么。bundled-plugins 目前只有 project-stats，草案用泛化示例「Docs」（plugin:docs，i-file，a1，虚线容器）。<b>建议泛化示例</b>，命名等真实插件出现后再替换。</li>
+        <li><b>Q10 · C26</b>：<code>c26-plugin-node</code> 的 SUPS 登记。草案按 sup-01 <code>{level:1}</code> 先例（c24-l1 / c18-l1）登记——工具节点在 L1 工具格；简报一句话口径是「工具面 level:0」。<b>建议 level:1</b>（忠实呈现面）；level:0 需另指一个 pane，与内容不符。</li>
+        <li><b>Q11 · C27</b>：状态粒度。草案按计划单状态（源横幅 + 正常态 + 加载/兜底对照同屏）。<b>建议单状态先行</b>；表面构建按加载/成功/兜底三态实现，如对账要分钉可后补 <code>c27-stats-loading</code> / <code>c27-stats-error</code>。</li>
+        <li><b>Q12 · C27</b>：源说明横幅样式。草案按 .gh-banner 盒族出 neutral 变体（信息语气，非 warn）。<b>建议 neutral 变体</b>；备选 = 直接复用 warn 色 .gh-banner。</li>
+        <li><b>Q13 · C27</b>：SSOT 副标题「数值为示意」在产品真实模式下的文案。草案保留原文（演示与对账同字，成本最低），说明职责交给横幅。<b>建议保留</b>；备选 = 产品模式改「实时 · 来自插件 rpc /stats」（对账需豁免或演示态保留原文）。</li>
+      </ul>
+    </div>
+
+    <div data-note="c19-editor-views">
+      <h4>C19 · 视图模式三态（<code>c19-editor-views</code>）</h4>
+      <ul>
+        <li><b>逻辑锚点</b>：<code>FileTreeHeader.tsx:30</code>（工具行 + 视图三键 simple/compact/detailed + 搜索行）、<code>FileTreeNode.tsx:118-227</code>（三态只换行布局、选中/展开共享）、<code>FileTreeDetailedColumns.tsx</code>（名称/大小/修改时间/权限四列头）。</li>
+        <li><b>数据形状对照</b>：锚点行数据 <code>{ name, type:'file'|'directory', path, size?, modified?, permissionsRwx?, children? }</code>——草案给每个文件行补 <code>.ft-size/.ft-time/.ft-perm</code> 三段示意值（types.ts 64 KB、server/index.ts 21 KB 与 l0.stats 的最大文件段同源），目录行只补 <code>.ft-time</code>（锚点 detailed 下目录显示修改时间、尺寸与权限留空）。草案画了锚点没有的：列头进 SSOT 树（sup-01 树无列头）——即本补稿要补的差。</li>
+        <li><b>视图语义</b>：simple = 图标+名称；compact = 名称左、尺寸+权限靠右（时间收起）；detailed = 四列网格。三键实时切换（<code>data-files-view</code> 挂 #canvas，与 <code>data-files</code> 同款手法）。</li>
+        <li><b>对账通道预注</b>：<code>openSup('c19-editor-views')</code> + <code>visibleOnly: true</code>，建议 <code>root: '#pane-files'</code>（三档）。</li>
+        <li><b>疑虑</b>：Q1（expanded 编辑器停靠）、Q2（图标）、Q3（密度）、Q4（compact 降级）。</li>
+      </ul>
+    </div>
+
+    <div data-note="c19-editor-search">
+      <h4>C19 · 树搜索（<code>c19-editor-search</code>）</h4>
+      <ul>
+        <li><b>逻辑锚点</b>：<code>FileTreeHeader.tsx:194-216</code>（搜索框 + 清除钮）、<code>FileTree.tsx:58</code> <code>useFileTreeSearch</code>（<code>{ searchQuery, filteredFiles }</code>）。</li>
+        <li><b>数据形状对照</b>：<code>searchQuery</code> 驱动 <code>filteredFiles</code>（不匹配行整行消失，含空子目录的组收起）。草案预填「message」→ 命中 MessageList.tsx / SteeredMessageCard.tsx 两行；清空恢复全树；输「zzz」出 <code>.empty</code> 族无匹配空态。锚点无「无匹配」空态画面——草案补画（FileTreeEmptyState.tsx 在代码里有、SSOT 没有，属 C19 范围的增量）。</li>
+        <li><b>取舍</b>：锚点是输入即搜（onChange 直滤）；C18 ⌘K 曾留过「输入即搜 vs 回车搜」的问题，此处草案沿用输入即搜。</li>
+        <li><b>对账通道预注</b>：<code>openSup('c19-editor-search')</code> + <code>visibleOnly: true</code>，建议 <code>root: '#pane-files'</code>（三档；对账期对输入值定格）。</li>
+      </ul>
+    </div>
+
+    <div data-note="c19-editor-menu">
+      <h4>C19 · 右键菜单（<code>c19-editor-menu</code>）</h4>
+      <ul>
+        <li><b>逻辑锚点</b>：<code>FileContextMenu.tsx:47</code>（三变体：file=rename/delete(danger)/copyPath/download；directory=newFile/newFolder/upload/rename/delete(danger)/copyPath/download；空白区=newFile/newFolder/upload/refresh）、<code>:33-45</code> 视口安全定位。</li>
+        <li><b>数据形状对照</b>：<code>ContextMenuAction = { key, label, icon?, onSelect?, isDanger?, shortcut?, showDividerBefore? }</code>——草案逐项对应 .menu/.mi 族（danger→<code>.mi.danger</code>，showDividerBefore→<code>.menu-sep</code>），锚点的 shortcut 字段当前无实值，草案不画假快捷键。</li>
+        <li><b>交互</b>：进状态即在选中文件行展开文件变体；右键任意行按行型重开（文件/目录两变体），Esc / 点外部关闭（同锚点三通道）。</li>
+        <li><b>对账通道预注</b>：<code>openSup('c19-editor-menu')</code> + <code>visibleOnly: true</code>，建议 <code>root: '#pane-files'</code>（三档；对账期对菜单位置定格）。</li>
+        <li><b>疑虑</b>：Q5（目录变体是否拆状态）。</li>
+      </ul>
+    </div>
+
+    <div data-note="c20-git-confirm">
+      <h4>C20 · 删除分支确认（<code>c20-git-confirm</code>，#dlgConfirm 外壳）</h4>
+      <ul>
+        <li><b>逻辑锚点</b>：<code>ConfirmActionModal.tsx:78</code> + <code>GitSurface.tsx:607-617</code> branchdel 请求（type=deleteBranch，message=zh-CN <code>git:branches.confirmDelete</code>，无 alternateConfirmation）；DEC-13：确认<b>行为</b>保留现状，只迁外观。</li>
+        <li><b>数据形状对照</b>：<code>ConfirmationRequest = { type, message, onConfirm, alternateConfirmation? }</code>——标题/动作钮文案取 <code>git:confirm.title.deleteBranch</code>「删除分支」/ <code>git:confirm.action.deleteBranch</code>「删除」，危险钮用 SSOT <code>.btn-err</code>；背后显示分支视图（动作来源行 data-gop=branchdel 在 feat/terminal-v2 行）。锚点的类型图标行（圆形 icon 底）在 #dlgConfirm 外壳里没有——按「外壳优先」不画（Q7 关联）。</li>
+        <li><b>一稿代表</b>：discard/delete/commit/pull/push/publish/revertLocalCommit/deleteBranch 八型同壳换文案；pull/push/publish 等非破坏型确认钮建议 <code>.btn-filled</code>（构建时按 type 分流）。</li>
+        <li><b>对账通道预注</b>：<code>openSup('c20-git-confirm')</code> + <code>visibleOnly: true</code>，建议 <code>root: '#dlgConfirm .dlg'</code>（同 ov.cost 口径）或 <code>#pane-git</code>。</li>
+        <li><b>疑虑</b>：Q7（merge/remove 表单体是否补状态）、Q8（选项行 switch vs checkbox）。</li>
+      </ul>
+    </div>
+
+    <div data-note="c20-git-newbranch">
+      <h4>C20 · 新建分支（<code>c20-git-newbranch</code>，#dlgNewBranch）</h4>
+      <ul>
+        <li><b>逻辑锚点</b>：<code>NewBranchModal.tsx:14</code>（props：currentBranch / isCreatingBranch / onCreateBranch；Enter 创建、Esc 取消、空名禁用）。</li>
+        <li><b>数据形状对照</b>：文案逐字取 zh-CN <code>git:newBranch.*</code>（标题「创建新分支」、label「分支名称」、<code>createdFrom</code>「这将从当前分支（feat/terminal-v2）创建一个新分支」、placeholder「feature/new-feature」、按钮「创建分支」/「正在创建...」）；外观 = <code>.dlg</code> + <code>.tfield</code> + <code>.dlg-actions</code>（同 #dlgWorktree 先例）。空名禁用态草案可实时演示（清空输入看钮变灰）。锚点的 isCreatingBranch 加载态（旋转钮文案「正在创建...」）为瞬时态，草案不定格、落交互测试。</li>
+        <li><b>入口上下文</b>：背后分支菜单展开、光标示意在「新建分支…」——对应 GitSurface onNewBranch 的真实入口（branch 菜单 data-act=newbranch）。</li>
+        <li><b>对账通道预注</b>：<code>openSup('c20-git-newbranch')</code> + <code>visibleOnly: true</code>，建议 <code>root: '#dlgNewBranch .dlg'</code> 或 <code>#pane-git</code>。</li>
+      </ul>
+    </div>
+
+    <div data-note="c26-plugin-node">
+      <h4>C26 · 插件页签通用容器（<code>c26-plugin-node</code>）</h4>
+      <ul>
+        <li><b>逻辑锚点</b>：<code>viewmodels.ts:192</code> <code>TOOL_META</code>（icon/accent/dashed 三件，现仅 stats dashed:true）、<code>ToolPanes.tsx</code>（pane 挂载总线）、<code>PluginTabContent.tsx:47</code>（插件宿主，pluginName 形如 <code>plugin:&lt;name&gt;</code>）；批 5 的 <code>src/m3x/tools/stats/</code> 是第一个插件节点的先例。</li>
+        <li><b>数据形状对照</b>：泛化 = <code>TOOL_META</code> 追加 <code>'plugin:docs': { icon:'i-file', accent:0, dashed:true }</code> 形状的条目（构建时；键名 plugin:* 前缀即泛化机制），渲染零改动——<code>.tool-node.dashed</code> 既有规则直接生效。草案节点 sub「插件页签示例 · plugin:docs」对应锚点 sub 的动态副标题槽位。</li>
+        <li><b>呈现面</b>：L1 工具格（与 sup-01 C01 的 CLI 节点同一宿主、同一放出规则 <code>#l1Tools .tool-node.sup</code>）；点按进入的 pane 由 ToolPanes 按 plugin id 挂对应表面（Stats 先例 = 第一方表面，其它插件走 PluginTabContent 宿主）。</li>
+        <li><b>对账通道预注</b>：<code>openSup('c26-plugin-node')</code> + <code>visibleOnly: true</code>，建议 <code>root: '#l1Tools'</code>（三档；level:1）。</li>
+        <li><b>疑虑</b>：Q9（示例插件命名）、Q10（SUPS 层级 level:1 vs 简报一句话的 level:0）。</li>
+      </ul>
+    </div>
+
+    <div data-note="c27-stats-source">
+      <h4>C27 · Stats 数据源（<code>c27-stats-source</code>）</h4>
+      <ul>
+        <li><b>逻辑锚点</b>：<code>statsApi.ts</code>（DEC-10 真实通道：<code>GET /api/plugins/project-stats/rpc/stats?path=&lt;encoded&gt;</code>，载荷 <code>ProjectStatsPayload = { totalFiles, totalLines, totalSize, byExtension[], largest[], recent[] }</code>）、<code>StatsSurface.tsx:139-162</code>（失败兜底三卡「—」+ console.warn；缺 projectPath 静默空态；任务 6 登记的「—」缺口）。</li>
+        <li><b>数据形状对照</b>：草案三卡/五横条/两组行沿用 sup-01 l0.stats 字面值（58/22/9/6/5 与批 5 的逐值锚点一致）；补画的是锚点行为里已有、SSOT 没画的三件事——①数据来源横幅（rpc 路径 + 兜底语义）；②加载中波浪进度（复用 <code>.gh-loadbar/.wave-svg</code> 族）；③三卡「—」兜底与「无路径静默」的对照块。载荷缺段时（byExtension/largest/recent 为空）不渲染对应段——与 StatsSurface 现行为一致，草案横条/两组行按有数据形态画。</li>
+        <li><b>对账通道预注</b>：<code>openSup('c27-stats-source')</code> + <code>visibleOnly: true</code>，建议 <code>root: '#pane-stats'</code>（三档）。</li>
+        <li><b>疑虑</b>：Q11（粒度是否拆 loading/error）、Q12（横幅 neutral vs warn）、Q13（副标题「数值为示意」文案）。</li>
+      </ul>
+    </div>
+  </div>
+</aside>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,c){return (c||document).querySelector(s);};
+var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));};
+var canvas=$('#canvas'),l1=$('#l1'),l0=$('#l0');
+
+/* 四主题切换（同 sup-01 / 草案先例） */
+var THEMES=['spring','sky','lime','lilac'];
+var THEME_NAMES=['春绿','天蓝','青柠','紫丁香'];
+function setTheme(t){
+  var i=THEMES.indexOf(t); if(i<0)i=0;
+  document.body.classList.add('theming');
+  document.documentElement.setAttribute('data-theme',THEMES[i]);
+  $('#tbThemeName').textContent=THEME_NAMES[i];
+  setTimeout(function(){document.body.classList.remove('theming');},420);
+}
+function cycleTheme(){
+  setTheme(THEMES[(THEMES.indexOf(document.documentElement.getAttribute('data-theme'))+1)%4]);
+}
+$('#tbTheme').addEventListener('click',cycleTheme);
+window.setTheme=setTheme;
+
+/* 三档视口切换（同 sup-01 / 草案先例） */
+var userPicked=false;
+function setSize(s){
+  if(['expanded','medium','compact'].indexOf(s)<0)s='expanded';
+  $$('#sizebar button').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-size')===s);});
+  canvas.setAttribute('data-size',s);
+}
+$$('#sizebar button').forEach(function(b){
+  b.addEventListener('click',function(){userPicked=true;setSize(b.getAttribute('data-size'));});
+});
+window.setSize=setSize;
+
+/* SUPS 登记表（与 sup-01 同构；整合后供 openSup / 对账管线调用） */
+var SUPS={
+  'c19-editor-views':{level:0,pane:'pane-files'},
+  'c19-editor-search':{level:0,pane:'pane-files'},
+  'c19-editor-menu':{level:0,pane:'pane-files'},
+  'c20-git-confirm':{level:0,pane:'pane-git'},
+  'c20-git-newbranch':{level:0,pane:'pane-git'},
+  'c26-plugin-node':{level:1},
+  'c27-stats-source':{level:0,pane:'pane-stats'}
+};
+var TOOL_TRAIL={ 'pane-files':'Files','pane-git':'Git','pane-stats':'Stats' };
+
+function resetGitView(){
+  var gc=$('#gview-changes'); if(!gc)return;
+  gc.style.display='';
+  $('#gview-history').style.display='none';
+  $('#gview-branches').style.display='none';
+  $('#gview-worktrees').style.display='none';
+  $$('#gviews button').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-gview')==='changes');});
+  $('#commitBox').classList.add('show');
+}
+function closeFtMenu(){var m=$('#ftMenu');if(m)m.setAttribute('data-closed','1');}
+
+function openSup(id){
+  var key=SUPS[id]?id:'c19-editor-views';
+  var s=SUPS[key];
+  canvas.setAttribute('data-sup',key);
+  canvas.setAttribute('data-level',String(s.level));
+  l1.className=s.level===1?'show':'';
+  l0.className=s.level===0?'show':'';
+  $$('.l0pane').forEach(function(p){p.classList.toggle('on',p.id===(s.pane||'pane-files'));});
+  var t=TOOL_TRAIL[s.pane||'pane-files']; if(t){$('#l0Tool').textContent=t;$('#l0Tool').title=t;}
+  resetGitView();
+  ['dlgConfirm','dlgNewBranch','branchMenu'].forEach(function(id2){var el=document.getElementById(id2);if(el)el.removeAttribute('data-closed');});
+  closeFtMenu();
+  $$('#tbNav .tb-btn').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-sup')===key);});
+  $$('#notesPanel .np-body > [data-note]').forEach(function(n){
+    var k=n.getAttribute('data-note');
+    n.hidden=!(k==='intro'||k==='questions'||k===key);
+  });
+  if(key==='c19-editor-menu')openFtMenuDefault();
+}
+$$('#tbNav .tb-btn').forEach(function(b){
+  b.addEventListener('click',function(){openSup(b.getAttribute('data-sup'));});
+});
+window.openSup=openSup;
+
+/* 说明面板开关 */
+$('#tbNotes').addEventListener('click',function(){
+  var open=$('#notesPanel').classList.toggle('open');
+  this.setAttribute('aria-expanded',String(open));
+});
+$('#notesClose').addEventListener('click',function(){
+  $('#notesPanel').classList.remove('open');
+  $('#tbNotes').setAttribute('aria-expanded','false');
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    if($('#notesPanel').classList.contains('open')){
+      $('#notesPanel').classList.remove('open');
+      $('#tbNotes').setAttribute('aria-expanded','false');
+      e.stopPropagation();
+    }
+    closeFtMenu();
+    $('#branchMenu').setAttribute('data-closed','1');
+  }
+});
+
+/* ===== C19 草案级交互 ===== */
+/* 1. 视图模式三键（data-files-view 挂 #canvas，与 data-files 同款手法） */
+$$('.vm-btn').forEach(function(b){
+  b.addEventListener('click',function(){
+    canvas.setAttribute('data-files-view',b.getAttribute('data-vm'));
+    $$('.vm-btn').forEach(function(x){x.classList.toggle('on',x===b);});
+  });
+});
+/* 2. .fbar 动作钮（草案演示桩：构建时接 useFileTreeOperations 家族） */
+$('#ftUpload').addEventListener('click',function(){console.info('上传文件（演示桩 · 单文件上限 10 MB）');});
+$('#ftNewFile').addEventListener('click',function(){console.info('新建文件（演示桩 · Cmd+N）');});
+$('#ftNewFolder').addEventListener('click',function(){console.info('新建文件夹（演示桩 · Cmd+Shift+N）');});
+$('#ftRefresh').addEventListener('click',function(){console.info('刷新文件树（演示桩）');});
+$('#ftCollapse').addEventListener('click',function(){
+  $$('#pane-files .kgroup').forEach(function(g){g.classList.remove('open');});
+});
+/* 3. 树行为 = SSOT L2721-2726 字面（kg 开合 / file 迁 sel + #edFile / compact 交换） */
+$$('#pane-files [data-kg]').forEach(function(k){
+  k.addEventListener('click',function(){k.parentElement.classList.toggle('open');});
+});
+$$('#pane-files [data-file]').forEach(function(f){
+  f.addEventListener('click',function(){
+    $$('#pane-files [data-file]').forEach(function(x){x.classList.remove('sel');});
+    f.classList.add('sel');
+    var name=f.getAttribute('data-file');
+    $('#edFile').textContent=name;$('#edFile').title=name;
+    if(canvas.getAttribute('data-size')==='compact')canvas.setAttribute('data-files','editor');
+    console.info('打开 '+name+'（演示样例内容）');
+  });
+});
+$('#edBack').addEventListener('click',function(){canvas.removeAttribute('data-files');});
+/* 4. 搜索过滤（输入即搜，同锚点 onChange；组内无命中整组收起） */
+function applyFtFilter(){
+  var q=$('#ftSearch').value.trim().toLowerCase();
+  var hits=0;
+  $$('#pane-files .trow[data-file]').forEach(function(r){
+    var name=r.getAttribute('data-file').split('/').pop().toLowerCase();
+    var hit=!q||name.indexOf(q)>=0;
+    r.classList.toggle('ft-hide',!hit);
+    if(hit)hits++;
+  });
+  $$('#pane-files .kgroup').forEach(function(g){
+    var any=g.querySelectorAll('.trow[data-file]:not(.ft-hide)').length>0;
+    g.classList.toggle('ft-hide',!!q&&!any);
+  });
+  var none=$('.sup-ft-none');
+  none.style.display=(q&&hits===0)?'flex':'none';
+  $('#ftSearchClear').hidden=!q;
+  canvas.setAttribute('data-ft-filtered',q?'1':'0');
+}
+$('#ftSearch').addEventListener('input',applyFtFilter);
+$('#ftSearchClear').addEventListener('click',function(){$('#ftSearch').value='';applyFtFilter();});
+/* 5. 右键菜单（文件/目录两变体，同 FileContextMenu 菜单表；视口安全定位同款） */
+var FT_ICONS={rename:'i-edit',del:'i-delete',copy:'i-copy',download:'i-download',newfile:'i-file',newfolder:'i-folder',upload:'i-upload',refresh:'i-refresh'};
+function ftMenuItems(isFile){
+  return isFile
+    ? [{k:'rename',t:'重命名'},{k:'del',t:'删除',danger:1},{sep:1},{k:'copy',t:'复制路径'},{k:'download',t:'下载'}]
+    : [{k:'newfile',t:'新建文件'},{k:'newfolder',t:'新建文件夹'},{k:'upload',t:'上传文件'},{sep:1},{k:'rename',t:'重命名'},{k:'del',t:'删除',danger:1},{sep:1},{k:'copy',t:'复制路径'},{k:'download',t:'下载'}];
+}
+function buildFtMenu(isFile,label){
+  var m=$('#ftMenu');
+  var html='';
+  ftMenuItems(isFile).forEach(function(it){
+    if(it.sep){html+='<div class="menu-sep"></div>';return;}
+    html+='<button class="mi'+(it.danger?' danger':'')+'" role="menuitem" data-ftact="'+it.k+'"><svg class="ic"><use href="#'+FT_ICONS[it.k]+'"></use></svg><span class="mi-t">'+it.t+'</span></button>';
+  });
+  m.innerHTML=html;
+  m.setAttribute('aria-label',(isFile?'文件':'文件夹')+'上下文菜单 · '+label);
+  $$('.mi',m).forEach(function(b){
+    b.addEventListener('click',function(){
+      console.info('右键菜单动作 '+b.getAttribute('data-ftact')+'（演示桩 · 构建时接 FileTree operations）');
+      closeFtMenu();
+    });
+  });
+}
+function openFtMenuAt(clientX,clientY){
+  var wrap=$('.fileswrap'),m=$('#ftMenu');
+  var wr=wrap.getBoundingClientRect();
+  var x=clientX-wr.left,y=clientY-wr.top;
+  var mw=210,mh=260,pad=10;
+  if(x+mw>wr.width)x=Math.max(pad,wr.width-mw-pad);
+  if(y+mh>wr.height)y=Math.max(pad,wr.height-mh-pad);
+  m.style.left=x+'px';m.style.top=y+'px';
+  m.removeAttribute('data-closed');
+}
+function openFtMenuDefault(){
+  var sel=$('#pane-files .trow.sel');if(!sel)return;
+  var wr=$('.fileswrap').getBoundingClientRect(),rr=sel.getBoundingClientRect();
+  buildFtMenu(!!sel.getAttribute('data-file'),sel.getAttribute('data-file')||'src');
+  openFtMenuAt(rr.left+rr.width*0.4,rr.bottom);
+}
+$('#ftreeList').addEventListener('contextmenu',function(e){
+  var row=e.target.closest('.trow');if(!row)return;
+  e.preventDefault();
+  buildFtMenu(!!row.getAttribute('data-file'),row.getAttribute('data-file')||row.textContent.trim());
+  openFtMenuAt(e.clientX,e.clientY);
+});
+document.addEventListener('mousedown',function(e){
+  var m=$('#ftMenu');
+  if(m&&!m.contains(e.target))closeFtMenu();
+});
+
+/* ===== C20 草案级交互 ===== */
+/* Git 四视图切换（SSOT L2657-2661 字面） */
+$$('#gviews button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var v=b.getAttribute('data-gview');
+    $$('#gviews button').forEach(function(x){x.classList.toggle('on',x===b);});
+    ['changes','history','branches','worktrees'].forEach(function(k){
+      document.getElementById('gview-'+k).style.display=(k===v)?'':'none';
+    });
+    $('#commitBox').classList.toggle('show',v==='changes');
+  });
+});
+/* 分支菜单（SSOT L2671-2676 口径） */
+$('#branchChip').addEventListener('click',function(){
+  var m=$('#branchMenu');
+  if(m.hasAttribute('data-closed'))m.removeAttribute('data-closed');
+  else m.setAttribute('data-closed','1');
+  this.setAttribute('aria-expanded',m.hasAttribute('data-closed')?'false':'true');
+});
+$$('#branchMenu .mi').forEach(function(b){
+  b.addEventListener('click',function(){
+    var br=b.getAttribute('data-branch'),act=b.getAttribute('data-act');
+    if(br){
+      $$('#branchMenu .mi').forEach(function(x){x.classList.toggle('sel',x===b);});
+      $('#branchTxt').textContent=br;
+      console.info('切换分支 '+br+'（演示桩）');
+    }
+    if(act==='newbranch'){
+      var d=$('#dlgNewBranch');d.removeAttribute('data-closed');
+      var f=$('#nbName');f.value='';$('#nbCreate').disabled=true;
+      setTimeout(function(){f.focus();},50);
+    }
+    if(act==='worktrees'){
+      $$('#gviews button').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-gview')==='worktrees');});
+      ['changes','history','branches','worktrees'].forEach(function(k){
+        document.getElementById('gview-'+k).style.display=(k==='worktrees')?'':'none';
+      });
+      $('#commitBox').classList.remove('show');
+    }
+    $('#branchMenu').setAttribute('data-closed','1');
+  });
+});
+/* 确认 / 新建分支弹窗（data-closed 门闩：CSS 按状态放出，JS 只收） */
+$$('[data-dlg-close]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var layer=b.closest('.dialog-layer');
+    if(layer)layer.setAttribute('data-closed','1');
+  });
+});
+$('#confirmDelete').addEventListener('click',function(){
+  console.info('确认删除分支 feat/terminal-v2（演示桩 · DEC-13 行为保留现状）');
+  $('#dlgConfirm').setAttribute('data-closed','1');
+});
+$('#nbName').addEventListener('input',function(){
+  $('#nbCreate').disabled=!this.value.trim();
+});
+$('#nbName').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!$('#nbCreate').disabled){
+    console.info('创建分支 '+this.value.trim()+'（演示桩）');
+    $('#dlgNewBranch').setAttribute('data-closed','1');
+  }
+});
+$('#nbCreate').addEventListener('click',function(){
+  console.info('创建分支 '+$('#nbName').value.trim()+'（演示桩）');
+  $('#dlgNewBranch').setAttribute('data-closed','1');
+});
+
+/* 初始化：支持 ?sup=&size=&theme= 方便评审与浏览器自检 */
+var qs=new URLSearchParams(window.location.search);
+var initSize=qs.get('size');
+var initTheme=qs.get('theme')||'spring';
+var initSup=qs.get('sup')||'c19-editor-views';
+if(initSize){userPicked=true;setSize(initSize);}else{
+  var MQS=[{q:window.matchMedia('(max-width:600px)'),s:'compact'},{q:window.matchMedia('(max-width:1023px)'),s:'medium'},{q:window.matchMedia('(min-width:1024px)'),s:'expanded'}];
+  function autoSize(){if(userPicked)return;for(var i=0;i<MQS.length;i++){if(MQS[i].q.matches){setSize(MQS[i].s);return;}}}
+  MQS.forEach(function(m){if(m.q.addEventListener)m.q.addEventListener('change',autoSize);else m.q.addListener(autoSize);});
+  autoSize();
+}
+setTheme(initTheme);
+openSup(initSup);
+applyFtFilter();
+})();
+</script>
+</body>
+</html>

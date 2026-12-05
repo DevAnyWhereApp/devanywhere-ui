@@ -157,6 +157,25 @@ export const STATES: ParityState[] = [
     exempt: ['DEV-012'],
   },
   {
+    // C01 CLI 会话面（任务 2，sup-01 L1767-1781）：L1 工具格末位多一个 CLI 节点、L0 切到 CLI 面、
+    // trail 末段换成 CLI。固定装置与 c24-chat 同款：星座只留第一个项目与它的第一个会话（trail 名字
+    // 与设计一致），data-sup 由 URL 声明的状态名 override，#pane-cli.on 由 nav.setPane('cli') 写
+    // （设计侧 = openSup 的 $$('.l0pane') 切换）；两处 sup 前台元素（工具节点 / trailNodeCli）在
+    // App 侧由 supCli prop 随 data-sup 一同门控（[data-sup] .sup 基线规则在无 data-sup 时不生效，
+    // 纯 CSS 门控会在 l0.* 等无属性状态漏出——React 侧一并门控，jsdom 断言见 cliPane.test）。
+    // interact 归一三处（两侧同段执行，App 侧同值/同目标为 no-op 或终值）：
+    // ① bubbleDemoBtn 文案（DEV-012，同 c24-chat）；② #l0 的 transform-origin——产品 openNode 按节点
+    // 位置算 origin，sup-01 静态标记没有内联 origin，两侧归一到 50% 50%（c24-chat 同款）；
+    // ③ 设计侧 #pane-cli 的 .sup 门控类——sup-01 静态标记带 .sup（[data-sup] .sup 基线隐藏用），
+    // App 的 pane-cli 按子计划字面 <section class="l0pane" id="pane-cli"/> 不带该类（React paneClass
+    // 只写 l0pane/on）；c01-cli 的放出规则 #pane-cli.on 不依赖 .sup，摘除是显示中性的类名归一，
+    // App 侧无该类为 no-op。
+    id: 'c01-cli', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c01-cli');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; document.getElementById('pane-cli').classList.remove('sup');",
+    exempt: ['DEV-012'],
+  },
+  {
     // Medium 轨道视图 + 详情面板（renderOrbit L2103-2132 / orbitDetail L2133-2145，任务 4.1）。
     // #orbit 仅 medium 显示（s03 切片），expanded/compact 两侧一致 display:none → isolateRoot
     // 全透明回退、W3 记 0（l2.world@medium 同款口径），只登记 medium 避免整幅透明的无效用例。
@@ -440,5 +459,104 @@ export const STATES: ParityState[] = [
     // 仅本状态放开——全枚举受影响状态见 lane5-report-batch10c.md「集成措施」节）。
     id: 'c11-scheduled-with-qcard', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
     designUrl: SUP01_URL, designSetup: "openSup('c11-scheduled-with-qcard');", visibleOnly: true,
+  },
+  // ---------------- 第 6 期任务 1：Terminal v2（SSOT L2592-2653，root=#pane-term） ----------------
+  // 设计侧的函数均为页面全局；App 侧固定装置（fixture/states.tsx 的 TerminalState）用演示模式
+  // props 直出同态：searchOpen / reopen / empty。reopen 定格 offset=0、不启 rAF（Review Focus 2：
+  // startRing 是 rAF 驱动的 JS 动画，getAnimations 冻不住）——interact 两侧同段执行，App 侧
+  // 同值为 no-op；design 侧 rAF 尾帧由 freeze 的 cancelAnimationFrame 收走。
+  {
+    id: 'l0.term', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
+    designSetup: "openTool('term', PROJECTS[0]);",
+  },
+  {
+    id: 'l0.term.search', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
+    designSetup: "openTool('term', PROJECTS[0]); tmSearchShow();",          // L2646
+    // tmSearchShow 会 focus 输入框：:focus-visible 的全局规则（s01 的 border-radius/outline-offset
+    // 与 --cw/--frame-r）只落在设计侧 → W2 不等；两侧同段 interact 归一为「未聚焦」
+    // （l0.shell 文案归一同一既有做法；App 侧 activeElement=body，同段为 no-op）。
+    interact: "var ae=document.activeElement; if(ae&&ae!==document.body)ae.blur();",
+  },
+  {
+    id: 'l0.term.reopen', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
+    designSetup: "openTool('term', PROJECTS[0]); tmClose(1);",              // L2626
+    // interact 定格 offset=0、文案 8s 之后，还要就地取消 pending rAF（l2.preview-ring 同款尾巴）：
+    // startRing 的下一帧会在 interact 与 freeze 之间落笔（实测把 offset 写成 0.885），不取消则
+    // 设计侧定格值随帧漂移；App 侧演示模式本就不启 rAF，同段为 no-op。
+    interact: "var f=document.getElementById('rgFg'); if(f)f.style.strokeDashoffset='0'; var t=document.getElementById('reopenTxt'); if(t)t.textContent='重新打开 zsh（8s）'; for(var i=requestAnimationFrame(function(){});i>0;i--)cancelAnimationFrame(i);",
+  },
+  {
+    id: 'l0.term.empty', sizes: ['expanded', 'medium', 'compact'], root: '#pane-term',
+    designSetup: "openTool('term', PROJECTS[0]); tmClose(1); tmClose(2);",
+  },
+  // ---------------- 第 6 期任务 3：Files 与编辑器（SSOT L1349-1393，root=#pane-files） ----------------
+  // SSOT 初始态：树可见、StreamingMarkdown.tsx 行 .sel、编辑器隐藏（.editor 常驻 DOM，无
+  // data-files 属性时被 s08 切片的 display:none 收起；.ed-back 仅 compact 档放出 L527-528）。
+  // App 侧固定装置（fixture/states.tsx 的 FilesState）用演示模式渲染同一棵树字面量；交互行为
+  // （data-kg 折叠 / compact 打开文件设 data-files / #edBack 返回，L2720-2726 + L2283）是动态
+  // 路径，不进静态对账——由 src/m3x/tests/filesPane.test.tsx 钉住。
+  {
+    id: 'l0.files', sizes: ['expanded', 'medium', 'compact'], root: '#pane-files',
+    designSetup: "openTool('files', PROJECTS[0]);",
+  },
+  // ---------------- 第 6 期任务 4：Git 四视图（SSOT L1398-1467，root=#pane-git / #commitBox） ----------------
+  // SSOT 初始态：changes 视图 .on、#commitBox.show、#branchMenu 收起、首条已暂存行 .sel（L1430）。
+  // App 侧固定装置（fixture/states.tsx 的 GitState + DEMO_GIT 常量）渲染同一份字面量；交互行为
+  // （switchGitView / AI 提交 / data-gop 家族 / 分支菜单 / .chg 单选，L2656-2686）是动态路径，不进
+  // 静态对账——由 src/m3x/tests/gitPane.test.tsx 钉住。
+  {
+    id: 'l0.git.changes', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
+    designSetup: "openTool('git', PROJECTS[0]);",
+  },
+  {
+    id: 'l0.git.commit', sizes: ['expanded', 'medium', 'compact'], root: '#commitBox',
+    designSetup: "openTool('git', PROJECTS[0]);",
+  },
+  {
+    id: 'l0.git.history', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
+    designSetup: "openTool('git', PROJECTS[0]); switchGitView('history');",
+  },
+  {
+    id: 'l0.git.branches', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
+    designSetup: "openTool('git', PROJECTS[0]); switchGitView('branches');",
+  },
+  {
+    id: 'l0.git.worktrees', sizes: ['expanded', 'medium', 'compact'], root: '#pane-git',
+    designSetup: "openTool('git', PROJECTS[0]); switchGitView('worktrees');",
+  },
+  // ---------------- 第 6 期任务 5：GitHub 看板（SSOT L1472-1497，root=#pane-board / #dlgIssue .dlg） ----------------
+  // SSOT 初始态：toolbar 全家（#ghRepo/#ghLoad/#ghSearch/#ghLabel/#ghSort/#ghDir/#ghRefresh）、
+  // .gh-banner.show 只读横幅、.gh-loadbar 收起、两列 GH_O/GH_C 字面（ghRender L2693 的缺省排序 =
+  // 更新时间降序）、#dlgIssue 收起。App 侧固定装置（fixture/states.tsx 的 BoardState）用演示模式
+  // 直出同一份字面量；交互行为（过滤/排序/方向/刷新/Load 流程/Issue 对话框三字段回填，L2693-2718）
+  // 是动态路径，不进静态对账——由 src/m3x/tests/boardPane.test.tsx 钉住。
+  // 落位裁定（batch5 简报）：ov.issue 由本批在 states.ts 单注册；#dlgIssue 的最小对话框落
+  // src/m3x/tools/board/IssueDialog.tsx（不进 overlays/**——该目录归 p7；p7 的 7.1/7.3 进来后
+  // 由集成者并轨迁文件）。
+  {
+    id: 'l0.board', sizes: ['expanded', 'medium', 'compact'], root: '#pane-board',
+    designSetup: "openTool('board', PROJECTS[0]);",
+  },
+  {
+    // wavy 波浪是 CSS 动画——由 harness 冻结协议处理，无需人工归一；两侧同段 interact（App 侧
+    // React 状态直出的静态装置上，interact 的 DOM 改写与设计侧同段同值）。
+    id: 'l0.board.loading', sizes: ['expanded', 'medium', 'compact'], root: '#pane-board',
+    designSetup: "openTool('board', PROJECTS[0]);",
+    interact: "document.getElementById('ghLoadBar').classList.add('show'); document.getElementById('ghLoad').disabled = true;",
+  },
+  {
+    // Issue 详情对话框（SSOT L1702-1712）。只比 .dlg：遮罩是半透明的（ov.confirm 同款口径）；
+    // 固定装置经 BoardState 的 demo.issueOpen 直出 .open（designSetup 的 openDlg 同态）。
+    id: 'ov.issue', sizes: ['expanded', 'medium', 'compact'], root: '#dlgIssue .dlg',
+    designSetup: "openTool('board', PROJECTS[0]); openDlg('#dlgIssue');",
+  },
+  // ---------------- 第 6 期任务 6：Project Stats（SSOT L1502-1523，root=#pane-stats，DEC-10） ----------------
+  // SSOT 初始态：.statswrap 的 t-title/t-body-s 副标题 + 三 .stat-card 示意值 + 五 .hbar-row 内联
+  // width 逐值 + 两组 .list-row。App 侧固定装置（fixture/states.tsx 的 StatsState）用演示模式直出
+  // 同一份字面量（DEC-10 mock 策略：对账不发网络请求）；产品取数（rpc /stats）与失败兜底是动态
+  // 路径，不进静态对账——由 src/m3x/tests/statsPane.test.tsx 钉住。
+  {
+    id: 'l0.stats', sizes: ['expanded', 'medium', 'compact'], root: '#pane-stats',
+    designSetup: "openTool('stats', PROJECTS[0]);",
   },
 ];

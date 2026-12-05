@@ -1,0 +1,77 @@
+// src/m3x/tools/board/boardModel.ts —— GitHub 看板的演示常量与纯过滤管线（X1-412 第 6 期任务 5）。
+// DEMO_BOARD = SSOT design-X1-refine-412.html L2690-2691 的 GH_O/GH_C 字面量（DEV-008：演示数据
+// 只进固定装置/演示面，不进产品数据层）；pickBoardIssues = L2693-2698 的 pick() 管线逐字移植
+// （搜索/label/排序/方向）——演示与产品两模式走同一条过滤与渲染路径。
+// 独立模块的原因：fast-refresh 的 only-export-components 规则让组件文件不能导对象常量
+// （fixture/demoGit.ts 同款拆分先例）；boardPane.test 从这里取常量做逐字段比对。
+export type BoardIssue = {
+  /** issue 编号（ghCard 的 data-num 与 gh-num 的 #n）。 */
+  n: number
+  /** 标题（gh-title / data-title）。 */
+  t: string
+  /** label 列表（lpill 家族；data-label = 首个）。 */
+  l: readonly string[]
+  /** 作者（gh-as 的 @a）。 */
+  a: string
+  /** 评论数（gh-cmts）。 */
+  c: number
+}
+
+// SSOT L2690-2691 字面量（GH_O / GH_C；#169 在两列各出现一次，是 SSOT 原样的演示快照）。
+export const DEMO_BOARD: { open: readonly BoardIssue[]; closed: readonly BoardIssue[] } = {
+  open: [
+    { n: 214, t: '会话列表虚拟化', l: ['refactor'], a: 'bai', c: 8 },
+    { n: 207, t: 'fix: run stop 后附件未回填输入框', l: ['bug'], a: 'bai', c: 3 },
+    { n: 192, t: 'feat: i18n 第二语言 en', l: ['feature'], a: 'lin', c: 12 },
+    { n: 188, t: 'chore: Tasks 内嵌 Shell 方案退役', l: ['chore'], a: 'bai', c: 1 },
+    { n: 169, t: 'feat: 快速设置抽屉拖拽把手回归', l: ['feature'], a: 'lin', c: 5 },
+  ],
+  closed: [
+    { n: 169, t: 'feat: 快速设置抽屉拖拽把手回归', l: ['feature'], a: 'lin', c: 5 },
+    { n: 136, t: 'fix: 流式 Markdown 抖动', l: ['bug'], a: 'bai', c: 2 },
+    { n: 121, t: 'chore: Vite 7 升级', l: ['chore'], a: 'bai', c: 0 },
+  ],
+}
+
+// #dlgIssue 的静态默认字段（SSOT L1705-1706 原文）：对话框常驻 DOM，未回填时显示这份字面量
+// （ov.issue 对账状态的两侧同源）。
+export const DEMO_ISSUE = { num: '#214', state: 'Open', label: 'refactor', title: '会话列表虚拟化' } as const
+
+/** 排序键（#ghSort 的三个 option 原文）。 */
+export type BoardSort = '更新时间' | '编号' | '评论'
+
+/**
+ * SSOT L2695-2698 的 pick() 逐字移植：
+ * - q（调用方先 trim）：标题子串 `x.t.indexOf(q)>=0` 或 `('#'+x.n).indexOf(q)===0` 的 #num 前缀
+ *   （大小写敏感；裸数字不命中——'#207'.indexOf('207')===1）；
+ * - label：以「全部」开头时豁免，否则 `x.l.indexOf(label)>=0`；
+ * - 三键：更新时间 = 编号降序（d=b.n-a.n）、编号 = 升序（a.n-b.n）、评论 = 升序（a.c-b.c）；
+ *   asc 逐键取反（`return asc?-d:d`）。
+ */
+export function pickBoardIssues(
+  issues: readonly BoardIssue[],
+  q: string,
+  label: string,
+  sort: string,
+  asc: boolean,
+): BoardIssue[] {
+  const out = issues.slice()
+  if (q) {
+    const kept = out.filter((x) => x.t.indexOf(q) >= 0 || (`#${x.n}`).indexOf(q) === 0)
+    out.length = 0
+    out.push(...kept)
+  }
+  if (label.indexOf('全部') !== 0) {
+    const kept = out.filter((x) => x.l.indexOf(label) >= 0)
+    out.length = 0
+    out.push(...kept)
+  }
+  out.sort((a, b) => {
+    let d: number
+    if (sort === '编号') d = a.n - b.n
+    else if (sort === '评论') d = a.c - b.c
+    else d = b.n - a.n
+    return asc ? -d : d
+  })
+  return out
+}

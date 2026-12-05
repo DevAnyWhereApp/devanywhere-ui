@@ -140,7 +140,7 @@ const pressEsc = () => {
 
 test('Esc ⑥（无 onIndicatorStop）：维持第 3 期的摘类行为——keyboard.test 既有用例同款保持全绿', () => {
   document.body.innerHTML = '<div id="canvas" data-level="0"><div id="indicator" class="indicator show"></div></div>';
-  uninstall = installKeyboard({ onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop, onDialogClose: noop });
+  uninstall = installKeyboard({ onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop, onDialogClose: noop });
   pressEsc();
   expect(document.getElementById('indicator')!.classList.contains('show')).toBe(false);
 });
@@ -148,7 +148,7 @@ test('Esc ⑥（无 onIndicatorStop）：维持第 3 期的摘类行为——key
 test('Esc ⑥（有 onIndicatorStop）：走回调、不摘类——类由状态持有层落（摘类会失配复活）', () => {
   document.body.innerHTML = '<div id="canvas" data-level="0"><div id="indicator" class="indicator show"></div></div>';
   const onIndicatorStop = vi.fn();
-  uninstall = installKeyboard({ onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop, onDialogClose: noop, onIndicatorStop });
+  uninstall = installKeyboard({ onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop, onDialogClose: noop, onIndicatorStop });
   pressEsc();
   expect(onIndicatorStop.mock.calls.length).toBe(1);
   expect(document.getElementById('indicator')!.classList.contains('show'), '键盘不摘类').toBe(true);

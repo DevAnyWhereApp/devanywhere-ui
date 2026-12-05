@@ -11,6 +11,9 @@ import { useTheme } from '@/shared/context/ThemeContext';
 import type { MobileTerminalSelectionManager, Project } from '@/shared/types';
 import { copyTextToClipboard } from '@/shared/utils';
 import { TERMINAL_INIT_DELAY_MS } from '@/shared/constants';
+// X1-412 第 6 期任务 1（上位计划 6.1 判据）：两套调色板常量改为从 spring/.tmbody 令牌派生
+// （手写映射表 + 对账锚点，Review Focus 1；原 VS Code / GitHub Primer 色板随派生表退役）。
+import { deriveXtermTheme, SPRING_DARK_XTERM_TOKENS, SPRING_XTERM_TOKENS } from '@/m3x/tools/terminal/xtermTheme';
 import { installMobileTerminalSelection } from '@/modules/shell/utils/mobileTerminalSelection';
 import { sendSocketMessage } from '@/modules/shell/utils/socket';
 import { ensureXtermFocusStyles } from '@/modules/shell/utils/terminalStyles';
@@ -41,83 +44,20 @@ type TerminalColorOptions = Pick<ITerminalOptions, 'theme' | 'minimumContrastRat
 const DARK_TERMINAL_COLORS: TerminalColorOptions = {
   // xterm's default: leave the colours programs ask for untouched.
   minimumContrastRatio: 1,
-  // Keep the runtime theme keys used by the previous JSX implementation.
-  theme: {
-    background: '#1e1e1e',
-    foreground: '#d4d4d4',
-    cursor: '#ffffff',
-    cursorAccent: '#1e1e1e',
-    selectionBackground: '#264f78',
-    selectionForeground: '#ffffff',
-    black: '#000000',
-    red: '#cd3131',
-    green: '#0dbc79',
-    yellow: '#e5e510',
-    blue: '#2472c8',
-    magenta: '#bc3fbc',
-    cyan: '#11a8cd',
-    white: '#e5e5e5',
-    brightBlack: '#666666',
-    brightRed: '#f14c4c',
-    brightGreen: '#23d18b',
-    brightYellow: '#f5f543',
-    brightBlue: '#3b8eea',
-    brightMagenta: '#d670d6',
-    brightCyan: '#29b8db',
-    brightWhite: '#ffffff',
-    extendedAnsi: [
-      '#000000',
-      '#800000',
-      '#008000',
-      '#808000',
-      '#000080',
-      '#800080',
-      '#008080',
-      '#c0c0c0',
-      '#808080',
-      '#ff0000',
-      '#00ff00',
-      '#ffff00',
-      '#0000ff',
-      '#ff00ff',
-      '#00ffff',
-      '#ffffff',
-    ],
-  },
+  // Derived from the spring token family's dark side (see xtermTheme.ts for the
+  // hand-written mapping table and its SSOT anchors).
+  theme: deriveXtermTheme(SPRING_DARK_XTERM_TOKENS),
 };
 
 const LIGHT_TERMINAL_COLORS: TerminalColorOptions = {
   // Many CLIs hard-code truecolor accents picked for a dark background (bright
   // yellow, white, cyan). WCAG AA contrast (VS Code's terminal default) makes
   // xterm darken just those cells on white instead of leaving them unreadable.
+  // The 4.5 strategy keeps doing that job for the derived palette.
   minimumContrastRatio: 4.5,
-  // Based on GitHub's Primer light palette. The bright variants are darker than
-  // Primer's, because xterm draws bold text in them: every colour except the two
-  // whites keeps at least 4.5:1 against the white background.
-  theme: {
-    background: '#ffffff',
-    foreground: '#1f2328',
-    cursor: '#1f2328',
-    cursorAccent: '#ffffff',
-    selectionBackground: '#add6ff',
-    selectionForeground: '#1f2328',
-    black: '#24292f',
-    red: '#cf222e',
-    green: '#116329',
-    yellow: '#9a6700',
-    blue: '#0969da',
-    magenta: '#8250df',
-    cyan: '#1b7c83',
-    white: '#6e7781',
-    brightBlack: '#57606a',
-    brightRed: '#a40e26',
-    brightGreen: '#1a7f37',
-    brightYellow: '#7d4e00',
-    brightBlue: '#0550ae',
-    brightMagenta: '#6639ba',
-    brightCyan: '#0e6d73',
-    brightWhite: '#8c959f',
-  },
+  // Derived from the .tmbody container tokens (background = --surf-low, the SSOT
+  // L479 anchor) plus the spring near-synonym ANSI mapping — see xtermTheme.ts.
+  theme: deriveXtermTheme(SPRING_XTERM_TOKENS),
 };
 
 // CLIs running inside the pty (e.g. `claude auth login`'s "press c to copy"

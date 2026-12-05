@@ -224,7 +224,7 @@ const StateHeldCost = ({ onDialogClose, dialogKey }: { onDialogClose: () => void
   const [open, setOpen] = useState(true);
   useEffect(() => {
     const uninstall = installKeyboard({
-      onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop,
+      onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
       onDialogClose: () => { onDialogClose(); setOpen(false) },
       onIndicatorStop: noop,
     });

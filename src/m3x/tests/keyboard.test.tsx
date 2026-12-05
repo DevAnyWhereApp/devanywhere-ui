@@ -25,6 +25,7 @@ type EscSpies = KeyboardHandlers & {
   onPalette: ReturnType<typeof vi.fn>
   onTermNew: ReturnType<typeof vi.fn>
   onTermSearch: ReturnType<typeof vi.fn>
+  onTermSearchClose: ReturnType<typeof vi.fn>
   toCanvas: ReturnType<typeof vi.fn>
   backToL1: ReturnType<typeof vi.fn>
   onDialogClose: ReturnType<typeof vi.fn>
@@ -34,6 +35,7 @@ const makeSpies = (): EscSpies => ({
   onPalette: vi.fn(),
   onTermNew: vi.fn(),
   onTermSearch: vi.fn(),
+  onTermSearchClose: vi.fn(),
   toCanvas: vi.fn(),
   backToL1: vi.fn(),
   onDialogClose: vi.fn(),
@@ -209,7 +211,7 @@ const StateHeldConfirm = ({ onDialogClose, dialogKey }: { onDialogClose: () => v
   useEffect(() => {
     uninstall?.()
     uninstall = installKeyboard({
-      onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop,
+      onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
       onDialogClose: () => { onDialogClose(); setOpen(false) },
     })
     return () => { uninstall?.(); uninstall = null }
@@ -255,14 +257,18 @@ test('Esc 链 ④（React 持有的 #dlgConfirm）：经状态关闭——onDial
   expect(onDialogClose.mock.calls.length).toBe(1)
 })
 
-test('Esc 链 ⑤：#tmSearch.show → 摘 show（tmSearchHide 的等价类操作，aria 收尾随第 6 期）', () => {
+// 第 6 期任务 1（任务 7 I1 先例的⑤）：终端搜索条是 React 状态（TerminalSurface 的搜索开合），
+// 键盘不再摘类——检测仍用 DOM 查询（SSOT 的做法），动作派发给 onTermSearchClose（App 接终端命令总线）。
+test('Esc 链 ⑤：#tmSearch.show → 交给 onTermSearchClose（React 持有的搜索条经状态关闭，键盘不摘类）', () => {
   const spies = makeSpies()
   installWith(spies)
   mountChain('0')
   closeOnly(CHAIN_BEFORE['⑤'])
   pressEsc()
-  expect(document.querySelector('#tmSearch')!.classList.contains('show')).toBe(false)
-  expectUntouched([...CHAIN_BEFORE['⑤'], '#tmSearch'])
+  expect(spies.onTermSearchClose.mock.calls.length, '第⑤条派发给状态关闭回调').toBe(1)
+  // 类不由键盘摘：持有它的 React 状态在重渲染时落到 DOM（重挂载/重渲染都不复活——terminalPane.test 复现）
+  expect(document.querySelector('#tmSearch')!.classList.contains('show')).toBe(true)
+  expectUntouched([...CHAIN_BEFORE['⑤']])
   expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
@@ -364,7 +370,7 @@ const StateHeldCost = ({ onDialogClose }: { onDialogClose: () => void }) => {
   useEffect(() => {
     uninstall?.()
     uninstall = installKeyboard({
-      onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop,
+      onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop, toCanvas: noop, backToL1: noop,
       onDialogClose: () => { onDialogClose(); setOpen(false) },
     })
     return () => { uninstall?.(); uninstall = null }
@@ -414,15 +420,17 @@ test('Esc ⑨：焦点在 composer 的 #ta 里也照常退层（composer 键盘�
 
 // ---------------- ImmersiveLayer：#l0 的壳容器（SSOT L1159-1174） ----------------
 
-test('ImmersiveLayer DOM：#l0 = 顶栏（L0TrailTop）+ .l0-panes 六个容器，chat 初始 on（SSOT L1159-1174）', () => {
+test('ImmersiveLayer DOM：#l0 = 顶栏（L0TrailTop）+ .l0-panes 六容器 + C01 的 pane-cli，chat 初始 on（SSOT L1159-1174 / sup-01 L1765）', () => {
   const props = { projName: 'devanywhere-ui', nodeName: '修复 Chat 流式 Markdown 抖动' }
   const html = renderToStaticMarkup(<ImmersiveLayer pane="chat" {...props} />)
   // 顶栏复用任务 4 已逐元素对过 SSOT L1161-1173 的 L0TrailTop
   expect(html.startsWith(`<div id="l0">${renderToStaticMarkup(<L0TrailTop {...props} />)}`)).toBeTruthy()
-  // 六个面板容器的顺序与 id 逐字符对照 SSOT L1177/1344/1347/1396/1470/1500；chat 带 on（SSOT L1177）
+  // 六个面板容器的顺序与 id 逐字符对照 SSOT L1177/1344/1347/1396/1470/1500；chat 带 on（SSOT L1177）。
+  // 第 6 期任务 2（C01 补稿）：#pane-cli 在 #pane-term 之后追加（sup-01 L1765 同序，缺省无 on）。
   expect(html.slice(html.indexOf('<div class="l0-panes">'))).toBe('<div class="l0-panes">'
     + '<section class="l0pane on" id="pane-chat"></section>'
     + '<section class="l0pane" id="pane-term"></section>'
+    + '<section class="l0pane" id="pane-cli"></section>'
     + '<section class="l0pane" id="pane-files"></section>'
     + '<section class="l0pane" id="pane-git"></section>'
     + '<section class="l0pane" id="pane-board"></section>'

@@ -11,10 +11,10 @@ import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
 import { useSupState } from '@/m3x/shell/supState'
-import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, type StressKind, type StressTranscriptKind } from '@/m3x/fixture/stress'
+import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, ConfirmState, CostState, FabMenuState, ModelMenuState, RenameState, StressState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, BoardState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, CostState, FabMenuState, FilesState, GitState, ModelMenuState, RenameState, StatsState, StressState, TerminalState, ToolStressState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
 
@@ -50,14 +50,14 @@ export default function DesignFixturePage() {
   const size = oneOf(q.get('size'), SIZES, 'expanded')
   const theme = oneOf(q.get('theme'), THEMES, 'spring')
   const state = q.get('state') ?? ''
-  // C24 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 → level 1、c24-chat/c24-transcript → level 0；
+  // C24 的补稿状态有自己所在的层级（sup-01 SUPS 表：c24-l1 → level 1、c24-chat/c24-transcript/c01-cli → level 0；
   // c02-picker → level 0，任务 5.2 登记；c10-question/c10-elicitation → level 0，任务 5.4 登记；
   // c03-modellib(-custom-only) / c04-help|status|models → level 0 pane-chat，批 10a 登记；
   // c05-subagent(-open) / c06-reasoning(-streaming) → level 0 pane-chat，批 10b 登记；
   // c07-/c08-/c09-/c11- → level 0 pane-chat，批 10c 登记）
   const level: ZoomLevel =
     state.startsWith('l1.') || state === 'c24-l1' ? 1
-    : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c02-picker'
+    : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c02-picker'
       || state === 'c10-question' || state === 'c10-elicitation'
       || state.startsWith('c03-') || state.startsWith('c04-')
       || state.startsWith('c05-') || state.startsWith('c06-')
@@ -68,17 +68,22 @@ export default function DesignFixturePage() {
   // 转录档不进 geometry——两份白名单分开，扩其一时不动另一份）。
   const kind = oneOf<StressKind>(q.get('kind'), STRESS_KINDS, 'sessions50')
   const tKind = oneOf<StressTranscriptKind>(q.get('kind'), STRESS_TRANSCRIPT_KINDS, 'msgs500')
+  // 工具面压力档的数据档（l0.stress-git / l0.stress-files，任务 7）：同一个 kind 参数、各自的白名单
+  // （一次 URL 只会有一个状态在跑，互不相扰）；非法值各回落自己档位的首个 kind。
+  const gitStressKind = oneOf<ToolGitStressKind>(q.get('kind'), TOOL_GIT_STRESS_KINDS, 'changes30')
+  const filesStressKind = oneOf<ToolFilesStressKind>(q.get('kind'), TOOL_FILES_STRESS_KINDS, 'nodes2000')
 
   const demoConstellations = useFixtureConstellations()
   // C24 状态的构造星座列表（补充说明 §1.3：固定装置里用构造好的星座列表实现，不手写 class 冒充）：
-  //   c24-l2 → 0 个项目；c24-l1 → 第一个项目摘掉全部会话；c24-chat / c24-transcript → 只留第一个
-  //   项目与它的第一个会话（会话必须在列表里：L0 的 trail 三个名字与设计侧一致），transcript 版
-  //   把消息数归零让 c24-transcript 的成立条件为真；c24-chat 的会话保留演示消息数，成立条件算不出
-  //   「会话不存在」，data-sup 由 URL 声明的状态名 override（supState.ts / 报告「裁定」一节）。
+  //   c24-l2 → 0 个项目；c24-l1 → 第一个项目摘掉全部会话；c24-chat / c24-transcript / c01-cli → 只留
+  //   第一个项目与它的第一个会话（会话必须在列表里：L0 的 trail 三个名字与设计侧一致），transcript 版
+  //   把消息数归零让 c24-transcript 的成立条件为真；c24-chat / c01-cli 的会话保留演示消息数，成立条件
+  //   算不出「会话不存在」，data-sup 由 URL 声明的状态名 override（supState.ts / 报告「裁定」一节；
+  //   c01-cli 本就没有产品侧成立条件，同为 override）。
   const c24Constellations = useMemo(() => {
     if (state === 'c24-l2') return []
     if (state === 'c24-l1') return demoConstellations.length > 0 ? [{ ...demoConstellations[0], sessions: [] }] : []
-    if (state === 'c24-chat' || state === 'c24-transcript') {
+    if (state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli') {
       const proj = demoConstellations[0]
       const node = proj?.sessions[0]
       if (!proj || !node) return null
@@ -119,6 +124,67 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openProject(proj.id)
+      return
+    }
+    // 第 6 期任务 1（l0.term 四状态）：与 states.ts 的 designSetup 同款——openTool('term', 第一个
+    // 项目)。必须在泛化的 l0.* 分支之前拦截（那条走 openNode，pane 落 chat）。
+    if (state.startsWith('l0.term')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('term', proj.id)
+      return
+    }
+    // 第 6 期任务 3（l0.files）：与 states.ts 的 designSetup 同款——openTool('files', 第一个项目)。
+    if (state.startsWith('l0.files')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('files', proj.id)
+      return
+    }
+    // 第 6 期任务 4（l0.git 五状态）：与 states.ts 的 designSetup 同款——openTool('git', 第一个项目)。
+    // （批 3 评审 P3-2 预登记的常设 scoped 例外：l0.term/l0.files 同构的三处追加之一。）
+    if (state.startsWith('l0.git')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('git', proj.id)
+      return
+    }
+    // 第 6 期任务 5（l0.board / l0.board.loading / ov.issue）：与 states.ts 的 designSetup 同款——
+    // openTool('board', 第一个项目)（ov.issue 的 openDlg 由 BoardState 的 demo.issueOpen 直出同态，
+    // 设计侧在 designSetup 里调 openDlg）。必须在泛化的 l0.* 分支之前拦截（那条走 openNode，pane
+    // 落 chat）。
+    if (state.startsWith('l0.board') || state === 'ov.issue') {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('board', proj.id)
+      return
+    }
+    // 第 6 期任务 6（l0.stats）：同款——openTool('stats', 第一个项目)；同样在泛化 l0.* 之前拦截。
+    if (state.startsWith('l0.stats')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('stats', proj.id)
+      return
+    }
+    // 第 6 期任务 7（l0.stress-git / l0.stress-files）：同款——openTool('git' | 'files', 第一个项目)。
+    // 必须在泛化的 l0.* 分支之前拦截（那条走 openNode，pane 落 chat）。
+    if (state.startsWith('l0.stress-git')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('git', proj.id)
+      return
+    }
+    if (state.startsWith('l0.stress-files')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('files', proj.id)
       return
     }
     if (state.startsWith('l0.')) {
@@ -164,6 +230,17 @@ export default function DesignFixturePage() {
       drivenRef.current = state
       nav.openNode(node.id, { instant: true })
     }
+    // C01（第 6 期任务 2）：同样走 openNode 到 L0（trail 名字与设计一致），再 nav.setPane('cli')
+    // 把面板切到 CLI 面（#pane-cli.on 由 setPane 的 DOM 段与 React 状态两侧同值写出；设计侧 =
+    // openSup('c01-cli') 的 $$('.l0pane') 切换）。updateDock 对 'cli' 无匹配 → dock 五钮全灭，
+    // 与设计侧一致（TOOL_PANE 无 cli，裁定②）。
+    if (state === 'c01-cli') {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+      nav.setPane('cli')
+    }
     // c05-subagent(-open) / c06-reasoning(-streaming)（批 10b）与 c07-/c08-/c09-（批 10c）：SUPS 表
     // level 0——同 c10-* 走 openNode 稳定态，转录内补稿由 ChatSupplementsState 渲染（data-sup 走
     // override）。c11-scheduled(-with-qcard)（批 10c）：同 level 0，composer 上方补稿由
@@ -179,17 +256,19 @@ export default function DesignFixturePage() {
 
   // 补稿件状态属性（任务 8）：对 C24 状态由成立条件算出（c24-chat 用 URL 声明的状态名 override，
   // 见上面对星座列表的注释）；其余状态四个条件都为假，属性保持摘除——设计侧 SSOT 没有 data-sup。
+  // c01-cli（任务 2）同 override 口径：URL 声明状态名，useSupState 如实设 data-sup。
   useSupState({
     projects: constellations,
     route: nav.route,
     pane: nav.pane,
     // c02-picker（任务 5.2）：产品的「空会话无模型」成立条件随选择器逻辑接线（fixture 演示
-    // 与 c24-chat 同款，走 URL 声明的状态名 override）。c10-*（任务 5.4）同款：产品成立条件
+    // 与 c24-chat 同款，走 URL 声明的状态名 override）。c01-cli（第 6 期任务 2）与 c10-*（任务 5.4）同款：产品成立条件
     // 随任务 9 的会话接线，本期 override。c03-/c04-（批 10a）同款：产品成立条件随命令面板
     // 与模型库的接线，本期 override。c05-/c06-（批 10b）同款：产品成立条件随转录内
     // SubagentPanel / Reasoning 的接线，本期 override。c07-/c08-/c09-/c11-（批 10c）同款：
     // 产品成立条件随 MemoryCitations / MessageComponent / ScheduledMessageList 的接线，本期 override。
     override: state === 'c24-chat' ? 'c24-chat'
+      : state === 'c01-cli' ? 'c01-cli'
       : state === 'c02-picker' ? 'c02-picker'
       : state === 'c10-question' || state === 'c10-elicitation'
         || state === 'c03-modellib' || state === 'c03-modellib-custom-only'
@@ -242,8 +321,11 @@ export default function DesignFixturePage() {
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
         {/* C24 空态（任务 8）：顶栏 + 星尘 + 构造好的星座列表（c24-l2 是空列表 → World 内渲染
-            sup-empty-canvas；World 挂 FabMenu，与设计侧 #l2 尾部的 .cv-fab.anchor 同位）。 */}
-        {state === 'c24-l2' || state === 'c24-l1' || state === 'c24-chat' || state === 'c24-transcript' ? (
+            sup-empty-canvas；World 挂 FabMenu，与设计侧 #l2 尾部的 .cv-fab.anchor 同位）。
+            c01-cli（任务 2）同块复用：L0 驱动同样要 #world 做引擎的 zfocus / origin 基准
+            （引擎 dom() 找不到 #world 会整体不动作），level 0 定格后 #l2 整层 visibility:hidden，
+            内容不进对账（c24 四态同款口径，见 states.ts 的 visibleOnly 注释）。 */}
+        {state === 'c24-l2' || state === 'c24-l1' || state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' ? (
           <>
             <CanvasTopBar />
             <Stars />
@@ -277,13 +359,14 @@ export default function DesignFixturePage() {
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
             onNewSession={() => {}} // 固定装置不建真实会话（c24-l1 的「新建会话」按钮到回调即可）
+            supCli={state === 'c01-cli'} // C01 补稿：c01-cli 状态在 #l1Tools 末位放出 sup CLI 工具节点
           />
         )}
       </div>
       {/* L0 沉浸层的壳（任务 7，SSOT L1159-1174）：ImmersiveLayer = 顶栏 trail + .l0-panes 六个容器，
           pane 显隐由引擎的 setPane 驱动；menu-model 状态的 composer 那一段放进真实的 #pane-chat
           （补充说明 §1.4，不再自带手写的 #l0）。 */}
-      <ImmersiveLayer pane={nav.pane} projName={l0Trail.proj} nodeName={l0Trail.node}>
+      <ImmersiveLayer pane={nav.pane} projName={l0Trail.proj} nodeName={l0Trail.node} supCli={state === 'c01-cli'}>
         {state === 'l0.chat.menu-model' && <ModelMenuState />}
         {/* 任务 5.2 的转录演示：真实 ChatPane 挂进 #pane-chat（chatDemo 数据 / c02-picker 为空）。
             l0.chat* 走引擎 openNode 后由 states.ts 的 interact 呈现瞬态，不手写 class 冒充。
@@ -350,6 +433,36 @@ export default function DesignFixturePage() {
           <C24EmptyChatPane onBackToCanvas={() => nav.toCanvas({ instant: false })} />
         )}
       </ImmersiveLayer>
+      {/* 第 6 期任务 1（l0.term 四状态）：TerminalState 经 ToolPanes/PanePortal 挂进 #pane-term；
+          变体由状态名给出（search/reopen/empty，缺省 = SSOT 初始两标签）。 */}
+      {state.startsWith('l0.term') && (
+        <TerminalState
+          variant={state === 'l0.term.search' ? 'search' : state === 'l0.term.reopen' ? 'reopen' : state === 'l0.term.empty' ? 'empty' : undefined}
+        />
+      )}
+      {/* 第 6 期任务 2（c01-cli）：CliState 经 PanePortal 挂进 #pane-cli（演示 = sup-01 L1773-1781 字面量）。 */}
+      {state === 'c01-cli' && <CliState />}
+      {/* 第 6 期任务 3（l0.files）：FilesState 经 ToolPanes/PanePortal 挂进 #pane-files（演示 = SSOT L1350-1393 字面量）。 */}
+      {state.startsWith('l0.files') && <FilesState />}
+      {/* 第 6 期任务 4（l0.git 五状态）：GitState 经 ToolPanes/PanePortal 挂进 #pane-git
+          （演示 = SSOT L1399-1466 字面量）；变体 = 视图名，缺省 changes。 */}
+      {state.startsWith('l0.git') && (
+        <GitState
+          variant={state === 'l0.git.history' ? 'history' : state === 'l0.git.branches' ? 'branches' : state === 'l0.git.worktrees' ? 'worktrees' : undefined}
+        />
+      )}
+      {/* 第 6 期任务 5（l0.board / l0.board.loading / ov.issue）：BoardState 经 ToolPanes/PanePortal
+          挂进 #pane-board（演示 = SSOT L1474-1497 字面量）；ov.issue 经 demo.issueOpen 直出
+          #dlgIssue 的 .open 同态（states.ts 的 designSetup openDlg 同源）。 */}
+      {(state.startsWith('l0.board') || state === 'ov.issue') && <BoardState issueOpen={state === 'ov.issue'} />}
+      {/* 第 6 期任务 6（l0.stats）：StatsState 经 ToolPanes/PanePortal 挂进 #pane-stats
+          （演示 = SSOT L1503-1523 示意值字面量，DEC-10：对账不发网络请求）。 */}
+      {state.startsWith('l0.stats') && <StatsState />}
+      {/* 第 6 期任务 7（l0.stress-git / l0.stress-files）：ToolStressState 把压力工厂的数据
+          （fixture/stress.ts 的 makeStressGit / makeStressFiles）经 ToolPanes 挂进 #pane-git /
+          #pane-files。只进 geometry 的 W5 审计（stress.spec.ts），没有 SSOT 一侧、不进 parity。 */}
+      {state.startsWith('l0.stress-git') && <ToolStressState tool="git" kind={gitStressKind} />}
+      {state.startsWith('l0.stress-files') && <ToolStressState tool="files" kind={filesStressKind} />}
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
       <Dock

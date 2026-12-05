@@ -15,6 +15,8 @@ import { L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { Dock, type DockKey } from '@/m3x/shell/Dock'
 import { installKeyboard, type KeyboardHandlers } from '@/m3x/shell/keyboard'
+import { ToolPanes } from '@/m3x/tools/ToolPanes'
+import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { useSupState } from '@/m3x/shell/supState'
@@ -59,16 +61,13 @@ const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs)
 // PluginsProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区 UI 的依赖，新壳本期不渲染它们）。
 // 不挂 ProtectedRoute：新壳本期不做自己的鉴权门（与旧壳共享会话，未登录时的接口行为由 api 层决定）。
 // dock FAB 菜单的两个占位回调（SSOT fabAction L2314-2324 的 dock 分支，补充说明 §1.2「这里只到回调」）：
-// project → 新建项目向导（第 7 期 C28）；terminal → 新建终端标签（第 6 期 TM.tabs；openTool+setPane
-// 已在 onDockFabAction 里按 SSOT 接好）。
+// project → 新建项目向导（第 7 期 C28）；terminal 分支自任务 1 起接真实行为（openDockFabAction 里
+// openTool+setPane 之后经终端命令总线新建标签），不再需要占位回调。
 const onNewProjectRequest = () => {}
-const onNewTerminalRequest = () => {}
 
-// 键盘的三个占位回调（补充说明 §1.3「占位回调」）：⌘K 面板第 7 期、Ctrl+Shift+` 的终端标签与
-// Ctrl+Shift+F 的终端内搜索都随第 6 期进来；preventDefault 在 installKeyboard 里照做。
+// 键盘的占位回调（补充说明 §1.3）：⌘K 面板第 7 期仍是占位；终端的三个快捷键自任务 1 起在
+// kbRef 里接真实行为（终端命令总线 → ToolPanes 的 TerminalSurface）。
 const onPalettePlaceholder = () => {}
-const onTermNewPlaceholder = () => {}
-const onTermSearchPlaceholder = () => {}
 // Esc 链第⑥条的指示器停止回调（任务 6 的登记接线）：show class 由 React 状态持有（Indicator 的
 // running），键盘必须走状态回调而不是摘类。真实会话指示器的 running 状态随任务 5.9 的会话接线，
 // 本期产品树尚无 #indicator——占位回调与 onPalette 同款（Esc ⑥ 在产品里命中不了）。
@@ -183,6 +182,13 @@ function M3xWorkspace({ size }: { size: Size }) {
 
   // 任务 5 的画布动作接线（节点菜单四动作 / FAB 三动作 / 新建会话 / 删除确认链）：
   // 依赖全部来自旧数据层（补充说明 §1.6：复用既有新建会话流程，不另起一套 API 调用）。
+  // openTerminal（任务 1，跨任务接线登记表第一行）：canvas FAB 的 terminal 分支走 SSOT L2862
+  // 的三连——与键盘 Ctrl+Shift+` 共用同一实现（下面 openTerminalViaShortcut）。
+  const openTerminalViaShortcut = () => {
+    nav.openTool('term')
+    nav.setPane('term')
+    terminalCommands.newTab()
+  }
   const canvas = useCanvasActions({
     constellations,
     route: nav.route,
@@ -196,6 +202,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     onRenamed: refreshProjectsSilently,
     loadLayout: readLayout,
     saveLayout,
+    openTerminal: openTerminalViaShortcut,
   })
 
   // 装饰随机按 DEV-009：产品运行时用按 id 播种的伪随机源（重渲染不跳变）
@@ -213,7 +220,8 @@ function M3xWorkspace({ size }: { size: Size }) {
     nav.setPane(k)
   }
 
-  // dock FAB 菜单（fabAction L2314-2324）：session 同画布 FAB 的新建会话；project/terminal 见上面的占位
+  // dock FAB 菜单（fabAction L2314-2324）：session 同画布 FAB 的新建会话；project 仍占位（第 7 期）；
+  // terminal 与键盘 Ctrl+Shift+` 同款三连（任务 1：openTool+setPane 后经命令总线新建标签）。
   const onDockFabAction = (k: FabAction) => {
     if (k === 'session') {
       void canvas.newSessionNode()
@@ -223,9 +231,7 @@ function M3xWorkspace({ size }: { size: Size }) {
       onNewProjectRequest()
       return
     }
-    nav.openTool('term')
-    nav.setPane('term')
-    onNewTerminalRequest()
+    openTerminalViaShortcut()
   }
 
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
@@ -236,11 +242,14 @@ function M3xWorkspace({ size }: { size: Size }) {
   // keyboard.ts 的 DOM 查询，这里只决定「关谁」与「怎么关」（一律经状态回调，Esc 纪律）。上下序 =
   // 挂载序（后挂者在上）：下方按 #dlgConfirm → #dlgRename → #dlgCost 挂载，所以开着的那一层里
   // 先 cost、再 rename、最后 confirm（输入框上的 Esc 在 RenameDialog 里就地接并 stopPropagation，
-  // sup-02 同款；全局链只收输入框之外的 Esc）。
+  // sup-02 同款；全局链只收输入框之外的 Esc）。任务 1：onTermNew/onTermSearch 接终端命令总线
+  // （Ctrl+Shift+` 的三连与 FAB 分支共用 openTerminalViaShortcut）；onTermSearchClose = Esc 链第⑤条
+  // 的状态关闭（终端搜索条是 React 状态，同 I1 口径，keyboard.ts 不再摘类）。
   const kbRef = useRef<KeyboardHandlers>({
     onPalette: onPalettePlaceholder,
-    onTermNew: onTermNewPlaceholder,
-    onTermSearch: onTermSearchPlaceholder,
+    onTermNew: () => {},
+    onTermSearch: () => {},
+    onTermSearchClose: () => {},
     toCanvas: () => {},
     backToL1: () => {},
     onDialogClose: () => {},
@@ -249,8 +258,9 @@ function M3xWorkspace({ size }: { size: Size }) {
   useEffect(() => {
     kbRef.current = {
       onPalette: onPalettePlaceholder,
-      onTermNew: onTermNewPlaceholder,
-      onTermSearch: onTermSearchPlaceholder,
+      onTermNew: openTerminalViaShortcut,
+      onTermSearch: () => terminalCommands.openSearch(),
+      onTermSearchClose: () => terminalCommands.closeSearch(),
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
       onDialogClose: () => {
@@ -268,6 +278,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     onPalette: () => kbRef.current.onPalette(),
     onTermNew: () => kbRef.current.onTermNew(),
     onTermSearch: () => kbRef.current.onTermSearch(),
+    onTermSearchClose: () => kbRef.current.onTermSearchClose(),
     toCanvas: (opts) => kbRef.current.toCanvas(opts),
     backToL1: () => kbRef.current.backToL1(),
     onDialogClose: () => kbRef.current.onDialogClose(),
@@ -340,6 +351,9 @@ function M3xWorkspace({ size }: { size: Size }) {
           />
         )}
       </ImmersiveLayer>
+      {/* 五个工具表面的挂载总线（任务 1，SSOT L2226-2243 openTool 的落点）：经 PanePortal 进
+          ImmersiveLayer 的 .l0pane 容器；files/git/board/stats 随任务 3–6 逐个填。 */}
+      <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} />
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
       <Dock onDock={onDock} onFabAction={onDockFabAction} />

@@ -89,3 +89,140 @@ test('压力装置态 sessions200 @ expanded：首帧中位数 ≤ max(300ms, 3�
     `App 首帧 ${samples.map((v) => v.toFixed(1)).join(' / ')} ms；SSOT 基线 ${ssotBase.map((v) => v.toFixed(1)).join(' / ')} ms（中位 ${ssotMedian.toFixed(1)}）→ 门槛 ${gate.toFixed(1)} ms`,
   ).toBeLessThanOrEqual(gate);
 });
+
+// ---------------- 工具面压力档（X1-412 第 6 期任务 7：l0.stress-git / l0.stress-files） ----------------
+// 与上面的 l2.stress 同一条 auditCase 口径（自己开页、不 openDesign、只跑 spring、freeze 后量），
+// 但审计根换成工具面自己的容器（与 tests/design-parity/states.ts 里 l0.git.* / l0.files 的 root 一致）。
+//
+// 截断口径（计划 Review Focus 5）：commits200 的数据工厂先生成 200 条提交、喂给表面之前截断到
+// 50——模拟控制器 RECENT_COMMITS_LIMIT = 50（useGitPanelController.ts:10、:569）的输出口径；
+// 表面层不许再截断、也不引入虚拟化。下面的 COMMIT_ROWS = 50 就是这条上限契约的断言钉。
+//
+// 卡片 / 行选择器按表面的真实 DOM 定（选择器取舍说明）：
+// - git 用 ['.chg', '.commit-row']——被压的行家族：更改行（changes30）与提交行（commits200 的
+//   history 视图）。分支行的 class 也是 .chg，但 branches 视图 display:none，visible 语义下不参与；
+//   worktree 行（.wt-row）不被这三档数据压到，不进卡片集。
+// - files 用 ['.trow']——树的全部行（kgroup 头 + 文件行同为 .trow）；行是纵向堆叠的块级元素，
+//   两两不相交是设计的几何事实。
+//
+// compact 档 tinyTargets 的判据说明（与 l2.stress 的绝对归零不同，这里按设计契约收窄）：
+//   设计自己的 412 compact 触控补强（生成的切片 s21-x1r412.css「3b. 触控目标补强」）对次级控件
+//   的下限是 40px（.btn.sm / .tchip = 40px，只有主控件拉到 44px），且 .trow / .chg 行高本身约
+//   30px——对 #pane-git / #pane-files 断言绝对 44×44 归零与已定稿的设计相矛盾（parity W5 对这些
+//   状态是两侧报告相等，从未要求绝对零）。压力档在这里要钉的是「大数据量不引入新的触控目标
+//   违例」：compact 档的 tinyTargets 里每个元素名都必须属于设计自己的控件清单（下面
+//   COMPACT_BASELINE_TARGETS，与非压力态 l0.git.changes / l0.files 在 compact 下渲染的元素名同集）；
+//   压力数据新增任何 44px 以下的控件种类都会被这条断言抓到。其余三类（横向溢出 / 矩形相交 /
+//   文本溢出）仍按绝对归零断言。
+const COMPACT_BASELINE_TARGETS_GIT = [
+  'button.branch-chip',       // #branchChip（34px）
+  'button.gbtn',              // 五个 data-gop 图标钮（34px）
+  'button.on',                // #gviews 当前视图键（class="on"，34px）
+  'button.',                  // #gviews 其余三键（无 class；audit 的 name() 对空 classList 产生 button.）
+  'button.chg',               // 更改 / 分支行（约 31px）
+  'button.chg.sel',           // 选中的更改行（.chg sel）
+  'button.btn.btn-text.sm',   // 全部暂存 / 全部取消暂存（.btn.sm 34px，compact 切片拉到 40px）
+  'button.ai-commit',         // #aiCommit（32px）
+  'button.btn.btn-filled.sm', // #btnCommit（同 .btn.sm）
+];
+const COMPACT_BASELINE_TARGETS_FILES = [
+  'button.trow',              // 树的全部行（kgroup 头 + 文件行，约 30px）
+  'button.trow.sel',          // 选中的文件行（.trow sel）
+];
+
+// 三档的行数契约（钉数据工厂，工厂内部注释说明构成与边角覆盖点）：
+const CHANGES30_ROWS = 30;   // changes 视图可见的更改行（已暂存 12 + 未暂存 18）
+const COMMIT_ROWS = 50;      // history 视图渲染的提交行 = RECENT_COMMITS_LIMIT 上限口径
+const FILES_NODES = 2000;    // 树的 .trow 总数（含收起组里 display:none 的行——DOM 全量渲染）
+
+const sizeOf = (url: string): Size => {
+  const m = url.match(/[?&]size=(\w+)/);
+  if (!m) throw new Error(`stress URL 缺 size 参数：${url}`);
+  return m[1] as Size;
+};
+
+type ToolAuditArgs = {
+  browser: Browser
+  url: string
+  root: string
+  cards: ReadonlyArray<string>
+  /** compact 档的基线清单；null = 非 compact，tinyTargets 绝对归零。 */
+  allowlist: ReadonlyArray<string> | null
+  /** 审计前要等的行数（把「数据真的进了 DOM」并入用例前置，避免对空表面量出一个假归零）。 */
+  waitRows?: { selector: string; count: number }
+  /** 审计前点真实的 history 视图钮（commits200 压的是 history 视图，50 行提交行）。 */
+  history?: boolean
+}
+
+const toolAuditCase = async ({ browser, url, root, cards, allowlist, waitRows, history }: ToolAuditArgs) => {
+  const page = await (await browser.newContext({ viewport: DESIGN_VIEWPORT[sizeOf(url)], deviceScaleFactor: 1 })).newPage();
+  await page.goto(url);
+  await page.waitForFunction(() => {
+    const pane = document.querySelector('.l0pane.on');
+    return pane !== null && (pane as HTMLElement).querySelector('.gitwrap, .fileswrap') !== null;
+  }, undefined, { timeout: 15_000 });
+  if (history) {
+    await page.locator('#gviews [data-gview="history"]').click();
+  }
+  if (waitRows) {
+    await page.waitForFunction(
+      (probe: { selector: string; count: number }) => document.querySelectorAll(probe.selector).length === probe.count,
+      waitRows,
+      { timeout: 15_000 },
+    );
+  }
+  await page.evaluate(freeze); // 停掉微漂动画再量（panein 过渡被 finish，同 l2.stress 口径）
+  const report = await page.evaluate(auditGeometry, { root, compact: allowlist !== null, cards });
+  // 前三类绝对归零；tinyTargets 按「元素名 ∈ 设计基线清单」判（compact 档才查，见上面的判据说明）。
+  // 数量不设上限——2000 行的行钮当然逐个都在报告里，钉的是「不许出现清单之外的违例种类」。
+  expect(report.overlaps).toEqual([]);
+  expect(report.hOverflow).toEqual([]);
+  expect(report.smallText).toEqual([]);
+  const offenders = allowlist === null
+    ? report.tinyTargets
+    : report.tinyTargets.filter((name) => !allowlist.includes(name));
+  expect(offenders, `compact 档出现了设计基线之外的触控目标违例：${[...new Set(offenders)].join(', ')}`).toEqual([]);
+  await page.context().close();
+};
+
+for (const size of SIZES) {
+  test(`工具面压力档 l0.stress-git changes30 @ ${size}：W5 四类发现为 0`, ({ browser }) => toolAuditCase({
+    browser,
+    url: `/m3x.html?__design=1&state=l0.stress-git&kind=changes30&size=${size}&theme=spring`,
+    root: '#pane-git',
+    cards: ['.chg', '.commit-row'],
+    allowlist: size === 'compact' ? COMPACT_BASELINE_TARGETS_GIT : null,
+    waitRows: { selector: '#gview-changes .chg', count: CHANGES30_ROWS },
+  }));
+  test(`工具面压力档 l0.stress-git commits200 @ ${size}：W5 四类发现为 0`, ({ browser }) => toolAuditCase({
+    browser,
+    url: `/m3x.html?__design=1&state=l0.stress-git&kind=commits200&size=${size}&theme=spring`,
+    root: '#pane-git',
+    cards: ['.chg', '.commit-row'],
+    allowlist: size === 'compact' ? COMPACT_BASELINE_TARGETS_GIT : null,
+    history: true,
+    waitRows: { selector: '#gview-history .commit-row', count: COMMIT_ROWS },
+  }));
+  test(`工具面压力档 l0.stress-files nodes2000 @ ${size}：W5 四类发现为 0`, ({ browser }) => toolAuditCase({
+    browser,
+    url: `/m3x.html?__design=1&state=l0.stress-files&kind=nodes2000&size=${size}&theme=spring`,
+    root: '#pane-files',
+    cards: ['.trow'],
+    allowlist: size === 'compact' ? COMPACT_BASELINE_TARGETS_FILES : null,
+    waitRows: { selector: '#pane-files .trow', count: FILES_NODES },
+  }));
+}
+
+// commits200 的上限口径断言（显式钉一次：上面的审计用例里的 waitRows 只保证等到过 50，
+// 这里在 freeze 之后重新数一遍——多说明表面层没按控制器口径截断、少说明喂入数据缺斤短两。
+// 截断只发生在数据工厂喂表面之前，表面自身不截断、不虚拟化（计划 Review Focus 5）。
+test('工具面压力档 l0.stress-git commits200：history 视图渲染行数 = 50（RECENT_COMMITS_LIMIT 上限口径）', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: DESIGN_VIEWPORT.expanded, deviceScaleFactor: 1 })).newPage();
+  await page.goto('/m3x.html?__design=1&state=l0.stress-git&kind=commits200&size=expanded&theme=spring');
+  await page.waitForFunction(() => document.querySelector('#pane-git .gitwrap') !== null, undefined, { timeout: 15_000 });
+  await page.locator('#gviews [data-gview="history"]').click();
+  await page.waitForFunction((n) => document.querySelectorAll('#gview-history .commit-row').length === n, COMMIT_ROWS, { timeout: 15_000 });
+  await page.evaluate(freeze);
+  expect(await page.locator('#gview-history .commit-row').count()).toBe(COMMIT_ROWS);
+  await page.context().close();
+});

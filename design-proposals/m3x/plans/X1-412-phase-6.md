@@ -59,7 +59,7 @@
 |---|---|---|---|
 | canvas FAB terminal 动作 | `useCanvasActions.ts:183` no-op 注释「随第 6 期进来」 | openTool('term')+setPane('term')+新建标签（SSOT L2862 同款） | 任务 1 |
 | dock 五钮 | `App.tsx` onDock 已接 `nav.openTool+setPane`（第 3 期任务 7）；pane 为空容器 | 不改接线；pane 有内容后行为自然完整，补一条冒烟断言 | 任务 1 |
-| keyboard `onTermNew`/`onTermSearch` | 占位回调（`keyboard.ts`；keyboard.test 以 spies 断言触发，注明「仅 pane-term.on」前置） | 接真实行为：新建标签 / 打开搜索条；keyboard.test 追加集成断言 | 任务 1 |
+| keyboard `onTermNew`/`onTermSearch` | 占位回调（`keyboard.ts`；keyboard.test 以 spies 断言触发，注明「仅 pane-term.on」前置） | 接真实行为：新建标签 / 打开搜索条；keyboard.test 追加集成断言（批 1 评审注：断言落 `terminalPane.test.tsx:414-460` 与 App 同构 harness，实质覆盖 keyboard.test 字面） | 任务 1 |
 | Esc 链第⑤条 tmSearch | DOM 查询摘类（未移植层约定） | 终端搜索条是 React 状态 → 改 `onTermSearchClose` 回调（任务 7 I1 先例） | 任务 1 |
 | tool 路由 TOOL_PANE | `useM3xNav.ts:42` 五工具映射已接；URL 锁表 §4.3 不加 cli | 不改；CLI 不走 URL（裁定②，见文末） | — |
 | sup 状态机制 `data-sup` | `supState.ts` 四个 c24 条件 + 固定装置 override | 追加 `c01-cli`（PROP-007 属性名沿用） | 任务 2 |

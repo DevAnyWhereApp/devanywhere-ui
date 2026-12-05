@@ -373,7 +373,7 @@ test('点 #btnSlash 开 #slashMenu（aria-expanded 同步），Esc ① 摘 .open
   expect(document.getElementById('btnSlash')!.getAttribute('aria-expanded')).toBe('true');
   // Esc ①（shell/keyboard）：class-即-状态的层维持 DOM 检测——摘类即关，无 React 状态可失配复活
   const dispose = installKeyboard({
-    onPalette: noop, onTermNew: noop, onTermSearch: noop,
+    onPalette: noop, onTermNew: noop, onTermSearch: noop, onTermSearchClose: noop,
     toCanvas: noop, backToL1: noop, onDialogClose: noop,
   });
   fireEvent.keyDown(document, { key: 'Escape' });

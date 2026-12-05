@@ -26,7 +26,7 @@ export function L1TrailTop({ name }: { name: string }) {
   )
 }
 
-export function L0TrailTop({ projName, nodeName }: { projName: string; nodeName: string }) {
+export function L0TrailTop({ projName, nodeName, supCli }: { projName: string; nodeName: string; supCli?: boolean }) {
   return (
     <div className="cv-top l0-top" data-full-bleed="">
       <div className="trail">
@@ -37,6 +37,10 @@ export function L0TrailTop({ projName, nodeName }: { projName: string; nodeName:
         <button className="trail-chip" data-trail="1" id="trailProj" title={projName}>{projName}</button>
         <Icon id="i-chev-r" className="trail-sep" />
         <span className="trail-cur" id="trailNode" title={nodeName}>{nodeName}</span>
+        {/* C01 补稿（sup-01 L1514）：c01-cli 状态把 trail 末段换成 CLI。类串逐字符 = sup-01 原文；
+            显示由 #canvas[data-sup="c01-cli"] #trailNodeCli 的切片规则放出（s22-sup.css），DOM 常在
+            ——data-sup 缺席时 [data-sup] .sup 基线规则不生效，所以 React 侧一并按 supCli 门控。 */}
+        {supCli && <span className="sup trail-cur" id="trailNodeCli" title="CLI">CLI</span>}
       </div>
       <span className="cv-spacer" />
       <button className="trail-chip" id="bubbleDemoBtn" title="把当前会话缩成可拖动气泡（Bubbles 多任务）">

@@ -10,6 +10,12 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
 import { useShellConnection } from '@/modules/shell/hooks/useShellConnection';
 import { useShellRuntime } from '@/modules/shell/hooks/useShellRuntime';
 import { useShellTerminal } from '@/modules/shell/hooks/useShellTerminal';
+// X1-412 任务 6.1：两套调色板改为从 spring/.tmbody 令牌派生（xtermTheme 的手写映射表）。
+import {
+  deriveXtermTheme,
+  SPRING_DARK_XTERM_TOKENS,
+  SPRING_XTERM_TOKENS,
+} from '@/m3x/tools/terminal/xtermTheme';
 import { ThemeProvider, useTheme } from '@/shared/context/ThemeContext';
 import { TERMINAL_INIT_DELAY_MS } from '@/shared/constants';
 import type { Project, ProjectSession } from '@/shared/types';
@@ -192,31 +198,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('a terminal opened in light mode is painted with the light palette', () => {
+test('a terminal opened in light mode is painted with the derived light palette', () => {
   writeUserPreference('theme', 'light');
 
   renderShellTerminal();
 
   assert.equal(terminals.length, 1);
-  assert.equal(terminals[0].options.theme?.background, '#ffffff');
+  // 亮色档 = spring/.tmbody 令牌派生（对账锚点见 xtermTheme.ts）。
+  assert.equal(terminals[0].options.theme?.background, deriveXtermTheme(SPRING_XTERM_TOKENS).background);
   // Truecolor accents that CLIs pick for a dark background get darkened on white.
   assert.equal(terminals[0].options.minimumContrastRatio, 4.5);
 });
 
-test('a terminal opened in dark mode keeps the existing dark palette', () => {
+test('a terminal opened in dark mode is painted with the derived dark palette', () => {
   writeUserPreference('theme', 'dark');
 
   renderShellTerminal();
 
   assert.equal(terminals.length, 1);
-  assert.equal(terminals[0].options.theme?.background, '#1e1e1e');
+  assert.equal(terminals[0].options.theme?.background, deriveXtermTheme(SPRING_DARK_XTERM_TOKENS).background);
   assert.equal(terminals[0].options.minimumContrastRatio, 1);
 });
 
 test('toggling the theme repaints the open terminal without rebuilding it or closing its socket', () => {
   writeUserPreference('theme', 'light');
   const { result, closeSocket } = renderShellTerminal();
-  assert.equal(terminals[0].options.theme?.background, '#ffffff');
+  assert.equal(terminals[0].options.theme?.background, deriveXtermTheme(SPRING_XTERM_TOKENS).background);
 
   act(() => {
     result.current.toggleDarkMode();
@@ -225,7 +232,7 @@ test('toggling the theme repaints the open terminal without rebuilding it or clo
   assert.equal(terminals.length, 1, 'a theme switch must not create a second terminal');
   assert.equal(terminals[0].disposed, false, 'the running terminal must not be disposed');
   assert.equal(closeSocket.mock.calls.length, 0, 'the pty socket must stay open');
-  assert.equal(terminals[0].options.theme?.background, '#1e1e1e');
+  assert.equal(terminals[0].options.theme?.background, deriveXtermTheme(SPRING_DARK_XTERM_TOKENS).background);
   assert.equal(terminals[0].options.minimumContrastRatio, 1);
 
   act(() => {
@@ -233,31 +240,48 @@ test('toggling the theme repaints the open terminal without rebuilding it or clo
   });
 
   assert.equal(terminals.length, 1);
-  assert.equal(terminals[0].options.theme?.background, '#ffffff');
+  assert.equal(terminals[0].options.theme?.background, deriveXtermTheme(SPRING_XTERM_TOKENS).background);
   assert.equal(terminals[0].options.minimumContrastRatio, 4.5);
 });
 
-test('every ANSI colour of the light palette stays readable on its background', () => {
+test('the derived light palette keeps the ANSI mapping table item by item and stays light', () => {
   writeUserPreference('theme', 'light');
   renderShellTerminal();
   const theme = terminals[0].options.theme as ITheme & Record<string, string>;
+  const derived = deriveXtermTheme(SPRING_XTERM_TOKENS) as ITheme & Record<string, string>;
   const background = theme.background as string;
   assert.ok(relativeLuminance(background) > 0.5, `expected a light background, got ${background}`);
 
-  assert.ok(contrastRatio(theme.foreground as string, background) >= 7);
-  const readableAsText = [
-    'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan',
-    'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan',
+  // 派生表逐项钉住（Review Focus 1：手写映射表，ANSI → spring 令牌近义色）：
+  // 红→--error、绿→--tertiary、黄→--a1、蓝→--secondary、品→--a4、青→--a2、中性梯→surface 梯。
+  const ansiMapping: ReadonlyArray<readonly [name: string, token: string]> = [
+    ['black', SPRING_XTERM_TOKENS.inverse],
+    ['red', SPRING_XTERM_TOKENS.error],
+    ['green', SPRING_XTERM_TOKENS.tertiary],
+    ['yellow', SPRING_XTERM_TOKENS.a1],
+    ['blue', SPRING_XTERM_TOKENS.secondary],
+    ['magenta', SPRING_XTERM_TOKENS.a4],
+    ['cyan', SPRING_XTERM_TOKENS.a2],
+    ['white', SPRING_XTERM_TOKENS.outline],
+    ['brightBlack', SPRING_XTERM_TOKENS.onSurfaceVar],
+    ['brightWhite', SPRING_XTERM_TOKENS.outlineVar],
+    // 评审跟进 P2-1：bright 彩族同族同值（spring 每族只有一个令牌值，粗体增亮由 xterm 渲染
+    // 承担，DEV-018 待用户决定），逐项钉死防止将来派生表漂移。
+    ['brightRed', SPRING_XTERM_TOKENS.error],
+    ['brightGreen', SPRING_XTERM_TOKENS.tertiary],
+    ['brightYellow', SPRING_XTERM_TOKENS.a1],
+    ['brightBlue', SPRING_XTERM_TOKENS.secondary],
+    ['brightMagenta', SPRING_XTERM_TOKENS.a4],
+    ['brightCyan', SPRING_XTERM_TOKENS.a2],
   ];
-  for (const name of readableAsText) {
-    const ratio = contrastRatio(theme[name], background);
-    assert.ok(ratio >= 4.5, `${name} ${theme[name]} is only ${ratio.toFixed(2)}:1 on ${background}`);
+  for (const [name, token] of ansiMapping) {
+    assert.equal(theme[name], token, `ANSI ${name} maps to the spring token ${token}`);
+    assert.equal(theme[name], derived[name]);
   }
-  // Light palettes keep "white" greyish; it still has to show up as text.
-  for (const name of ['white', 'brightWhite']) {
-    const ratio = contrastRatio(theme[name], background);
-    assert.ok(ratio >= 3, `${name} ${theme[name]} is only ${ratio.toFixed(2)}:1 on ${background}`);
-  }
+  // 亮色 4.5 策略保留（useShellTerminal 语义不变）：可读性由 xterm 的 minimumContrastRatio
+  // 在渲染时兜底，不再要求原始色值逐一过 4.5:1（VS Code 旧板的口径随派生表退役）。
+  assert.equal(terminals[0].options.minimumContrastRatio, 4.5);
+  assert.equal(contrastRatio(theme.foreground as string, background) >= 7, true, '前景正文仍达到 7:1');
 });
 
 test('the shell init message tells the server which colour scheme the terminal is in', () => {

@@ -1,15 +1,21 @@
 // src/m3x/shell/keyboard.ts —— 键盘快捷键与 Esc 链（SSOT L2857-2881 逐条移植；每条命中即 return，
 // 十条顺序不可换）。判定一律用 DOM 查询 + data-level / data-bubble 属性（补充说明 §1.3），这样
-// 第 5–8 期把那些层补进来时键盘链不用改——还没移植的层（searchview、dialog-layer、tmSearch、
+// 第 5–8 期把那些层补进来时键盘链不用改——还没移植的层（searchview、dialog-layer、
 // indicator、scrLogin）现在查不到就是「未命中」。
-// ⌘K 面板（第 7 期）、终端新建标签（第 6 期）与终端内搜索（第 6 期）只到约定的占位回调。
+// ⌘K 面板（第 7 期）只到占位回调；终端三快捷键（Ctrl+Shift+` / Ctrl+Shift+F / Esc ⑤）自第 6 期
+// 任务 1 起接真实行为（App 经终端命令总线落到 ToolPanes 的 TerminalSurface）。
 export type KeyboardHandlers = {
   /** ⌘K / Ctrl+K（SSOT togglePalette）：⌘K 面板第 7 期，占位回调。 */
   onPalette: () => void
-  /** Ctrl+Shift+`（SSOT openTool('term')+setPane('term')+newTmTab）：终端标签第 6 期，占位回调。 */
+  /** Ctrl+Shift+`（SSOT L2862 openTool('term')+setPane('term')+newTmTab）：App 接真实三连。 */
   onTermNew: () => void
-  /** Ctrl+Shift+F（仅 #pane-term.on 时，SSOT tmSearchShow）：终端内搜索第 6 期，占位回调。 */
+  /** Ctrl+Shift+F（仅 #pane-term.on 时，SSOT tmSearchShow）：App 接终端命令总线的 openSearch。 */
   onTermSearch: () => void
+  /** Esc 链第⑤条：#tmSearch.show 的关闭动作。终端搜索条由 React 状态持有（TerminalSurface 的
+   *  useTerminalSearch），必须经状态关闭——摘类会让 DOM 与状态失配（重渲染/重挂载即复活，
+   *  再次触发时 vdom 不变而不落类）。检测仍用 DOM 查询（SSOT 的做法），动作委托本回调
+   *  （第④条 onDialogClose 的任务 7 I1 先例）。 */
+  onTermSearchClose: () => void
   /** Esc 链的气泡分支（SSOT exitBubbles(); toCanvas(true)）与层级 1 分支 / 层级 0 的无 l1 兜底。 */
   toCanvas: (opts?: { instant?: boolean }) => void
   /** Esc 链层级 0 且 #l1 带着时：等同点 [data-trail="1"]（useM3xNav.trailTo1，退场动画回 L1）。 */
@@ -69,10 +75,11 @@ export function installKeyboard(handlers: KeyboardHandlers): () => void {
       handlers.onDialogClose()
       return
     }
-    // ⑤ #tmSearch.show（终端内搜索，第 6 期；tmSearchHide 的 aria 收尾随其移植，先做等价的摘类）
+    // ⑤ #tmSearch.show（终端内搜索，第 6 期）：搜索条由 React 状态持有（TerminalSurface 的
+    // useTerminalSearch），动作经 onTermSearchClose 状态关闭（任务 7 I1 先例）；类不由键盘摘。
     const tms = document.getElementById('tmSearch')
     if (tms?.classList.contains('show')) {
-      tms.classList.remove('show')
+      handlers.onTermSearchClose()
       return
     }
     // ⑥ #indicator.show（运行指示器，第 5 期任务 6）：有 onIndicatorStop 走状态回调（running 状态
