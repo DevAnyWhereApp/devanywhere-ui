@@ -68,20 +68,46 @@ test('N02 3.9 判据：0 项目时能走到「新建项目」这个动作', asyn
   await expect(page.locator('#dlgWizard')).toHaveCount(0);
 });
 
+// Tab 停靠点 = DOM 顺序里可见、未禁用的可聚焦元素（隐藏面板里的按钮不算）。[href] 只认 HTML 链接：
+// 图标里的 SVG <use href="#…"> 也带 href 但不可聚焦，算进去会把「前一个停靠点」错指到一个 <use> 上。
+const FOCUSABLE =
+  'a[href],area[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
 test('N03 键盘路径：Tab 到 FAB → Enter 开菜单 → Esc 关 → 画布层 Esc 不抛错', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/m3x.html');
   await page.waitForSelector('#canvas');
+  // 等首屏数据落定再量（有项目时 0 项目空态 data-sup=c24-l2 退场；0 项目实例等满后照常继续）：会话节点
+  // 各自是一个 Tab 停靠点（SSOT L1990 的 tabindex=0），FAB 在 DOM 里排在全部节点之后（SSOT L1130）——
+  // 隔离实例 202 个节点时 FAB 前面有数千个停靠点，节点没渲染时只有个位数。此前「从页首按 60 次 Tab」
+  // 的写法只有在跑赢数据加载时才通过（12-05 全量里败、单跑过），量到的是竞态而不是键盘路径。
+  await page
+    .waitForFunction(() => document.querySelector('#canvas')?.getAttribute('data-sup') !== 'c24-l2', undefined, { timeout: 15_000 })
+    .catch(() => {});
   // 初始就在画布层（data-level=2）：Esc 链十条全部未命中——无处可退但不能抛错
   await page.keyboard.press('Escape');
-  let focused = '';
-  for (let i = 0; i < 60; i++) {
-    focused = await page.evaluate(() => document.activeElement?.id ?? '');
-    if (focused === 'cvFab') break;
-    await page.keyboard.press('Tab');
-  }
-  expect(focused, 'Tab 应能到达画布 FAB').toBe('cvFab');
+  // 不从页首逐个 Tab 穿过全部节点（次数随实例数据量变）：把焦点放到 Tab 顺序里 FAB 的前一个停靠点上，
+  // 按一次 Tab 必须落到 FAB——钉的是「FAB 在 Tab 顺序里、紧随画布内容之后、能被键盘激活」。
+  const order = await page.evaluateHandle((sel) => {
+    const isStop = (el: Element): boolean => {
+      if (el.closest('[hidden], [inert]')) return false;
+      return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    const stops = [...document.querySelectorAll(sel)].filter(isStop);
+    const index = stops.findIndex((el) => el.id === 'cvFab');
+    return { index, previous: index > 0 ? (stops[index - 1] as HTMLElement) : null };
+  }, FOCUSABLE);
+  const index = await (await order.getProperty('index')).jsonValue();
+  expect(index, '#cvFab 应是可见的可聚焦元素（在 Tab 顺序里）').toBeGreaterThanOrEqual(0);
+  const previous = (await order.getProperty('previous')).asElement();
+  if (previous) await previous.focus();
+  else await page.evaluate(() => ((document.activeElement as HTMLElement | null)?.blur()));
+  await page.keyboard.press('Tab');
+  expect(
+    await page.evaluate(() => document.activeElement?.id ?? ''),
+    `从前一个停靠点按一次 Tab 应落到画布 FAB（FAB 前有 ${index} 个停靠点）`,
+  ).toBe('cvFab');
   await page.keyboard.press('Enter');
   await expect(page.locator('#cvFabMenu')).toHaveClass(/open/);
   await page.keyboard.press('Escape'); // Esc 链第②条：关 FAB 菜单
