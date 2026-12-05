@@ -40,8 +40,12 @@ test('?__design=1：门在模块求值时定格——导航 push 掉 query 后�
   const { rerender } = render(view(REAL_SHELL))
 
   // 固定装置页懒加载完成：出现产品根 #canvas（真实外壳分支只有 real-shell，没有 #canvas）。
-  // resetModules 之后固定装置页的整张模块图要重新求值，首次挂载会超过 waitFor 的默认 1s。
-  await waitFor(() => expect(document.querySelector('#canvas')).not.toBeNull(), { timeout: 4000 })
+  // resetModules 之后固定装置页的整张模块图要重新求值，首次挂载会超过 waitFor 的默认 1s；
+  // 各期不断往固定装置里加组件（第 7 期任务 2 起还有设置对话框的旧 hooks 链：states.tsx →
+  // SettingsDialog → useSettingsController/api/auth），重求值越来越慢——单文件冷跑首挂实测
+  // 8.6s（2026-12-05，p5 树），多代理并发时段整机负载高时更久。等待预算 4000 → 15000，vitest 的
+  // 用例级超时（缺省 5000）放宽到 20000：只放宽墙钟，不放宽断言。
+  await waitFor(() => expect(document.querySelector('#canvas')).not.toBeNull(), { timeout: 15000 })
   expect(screen.queryByTestId('real-shell')).toBeNull()
 
   // 导航引擎 push 新路径（/project/dui）——query 不随 push 保留；此后窗口尺寸变化触发重渲染
@@ -52,7 +56,7 @@ test('?__design=1：门在模块求值时定格——导航 push 掉 query 后�
   expect(screen.queryByTestId('real-shell'), 'push 掉 query 后重渲染仍必须是固定装置页').toBeNull()
   expect(document.querySelector('#canvas')).not.toBeNull()
   expect(document.documentElement.getAttribute('data-design-fixture')).toBe('1')
-})
+}, 20000)
 
 test('模块求值时没有 __design=1：同样定格——之后补上 query 也不会变成固定装置', async () => {
   history.replaceState(null, '', '/m3x.html')
