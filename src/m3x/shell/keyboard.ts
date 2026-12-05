@@ -1,10 +1,11 @@
 // src/m3x/shell/keyboard.ts —— 键盘快捷键与 Esc 链（SSOT L2857-2881 逐条移植；每条命中即 return，
 // 十条顺序不可换）。判定一律用 DOM 查询 + data-level / data-bubble 属性（补充说明 §1.3），这样
-// 第 5–8 期把那些层补进来时键盘链不用改——还没移植的层（searchview、dialog-layer、tmSearch、
-// indicator、scrLogin）现在查不到就是「未命中」。
-// ⌘K 面板（第 7 期）、终端新建标签（第 6 期）与终端内搜索（第 6 期）只到约定的占位回调。
+// 第 5–8 期把那些层补进来时键盘链不用改——还没移植的层（tmSearch、indicator）现在查不到就是
+// 「未命中」；第 7 期已接线的层（⌘K 面板 / 对话框 / 登录屏）动作经回调交状态持有方，键盘链不摘类。
+// ⌘K 面板的开关（onPalette → App 的 togglePalette / Esc ③ → onPaletteClose）已接状态；
+// 终端新建标签（第 6 期）与终端内搜索（第 6 期）仍只到约定的占位回调。
 export type KeyboardHandlers = {
-  /** ⌘K / Ctrl+K（SSOT togglePalette）：⌘K 面板第 7 期，占位回调。 */
+  /** ⌘K / Ctrl+K（SSOT togglePalette）：第 7 期起接 App 的 togglePalette()（无参翻转，open 状态在 App）。 */
   onPalette: () => void
   /** Ctrl+Shift+`（SSOT openTool('term')+setPane('term')+newTmTab）：终端标签第 6 期，占位回调。 */
   onTermNew: () => void
@@ -14,6 +15,10 @@ export type KeyboardHandlers = {
   toCanvas: (opts?: { instant?: boolean }) => void
   /** Esc 链层级 0 且 #l1 带着时：等同点 [data-trail="1"]（useM3xNav.trailTo1，退场动画回 L1）。 */
   backToL1: () => void
+  /** Esc 链第③条：#searchview.open 的关闭动作（语义不变：检测仍 DOM 查询、动作经回调）。
+   *  第 7 期起 = App 的 togglePalette(false)——⌘K 面板的 open 状态由 React 持有，键盘链不摘类
+   *  （同第④条的教训：摘类会让 DOM 与状态失配，重挂载即复活、再次触发时 vdom 不变而不落类）。 */
+  onPaletteClose: () => void
   /** Esc 链第④条：.dialog-layer.open 的关闭动作（语义不变：检测仍 DOM 查询、动作经回调）。
    *  第 7 期起 = 先 useDialogs.closeTopmost()（顶层对话框状态机按 SSOT DOM 顺序关最上层），
    *  全关落空再回退 #dlgConfirm 的状态关闭（canvas.cancelDelete）。已由 React 状态持有的对话框
@@ -57,10 +62,12 @@ export function installKeyboard(handlers: KeyboardHandlers): () => void {
       openFabmenus.forEach((m) => m.classList.remove('open'))
       return
     }
-    // ③ #searchview.open（⌘K 空间搜索，第 7 期）
+    // ③ #searchview.open（⌘K 空间搜索，第 7 期）：检测保留 DOM 查询（SSOT 的做法），动作委托给
+    // onPaletteClose——第 7 期 ⌘K 面板（Palette）已接同一回调：open 状态在 App（paletteOpen），
+    // 由 React 状态持有，摘类会让 DOM 与状态失配（Esc ④ 同教训）。
     const sv = document.getElementById('searchview')
     if (sv?.classList.contains('open')) {
-      sv.classList.remove('open')
+      handlers.onPaletteClose()
       return
     }
     // ④ .dialog-layer.open（对话框层）：检测仍用 DOM 查询（SSOT 的做法），动作委托给 onDialogClose——

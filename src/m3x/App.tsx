@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { CostDialog, type SessionUsage } from '@/m3x/overlays/CostDialog'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog } from '@/m3x/overlays/IssueDialog'
+import { Palette, makePaletteProviders, type PaletteSources } from '@/m3x/overlays/Palette'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
@@ -24,6 +25,8 @@ import { installKeyboard, type KeyboardHandlers } from '@/m3x/shell/keyboard'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { useSupState } from '@/m3x/shell/supState'
+import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
+import { THEMES } from '@/m3x/theme'
 import { DELETE_CONFIRM_PROPS, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
 import type { FabAction } from '@/m3x/shell/FabMenu'
 import { seededRandom } from '@/m3x/motion/seededRandom'
@@ -73,9 +76,9 @@ const onScrLoginEscNoop = () => {}
 // openTool+setPane 已在 onDockFabAction 里按 SSOT 接好）。
 const onNewTerminalRequest = () => {}
 
-// 键盘的三个占位回调（补充说明 §1.3「占位回调」）：⌘K 面板第 7 期、Ctrl+Shift+` 的终端标签与
-// Ctrl+Shift+F 的终端内搜索都随第 6 期进来；preventDefault 在 installKeyboard 里照做。
-const onPalettePlaceholder = () => {}
+// 键盘的两个占位回调（补充说明 §1.3「占位回调」）：Ctrl+Shift+` 的终端标签与 Ctrl+Shift+F 的
+// 终端内搜索随第 6 期进来（⌘K 面板已在第 7 期任务 7 接 togglePalette，不再占位）；
+// preventDefault 在 installKeyboard 里照做。
 const onTermNewPlaceholder = () => {}
 const onTermSearchPlaceholder = () => {}
 
@@ -259,27 +262,71 @@ function M3xWorkspace({ size }: { size: Size }) {
     onNewTerminalRequest()
   }
 
+  // ⌘K 空间搜索（第 7 期任务 7）：togglePalette（SSOT L2841-2846）的 React 化——open 状态在 App，
+  // 「开时清空输入、重跑空过滤、聚焦 #svInput」由 Palette 在 open 翻转时做。三个入口都走它：
+  // ⌘K（onPalette 无参翻转）/ Esc ③（onPaletteClose）/ btnSearch（CanvasTopBar onSearchClick）。
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const togglePalette = (force?: boolean) => {
+    setPaletteOpen((prev) => (force === undefined ? !prev : force))
+  }
+
+  // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
+  const { theme, setTheme } = useM3xTheme()
+  const cycleTheme = () => {
+    setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])
+  }
+
+  // ⌘K 的 providers（makePaletteProviders 的现役回调组装；Git/文件/提交不注册——第 6 期面板落地前
+  // 产品入口不渲染这三个分区，跨任务接线登记表行）。条目数据源与 providers 各自 useMemo：
+  // Palette 内部按它们记忆化条目列表，无渲染期取数 → setState 的环。
+  const paletteSources = useMemo<PaletteSources>(
+    () => ({ projects: constellations, tools: FIXED_TOOLS }),
+    [constellations],
+  )
+  const paletteProviders = useMemo(
+    () =>
+      makePaletteProviders({
+        constellations,
+        tools: FIXED_TOOLS,
+        currentSession: () => (nav.route.name === 'session' ? findNodeVM(constellations, nav.route.sessionId) : null),
+        newSessionNode: () => { void canvas.newSessionNode() },
+        fabTerminal: () => onDockFabAction('terminal'),
+        openSettings: () => dialogs.openDialog('settings'),
+        cycleTheme,
+        onBubble: (node, proj) => canvas.onBubbleRequest(node.id, proj.id),
+        notify: showSnackbar,
+        openProject: (projectId) => nav.openProject(projectId),
+        openNode: (sessionId) => nav.openNode(sessionId),
+        openTool: (toolId, projectId) => nav.openTool(toolId, projectId),
+      }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [constellations, canvas, dialogs.openDialog, cycleTheme, nav.route, nav.openProject, nav.openNode, nav.openTool, onDockFabAction],
+  )
+
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
-  // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onDialogClose = Esc 链
+  // 监听器只装一次。trailTo1 = Esc 链层级 0 分支的「等同点 [data-trail="1"]」；onPalette / onPaletteClose =
+  // Esc 链第③条的状态开合（⌘K 面板 open 状态在本组件，任务 7）；onDialogClose = Esc 链
   // 第④条的状态关闭（修复轮 1 I1）：由 React 状态持有的对话框必须经状态关闭，摘类会在重渲染/
   // 重挂载时复活——现在先 closeTopmost()（通用对话框层），落空才轮到 #dlgConfirm（canvas.cancelDelete）。
   // 打开的对话框本身由 DialogLayer 的 capture 先拦 Esc（stopPropagation），第④条只在没有容器拦住时到达。
   const kbRef = useRef<KeyboardHandlers>({
-    onPalette: onPalettePlaceholder,
+    onPalette: () => togglePalette(),
     onTermNew: onTermNewPlaceholder,
     onTermSearch: onTermSearchPlaceholder,
     toCanvas: () => {},
     backToL1: () => {},
+    onPaletteClose: () => togglePalette(false),
     onDialogClose: () => {},
     onScrLoginEsc: onScrLoginEscNoop,
   })
   useEffect(() => {
     kbRef.current = {
-      onPalette: onPalettePlaceholder,
+      onPalette: () => togglePalette(),
       onTermNew: onTermNewPlaceholder,
       onTermSearch: onTermSearchPlaceholder,
       toCanvas: nav.toCanvas,
       backToL1: nav.trailTo1,
+      onPaletteClose: () => togglePalette(false),
       onDialogClose: () => { if (!dialogs.closeTopmost()) canvas.cancelDelete() },
       onScrLoginEsc: onScrLoginEscNoop,
     }
@@ -290,6 +337,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     onTermSearch: () => kbRef.current.onTermSearch(),
     toCanvas: (opts) => kbRef.current.toCanvas(opts),
     backToL1: () => kbRef.current.backToL1(),
+    onPaletteClose: () => kbRef.current.onPaletteClose(),
     onDialogClose: () => kbRef.current.onDialogClose(),
     onScrLoginEsc: () => kbRef.current.onScrLoginEsc(),
   }), [])
@@ -299,8 +347,9 @@ function M3xWorkspace({ size }: { size: Size }) {
     <CanvasRoot size={size}>
       <div id="l2">
         {/* gearBtn → openSettings('settings')（SSOT L2761 的 openSettings；对话框开合由
-            useDialogs 状态持有，Esc 第④条经 closeTopmost 状态关闭——不摘类）。 */}
-        <CanvasTopBar onGearClick={() => dialogs.openDialog('settings')} />
+            useDialogs 状态持有，Esc 第④条经 closeTopmost 状态关闭——不摘类）。
+            btnSearch → togglePalette(true)（SSOT L2851，任务 7 接线）。 */}
+        <CanvasTopBar onGearClick={() => dialogs.openDialog('settings')} onSearchClick={() => togglePalette(true)} />
         <Stars rng={starsRng} />
         <World
           constellations={constellations}
@@ -344,6 +393,10 @@ function M3xWorkspace({ size }: { size: Size }) {
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
       <Dock onDock={onDock} onFabAction={onDockFabAction} />
+      {/* ⌘K 空间搜索（第 7 期任务 7，SSOT L1557-1564 的 #searchview；与 SSOT 同位——dock 之后、
+          对话框层之前）。open 状态在本组件（togglePalette）；Esc ③ 经 keyboard 的 onPaletteClose
+          状态关闭（键盘链不摘类），条目命中先关面板再 go（paletteGo L2829-2833）。 */}
+      <Palette open={paletteOpen} providers={paletteProviders} sources={paletteSources} onToggle={togglePalette} />
       {/* 删除会话节点的确认对话框（SSOT L1671-1678：#dlgConfirm 在 #canvas 之内；
           属性与文案复用 ov.confirm 对账通过的那套）。焦点陷阱与 Esc 随第 7 期。 */}
       <ConfirmDialog

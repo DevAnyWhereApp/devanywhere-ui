@@ -26,6 +26,7 @@ type EscSpies = KeyboardHandlers & {
   toCanvas: ReturnType<typeof vi.fn>
   backToL1: ReturnType<typeof vi.fn>
   onDialogClose: ReturnType<typeof vi.fn>
+  onPaletteClose: ReturnType<typeof vi.fn>
   onScrLoginEsc: ReturnType<typeof vi.fn>
 }
 
@@ -36,6 +37,7 @@ const makeSpies = (): EscSpies => ({
   toCanvas: vi.fn(),
   backToL1: vi.fn(),
   onDialogClose: vi.fn(),
+  onPaletteClose: vi.fn(),
   onScrLoginEsc: vi.fn(),
 })
 
@@ -82,7 +84,7 @@ const expectUntouched = (except: ReadonlyArray<string>) => {
 
 // ---------------- 快捷键 ----------------
 
-test('⌘K：preventDefault + onPalette（⌘K 面板第 7 期，这里只到占位回调）', () => {
+test('⌘K：preventDefault + onPalette（第 7 期起接 App 的 togglePalette：open 状态开面板）', () => {
   const spies = makeSpies()
   installWith(spies)
   const e = press({ key: 'k', metaKey: true })
@@ -176,15 +178,20 @@ test('Esc 链 ②：.fabmenu.open → 全关，.menu 已空才轮到它', () => 
   expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
-test('Esc 链 ③：#searchview.open → 关（⌘K 面板第 7 期，现在查得到就按 SSOT 处理）', () => {
+test('Esc 链 ③：#searchview.open → 交给 onPaletteClose（⌘K 面板 open 状态在 React，键盘链不再摘类、不再下探）', () => {
   const spies = makeSpies()
   installWith(spies)
   mountChain('0')
   closeOnly(CHAIN_BEFORE['③'])
   pressEsc()
-  expect(document.querySelector('#searchview')!.classList.contains('open')).toBe(false)
+  expect(spies.onPaletteClose.mock.calls.length, '第③条派发给状态关闭回调，恰一次').toBe(1)
+  // 类不由键盘摘：持有它的 React 状态在重渲染时落到 DOM（App 里 = togglePalette(false) → open=false；
+  // 同 Esc ④ 的教训——摘类会让 DOM 与状态失配，重挂载即复活）
+  expect(document.querySelector('#searchview')!.classList.contains('open'), '键盘链不摘类').toBe(true)
   expectUntouched([...CHAIN_BEFORE['③'], '#searchview'])
+  expect(spies.onDialogClose.mock.calls.length, '③ 命中即返回，④ 及之后不轮到').toBe(0)
   expect(spies.toCanvas.mock.calls.length).toBe(0)
+  expect(spies.backToL1.mock.calls.length).toBe(0)
 })
 
 test('Esc 链 ④：.dialog-layer.open → 交给 onDialogClose（状态持有的对话框经状态关闭，键盘不再摘类）', () => {
@@ -211,7 +218,7 @@ const StateHeldConfirm = ({ onCancel, dialogKey }: { onCancel: () => void; dialo
     uninstall?.()
     uninstall = installKeyboard({
       onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop,
-      onDialogClose: noop, onScrLoginEsc: noop,
+      onDialogClose: noop, onPaletteClose: noop, onScrLoginEsc: noop,
     })
     return () => { uninstall?.(); uninstall = null }
   }, [])

@@ -260,4 +260,14 @@ export const STATES: ParityState[] = [
     id: 'c28-wizard2', sizes: ['expanded', 'medium', 'compact'], root: '#dlgWizard .dlg',
     designUrl: SUP01_URL, designSetup: "openSup('c28-wizard2');", visibleOnly: true,
   },
+  {
+    // ⌘K 空间搜索（第 7 期任务 7 = §7.5 任务 7.7，SSOT L1557–1564 的 #searchview）。
+    // #searchview 为 position:absolute;inset:0;z-index:120 的整画布覆盖层（背景自带 color-mix +
+    // backdrop-filter，隔离后两侧同样以自身绘制的像素比对）。designSetup 调 SSOT 的
+    // togglePalette(true)（开时清空输入 + 跑一次空过滤 + 聚焦 #svInput，L2841–2846——所以对账态
+    // 每个条目都带 style="display:flex"）；App 侧固定装置由 PaletteState 以 open 挂载（open 状态在
+    // App/固定装置的持有方，同一行为），providers 喂 SSOT 同值演示数据（含 Git / 文件 / 提交）。
+    id: 'ov.palette', sizes: ['expanded', 'medium', 'compact'], root: '#searchview',
+    designSetup: 'togglePalette(true);',
+  },
 ];

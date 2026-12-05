@@ -391,6 +391,7 @@ test('Esc ⑧：登录屏打开时按 Esc 只命中 onScrLoginEsc 回调、不�
     onTermSearch: vi.fn(),
     toCanvas,
     backToL1,
+    onPaletteClose: vi.fn(),
     onDialogClose,
     onScrLoginEsc,
   })

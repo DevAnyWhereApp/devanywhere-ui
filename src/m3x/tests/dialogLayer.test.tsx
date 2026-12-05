@@ -114,7 +114,7 @@ test('单可聚焦元素退化：Tab 与 Shift+Tab 都停在原地（循环自�
 
 // ---------------- Esc：恰一次 + stopPropagation（capture 先行，keyboard 链不再收到） ----------------
 
-const noopKb = { onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop, onScrLoginEsc: noop } as const
+const noopKb = { onPalette: noop, onTermNew: noop, onTermSearch: noop, toCanvas: noop, backToL1: noop, onPaletteClose: noop, onScrLoginEsc: noop } as const
 
 test('Esc：onClose 恰一次，stopPropagation 把事件拦在 capture——keyboard 链（bubble）与自装 bubble 监听都不再收到', async () => {
   const onClose = vi.fn()

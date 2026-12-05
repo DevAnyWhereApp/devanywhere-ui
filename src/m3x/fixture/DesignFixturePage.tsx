@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, LoginState, ModelMenuState, SettingsState, SetupState, SnackbarState, StressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, ConfirmState, CostState, FabMenuState, IssueState, LoginState, ModelMenuState, PaletteState, SettingsState, SetupState, SnackbarState, StressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
 
 const SIZES: ReadonlyArray<Size> = ['compact', 'medium', 'expanded']
@@ -257,6 +257,9 @@ export default function DesignFixturePage() {
         }}
         onFabAction={() => {}}
       />
+      {/* ⌘K 空间搜索（第 7 期任务 7）：#searchview 与 SSOT 同位（dock 之后、对话框层之前）；
+          PaletteState 以 open 挂载 = designSetup togglePalette(true) 之后的稳定态。 */}
+      {state === 'ov.palette' && <PaletteState />}
       {state === 'ov.confirm' && <ConfirmState />}
       {/* 统一反馈 snackbar（第 7 期任务 4）：真实 FeedbackHost + 真实 showSnackbar（states.tsx）。 */}
       {state === 'ov.snackbar' && <SnackbarState />}

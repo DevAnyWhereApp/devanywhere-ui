@@ -7,6 +7,7 @@ import { CostDialog } from '@/m3x/overlays/CostDialog'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { LoginScreen } from '@/m3x/overlays/LoginScreen'
+import { Palette, makePaletteProviders, type PaletteProviders } from '@/m3x/overlays/Palette'
 import { WizardDialog } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
@@ -18,7 +19,7 @@ import { World } from '@/m3x/shell/World'
 import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasActions'
 import { makeStressWorld, type StressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
-import { nextNodePlacement, toConstellationVM, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
+import { nextNodePlacement, toConstellationVM, FIXED_TOOLS, type CanvasLayout, type NodeVM } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
 import type { LLMProvider, Project } from '@/shared/types'
 
@@ -481,3 +482,58 @@ export const WizardStep2State = () => (
     }}
   />
 )
+
+// ---------------- ⌘K 空间搜索（ov.palette，第 7 期任务 7） ----------------
+
+// SSOT buildPalette L2796–2820 的固定装置态：providers 喂全部分区演示数据。星座 / 会话 / 工具走与
+// 产品入口同一 makePaletteProviders（数据源 = useFixtureConstellations 的 SSOT PROJECTS 同值演示 +
+// FIXED_TOOLS 的 SSOT TOOLS 同值），演示数据的名称 / sub 因此与 SSOT 逐字同值；Git / 文件 / 提交 ·
+// 分支（SSOT L2810–2820 字面量逐值）产品入口在第 6 期面板落地前不注册（跨任务接线登记表行），
+// 固定装置按计划喂演示数据做对账。固定装置静态对账（parity 不点击），go 一律 no-op（其余对账态
+// onClose={() => {}} 同款口径）。open 直接挂载 = App 侧 togglePalette(true) 之后的稳定态
+// （清空输入 + 空过滤 → 条目全带 display:flex + #svInput 聚焦，与设计侧 designSetup 同行为）。
+export const PaletteState = () => {
+  const constellations = useFixtureConstellations()
+  const noop = useMemo(() => () => {}, [])
+  const providers = useMemo<PaletteProviders>(
+    () => ({
+      ...makePaletteProviders({
+        constellations,
+        tools: FIXED_TOOLS,
+        currentSession: () => null,
+        newSessionNode: noop,
+        fabTerminal: noop,
+        openSettings: noop,
+        cycleTheme: noop,
+        onBubble: noop,
+        notify: noop,
+        openProject: noop,
+        openNode: noop,
+        openTool: noop,
+      }),
+      git: () => [
+        { icon: 'i-fetch', label: '从远程获取', sub: 'fetch', go: noop },
+        { icon: 'i-pull', label: '拉取', sub: 'pull', go: noop },
+        { icon: 'i-push', label: '推送', sub: 'push', go: noop },
+      ],
+      files: () => [
+        { icon: 'i-file', label: 'src/modules/terminal/TerminalPanel.tsx', sub: '打开', go: noop },
+        { icon: 'i-file', label: 'src/modules/github-board/GithubBoardPanel.tsx', sub: '打开', go: noop },
+      ],
+      commits: () => [
+        { icon: 'i-commit', label: 'a3f21c7 fix: 流式渲染抖动', sub: 'commit', go: noop },
+        { icon: 'i-branch', label: 'main', sub: '当前', go: noop },
+        { icon: 'i-branch', label: 'feat/terminal-v2', sub: '↑2↓1', go: noop },
+      ],
+    }),
+    [constellations, noop],
+  )
+  return (
+    <Palette
+      open
+      providers={providers}
+      sources={{ projects: constellations, tools: FIXED_TOOLS }}
+      onToggle={() => {}}
+    />
+  )
+}
