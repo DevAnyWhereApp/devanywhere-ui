@@ -32,6 +32,11 @@ const EXPECTED: Array<[string, string | null]> = [
   ['c04-help', '#dlgCmdHelp .dlg'],
   ['c04-status', '#dlgCmdStatus .dlg'],
   ['c04-models', '#dlgCmdModels .dlg'],
+  // 第二批补稿（二）（批 10b 迁移，2026-12-04 批准）：C05 子代理面板 + C06 推理行。
+  ['c05-subagent', '.sup-c05-collapsed'],
+  ['c05-subagent-open', '.sup-c05-open'],
+  ['c06-reasoning', '.sup-c06-done'],
+  ['c06-reasoning-streaming', '.sup-c06-stream'],
 ];
 
 test.beforeEach(async ({ page }) => {

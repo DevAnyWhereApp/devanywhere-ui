@@ -276,7 +276,8 @@
 /* ============================================================
    第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（5 个状态）
    状态：批准草案 design-X1-412-sup-01-draft-c03-c06.html 的 C03/C04 段
-   经 §5.2 补稿通道整合（2026-12-04 用户整体批准）。C05/C06 段的施工在后续批。
+   经 §5.2 补稿通道整合（2026-12-04 用户整体批准）；C05/C06 段见下方
+   「第二批补稿（二）」段（批 10b 迁入，2026-12-05）。
    规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出
    （[data-sup] .sup 框架规则在上方第一批段里）。
    ============================================================ */
@@ -392,7 +393,66 @@
 .cmd-mopt-tag{font-size:12px;font-weight:700;color:var(--on-prim-cont);margin-top:2px}
 .cmd-hint{font-size:12px;line-height:1.5;color:var(--on-surface-var)}
 
-/* ---------- 三档自适应（medium / compact；C05/C06 的两行归后续批） ---------- */
+/* ============================================================
+   第二批补稿（二）：C05 子代理面板 + C06 推理行（4 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c03-c06.html 的 C05/C06 段
+   经 §5.2 补稿通道整合（2026-12-04 用户整体批准；批 10b 逐字迁移，2026-12-05）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   状态本体是转录内的 .toolcard 家族（.sa-* / .rs-* 扩展），随 .tx-default 默认转录
+   容器（#transcriptDefault，见下方 DOM 迁入段）同住 #transcript。
+   ============================================================ */
+/* ---------- C05 / C06 · 转录内 .toolcard 家族扩展 ---------- */
+.tx-default{display:flex;flex-direction:column;gap:16px}
+#canvas[data-sup="c05-subagent"] #transcriptDefault,
+#canvas[data-sup="c05-subagent-open"] #transcriptDefault,
+#canvas[data-sup="c06-reasoning"] #transcriptDefault,
+#canvas[data-sup="c06-reasoning-streaming"] #transcriptDefault{display:none}
+#canvas[data-sup="c05-subagent"] .sup-c05-collapsed,
+#canvas[data-sup="c05-subagent-open"] .sup-c05-open,
+#canvas[data-sup="c06-reasoning"] .sup-c06-done,
+#canvas[data-sup="c06-reasoning-streaming"] .sup-c06-stream{display:flex;flex-direction:column;gap:16px}
+
+/* C05 · 子代理面板（.toolcard.tc-subagent；直属子代选择器防止穿透嵌套 .toolcard） */
+.toolcard.tc-subagent{border-left-color:var(--a4)}
+.toolcard.tc-subagent.tc-run{border-left-color:var(--secondary)}
+.toolcard.tc-subagent.tc-bad{border-left-color:var(--error)}
+.toolcard.tc-subagent.tc-stopped{border-left-color:var(--outline)}
+.toolcard.tc-subagent>.tc-head>.tc-ic{background:color-mix(in srgb,var(--a4) 15%,var(--surface));color:var(--a4)}
+.toolcard.tc-subagent.tc-run>.tc-head>.tc-ic{background:var(--sec-cont);color:var(--on-sec-cont)}
+.toolcard.tc-subagent.tc-bad>.tc-head>.tc-ic{background:var(--err-cont);color:var(--on-err-cont)}
+.toolcard.tc-subagent.tc-stopped>.tc-head>.tc-ic{background:var(--surf-high);color:var(--on-surface-var)}
+.sa-timeline .toolcard:not(.open)>.tc-body{display:none}
+.sa-timeline .toolcard:not(.open)>.tc-head>.tc-chev{transform:none}
+.sa-nick{margin-left:6px;vertical-align:middle}
+.sa-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px}
+.sa-meta-txt{font-size:12px;color:var(--on-surface-var)}
+.sa-box{margin-top:10px;padding:10px 12px;border-radius:var(--sh-xs);background:var(--surf-cont);border:1px solid var(--outline-var)}
+.sa-box-t{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--on-surface-var);margin-bottom:6px}
+.sa-prompt{font-size:13px;line-height:1.55;color:var(--on-surface);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.sa-timeline{margin-top:10px;padding-left:12px;border-left:2px solid var(--outline-var);display:flex;flex-direction:column;gap:8px}
+.sa-note{display:flex;align-items:flex-start;gap:8px;padding:3px 2px;font-size:12.5px;line-height:1.55;color:var(--on-surface-var)}
+.sa-note .ic{width:14px;height:14px;margin-top:3px;flex:none}
+.sa-note.thinking{font-style:italic}
+.sa-more-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sa-trunc{font-size:12px;color:var(--on-surface-var)}
+.sa-hidden-steps{display:none;flex-direction:column;gap:8px}
+.sa-hidden-steps.open{display:flex}
+
+/* C06 · 推理（思考）行（.toolcard.tc-reason） */
+.toolcard.tc-reason{border-left-color:var(--outline);background:var(--surf-cont)}
+.toolcard.tc-reason.tc-run{border-left-color:var(--secondary);background:var(--surf-low)}
+.toolcard.tc-reason .tc-ic{background:var(--surf-high);color:var(--on-surface-var)}
+.toolcard.tc-reason.tc-run .tc-ic{background:var(--sec-cont);color:var(--on-sec-cont)}
+.rs-title{font-size:13px;font-weight:600;color:var(--on-surface-var)}
+.toolcard.tc-reason .tc-head:hover .rs-title{color:var(--on-surface)}
+.rs-body{padding-top:10px;font-size:13px;line-height:1.65;color:var(--on-surface-var)}
+.rs-body.plain{white-space:pre-wrap;word-break:break-word}
+.rs-body .md{font-size:13.5px;line-height:1.65}
+.rs-body .md code{font-size:12px}
+.rs-actions{display:flex;gap:2px;margin-top:8px}
+.rs-actions .icon-btn{width:30px;height:30px}
+
+/* ---------- 三档自适应（medium / compact） ---------- */
 #canvas[data-size="medium"] .cmd-help-grid{grid-template-columns:1fr}
 #canvas[data-size="medium"] .cmd-aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
@@ -411,5 +471,7 @@
 #canvas[data-size="compact"] .cmd-aside{grid-template-columns:1fr}
 #canvas[data-size="compact"] .cmd-foot{padding:10px 14px;gap:8px}
 #canvas[data-size="compact"] .cmd-mopt{min-height:48px}
+#canvas[data-size="compact"] .sa-timeline{padding-left:10px}
 #canvas[data-size="compact"] .ml-custom-acts .icon-btn{width:44px;height:44px}
+#canvas[data-size="compact"] .rs-actions .icon-btn{width:44px;height:44px}
 

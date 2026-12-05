@@ -225,16 +225,21 @@ export const STATES: ParityState[] = [
     // 对账的 L0 壳与 c02-picker 同构（bubbleDemoBtn 文案与 #l0 内联 origin 不归一必红），
     // 照既有口径补，登记进报告「超出计划字面」。面板 .sup 常挂于 #pane-chat（composer 之前），
     // 可见性由 data-sup 切片规则决定（App 侧 override 设同名属性，sup-01 同机制）。
+    // interact 末尾的 transcriptDefault 解包归一（批 10b 追加，两侧同段）：sup-01 的默认转录
+    // 自批 10b 起包进 #transcriptDefault.tx-default 容器（C05/C06 隐藏规则的载体）——整画布
+    // 对账会看到这个新容器而 App 侧 ChatPane 转录没有；同段 interact 把设计侧解包回本批之前
+    // 的基线树（App 侧无该元素，guard no-op），c10 的 W1/W2/W3 与批 10a 全量基线完全一致
+    // （DEV-014「补稿基线漂移经 interact 归一回基线」同口径，登记进 lane5-report-batch10b.md）。
     id: 'c10-question', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
     designUrl: SUP01_URL, designSetup: "openSup('c10-question');", visibleOnly: true,
-    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var w=document.getElementById('transcriptDefault'); if(w&&w.parentNode){var tr=w.parentNode; while(w.firstChild)tr.insertBefore(w.firstChild,w); tr.removeChild(w);}",
     exempt: ['DEV-012'],
   },
   {
     // 同 c10-question。
     id: 'c10-elicitation', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
     designUrl: SUP01_URL, designSetup: "openSup('c10-elicitation');", visibleOnly: true,
-    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var w=document.getElementById('transcriptDefault'); if(w&&w.parentNode){var tr=w.parentNode; while(w.firstChild)tr.insertBefore(w.firstChild,w); tr.removeChild(w);}",
     exempt: ['DEV-012'],
   },
   // ---------------- 第 5 期排队/转向/附件/定时（任务 5.5）：瞬态一律两侧同段 interact 定格（Review Focus 5） ----------------
@@ -327,5 +332,34 @@ export const STATES: ParityState[] = [
     // C04 /models：当前模型条 + 搜索 + 模型网格。
     id: 'c04-models', sizes: ['expanded', 'medium', 'compact'], root: '#dlgCmdModels .dlg',
     designUrl: SUP01_URL, designSetup: "openSup('c04-models');", visibleOnly: true,
+  },
+  // ---------------- 第二批补稿（二）（批 10b；批准草案 C05/C06 段 2026-12-04 整体批准，sup-01 迁入段为事实源） ----------------
+  // 转录态：root 取 #transcript（批准草案 data-note 的建议口径——四个状态里默认转录由迁入段
+  // 的 #transcriptDefault 隐藏规则整层收起，比对根内只剩状态本体；整画布 #canvas 不取：稿架
+  // chrome（tb-nav 等）不进切片、两侧不齐）。visibleOnly：三个隐藏 .sup 与隐藏的
+  // #transcriptDefault 不参与比对（任务 8 既有口径）。
+  // App 侧：固定装置在真实 #transcript 壳里常挂 SubagentSup / ReasoningSup（组件零开合状态，
+  // 两状态分支同挂），data-sup 走 URL 声明的状态名 override（c03-/c04- 同款）；App 侧的
+  // #transcriptDefault 是空占位（隐藏后无可见内容，与设计侧隐藏后的可见集相同）。无 interact：
+  // 比对根内没有需要归一的元素（hidden wrapper 两侧都不可见）。
+  {
+    // C05 折叠四态：running / completed+nickname / failed / stopped 四张卡同挂。
+    id: 'c05-subagent', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c05-subagent');", visibleOnly: true,
+  },
+  {
+    // C05 展开时间线：model + 任务 + 嵌套工具卡 + 旁白 + 分页 + 截断提示 + 结果。
+    id: 'c05-subagent-open', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c05-subagent-open');", visibleOnly: true,
+  },
+  {
+    // C06 稳态：独立思考展开含复制（路径 A）+ 回答前置折叠（路径 B）。
+    id: 'c06-reasoning', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c06-reasoning');", visibleOnly: true,
+  },
+  {
+    // C06 流式思考中：自动展开 + shimmer + caret（动效由 freeze 定格）。
+    id: 'c06-reasoning-streaming', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c06-reasoning-streaming');", visibleOnly: true,
   },
 ];

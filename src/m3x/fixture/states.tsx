@@ -11,6 +11,8 @@ import { QueueCard } from '@/m3x/chat/queue/QueueCard'
 import { SCHEDULE_CHOICES } from '@/m3x/chat/queue/schedule'
 import { SteerCard } from '@/m3x/chat/queue/SteerCard'
 import { CHAT_DEMO_MESSAGES } from '@/m3x/fixture/chatDemo'
+import { SubagentSup } from '@/m3x/chat/supplements/SubagentSup'
+import { ReasoningSup } from '@/m3x/chat/supplements/ReasoningSup'
 import { Composer } from '@/m3x/chat/composer/Composer'
 import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
@@ -464,6 +466,30 @@ export const ChatPanelState = () => (
       </>
     }
   />
+)
+
+// ---------------- 批 10b：C05 子代理面板 + C06 推理行（c05-subagent(-open) / c06-reasoning(-streaming)） ----------------
+
+// 转录内补稿（批准草案 C05/C06 段，sup-01 迁入段同机制）：两个 Sup 组件常挂在真实 .chat-inner
+// #transcript 里（设计侧迁入段同位——C05/C06 的切片规则只按 #canvas[data-sup] 放出状态本体，
+// 与 DOM 位置无关，但同位让 W2 的继承样式两侧同链）。不动 ChatPanelState / ChatState（共享文件
+// 只追加）：本态不走 ChatPane——四个状态里设计侧的默认转录由 #transcriptDefault 隐藏规则整层
+// 收起（sup-01 迁入段注释），比对根 = #transcript 只剩状态本体，App 侧同理：#transcriptDefault
+// 空占位（同一规则收起，隐藏后两侧可见集都是「状态本体」），不重演 chatDemo 转录。
+// composer 挂 C24DemoComposer 保持 L0 语境（比对根外，c10 同款）。
+export const ChatSupplementsState = () => (
+  <>
+    <div className="chat-scroll" id="chatScroll">
+      <div className="chat-inner" id="transcript">
+        {/* 默认后台转录占位（sup-01 集成措施同名的隐藏载体；c05-/c06- 态被切片规则整层收起，
+            visibleOnly 对账两侧都跳过它）。 */}
+        <div className="tx-default" id="transcriptDefault" />
+        <SubagentSup />
+        <ReasoningSup />
+      </div>
+    </div>
+    <C24DemoComposer />
+  </>
 )
 
 // ---------------- 任务 5（§7.5 5.5）：排队/转向/附件/定时（l0.chat.queue/steer/attach/menu-sched） ----------------

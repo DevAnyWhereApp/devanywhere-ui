@@ -4,6 +4,10 @@
 // 已随本批迁入 sup-01，两端同文）：
 //   #dlgModelLib（C03，两状态分支同挂、由 #canvas[data-sup] 切片规则放出）；
 //   #dlgCmdHelp / #dlgCmdStatus / #dlgCmdModels（C04 三屏）。
+// 批 10b 追加（文件只追加）：C05 子代理面板（SubagentSup）与 C06 推理行（ReasoningSup）——
+// 期望 DOM 从 sup-01 迁入段（= 批准草案 C05/C06 段逐字迁移）原样手抄，两端同文：
+//   .sup-c05-collapsed / .sup-c05-open（C05 两状态分支同挂）；
+//   .sup-c06-done / .sup-c06-stream（C06 两状态分支同挂）。
 // 逻辑消费（子计划任务 10 的 C 表）：数据形状对照锚点 ModelLibraryPanel.tsx
 // （PROVIDERS / customModels(recordId+confirmDeleteRecordId) / predefinedModels / CUSTOM_MODELS_ONLY /
 //  notice / onDone）与 CommandResultModal.tsx（HelpCommandData.commands / StatusCommandData /
@@ -16,6 +20,8 @@ import { afterEach, expect, test } from 'vitest'
 
 import { CommandResultSup, PROVIDER_LABELS } from '@/m3x/chat/supplements/CommandResultSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
+import { ReasoningSup } from '@/m3x/chat/supplements/ReasoningSup'
+import { SubagentSup } from '@/m3x/chat/supplements/SubagentSup'
 
 // —— 批准草案（= sup-01 迁入段）#dlgModelLib 的 .dlg 子树，原样手抄 ——
 // 逐字豁免（申报：lane5-report-batch10a.md）：草案两个 <form> 的 onsubmit="return false" 是草案页
@@ -562,4 +568,402 @@ test('C04 /models 提供者标签经 PROVIDER_LABELS 派生（当前模型条、
   const search = host.querySelector('#dlgCmdModels #modelSearch') as HTMLInputElement;
   expect(search.placeholder).toBe('搜索 Claude 模型…');
   expect(search.getAttribute('aria-label')).toBe('搜索 Claude 模型');
+});
+
+
+// ---------------- 批 10b：C05 子代理面板（SubagentSup）与 C06 推理行（ReasoningSup） ----------------
+
+// —— sup-01 迁入段（= 批准草案 C05/C06 段）.sup-c05-collapsed 子树，原样手抄 ——
+const DRAFT_C05_COLLAPSED_HTML = `
+<div class="sup sup-c05-collapsed">
+  <div class="msg-user">并行派几个子代理排查 Markdown 分块缓存、diff 行号映射和虚拟滚动边界</div>
+  <div class="msg-ai" style="--na:var(--a1)">
+    <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+    <div class="ai-body">
+      <div class="md"><p>已按模块拆分子代理并行检查，下面汇总各子代理的当前进度（默认折叠，点击任意卡片展开时间线与结果）：</p></div>
+
+      <!-- 状态 1：running -->
+      <div class="toolcard tc-subagent tc-run">
+        <button class="tc-head" data-toggle="" aria-expanded="false">
+          <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+          <span><span class="tc-name">Explore</span><span class="tc-sub" title="扫描 Markdown 分块缓存调用链"> / 扫描 Markdown 分块缓存调用链</span></span>
+          <span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>运行中</span>
+          <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+        </button>
+        <div class="tc-body">
+          <div class="sa-meta"><span class="prov-chip">claude-sonnet-4-5</span><span class="sa-meta-txt">已执行 2 步</span></div>
+          <div class="sa-timeline">
+            <div class="sa-note thinking"><svg class="ic"><use href="#i-sparkles"/></svg><span>先定位 StreamingMarkdown 在 MessageComponent 中的全部引用点。</span></div>
+            <div class="toolcard tc-run">
+              <button class="tc-head" data-toggle="" aria-expanded="false"><span class="tc-ic"><svg class="ic s16"><use href="#i-search"/></svg></span><span><span class="tc-name">Grep</span><span class="tc-sub"> StreamingMarkdown</span></span><span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>运行中</span><svg class="ic s18 tc-chev"><use href="#i-down"/></svg></button>
+              <div class="tc-body"><div class="tc-out">搜索进行中…</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 状态 2：completed + nickname（Codex spawn_agent 形状） -->
+      <div class="toolcard tc-subagent">
+        <button class="tc-head" data-toggle="" aria-expanded="false">
+          <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+          <span><span class="tc-name">Agent</span><span class="tc-sub" title="检查 diff 计算与行号映射"> / 检查 diff 计算与行号映射</span><span class="prov-chip sa-nick">codex-worker</span></span>
+          <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>4 次工具</span>
+          <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+        </button>
+        <div class="tc-body">
+          <div class="sa-box"><div class="sa-box-t">结果</div><div class="md"><p>已完成 4 次工具调用，确认 <code>calculateDiff</code> 在空新行边界上与行号一致。</p></div></div>
+        </div>
+      </div>
+
+      <!-- 状态 3：failed -->
+      <div class="toolcard tc-subagent tc-bad">
+        <button class="tc-head" data-toggle="" aria-expanded="false">
+          <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+          <span><span class="tc-name">Plan</span><span class="tc-sub" title="验证虚拟滚动边界条件"> / 验证虚拟滚动边界条件</span></span>
+          <span class="tc-badge bad"><svg class="ic"><use href="#i-shield-alert"/></svg>失败</span>
+          <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+        </button>
+        <div class="tc-body">
+          <div class="sa-box"><div class="sa-box-t">结果</div><div class="md"><p>基准脚本在隔离端口 <code>5174</code> 连接超时，请先确认 dev 服务已启动。</p></div></div>
+        </div>
+      </div>
+
+      <!-- 状态 4：stopped -->
+      <div class="toolcard tc-subagent tc-stopped">
+        <button class="tc-head" data-toggle="" aria-expanded="false">
+          <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+          <span><span class="tc-name">Explore</span><span class="tc-sub" title="排查历史分支兼容代码"> / 排查历史分支兼容代码</span></span>
+          <span class="tc-badge"><svg class="ic"><use href="#i-stop"/></svg>已停止</span>
+          <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+        </button>
+        <div class="tc-body">
+          <div class="sa-meta"><span class="sa-meta-txt">用户中断了该子代理，已完成 1 次工具调用。</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+// —— sup-01 迁入段 .sup-c05-open 子树，原样手抄 ——
+const DRAFT_C05_OPEN_HTML = `
+<div class="sup sup-c05-open">
+  <div class="msg-user">派一个 Explore 子代理把 Markdown 分块缓存和流式重渲染的调用链完整梳理出来</div>
+  <div class="msg-ai" style="--na:var(--a1)">
+    <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+    <div class="ai-body">
+      <div class="toolcard tc-subagent open">
+        <button class="tc-head" data-toggle="" aria-expanded="true">
+          <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+          <span><span class="tc-name">Explore</span><span class="tc-sub" title="扫描 Markdown 分块缓存调用链"> / 扫描 Markdown 分块缓存调用链</span></span>
+          <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>5 次工具</span>
+          <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+        </button>
+        <div class="tc-body">
+          <div class="sa-meta">
+            <span class="prov-chip">claude-sonnet-4-5</span>
+            <span class="sa-meta-txt">子代理时间线 · 复用主线程工具卡</span>
+          </div>
+
+          <div class="sa-box">
+            <div class="sa-box-t">任务</div>
+            <div class="sa-prompt">定位 src/modules/chat/transcript 下所有消费 StreamingMarkdown 的路径，确认 settled 块缓存失效触发点与重渲染边界，并汇总行号。</div>
+          </div>
+
+          <div class="sa-timeline">
+            <div class="sa-note thinking">
+              <svg class="ic"><use href="#i-sparkles"/></svg>
+              <span>先检索 StreamingMarkdown 的导出符号，再读 MessageComponent 的调用方式与 memo 比较函数。</span>
+            </div>
+
+            <div class="toolcard">
+              <button class="tc-head" data-toggle="" aria-expanded="false">
+                <span class="tc-ic"><svg class="ic s16"><use href="#i-search"/></svg></span>
+                <span><span class="tc-name">Grep</span><span class="tc-sub"> StreamingMarkdown</span></span>
+                <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>6 处</span>
+                <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+              </button>
+              <div class="tc-body">
+                <div class="tc-out">src/modules/chat/transcript/StreamingMarkdown.tsx:42</div>
+                <div class="tc-out">src/modules/chat/transcript/MessageComponent.tsx:252</div>
+                <div class="tc-out">src/m3x/chat/Md.tsx:18</div>
+              </div>
+            </div>
+
+            <div class="toolcard">
+              <button class="tc-head" data-toggle="" aria-expanded="false">
+                <span class="tc-ic"><svg class="ic s16"><use href="#i-file"/></svg></span>
+                <span><span class="tc-name">Read</span><span class="tc-sub"> src/modules/chat/transcript/StreamingMarkdown.tsx</span></span>
+                <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>142 行</span>
+                <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+              </button>
+              <div class="tc-body">
+                <div class="tc-out">已读取 L1–142 · settled/pending 分段在 splitStableBlocks 完成</div>
+              </div>
+            </div>
+
+            <div class="sa-note">
+              <svg class="ic"><use href="#i-chat"/></svg>
+              <span>已确认代码块未闭合时整体落入 pending 段，闭合后迁入 settled 缓存，不会触发已提交块重挂载。</span>
+            </div>
+
+            <div class="sa-hidden-steps" id="saMoreSteps">
+              <div class="toolcard">
+                <button class="tc-head" data-toggle="" aria-expanded="false">
+                  <span class="tc-ic"><svg class="ic s16"><use href="#i-file"/></svg></span>
+                  <span><span class="tc-name">Read</span><span class="tc-sub"> src/modules/chat/tests/streamingMarkdown.test.ts</span></span>
+                  <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>96 行</span>
+                  <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                </button>
+                <div class="tc-body"><div class="tc-out">12 条等价性断言全部覆盖闭合/未闭合围栏边界</div></div>
+              </div>
+            </div>
+
+            <div class="sa-more-row">
+              <button class="btn btn-text sm" type="button" id="saShowMoreBtn">显示其余 3 步</button>
+              <span class="sa-trunc">另有 12 条更早步骤未包含</span>
+            </div>
+          </div>
+
+          <div class="sa-box">
+            <div class="sa-box-t">结果</div>
+            <div class="md">
+              <p>梳理完成：<code>StreamingMarkdown</code> 共 3 处生产引用，settled 段经 <code>memo</code> 锁定，仅当 <code>isStreaming</code> 为真且末段变更时更新 pending 容器。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+// —— sup-01 迁入段 .sup-c06-done 子树，原样手抄 ——
+const DRAFT_C06_DONE_HTML = `
+            <div class="sup sup-c06-done">
+              <div class="msg-user">为什么切换主题时代码块偶尔闪一下旧高亮色？</div>
+
+              <!-- 路径 A：独立思考消息（message.isThinking，展开态 + Markdown + 底部复制动作） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason open">
+                    <button class="tc-head" data-toggle="" aria-expanded="true">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="rs-title">思考了 4 秒</span></span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body">
+                        <div class="md">
+                          <p>先核对两条路径：<code>Markdown.tsx</code> 在 <code>useEffect</code> 里把 Prism 主题写进 <code>#cc-syntax-theme</code>，若规则里硬编码了十六进制色值，切换 <code>html[data-theme]</code> 时会比 CSS 变量慢一帧。</p>
+                          <p>如果高亮规则全部引用 <code>var(--secondary)</code>、<code>var(--tertiary)</code> 与 <code>var(--on-surface-var)</code>，则随 <code>.theming</code> 同步过渡，不会闪屏。</p>
+                        </div>
+                        <div class="rs-actions">
+                          <button class="icon-btn small" title="复制 Markdown" aria-label="复制思考内容（Markdown）"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+                          <button class="icon-btn small" title="复制纯文本" aria-label="复制思考内容（纯文本）"><svg class="ic s16"><use href="#i-check"/></svg></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 路径 B：回答前置伴随推理（showThinking && message.reasoning，默认折叠态 + 紧接正文） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="rs-title">思考了 6 秒</span></span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body plain">检查 syntaxHighlightTheme.ts 与 s08-files.css：
+1. .ed-code .k 使用 var(--secondary)，.s 使用 var(--tertiary)，.c 使用 var(--on-surface-var)
+2. buildSyntaxTheme 改为直接输出 CSS 变量后，无需在主题切换时重写 style 标签。</div>
+                    </div>
+                  </div>
+                  <div class="md">
+                    <p>根因是旧版语法主题把具体色值写进了 <code>#cc-syntax-theme</code>，在主题切换时比 CSS 自定义属性晚一帧刷新。改为全部引用 SSOT 令牌（<code>--secondary</code> / <code>--tertiary</code> / <code>--on-surface-var</code>）后即可消除闪烁。</p>
+                  </div>
+                  <div class="msg-actions" style="opacity:1">
+                    <button class="icon-btn small" title="复制 Markdown" aria-label="复制 Markdown"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+                    <button class="icon-btn small" title="复制纯文本" aria-label="复制纯文本"><svg class="ic s16"><use href="#i-check"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+`;
+
+// —— sup-01 迁入段 .sup-c06-stream 子树，原样手抄（rs-body.plain 的换行逐字——pre-wrap 像素判据）——
+const DRAFT_C06_STREAM_HTML = `
+            <div class="sup sup-c06-stream">
+              <div class="msg-user">帮我核对一下 compact 档下 composer 两行工具条的 order 顺序</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason tc-run open">
+                    <button class="tc-head" data-toggle="" aria-expanded="true">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="shimmer">正在思考…</span></span>
+                      <span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>推理中</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body plain">对照 s21-x1r412.css 第 177–193 行：
+第一行按 order 1–4 依次是附件、Token、斜杠命令、权限模式，由 .gap (order:5, flex:1 1 100%) 强制换行；
+第二行左侧是模型选择（order:6, max-width:58%），右侧是发送 splitbtn（order:7, margin-left:auto）……<span class="caret" aria-hidden="true"></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+`;
+
+// 层壳与静息 DOM 契约（比对根 = #transcript，parity 状态同口径；四个 .sup 同挂）
+
+test('SubagentSup 层壳：两 .sup 同挂（sup-c05-collapsed / sup-c05-open，可见性由 #canvas[data-sup] 切片规则决定）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<SubagentSup />);
+  const sups = [...host.querySelectorAll(':scope > div')];
+  expect(sups.map((d) => d.className)).toStrictEqual(['sup sup-c05-collapsed', 'sup sup-c05-open']);
+  for (const d of sups) {
+    expect(d.querySelector('.msg-ai')!.getAttribute('style')).toBe('--na:var(--a1)');
+  }
+});
+
+test('SubagentSup DOM 与 sup-01 迁入段手抄逐树相等（折叠四态 / 展开时间线）', () => {
+  expect(rendered(<SubagentSup />, '.sup-c05-collapsed')).toBe(hand(DRAFT_C05_COLLAPSED_HTML));
+  expect(rendered(<SubagentSup />, '.sup-c05-open')).toBe(hand(DRAFT_C05_OPEN_HTML));
+});
+
+test('ReasoningSup 层壳：两 .sup 同挂（sup-c06-done / sup-c06-stream，sup-01 同机制）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<ReasoningSup />);
+  const sups = [...host.querySelectorAll(':scope > div')];
+  expect(sups.map((d) => d.className)).toStrictEqual(['sup sup-c06-done', 'sup sup-c06-stream']);
+});
+
+test('ReasoningSup DOM 与 sup-01 迁入段手抄逐树相等（稳态双路径 / 流式）', () => {
+  expect(rendered(<ReasoningSup />, '.sup-c06-done')).toBe(hand(DRAFT_C06_DONE_HTML));
+  expect(rendered(<ReasoningSup />, '.sup-c06-stream')).toBe(hand(DRAFT_C06_STREAM_HTML));
+});
+
+test('C05 两状态分支同挂：折叠态 aria-expanded=false ×4，展开态时间线卡 aria-expanded=true（组件零开合状态）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<SubagentSup />);
+  const collapsed = host.querySelector('.sup-c05-collapsed')!;
+  const open = host.querySelector('.sup-c05-open')!;
+  for (const b of [...collapsed.querySelectorAll('.tc-head')]) {
+    expect(b.getAttribute('aria-expanded')).toBe('false');
+  }
+  expect(open.querySelector('.toolcard.tc-subagent > .tc-head')!.getAttribute('aria-expanded')).toBe('true');
+  // 展开态的时间线工具卡仍为常闭（.sa-timeline .toolcard:not(.open) 折叠规则由切片承担）
+  for (const b of [...open.querySelectorAll('.sa-timeline .tc-head')]) {
+    expect(b.getAttribute('aria-expanded')).toBe('false');
+  }
+});
+
+// ---------------- C05 数据形状派生（锚点 SubagentPanel：status / type / nickname / toolsCount） ----------------
+
+test('C05 四态经 status 派生左缘 class 与徽标（running/completed+次数/failed/stopped）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<SubagentSup />);
+  const cards = [...host.querySelectorAll('.sup-c05-collapsed .toolcard.tc-subagent')];
+  expect(cards.map((c) => c.className)).toStrictEqual([
+    'toolcard tc-subagent tc-run',
+    'toolcard tc-subagent',
+    'toolcard tc-subagent tc-bad',
+    'toolcard tc-subagent tc-stopped',
+  ]);
+  const badges = cards.map((c) => {
+    const b = c.querySelector('.tc-badge')!;
+    return { class: b.className, text: b.textContent };
+  });
+  expect(badges).toStrictEqual([
+    { class: 'tc-badge run', text: '运行中' },
+    { class: 'tc-badge ok', text: '4 次工具' },
+    { class: 'tc-badge bad', text: '失败' },
+    { class: 'tc-badge', text: '已停止' },
+  ]);
+  // 徽标图标随状态派生（run → spin loader；completed → check；failed → shield-alert；stopped → stop）
+  expect(cards[0]!.querySelector('.tc-badge .ic.spin use')!.getAttribute('href')).toBe('#i-loader');
+  expect(cards[1]!.querySelector('.tc-badge use')!.getAttribute('href')).toBe('#i-check');
+  expect(cards[2]!.querySelector('.tc-badge use')!.getAttribute('href')).toBe('#i-shield-alert');
+  expect(cards[3]!.querySelector('.tc-badge use')!.getAttribute('href')).toBe('#i-stop');
+});
+
+test('C05 type 缺省回退 Agent；昵称胶囊只在 name !== type 时出现（Codex spawn_agent 形状）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(
+    <SubagentSup
+      cards={[
+        // type 缺省 → 回退 'Agent'；name !== type → .prov-chip.sa-nick 昵称胶囊
+        { status: 'completed', name: 'codex-worker', toolsCount: 4, resultMd: [[{ text: 'r' }]] },
+        // name === type → 无胶囊（草案状态 1/3/4 形状）
+        { status: 'running', type: 'Explore', name: 'Explore', steps: 2, timeline: [
+          { kind: 'thinking', icon: 'i-sparkles', text: 't' },
+        ] },
+      ]}
+    />,
+  );
+  const cards = [...host.querySelectorAll('.toolcard.tc-subagent')];
+  expect(cards[0]!.querySelector('.tc-name')!.textContent).toBe('Agent');
+  expect(cards[0]!.querySelector('.prov-chip.sa-nick')!.textContent).toBe('codex-worker');
+  expect(cards[1]!.querySelector('.tc-name')!.textContent).toBe('Explore');
+  expect(cards[1]!.querySelector('.sa-nick')).toBeNull();
+});
+
+test('C05 completed 徽标缺省回退「完成」（data-note：显示工具次数或完成）；running 步数经模板派生', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(
+    <SubagentSup
+      cards={[
+        { status: 'completed', resultMd: [[{ text: 'r' }]] },
+        { status: 'running', type: 'Explore', steps: 5, timeline: [] },
+      ]}
+    />,
+  );
+  const cards = [...host.querySelectorAll('.toolcard.tc-subagent')];
+  expect(cards[0]!.querySelector('.tc-badge')!.textContent).toBe('完成');
+  expect(cards[1]!.querySelector('.sa-meta-txt')!.textContent).toBe('已执行 5 步');
+});
+
+test('C05 分页与截断标签经计数派生（锚点 INITIALLY_RENDERED_ACTIVITIES / untransmittedCount）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(
+    <SubagentSup openCard={{ timeline: [], hiddenSteps: [], moreCount: 7, untransmittedCount: 4 }} />,
+  );
+  expect(host.querySelector('#saShowMoreBtn')!.textContent).toBe('显示其余 7 步');
+  expect(host.querySelector('.sa-trunc')!.textContent).toBe('另有 4 条更早步骤未包含');
+  // 隐藏段容器在 DOM（.sa-hidden-steps 常闭，由 saShowMoreBtn 的产品接线放出）
+  expect(host.querySelector('#saMoreSteps')!.className).toBe('sa-hidden-steps');
+});
+
+// ---------------- C06 数据形状派生（锚点 Reasoning：duration → 标题；isStreaming → shimmer/caret） ----------------
+
+test('C06 标题「思考了 N 秒」经秒数派生（锚点 Thought for N seconds；单串模板单文本节点）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<ReasoningSup activeSeconds={9} collapsedSeconds={2} />);
+  const titles = [...host.querySelectorAll('.sup-c06-done .rs-title')];
+  expect(titles.map((t) => t.textContent)).toStrictEqual(['思考了 9 秒', '思考了 2 秒']);
+  // 两路径的展开语义：路径 A 展开、路径 B 折叠（草案 aria-expanded 逐字）
+  expect(titles[0]!.closest('.toolcard')!.className).toContain('open');
+  expect(titles[1]!.closest('.toolcard')!.className).not.toContain('open');
+});
+
+test('C06 流式态：shimmer 标题 + 推理中徽标 + 文末 .caret（锚点 isStreaming，动效由 freeze 定格）', () => {
+  const host = document.createElement('div');
+  host.innerHTML = renderToStaticMarkup(<ReasoningSup streamingBody={'思考中…'} />);
+  const card = host.querySelector('.sup-c06-stream .toolcard')!;
+  expect(card.className).toBe('toolcard tc-reason tc-run open');
+  expect(card.querySelector('.shimmer')!.textContent).toBe('正在思考…');
+  expect(card.querySelector('.tc-badge.run')!.textContent).toBe('推理中');
+  const body = card.querySelector('.rs-body.plain')!;
+  expect(body.textContent).toBe('思考中…');
+  expect(body.querySelector('.caret')!.getAttribute('aria-hidden')).toBe('true');
+  // caret 之后的空白由 plain 串自身携带（草案逐字：正文直接以 …… 接 caret，无插入空白）
+  expect(body.childNodes[body.childNodes.length - 1]!.nodeType).toBe(1);
 });

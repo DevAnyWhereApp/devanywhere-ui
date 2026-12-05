@@ -1290,7 +1290,8 @@ input,textarea,select{font-family:inherit;color:inherit}
 /* ============================================================
    第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（5 个状态）
    状态：批准草案 design-X1-412-sup-01-draft-c03-c06.html 的 C03/C04 段
-   经 §5.2 补稿通道整合（2026-12-04 用户整体批准）。C05/C06 段的施工在后续批。
+   经 §5.2 补稿通道整合（2026-12-04 用户整体批准）；C05/C06 段见下方
+   「第二批补稿（二）」段（批 10b 迁入，2026-12-05）。
    规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出
    （[data-sup] .sup 框架规则在上方第一批段里）。
    ============================================================ */
@@ -1406,7 +1407,66 @@ input,textarea,select{font-family:inherit;color:inherit}
 .cmd-mopt-tag{font-size:12px;font-weight:700;color:var(--on-prim-cont);margin-top:2px}
 .cmd-hint{font-size:12px;line-height:1.5;color:var(--on-surface-var)}
 
-/* ---------- 三档自适应（medium / compact；C05/C06 的两行归后续批） ---------- */
+/* ============================================================
+   第二批补稿（二）：C05 子代理面板 + C06 推理行（4 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c03-c06.html 的 C05/C06 段
+   经 §5.2 补稿通道整合（2026-12-04 用户整体批准；批 10b 逐字迁移，2026-12-05）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   状态本体是转录内的 .toolcard 家族（.sa-* / .rs-* 扩展），随 .tx-default 默认转录
+   容器（#transcriptDefault，见下方 DOM 迁入段）同住 #transcript。
+   ============================================================ */
+/* ---------- C05 / C06 · 转录内 .toolcard 家族扩展 ---------- */
+.tx-default{display:flex;flex-direction:column;gap:16px}
+#canvas[data-sup="c05-subagent"] #transcriptDefault,
+#canvas[data-sup="c05-subagent-open"] #transcriptDefault,
+#canvas[data-sup="c06-reasoning"] #transcriptDefault,
+#canvas[data-sup="c06-reasoning-streaming"] #transcriptDefault{display:none}
+#canvas[data-sup="c05-subagent"] .sup-c05-collapsed,
+#canvas[data-sup="c05-subagent-open"] .sup-c05-open,
+#canvas[data-sup="c06-reasoning"] .sup-c06-done,
+#canvas[data-sup="c06-reasoning-streaming"] .sup-c06-stream{display:flex;flex-direction:column;gap:16px}
+
+/* C05 · 子代理面板（.toolcard.tc-subagent；直属子代选择器防止穿透嵌套 .toolcard） */
+.toolcard.tc-subagent{border-left-color:var(--a4)}
+.toolcard.tc-subagent.tc-run{border-left-color:var(--secondary)}
+.toolcard.tc-subagent.tc-bad{border-left-color:var(--error)}
+.toolcard.tc-subagent.tc-stopped{border-left-color:var(--outline)}
+.toolcard.tc-subagent>.tc-head>.tc-ic{background:color-mix(in srgb,var(--a4) 15%,var(--surface));color:var(--a4)}
+.toolcard.tc-subagent.tc-run>.tc-head>.tc-ic{background:var(--sec-cont);color:var(--on-sec-cont)}
+.toolcard.tc-subagent.tc-bad>.tc-head>.tc-ic{background:var(--err-cont);color:var(--on-err-cont)}
+.toolcard.tc-subagent.tc-stopped>.tc-head>.tc-ic{background:var(--surf-high);color:var(--on-surface-var)}
+.sa-timeline .toolcard:not(.open)>.tc-body{display:none}
+.sa-timeline .toolcard:not(.open)>.tc-head>.tc-chev{transform:none}
+.sa-nick{margin-left:6px;vertical-align:middle}
+.sa-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px}
+.sa-meta-txt{font-size:12px;color:var(--on-surface-var)}
+.sa-box{margin-top:10px;padding:10px 12px;border-radius:var(--sh-xs);background:var(--surf-cont);border:1px solid var(--outline-var)}
+.sa-box-t{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--on-surface-var);margin-bottom:6px}
+.sa-prompt{font-size:13px;line-height:1.55;color:var(--on-surface);display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.sa-timeline{margin-top:10px;padding-left:12px;border-left:2px solid var(--outline-var);display:flex;flex-direction:column;gap:8px}
+.sa-note{display:flex;align-items:flex-start;gap:8px;padding:3px 2px;font-size:12.5px;line-height:1.55;color:var(--on-surface-var)}
+.sa-note .ic{width:14px;height:14px;margin-top:3px;flex:none}
+.sa-note.thinking{font-style:italic}
+.sa-more-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sa-trunc{font-size:12px;color:var(--on-surface-var)}
+.sa-hidden-steps{display:none;flex-direction:column;gap:8px}
+.sa-hidden-steps.open{display:flex}
+
+/* C06 · 推理（思考）行（.toolcard.tc-reason） */
+.toolcard.tc-reason{border-left-color:var(--outline);background:var(--surf-cont)}
+.toolcard.tc-reason.tc-run{border-left-color:var(--secondary);background:var(--surf-low)}
+.toolcard.tc-reason .tc-ic{background:var(--surf-high);color:var(--on-surface-var)}
+.toolcard.tc-reason.tc-run .tc-ic{background:var(--sec-cont);color:var(--on-sec-cont)}
+.rs-title{font-size:13px;font-weight:600;color:var(--on-surface-var)}
+.toolcard.tc-reason .tc-head:hover .rs-title{color:var(--on-surface)}
+.rs-body{padding-top:10px;font-size:13px;line-height:1.65;color:var(--on-surface-var)}
+.rs-body.plain{white-space:pre-wrap;word-break:break-word}
+.rs-body .md{font-size:13.5px;line-height:1.65}
+.rs-body .md code{font-size:12px}
+.rs-actions{display:flex;gap:2px;margin-top:8px}
+.rs-actions .icon-btn{width:30px;height:30px}
+
+/* ---------- 三档自适应（medium / compact） ---------- */
 #canvas[data-size="medium"] .cmd-help-grid{grid-template-columns:1fr}
 #canvas[data-size="medium"] .cmd-aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
@@ -1425,7 +1485,9 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-size="compact"] .cmd-aside{grid-template-columns:1fr}
 #canvas[data-size="compact"] .cmd-foot{padding:10px 14px;gap:8px}
 #canvas[data-size="compact"] .cmd-mopt{min-height:48px}
+#canvas[data-size="compact"] .sa-timeline{padding-left:10px}
 #canvas[data-size="compact"] .ml-custom-acts .icon-btn{width:44px;height:44px}
+#canvas[data-size="compact"] .rs-actions .icon-btn{width:44px;height:44px}
 </style>
 <style>
 /* 稿架 chrome（非产品，不进切片）：补稿状态切换器的分组标签 */
@@ -1440,7 +1502,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -1695,6 +1757,11 @@ input,textarea,select{font-family:inherit;color:inherit}
   </div>
 </div>
             <div class="chat-inner" id="transcript">
+              <!-- 第二批补稿（二）集成措施（批 10b）：默认后台转录包进 #transcriptDefault.tx-default——
+                   批准草案 C05/C06 段的隐藏规则 #canvas[data-sup="c05-…/c06-…"] #transcriptDefault
+                   据此生效（四个补稿状态里默认转录整体隐藏、只留状态本体；C03/C04 弹窗背后照常可见）。
+                   内容一字未动，只加一层容器（.tx-default = flex 纵排 gap 16px，与 .chat-inner 同构）。 -->
+              <div class="tx-default" id="transcriptDefault">
               <button class="btn btn-outlined sm" id="btnLoadEarlier" style="align-self:center" title="滚动近顶自动分页">加载更早消息</button>
               <div class="msg-user">composer 里流式渲染 Markdown 时整块高度抖动，先把 settled/pending 分段缓存做掉<svg class="ic s16" style="display:none"></svg>
                 <span class="u-actions">
@@ -1769,7 +1836,252 @@ input,textarea,select{font-family:inherit;color:inherit}
                   </div>
                 </div>
               </div>
+              </div><!-- /#transcriptDefault -->
+
+              <!-- ============ 第二批补稿（二）：C05 子代理面板 + C06 推理行（批准草案 c03-c06 逐字迁移，2026-12-05） ============ -->
+
+            <!-- ===== C05 状态 1：c05-subagent（折叠四态：running / completed+nickname / failed / stopped） ===== -->
+            <div class="sup sup-c05-collapsed">
+              <div class="msg-user">并行派几个子代理排查 Markdown 分块缓存、diff 行号映射和虚拟滚动边界</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>已按模块拆分子代理并行检查，下面汇总各子代理的当前进度（默认折叠，点击任意卡片展开时间线与结果）：</p></div>
+
+                  <!-- 状态 1：running -->
+                  <div class="toolcard tc-subagent tc-run">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Explore</span><span class="tc-sub" title="扫描 Markdown 分块缓存调用链"> / 扫描 Markdown 分块缓存调用链</span></span>
+                      <span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>运行中</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-meta"><span class="prov-chip">claude-sonnet-4-5</span><span class="sa-meta-txt">已执行 2 步</span></div>
+                      <div class="sa-timeline">
+                        <div class="sa-note thinking"><svg class="ic"><use href="#i-sparkles"/></svg><span>先定位 StreamingMarkdown 在 MessageComponent 中的全部引用点。</span></div>
+                        <div class="toolcard tc-run">
+                          <button class="tc-head" data-toggle="" aria-expanded="false"><span class="tc-ic"><svg class="ic s16"><use href="#i-search"/></svg></span><span><span class="tc-name">Grep</span><span class="tc-sub"> StreamingMarkdown</span></span><span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>运行中</span><svg class="ic s18 tc-chev"><use href="#i-down"/></svg></button>
+                          <div class="tc-body"><div class="tc-out">搜索进行中…</div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 状态 2：completed + nickname（Codex spawn_agent 形状） -->
+                  <div class="toolcard tc-subagent">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Agent</span><span class="tc-sub" title="检查 diff 计算与行号映射"> / 检查 diff 计算与行号映射</span><span class="prov-chip sa-nick">codex-worker</span></span>
+                      <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>4 次工具</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-box"><div class="sa-box-t">结果</div><div class="md"><p>已完成 4 次工具调用，确认 <code>calculateDiff</code> 在空新行边界上与行号一致。</p></div></div>
+                    </div>
+                  </div>
+
+                  <!-- 状态 3：failed -->
+                  <div class="toolcard tc-subagent tc-bad">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Plan</span><span class="tc-sub" title="验证虚拟滚动边界条件"> / 验证虚拟滚动边界条件</span></span>
+                      <span class="tc-badge bad"><svg class="ic"><use href="#i-shield-alert"/></svg>失败</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-box"><div class="sa-box-t">结果</div><div class="md"><p>基准脚本在隔离端口 <code>5174</code> 连接超时，请先确认 dev 服务已启动。</p></div></div>
+                    </div>
+                  </div>
+
+                  <!-- 状态 4：stopped -->
+                  <div class="toolcard tc-subagent tc-stopped">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Explore</span><span class="tc-sub" title="排查历史分支兼容代码"> / 排查历史分支兼容代码</span></span>
+                      <span class="tc-badge"><svg class="ic"><use href="#i-stop"/></svg>已停止</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-meta"><span class="sa-meta-txt">用户中断了该子代理，已完成 1 次工具调用。</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
+
+            <!-- ===== C05 状态 2：c05-subagent-open（展开完整时间线：model + Task + 嵌套 toolcard + thinking/text 旁白 + 显示更多 + 截断提示 + Result） ===== -->
+            <div class="sup sup-c05-open">
+              <div class="msg-user">派一个 Explore 子代理把 Markdown 分块缓存和流式重渲染的调用链完整梳理出来</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-subagent open">
+                    <button class="tc-head" data-toggle="" aria-expanded="true">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-tree"/></svg></span>
+                      <span><span class="tc-name">Explore</span><span class="tc-sub" title="扫描 Markdown 分块缓存调用链"> / 扫描 Markdown 分块缓存调用链</span></span>
+                      <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>5 次工具</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="sa-meta">
+                        <span class="prov-chip">claude-sonnet-4-5</span>
+                        <span class="sa-meta-txt">子代理时间线 · 复用主线程工具卡</span>
+                      </div>
+
+                      <div class="sa-box">
+                        <div class="sa-box-t">任务</div>
+                        <div class="sa-prompt">定位 src/modules/chat/transcript 下所有消费 StreamingMarkdown 的路径，确认 settled 块缓存失效触发点与重渲染边界，并汇总行号。</div>
+                      </div>
+
+                      <div class="sa-timeline">
+                        <div class="sa-note thinking">
+                          <svg class="ic"><use href="#i-sparkles"/></svg>
+                          <span>先检索 StreamingMarkdown 的导出符号，再读 MessageComponent 的调用方式与 memo 比较函数。</span>
+                        </div>
+
+                        <div class="toolcard">
+                          <button class="tc-head" data-toggle="" aria-expanded="false">
+                            <span class="tc-ic"><svg class="ic s16"><use href="#i-search"/></svg></span>
+                            <span><span class="tc-name">Grep</span><span class="tc-sub"> StreamingMarkdown</span></span>
+                            <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>6 处</span>
+                            <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                          </button>
+                          <div class="tc-body">
+                            <div class="tc-out">src/modules/chat/transcript/StreamingMarkdown.tsx:42</div>
+                            <div class="tc-out">src/modules/chat/transcript/MessageComponent.tsx:252</div>
+                            <div class="tc-out">src/m3x/chat/Md.tsx:18</div>
+                          </div>
+                        </div>
+
+                        <div class="toolcard">
+                          <button class="tc-head" data-toggle="" aria-expanded="false">
+                            <span class="tc-ic"><svg class="ic s16"><use href="#i-file"/></svg></span>
+                            <span><span class="tc-name">Read</span><span class="tc-sub"> src/modules/chat/transcript/StreamingMarkdown.tsx</span></span>
+                            <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>142 行</span>
+                            <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                          </button>
+                          <div class="tc-body">
+                            <div class="tc-out">已读取 L1–142 · settled/pending 分段在 splitStableBlocks 完成</div>
+                          </div>
+                        </div>
+
+                        <div class="sa-note">
+                          <svg class="ic"><use href="#i-chat"/></svg>
+                          <span>已确认代码块未闭合时整体落入 pending 段，闭合后迁入 settled 缓存，不会触发已提交块重挂载。</span>
+                        </div>
+
+                        <div class="sa-hidden-steps" id="saMoreSteps">
+                          <div class="toolcard">
+                            <button class="tc-head" data-toggle="" aria-expanded="false">
+                              <span class="tc-ic"><svg class="ic s16"><use href="#i-file"/></svg></span>
+                              <span><span class="tc-name">Read</span><span class="tc-sub"> src/modules/chat/tests/streamingMarkdown.test.ts</span></span>
+                              <span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>96 行</span>
+                              <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                            </button>
+                            <div class="tc-body"><div class="tc-out">12 条等价性断言全部覆盖闭合/未闭合围栏边界</div></div>
+                          </div>
+                        </div>
+
+                        <div class="sa-more-row">
+                          <button class="btn btn-text sm" type="button" id="saShowMoreBtn">显示其余 3 步</button>
+                          <span class="sa-trunc">另有 12 条更早步骤未包含</span>
+                        </div>
+                      </div>
+
+                      <div class="sa-box">
+                        <div class="sa-box-t">结果</div>
+                        <div class="md">
+                          <p>梳理完成：<code>StreamingMarkdown</code> 共 3 处生产引用，settled 段经 <code>memo</code> 锁定，仅当 <code>isStreaming</code> 为真且末段变更时更新 pending 容器。</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C06 状态 1：c06-reasoning（稳态：独立思考展开含复制 + 回答前置折叠） ===== -->
+            <div class="sup sup-c06-done">
+              <div class="msg-user">为什么切换主题时代码块偶尔闪一下旧高亮色？</div>
+
+              <!-- 路径 A：独立思考消息（message.isThinking，展开态 + Markdown + 底部复制动作） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason open">
+                    <button class="tc-head" data-toggle="" aria-expanded="true">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="rs-title">思考了 4 秒</span></span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body">
+                        <div class="md">
+                          <p>先核对两条路径：<code>Markdown.tsx</code> 在 <code>useEffect</code> 里把 Prism 主题写进 <code>#cc-syntax-theme</code>，若规则里硬编码了十六进制色值，切换 <code>html[data-theme]</code> 时会比 CSS 变量慢一帧。</p>
+                          <p>如果高亮规则全部引用 <code>var(--secondary)</code>、<code>var(--tertiary)</code> 与 <code>var(--on-surface-var)</code>，则随 <code>.theming</code> 同步过渡，不会闪屏。</p>
+                        </div>
+                        <div class="rs-actions">
+                          <button class="icon-btn small" title="复制 Markdown" aria-label="复制思考内容（Markdown）"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+                          <button class="icon-btn small" title="复制纯文本" aria-label="复制思考内容（纯文本）"><svg class="ic s16"><use href="#i-check"/></svg></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 路径 B：回答前置伴随推理（showThinking && message.reasoning，默认折叠态 + 紧接正文） -->
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason">
+                    <button class="tc-head" data-toggle="" aria-expanded="false">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="rs-title">思考了 6 秒</span></span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body plain">检查 syntaxHighlightTheme.ts 与 s08-files.css：
+1. .ed-code .k 使用 var(--secondary)，.s 使用 var(--tertiary)，.c 使用 var(--on-surface-var)
+2. buildSyntaxTheme 改为直接输出 CSS 变量后，无需在主题切换时重写 style 标签。</div>
+                    </div>
+                  </div>
+                  <div class="md">
+                    <p>根因是旧版语法主题把具体色值写进了 <code>#cc-syntax-theme</code>，在主题切换时比 CSS 自定义属性晚一帧刷新。改为全部引用 SSOT 令牌（<code>--secondary</code> / <code>--tertiary</code> / <code>--on-surface-var</code>）后即可消除闪烁。</p>
+                  </div>
+                  <div class="msg-actions" style="opacity:1">
+                    <button class="icon-btn small" title="复制 Markdown" aria-label="复制 Markdown"><svg class="ic s16"><use href="#i-copy"/></svg></button>
+                    <button class="icon-btn small" title="复制纯文本" aria-label="复制纯文本"><svg class="ic s16"><use href="#i-check"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C06 状态 2：c06-reasoning-streaming（流式思考中：自动展开 + shimmer + caret） ===== -->
+            <div class="sup sup-c06-stream">
+              <div class="msg-user">帮我核对一下 compact 档下 composer 两行工具条的 order 顺序</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="toolcard tc-reason tc-run open">
+                    <button class="tc-head" data-toggle="" aria-expanded="true">
+                      <span class="tc-ic"><svg class="ic s16"><use href="#i-sparkles"/></svg></span>
+                      <span><span class="shimmer">正在思考…</span></span>
+                      <span class="tc-badge run"><svg class="ic spin"><use href="#i-loader"/></svg>推理中</span>
+                      <svg class="ic s18 tc-chev"><use href="#i-down"/></svg>
+                    </button>
+                    <div class="tc-body">
+                      <div class="rs-body plain">对照 s21-x1r412.css 第 177–193 行：
+第一行按 order 1–4 依次是附件、Token、斜杠命令、权限模式，由 .gap (order:5, flex:1 1 100%) 强制换行；
+第二行左侧是模型选择（order:6, max-width:58%），右侧是发送 splitbtn（order:7, margin-left:auto）……<span class="caret" aria-hidden="true"></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            </div><!-- /#transcript（chat-inner）；下行闭合 .chat-scroll -->
           </div>
           <div class="indicator" id="indicator"><span class="morph-ind" id="indLoader"></span><span class="shimmer" id="indText">正在思考…</span><span class="ind-time" id="indTime">0s</span><button class="icon-btn small" id="indStop" aria-label="停止（Esc）" title="停止"><svg class="ic s16"><use href="#i-stop"></use></svg></button></div>
           
@@ -2917,6 +3229,40 @@ input,textarea,select{font-family:inherit;color:inherit}
   <li><b>对账通道</b>：<code>openSup('c04-models')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgCmdModels .dlg'</code>。</li>
   <li><b>疑虑落定（2026-12-04 批准）</b>：SSOT 已有 <code>#dlgCost</code>（440px 紧凑 <code>.dlg</code>），而 C04 其余三屏为宽对话框 <code>.dlg.wide</code>——<code>/cost</code> 保持既有 SSOT 不动，仅 C04 三屏共享宽壳。</li>
 </ul></div>
+
+<div data-note="c05-subagent"><h4>C05 · 子代理面板（折叠四态：<code>c05-subagent</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/tools/SubagentPanel.tsx</code>（<code>subagent?: SubagentInfo</code>、<code>toolInput</code>、<code>toolResult</code>、<code>activity?: SubagentActivity[]</code>）。</li>
+    <li><b>数据形状对照</b>：4 种 <code>status</code>（<code>running</code> / <code>completed</code> / <code>failed</code> / <code>stopped</code>）映射到 <code>.toolcard.tc-subagent</code> 左缘色（<code>--secondary</code> / <code>--a4</code> / <code>--error</code> / <code>--outline</code>）与 <code>.tc-badge</code>；<code>type</code> 缺省回退 <code>Agent</code>；<code>name !== type</code> 展示为 <code>.prov-chip</code> 昵称胶囊（覆盖 Codex <code>spawn_agent</code>）；<code>completed</code> 徽标显示工具次数或完成。</li>
+    <li><b>对账通道</b>：<code>openSup('c05-subagent')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（批准草案建议口径；四个转录态里默认转录由 <code>#transcriptDefault</code> 隐藏规则整层收起——sup-01 集成措施：既有默认转录包进该容器，内容一字未动，见 DOM 迁入段注释）。</li>
+    <li><b>疑虑落定（2026-12-04 批准）</b>：子代理图标复用既有 <code>i-tree</code>（零新增 symbol，不新画 <code>i-bot</code>）；完成态左缘保留 <code>--a4</code> 与普通工具卡（<code>--tertiary</code>）的区分度。</li>
+  </ul>
+</div>
+
+<div data-note="c05-subagent-open"><h4>C05 · 子代理面板（展开时间线：<code>c05-subagent-open</code>）</h4>
+  <ul>
+    <li><b>覆盖分支</b>：默认折叠、按需挂载时间线（避免百步子代理在折叠态挂载工具卡）；展开后依次呈现 <code>subagent.model</code> 胶囊、任务 <code>prompt</code>（6 行截断）、竖线时间线（递归复用主线程 <code>.toolcard</code> + <code>thinking/text</code> 旁白行）、<code>INITIALLY_RENDERED_ACTIVITIES = 25</code> 分页按钮（「显示其余 N 步」）、后端传输截断提示（<code>untransmittedCount &gt; 0</code>）及 Markdown 结果块。</li>
+    <li><b>状态粒度建议</b>：参照 SSOT <code>l0.chat</code> + <code>l0.chat.tool-open</code> 拆成折叠四态与展开态 2 个状态，确保 compact 394×725 首屏完整可见不裁切。</li>
+    <li><b>对账通道</b>：<code>openSup('c05-subagent-open')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（默认转录同上由 <code>#transcriptDefault</code> 规则收起）。</li>
+  </ul>
+</div>
+
+<div data-note="c06-reasoning"><h4>C06 · 推理（思考）行（稳态：<code>c06-reasoning</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/transcript/Reasoning.tsx</code> + <code>MessageComponent.tsx:301-328</code>。</li>
+    <li><b>双路径对照</b>：① 独立思考消息（<code>message.isThinking</code>）→ 展开态展示 Markdown 推理正文 + 底部 <code>.rs-actions</code> 复制按钮（对应 <code>MessageCopyControl</code>）；② 回答前置伴随思考（<code>showThinking &amp;&amp; message.reasoning</code>）→ 默认折叠态（<code>思考了 6 秒</code>），展开为 <code>white-space:pre-wrap</code> 纯文本，紧接 <code>.md</code> 正式回复。</li>
+    <li><b>视觉定位</b>：复用 <code>.toolcard</code> 家族但用柔和底色 <code>--surf-cont</code> 与中性左缘 <code>--outline</code> 退后半层，避免与实际执行工具卡抢焦点；图标复用 <code>i-sparkles</code>（零新增 symbol）。</li>
+    <li><b>对账通道</b>：<code>openSup('c06-reasoning')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（默认转录同上由 <code>#transcriptDefault</code> 规则收起）。</li>
+  </ul>
+</div>
+
+<div data-note="c06-reasoning-streaming"><h4>C06 · 推理（思考）行（流式思考中：<code>c06-reasoning-streaming</code>）</h4>
+  <ul>
+    <li><b>覆盖分支</b>：锚点 <code>isStreaming === true</code>——自动展开（<code>.tc-reason.tc-run.open</code>），标题复用 SSOT <code>.shimmer</code>「正在思考…」与旋转 <code>i-loader</code>，正文尾部带 <code>.caret</code> 光标；结束后经 <code>AUTO_CLOSE_DELAY = 1000ms</code> 自动收起并切为「思考了 N 秒」。</li>
+    <li><b>状态粒度建议</b>：把稳态与流式态拆为 2 个状态，便于对账期对流式动效（<code>.shimmer</code> / <code>.spin</code> / <code>.caret</code>）单独做定格管理。</li>
+    <li><b>疑虑落定（2026-12-04 批准）</b>：① 图标保留复用 <code>i-sparkles</code>（不新画 <code>i-brain</code>，零新增 symbol）；② 锚点 <code>defaultGetThinkingMessage</code> 文案目前硬编码英文（<code>Thinking...</code> / <code>Thought for N seconds</code>）——补稿组件静态中文逐字取批准草案（批 10a QuestionPanel 同口径），成对补进 <code>en/zh-CN</code> <code>chat.json</code> 归 C06 产品真实接线批。</li>
+  </ul>
+</div>
   </div>
 </aside>
 <script>
@@ -2951,7 +3297,12 @@ var SUPS={
   'c03-modellib-custom-only':{level:0,pane:'pane-chat'},
   'c04-help':{level:0,pane:'pane-chat'},
   'c04-status':{level:0,pane:'pane-chat'},
-  'c04-models':{level:0,pane:'pane-chat'}
+  'c04-models':{level:0,pane:'pane-chat'},
+  /* 第二批补稿（二）：C05 子代理面板 + C06 推理行（批准草案 c03-c06 的 SUPS 表逐字，批 10b 2026-12-05） */
+  'c05-subagent':{level:0,pane:'pane-chat'},
+  'c05-subagent-open':{level:0,pane:'pane-chat'},
+  'c06-reasoning':{level:0,pane:'pane-chat'},
+  'c06-reasoning-streaming':{level:0,pane:'pane-chat'}
 };
 function openSup(id){
   var s=SUPS[id]||{level:2};
