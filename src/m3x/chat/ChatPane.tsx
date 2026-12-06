@@ -1,9 +1,9 @@
 // src/m3x/chat/ChatPane.tsx —— #pane-chat 的组装根（任务 5.2）。SSOT L1179–1182 + L1259 的结构：
 // .chat-scroll#chatScroll（转录区）→ composer 插槽；空会话时的 C02 选择器入口（sup-01 L1542）
 // 在 .chat-scroll 之内、#transcript 之前（sup-01 同位）——W5 的可见元素成对比对按文档序，
-// 位置必须与补稿逐位一致。composer 本期先由调用方给占位（fixture 给 sup-01 的静态演示
-// composer，任务 5.7 换真身）；指示器（L1257）与排队/权限条（comp-top）随任务 5.4/5.6/5.7 进
-// comp-top 槽。选择器是 .sup 元素：#canvas[data-sup="c02-picker"] 时由切片 s22-sup.css 放出
+// 位置必须与补稿逐位一致。composer 已是真身（任务 5.7，产品模式由 SessionChatPane 传；
+// 固定装置仍给 sup-01 的静态演示 composer）；指示器（L1257）与排队/权限条（comp-top）随任务 5.4/5.6/5.7 进
+// comp-top 槽（产品接线见 Chat 产品接线批 W1-a / W1-c）。选择器是 .sup 元素：#canvas[data-sup="c02-picker"] 时由切片 s22-sup.css 放出
 // （PROP-007 机制）。
 import type { RefObject, ReactNode } from 'react'
 

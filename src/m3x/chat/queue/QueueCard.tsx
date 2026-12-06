@@ -4,8 +4,9 @@
 // .show display:flex；L2494/L2533 的 add/remove）——由 props 声明、接线层翻转，组件零内部状态；
 // 转向（L2540–2545：摘 show + 往 #steerArea 注入 .steer-card）的呈现语义经 onSteer 回调交接线层
 // （组件只报「转向被点了」，不发 snack——PermCard 同款纪律）。
-// 定时四档的数据语义在 ./schedule（SSOT L1288–1291 逐字）：定时菜单本体随任务 5.7 的 splitbtn
-// （#sbArrow + #schedMenu），本任务只供菜单项数据（data-sched 值 / mi-t / 图标）。
+// 定时四档的数据语义在 ./schedule（SSOT L1288–1291 逐字）：定时菜单本体已随任务 5.7 的 splitbtn
+// 落树（#sbArrow + #schedMenu；产品模式的菜单点击接线随 Chat 产品接线批 W1-c），
+// 本组件供菜单项数据（data-sched 值 / mi-t / 图标）。
 import { cx } from '@/m3x/ui/cx'
 import { Icon } from '@/m3x/ui/Icon'
 

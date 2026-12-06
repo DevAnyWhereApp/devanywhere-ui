@@ -291,6 +291,30 @@ test('openTool：接受 SSOT tid（term）与 URL 名（terminal）两种拼法�
   }
 })
 
+test('openTool：项目列表未到时挂起，列表到达后重放一次（议程⑯：启动窗口点 FAB 不再静默无反应）', async () => {
+  vi.useFakeTimers()
+  try {
+    const { rerenderWith } = await mount(['/'], undefined, [])
+    // 列表未到：不带显式 projectId 的调用挂起——路由不变、层级不变（修复前是静默 return）
+    await act(async () => nav().openTool('term'))
+    expect(nav().route).toStrictEqual({ name: 'canvas' })
+    expect(nav().level).toBe(2)
+    assertConsistent('2')
+    // 列表到达：重放一次，落到首个项目的终端面
+    await rerenderWith(VMS)
+    expect(nav().route).toStrictEqual({ name: 'tool', projectId: 'dui', tool: 'terminal' })
+    expect(nav().pane).toBe('term')
+    expect(nav().level).toBe(0)
+    await act(async () => vi.advanceTimersByTime(720))
+    assertConsistent('0')
+    // 带显式 projectId 的调用不挂起：解析不了仍旧静默（调用方的 bug 不该被重放掩盖）
+    await act(async () => nav().openTool('term', 'nope'))
+    expect(nav().route).toStrictEqual({ name: 'tool', projectId: 'dui', tool: 'terminal' })
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('trail=2 点击：从 lv1 push / 并播退场动画；trail=1 点击：从 lv0 push /project/dui', async () => {
   vi.useFakeTimers()
   try {

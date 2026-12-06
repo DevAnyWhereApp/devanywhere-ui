@@ -31,9 +31,10 @@ export type WorldProps = {
   onBubbleRequest?: (nodeId: string, projectId: string) => void
   /** 拖动落盘（任务 4.3）：透传 Constellation → Node；产品入口包装 canvas.onNodeMoved + layoutVersion bump。 */
   onSaveNodePosition?: SaveNodePosition
-  /** FAB Menu 的三动作（session/project/terminal），任务 5 接线。 */
+  /** FAB Menu 的三动作（session/project/terminal），第 3 期任务 5 起接线（App 传真实动作）。 */
   onFabAction?: (k: FabAction) => void
-  /** C24 空态（任务 8）：0 项目时画布上的空星座卡。新建项目向导与添加现有工作区随第 7 期，先到回调。 */
+  /** C24 空态（第 3 期任务 8）：0 项目时画布上的空星座卡。新建项目向导（7.6 openWizard）与
+      添加现有工作区（向导第一步预选，C24 预裁）已接真。 */
   onNewProject?: () => void
   onAddWorkspace?: () => void
   /** C18 任务 8a：已星标项目的 id 集合（星座头 const-star 的 aria-pressed / data-starred），
@@ -88,7 +89,7 @@ export function World({ constellations, level, rng, onOpenProject, onOpenNode, o
           `#canvas[data-size="medium"] #orbit{display:flex}`，同时 #world 让位隐藏）。任务 8 立的
           静态骨架随本任务换成 OrbitView——容器 id 与空态文案迁入组件，DOM 契约不变。 */}
       <OrbitView constellations={constellations} onOpenNode={onOpenNode} onOpenTool={onOpenTool} />
-      {/* SSOT L1128-1135：.cv-fab.anchor 是 #world 的兄弟（#l2 尾部）；动作随任务 5 接线 */}
+      {/* SSOT L1128-1135：.cv-fab.anchor 是 #world 的兄弟（#l2 尾部）；动作已接线（App 的 onFabAction） */}
       <FabMenu anchor="cv" onAction={onFabAction} />
       {/* SSOT L1138：#previewRing 在 #l2 尾部、.cv-fab.anchor 之后（第 4 期任务 4.2 的内容化）。
           控制器经 ref 组装内部闭环（见上），两钮回调走 World 既有的 onOpenNode/onOpenProject。 */}

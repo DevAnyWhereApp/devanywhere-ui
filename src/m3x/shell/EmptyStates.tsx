@@ -4,9 +4,11 @@
 // 静态中文逐字取自补稿件；类名沿用补稿件的，不改名。样式全部来自切片 s22-sup.css
 // （默认不显示，由 #canvas[data-sup="…"] 按状态放出——见 supState.ts）。
 // 动作接线（补充说明 §1.2）：能接的接到导航引擎 / 任务 5 的回调上（新建会话 → 新建会话流程、
-// 返回画布 → toCanvas(false)），其余（新建项目向导、添加现有工作区、查看已归档）留回调占位，
-// 它们是第 7 期的。转录区（#transcript / .chat-scroll）属于第 5 期：EmptySessionMissing /
-// EmptyTranscript 本期只由固定装置渲染（对账 + 以后产品的直接可复用件），产品入口不挂。
+// 返回画布 → toCanvas(false)）；新建项目向导 / 添加现有工作区已接 openWizard（第 7 期任务 7.6，
+// C24「添加现有工作区」并入向导第一步并预选），「查看已归档」仍是回调占位（随 p7 批 8b）。
+// 转录区（#transcript / .chat-scroll）属于第 5 期：EmptySessionMissing /
+// EmptyTranscript 目前只由固定装置渲染（对账 + 以后产品的直接可复用件），产品入口不挂（随
+// Chat 产品接线批 W1-d）。
 import { Icon } from '@/m3x/ui/Icon'
 
 // sup-01 L1434-1442：画布上还没有项目——一个空星座，把人引向「新建项目」

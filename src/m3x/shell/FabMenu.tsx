@@ -4,7 +4,8 @@
 // React 只保证属性初值与静态 DOM 逐字符一致；重渲染不改这些属性（prev vdom 相同即不写 DOM）。
 // 与 SSOT 的不同：互斥/外点关闭时把其它 FAB 的 aria-expanded 一并复位（SSOT 只摘 class，
 // 留下 aria 与实际开合不一致的原型缺陷；对账不比 aria，见任务 5 报告）。
-// dock anchor 的 wrapper 只是 .anchor（SSOT L1544，#dock 之内），文案是 dock 版；随第 7 期的 #dock 进产品。
+// dock anchor 的 wrapper 只是 .anchor（SSOT L1544，#dock 之内），文案是 dock 版；#dock 已进产品
+// （第 3 期任务 7 的 L0 壳 + 第 6 期任务 1 的 dock 高亮）。
 import { useEffect, useRef } from 'react'
 
 import { Icon } from '@/m3x/ui/Icon'

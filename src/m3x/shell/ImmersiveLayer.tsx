@@ -2,9 +2,9 @@
 // #l0 > .cv-top.l0-top（任务 4 的 L0TrailTop）+ .l0-panes 面板容器。
 // 面板按 SSOT 静态骨架的 id / 顺序逐字符对照（L1177 chat / L1344 term / L1347 files /
 // L1396 git / L1470 board / L1500 stats）；#pane-cli 随 C01 补稿在 #pane-term 之后追加
-// （sup-01 L1765 同序，子计划跨任务接线登记），内容经 PanePortal 进来（任务 2 的 CliSurface）。
-// 本任务其余面板是空容器：chat 的内容由第 5 期（composer / 转录）经 children 填进 #pane-chat，
-// 工具面随第 6 期。
+// （sup-01 L1765 同序，子计划跨任务接线登记），内容经 PanePortal 进来（任务 2 的 CliSurface；
+// CLI 面的产品挂载随第 6 期 8b-4）。其余面板已各就各位：chat 由第 5 期（composer / 转录）经
+// children 填进 #pane-chat，工具面由第 6 期经 PanePortal 填。
 // .on 的显隐：React 按 pane prop 写（setPane L2261-2265 的状态侧），导航引擎的 setPaneDom
 // 在动作时同步写 DOM（动画时序不进渲染）；两侧算出同一个类串，互不打架（引擎每次写 .on 都
 // 配套 setPaneState，React 提交时 vdom 与引擎写过的 DOM 一致，不产生第二次 DOM 写）。

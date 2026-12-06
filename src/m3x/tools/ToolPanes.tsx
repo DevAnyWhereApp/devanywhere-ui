@@ -3,7 +3,8 @@
 // legacyProjects={projects} />（接口合同的三 props 之外，legacyProjects 是产品模式 PTY 的
 // fullPath 来源、demoTerminal 是固定装置的演示模式入口，均缺省不传）；
 // 表面经 PanePortal（createPortal）挂进第 3 期 ImmersiveLayer 常驻渲染的 .l0pane#pane-<id> 容器，
-// 不改 ImmersiveLayer 的六 pane 骨架。files/git/board/stats 表面随任务 3–6 逐个填（本期渲染空）。
+// 不改 ImmersiveLayer 的六 pane 骨架。term/files/git/board/stats 五面已逐个接上（第 6 期任务 1–6；
+// CLI 面的产品挂载随 8b-4）。
 import { useState } from 'react'
 
 import type { M3xRoute } from '@/m3x/shell/useM3xNav'

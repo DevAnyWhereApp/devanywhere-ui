@@ -121,6 +121,7 @@ export function useM3xNav(projects: ConstellationVM[]) {
   const ownedRef = useRef<boolean | null>(null)   // data-level 是否归引擎管（补充说明 §1.9）
   const pendingRef = useRef<{ route: M3xRoute; mode: Mode } | null>(null)
   const fallbackRouteRef = useRef<M3xRoute | null>(null)   // 因项目列表未到而暂落 L2 的路由，列表到达后重试
+  const pendingToolRef = useRef<string | null>(null)        // 项目列表未到时挂起的 openTool（tid），列表到达后重放（议程⑯）
   const hideTimersRef = useRef<Map<Element, number>>(new Map())
   const lastLocationRef = useRef<typeof location | null>(null)
 
@@ -194,12 +195,12 @@ export function useM3xNav(projects: ConstellationVM[]) {
   }, [])
 
   const prHide = useCallback(() => {
-    // prShowFor/prHide（L2100-2105）随任务 5 的预览环进来；元素不存在时 no-op
+    // prShowFor/prHide（L2100-2105）的预览环已随第 4 期任务 4.2 进树；元素不存在时 no-op
     document.getElementById('previewRing')?.classList.remove('show')
   }, [])
 
   const updateDock = useCallback(() => {
-    // L2266-2272 原样（state.pane → paneRef，见其注释）；#dock 随任务 7 的 L0 壳进来，元素不存在时循环体不执行
+    // L2266-2272 原样（state.pane → paneRef，见其注释）；#dock 已随第 3 期任务 7 的 L0 壳进树，元素不存在时循环体不执行
     document.querySelectorAll('#dock .dock-btn').forEach((b) => {
       const k = b.getAttribute('data-dock')
       const lv = currentLevel()
@@ -208,7 +209,7 @@ export function useM3xNav(projects: ConstellationVM[]) {
     })
   }, [currentLevel])
 
-  // L2261-2265 setPane 的 DOM 段；.l0pane 容器随任务 7 进来，不存在时循环体不执行。
+  // L2261-2265 setPane 的 DOM 段；.l0pane 容器已随第 3 期任务 7 进树，不存在时循环体不执行。
   // 同时同步 paneRef（见其注释）：每个调用点都伴一次 setPaneState(id)，镜像在这里保持一致。
   const setPaneDom = useCallback((id: string) => {
     paneRef.current = id
@@ -413,11 +414,27 @@ export function useM3xNav(projects: ConstellationVM[]) {
     const tid = tool === 'terminal' ? 'term' : tool
     if (!(tid in TOOL_PANE)) return
     const proj = (projectId ? findConstellation(projectsRef.current, projectId) : null) ?? currentProject() ?? projectsRef.current[0] ?? null
-    if (!proj) return
+    if (!proj) {
+      // 启动窗口内项目列表未到（CP5 议程⑯登记的产品边角：FAB「终端」点了没反应）——不带显式
+      // projectId 的调用挂起，列表到达后重放一次（见下面的重放 effect）；带显式 projectId 的
+      // 调用不挂起——那个 id 永远解析不了是调用方的 bug，静默返回照旧。
+      if (!projectId) pendingToolRef.current = tid
+      return
+    }
+    pendingToolRef.current = null
     const target: M3xRoute = { name: 'tool', projectId: proj.id, tool: TID_TO_ROUTE_TOOL[tid] }
     applyOpenTool(tid, proj, false)
     push(target, 'animate')
   }, [applyOpenTool, currentProject, push])
+
+  // openTool 挂起请求的重放（议程⑯）：列表非空后重放一次。重放经 openTool 本体走，若再次
+  // 解析不了（列表又空了）会重新挂起，等下一次 projects 变化——语义是「到达后重放」，不是轮询。
+  useEffect(() => {
+    const tid = pendingToolRef.current
+    if (!tid || projects.length === 0) return
+    pendingToolRef.current = null
+    openTool(tid)
+  }, [projects, openTool])
 
   const toCanvas = useCallback((opts?: { instant?: boolean }) => {
     const instant = opts?.instant ?? false

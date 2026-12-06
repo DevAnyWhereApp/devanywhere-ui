@@ -122,9 +122,10 @@ export function M3xApp() {
   )
 }
 
-// 真实数据从本任务起进产品入口（补充说明 §1.8）：旧壳的数据层（useProjectsState）取项目与会话，
-// 经 toConstellationVM 映射成画布 VM。三层的壳按 SSOT 静态骨架立起来；#l1Body（任务 6）与
-// .l0-panes（任务 7）本任务不画。世界渲染的事件回调（节点点击 / 星座打开）随任务 5 的交互接线。
+// 真实数据自第 3 期起进产品入口（补充说明 §1.8）：旧壳的数据层（useProjectsState）取项目与会话，
+// 经 toConstellationVM 映射成画布 VM。三层的壳按 SSOT 静态骨架立起；#l1Body（第 3 期任务 6）与
+// .l0-panes（第 3 期任务 7 起、chat 由第 5 期填）已就位，世界渲染的事件回调（节点点击 / 星座打开）
+// 已接（第 3 期任务 5）。
 function M3xWorkspace({ size }: { size: Size }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -398,8 +399,9 @@ function M3xWorkspace({ size }: { size: Size }) {
   // worktree→issue→cost，SSOT DOM 顺序；/cost 的开态已并入本机——收口批 CP5 议程⑨），落空再按
   // 集成树的自持状态对话框收尾：#dlgRename（canvas.renameOpen）→ #dlgConfirm（canvas.cancelDelete）。
   // 打开的 DialogLayer 系对话框（第 7 期五类 + #dlgConfirm/#dlgRename 的 DialogLayer 版）在 capture
-  // 阶段先拦 Esc（stopPropagation），本分发只在没有容器拦住时到达；多层 DialogLayer 叠开的 Esc
-  // 双关与滚动锁泄漏是 CP5 议程⑩的已知未修项。挂载序（后挂者在上）见下方 return 的注释。
+  // 阶段先拦 Esc（stopPropagation），本分发只在没有容器拦住时到达；多层叠开的 Esc 双关与滚动锁
+  // 泄漏已由栈感知 Esc + 引用计数滚动锁修毕（CP5 议程⑩，task9pre `28219ec`）。挂载序（后挂在
+  // 上）见下方 return 的注释。
   const kbRef = useRef<KeyboardHandlers>({
     onPalette: () => togglePalette(),
     onTermNew: () => {},
@@ -531,8 +533,9 @@ function M3xWorkspace({ size }: { size: Size }) {
           />
         )}
       </ImmersiveLayer>
-      {/* 五个工具表面的挂载总线（任务 1，SSOT L2226-2243 openTool 的落点）：经 PanePortal 进
-          ImmersiveLayer 的 .l0pane 容器；files/git/board/stats 随任务 3–6 逐个填。 */}
+      {/* 五个工具表面的挂载总线（第 6 期任务 1，SSOT L2226-2243 openTool 的落点）：经 PanePortal 进
+          ImmersiveLayer 的 .l0pane 容器；term/files/git/board/stats 五面已全部接上（CLI 面的挂载随
+          第 6 期 8b-4）。 */}
       <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} />
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
@@ -542,7 +545,7 @@ function M3xWorkspace({ size }: { size: Size }) {
           状态关闭（键盘链不摘类），条目命中先关面板再 go（paletteGo L2829-2833）。 */}
       <Palette open={paletteOpen} providers={paletteProviders} sources={paletteSources} onToggle={togglePalette} />
       {/* 删除会话节点的确认对话框（SSOT L1671-1678：#dlgConfirm 在 #canvas 之内；
-          属性与文案复用 ov.confirm 对账通过的那套）。焦点陷阱与 Esc 随第 7 期。 */}
+          属性与文案复用 ov.confirm 对账通过的那套）。焦点陷阱与 Esc 由 DialogLayer 承担（第 7 期任务 1）。 */}
       <ConfirmDialog
         id="dlgConfirm"
         open={canvas.confirmOpen}
