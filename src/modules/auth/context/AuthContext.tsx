@@ -43,8 +43,15 @@ type AuthUserPayload = {
   user?: AuthUser;
 };
 
+/** Error detail object shape serialized by the backend global error middleware for AppError responses (server/index.ts). */
+type ApiErrorDetail = {
+  code?: string;
+  message?: string;
+  details?: unknown;
+};
+
 type ApiErrorPayload = {
-  error?: string;
+  error?: string | ApiErrorDetail;
   message?: string;
 };
 
@@ -110,7 +117,22 @@ function resolveApiErrorMessage(payload: ApiErrorPayload | null, fallback: strin
     return fallback;
   }
 
-  return payload.error ?? payload.message ?? fallback;
+  // Some legacy endpoints return the error as a plain string, while the backend
+  // global error middleware serializes AppError as an { code, message, details }
+  // envelope object. Both shapes must resolve to a renderable string — an object
+  // leaking into setError(...) crashes React rendering downstream.
+  if (typeof payload.error === 'string') {
+    return payload.error;
+  }
+
+  if (payload.error !== null && typeof payload.error === 'object') {
+    const detailMessage = payload.error.message;
+    if (typeof detailMessage === 'string' && detailMessage.length > 0) {
+      return detailMessage;
+    }
+  }
+
+  return payload.message ?? fallback;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
