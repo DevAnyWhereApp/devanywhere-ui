@@ -20,7 +20,7 @@ import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
-// 本文件 4 例的墙钟预算 120s（chat.spec 同款）：gotoWarm 重试 + files 树要过多轮 dev
+// 本文件 5 例的墙钟预算 120s（chat.spec 同款）：gotoWarm 重试 + files 树要过多轮 dev
 // StrictMode 挂载循环（前几轮 in-flight 请求被自己 abort，最后一轮 200）需要富余。
 test.setTimeout(120_000);
 
@@ -162,6 +162,68 @@ test('T04 stats 面可达：L1 工具格 → .statswrap 渲染，无白屏无异
     await expect(page.locator('#pane-stats')).toHaveClass(/on/, { timeout: 3_000 });
   }).toPass({ timeout: 20_000 });
   await expect(page.locator('#pane-stats .statswrap')).toBeAttached({ timeout: 15_000 });
+  await expectTreeAlive(page);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+// C19 编辑器能力（8b-1）的产品可达钉子（规则五第 1 条完成声明的第二栏）：工具行常驻（s22
+// 「C19 · 产品通道」块——data-files-view 由 FilesSurface 常写、产品 #canvas 无 data-sup）、
+// 视图三键接 useFileTreeViewMode 真切换、搜索按真实树过滤（filteredFiles 语义：行整行消失 +
+// .empty 空态）、右键菜单出 SSOT .menu/.mi 族、脚标第三段随光标（HANDOFF §1 6.3 残项）。
+// 视口沿用 COMPACT：compact 交换档点文件行进编辑器（data-files="editor"），脚标可见可断言。
+test('T05 files C19 可达：工具行/视图三键/搜索/右键菜单随真实数据工作，脚标行列号随光标', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoSessionL0(page);
+
+  await openToolViaDock(page, 'files', 'pane-files');
+  await expect(page.locator('#pane-files .fileswrap')).toBeAttached({ timeout: 15_000 });
+  const fileRow = page.locator('#pane-files .trow[data-file]').first();
+  await expect(fileRow).toBeAttached({ timeout: 20_000 });
+  await expect(fileRow).toContainText(FIXTURE_FILE);
+
+  // 工具行常驻：5 动作钮 + 3 视图键（上传入口是原生 [hidden] 的 file input，不在可见钮里）。
+  const tools = page.locator('#pane-files .sup-fbar-tools');
+  await expect(tools).toBeVisible({ timeout: 10_000 });
+  await expect(tools.locator('.icon-btn.small')).toHaveCount(8);
+  await expect(tools.locator('.vm-btn')).toHaveCount(3);
+
+  // 视图三键真切换：canvas 属性随键（useFileTreeViewMode + localStorage 持久）；detailed 列头可见。
+  await tools.locator('.vm-btn[data-vm="simple"]').click();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-files-view', 'simple');
+  await tools.locator('.vm-btn[data-vm="detailed"]').click();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-files-view', 'detailed');
+  await expect(page.locator('#pane-files .sup-ft-head')).toBeVisible();
+
+  // 搜索随真实树工作：无命中出空态、行整行消失；命中恢复（真实文件行 = 夹具唯一文件）。
+  const search = page.locator('#pane-files #ftSearch');
+  await search.fill('zzz');
+  await expect(page.locator('#pane-files .sup-ft-none')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#pane-files .trow[data-file]')).toHaveCount(0);
+  await search.fill(FIXTURE_FILE.replace(/\.ts$/, ''));
+  await expect(page.locator('#pane-files .trow[data-file]')).toHaveCount(1);
+
+  // 右键菜单：文件行 → 文件变体 4 项（删除项 .danger）；Esc 关闭（锚点三通道同款）。
+  const row = page.locator('#pane-files .trow[data-file]').first();
+  await row.click({ button: 'right' });
+  const menu = page.locator('#pane-files #ftMenu');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('.mi')).toHaveCount(4);
+  await expect(menu.locator('.mi.danger')).toHaveCount(1);
+  await expect(menu.locator('.menu-sep')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  // 编辑器与脚标：点行进交换档编辑器（真实文档 hook + CodeMirror）；脚标第三段随光标移动。
+  await row.click();
+  await expect(page.locator('#pane-files .cm-editor')).toBeAttached({ timeout: 15_000 });
+  const footPos = page.locator('#pane-files .ed-foot span').nth(2);
+  await expect(footPos, '脚标第三段 = 真实光标（Ln/Col）').toHaveText(/Ln \d+，Col \d+/);
+  const before = await footPos.textContent();
+  await page.locator('#pane-files .cm-content').click();
+  await page.keyboard.press('End');
+  await expect(footPos, '光标移到行尾 → 行列号变化').not.toHaveText(before!);
+
   await expectTreeAlive(page);
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
