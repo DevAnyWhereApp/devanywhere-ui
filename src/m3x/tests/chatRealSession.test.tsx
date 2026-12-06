@@ -7,6 +7,12 @@
 // 判据对应 reachability C01 升级后的「自建会话 → 发一条消息 → 行出现」（E2E 半边）与子计划
 // 任务 9 Step 7 的行渲染断言。mock 只有基础设施（api 端点、WebSocket 上下文）——逻辑层 hook
 // 与展示组件全真。
+// W1-a（Chat 产品接线批）追加 ⑤–⑨：待批权限 → 权限卡（comp-top）、AskUserQuestion →
+// QuestionPanel、MCP elicitation → ElicitationPanel 的接线组件测试——待答状态经
+// useChatRealtimeHandlers 的真实收链帧驱动（permission_request），决策走
+// useChatComposerState 的既有 handlePermissionDecision 应答帧。elicitation 的真实触发链
+// 在本环境不可产生（无 MCP 服务器配置，BLOCKED）——⑧按简报口径以「面板渲染成立条件」
+// 的组件级用例替代（requestedSchema → 字段映射 + 提交/拒绝应答帧）。
 import '@/modules/i18n';
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -117,6 +123,7 @@ const renderPane = (overrides?: Partial<{
   sessionMissing: boolean;
   onBackToCanvas: () => void;
   onShowCost: () => void;
+  onInteractivePending: (pending: { question: boolean; elicitation: boolean }) => void;
 }>) =>
   render(
     <SessionProtectionProvider>
@@ -127,6 +134,7 @@ const renderPane = (overrides?: Partial<{
         sessionMissing={overrides?.sessionMissing ?? false}
         onBackToCanvas={overrides?.onBackToCanvas ?? (() => {})}
         onShowCost={overrides?.onShowCost ?? (() => {})}
+        onInteractivePending={overrides?.onInteractivePending}
       />
     </SessionProtectionProvider>,
   );
@@ -216,4 +224,193 @@ test('④ 404 空壳行为不变：sessionMissing=true 时渲染 sup-empty-chat 
   expect(harness.sentFrames, '404 时不挂会话链，不应发出 chat.subscribe').toEqual([]);
   fireEvent.click(screen.getByRole('button', { name: '返回画布' }));
   expect(onBackToCanvas).toHaveBeenCalledTimes(1);
+});
+
+// ---------------- W1-a 接线：待批权限与问答（真实待答状态 → 产品界面） ----------------
+
+/** 派发一条 permission_request 帧（服务端 claude runtime 的同形事件；useChatRealtimeHandlers
+    收链 → useChatProviderState 的 pendingPermissionRequests → W1-a 接线的三路呈现）。 */
+const pushPermissionRequest = (request: { requestId: string; toolName: string; input?: unknown }) => {
+  act(() => {
+    const frame = {
+      id: `perm-${request.requestId}`,
+      kind: 'permission_request',
+      requestId: request.requestId,
+      toolName: request.toolName,
+      input: request.input,
+      sessionId: SESSION_ID,
+      seq: harness.listeners.length + 100,
+    } as unknown as ServerEvent;
+    for (const listener of harness.listeners) listener(frame);
+  });
+};
+
+const permissionResponseFrames = () =>
+  harness.sentFrames.filter((frame) => frame.type === 'chat.permission-response');
+
+test('⑤ 待批权限 → 权限卡：permission_request 帧 → #permPending 在 comp-top 可见 → Allow once → chat.permission-response（allow）→ 卡撤', async () => {
+  const { container } = renderPane();
+
+  await vi.waitFor(() => {
+    expect(harness.listeners.length, '收链在场').toBeGreaterThan(0);
+  });
+  pushPermissionRequest({ requestId: 'perm-1', toolName: 'Bash', input: { command: 'npm run build' } });
+
+  const card = await screen.findByText('Bash 请求权限');
+  expect(card.closest('#permPending'), '权限卡挂 SSOT 的 #permPending 契约位').toBeTruthy();
+  expect(card.closest('#permPending')!.closest('#compTop'), '权限卡在 comp-top 槽内（Composer 的 compTop）').toBeTruthy();
+  expect(container.querySelector('#permInput')?.textContent, '工具输入可展开查看（真实 input）').toContain('npm run build');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Allow once' }));
+  await vi.waitFor(() => {
+    const frames = permissionResponseFrames();
+    expect(frames.some((f) => f.requestId === 'perm-1' && f.allow === true), 'Allow once 走既有应答帧').toBe(true);
+  });
+  expect(screen.queryByText('Bash 请求权限'), '应答后待答清队、权限卡撤除').toBeNull();
+});
+
+test('⑥ Deny / Allow & remember：deny 带 userDeniedTool 文案；remember 写设置 + rememberEntry 应答', async () => {
+  const undo = renderPane();
+
+  await vi.waitFor(() => expect(harness.listeners.length).toBeGreaterThan(0));
+  pushPermissionRequest({ requestId: 'perm-deny', toolName: 'Bash', input: { command: 'rm -rf /' } });
+  await screen.findByText('Bash 请求权限');
+  fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
+  await vi.waitFor(() => {
+    expect(permissionResponseFrames().some((f) => f.requestId === 'perm-deny' && f.allow === false)).toBe(true);
+  });
+
+  undo.unmount();
+  cleanup();
+  harness.sentFrames = [];
+  const redo = renderPane();
+  await vi.waitFor(() => expect(harness.listeners.length).toBeGreaterThan(0));
+  pushPermissionRequest({ requestId: 'perm-remember', toolName: 'Bash', input: { command: 'npm run test' } });
+  await screen.findByText('Bash 请求权限');
+  fireEvent.click(screen.getByRole('button', { name: 'Allow & remember' }));
+  await vi.waitFor(() => {
+    const frames = permissionResponseFrames();
+    expect(
+      frames.some((f) => f.requestId === 'perm-remember' && f.allow === true && f.rememberEntry === 'Bash(npm:*)'),
+      'remember 带 buildClaudeToolPermissionEntry 的规则串',
+    ).toBe(true);
+  });
+  const mirror = JSON.parse(localStorage.getItem('user-preferences') ?? '{}') as {
+    claudePermissions?: { allowedTools?: string[] };
+  };
+  expect(
+    mirror.claudePermissions?.allowedTools,
+    'remember 先把规则写入 Claude 设置（grantClaudeToolPermission 既有链；user-preferences 镜像）',
+  ).toContain('Bash(npm:*)');
+  redo.unmount();
+});
+
+test('⑦ AskUserQuestion → QuestionPanel：选项单选 → 提交 → answers 进 updatedInput（原 input 保留）', async () => {
+  renderPane();
+
+  await vi.waitFor(() => expect(harness.listeners.length).toBeGreaterThan(0));
+  pushPermissionRequest({
+    requestId: 'q-1',
+    toolName: 'AskUserQuestion',
+    input: {
+      questions: [
+        { question: '验证抖动修复，你想用哪种方式？', options: [{ label: '录屏对比' }, { label: '性能采样' }] },
+      ],
+    },
+  });
+
+  const panel = await screen.findByRole('region', { name: 'Claude 需要你的选择' });
+  expect(panel.closest('.sup-qpanel-question'), '问题面板挂补稿的 .sup-qpanel-question 载体').toBeTruthy();
+  fireEvent.click(screen.getByRole('radio', { name: /性能采样/ }));
+  fireEvent.click(screen.getByRole('button', { name: '提交' }));
+
+  await vi.waitFor(() => {
+    const frames = permissionResponseFrames();
+    expect(
+      frames.some(
+        (f) =>
+          f.requestId === 'q-1'
+          && f.allow === true
+          && (f.updatedInput as { answers?: Record<string, string> })?.answers?.['验证抖动修复，你想用哪种方式？']
+            === '性能采样',
+      ),
+      '提交走既有应答帧：allow + updatedInput.answers',
+    ).toBe(true);
+  });
+  expect(screen.queryByRole('region', { name: 'Claude 需要你的选择' }), '应答后面板撤除').toBeNull();
+});
+
+test('⑧ McpElicitation → ElicitationPanel：requestedSchema 映射出 text/choice/boolean 字段（面板渲染成立条件）；提交 → { content }；拒绝 → allow:false', async () => {
+  renderPane();
+
+  await vi.waitFor(() => expect(harness.listeners.length).toBeGreaterThan(0));
+  pushPermissionRequest({
+    requestId: 'el-1',
+    toolName: 'McpElicitation',
+    input: {
+      serverName: 'github-mcp',
+      message: '连接仓库前，需要你确认组织与访问范围。',
+      requestedSchema: {
+        properties: {
+          org: { type: 'string', title: '组织' },
+          scope: { type: 'string', title: '访问范围', enum: ['只读', '读写'] },
+          issueWrite: { type: 'boolean', title: '同时启用 issue 写入' },
+        },
+        required: ['org'],
+      },
+    },
+  });
+
+  const panel = await screen.findByRole('region', { name: 'MCP 服务器请求输入' });
+  expect(panel.closest('.sup-qpanel-elicitation'), '问卷面板挂补稿的 .sup-qpanel-elicitation 载体').toBeTruthy();
+  expect(screen.getByLabelText('组织'), 'text 字段入表').toBeTruthy();
+  expect(screen.getAllByRole('button', { name: '只读' }).length, 'choice 字段入表（enum 值）').toBeGreaterThan(0);
+  expect(screen.getByRole('switch', { name: '同时启用 issue 写入' }), 'boolean 字段入表').toBeTruthy();
+
+  fireEvent.input(screen.getByLabelText('组织'), { target: { value: 'devanywhere' } });
+  fireEvent.click(screen.getByRole('button', { name: '提交' }));
+  await vi.waitFor(() => {
+    const frames = permissionResponseFrames();
+    expect(
+      frames.some(
+        (f) =>
+          f.requestId === 'el-1'
+          && f.allow === true
+          && (f.updatedInput as { content?: Record<string, unknown> })?.content?.org === 'devanywhere'
+          && (f.updatedInput as { content?: Record<string, unknown> })?.content?.issueWrite === false,
+      ),
+      '提交走既有应答帧：allow + updatedInput.content（按 key 收集）',
+    ).toBe(true);
+  });
+
+  // 拒绝语义：再挂一条待答，头部 ✕（qp-head 的 aria-label=拒绝，区别于 footer 的「拒绝」文字钮）→ allow:false
+  pushPermissionRequest({ requestId: 'el-2', toolName: 'McpElicitation', input: { serverName: 'github-mcp', message: '再次请求' } });
+  const rePanel = await screen.findByRole('region', { name: 'MCP 服务器请求输入' });
+  fireEvent.click(rePanel.querySelector('.qp-head button[aria-label="拒绝"]')!);
+  await vi.waitFor(() => {
+    expect(permissionResponseFrames().some((f) => f.requestId === 'el-2' && f.allow === false)).toBe(true);
+  });
+});
+
+test('⑨ ExitPlanMode 待答不入产品卡（转录内 PlanDisplay 的呈现域，W1-b）；c10 上报随待答翻转、卸载复位', async () => {
+  const onInteractivePending = vi.fn();
+  const { unmount } = renderPane({ onInteractivePending });
+
+  await vi.waitFor(() => expect(harness.listeners.length).toBeGreaterThan(0));
+  pushPermissionRequest({ requestId: 'plan-1', toolName: 'ExitPlanMode', input: { plan: '第 1 步…' } });
+  expect(screen.queryByText('ExitPlanMode 请求权限'), 'ExitPlanMode 不渲染权限卡').toBeNull();
+
+  pushPermissionRequest({ requestId: 'q-report', toolName: 'AskUserQuestion', input: { questions: [] } });
+  await vi.waitFor(() => {
+    expect(
+      onInteractivePending.mock.calls.some((call) => call[0].question === true && call[0].elicitation === false),
+      '待答出现 → 上报 {question:true}',
+    ).toBe(true);
+  });
+
+  unmount();
+  expect(
+    onInteractivePending.mock.calls.some((call) => call[0].question === false && call[0].elicitation === false),
+    '卸载回执假值（App 状态复位，防残留串会话）',
+  ).toBe(true);
 });

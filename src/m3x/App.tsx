@@ -94,10 +94,13 @@ const onScrLoginEscNoop = () => {}
 
 // 键盘回调（补充说明 §1.3）：⌘K 面板第 7 期任务 7 起接 App 的 togglePalette（不再占位）；终端的
 // 三快捷键自第 6 期任务 1 起在 kbRef 里接真实行为（终端命令总线 → ToolPanes 的 TerminalSurface）；
-// Esc 链第⑥条的指示器停止回调（第 5 期任务 6 的登记接线）：show class 由 React 状态持有
-//（Indicator 的 running），键盘必须走状态回调而不是摘类。真实会话指示器的 running 状态随任务
-// 5.9 的会话接线，本期产品树尚无 #indicator——占位回调（Esc ⑥ 在产品里命中不了）。
-const onIndicatorStopPlaceholder = () => {}
+// Esc 链第⑥条的指示器停止回调已接真（W1-a）：链级命中 = #indicator 带 .show（运行中）——回调经
+// #indStop 走产品的停止链（组件 onStop 是状态持有路径，running 翻转落类，键盘不摘类）；
+// #indStop 不在（指示器未挂或未运行）时 no-op。指示器本体随 W1-c 进产品树（App.tsx L99 的
+// 原登记），届时 onStop 接会话停止动作——本回调不需要再改。
+const onIndicatorStop = () => {
+  document.getElementById('indStop')?.click()
+}
 
 export function M3xApp() {
   const size = useWindowSize()
@@ -205,11 +208,21 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 抗 projects 5s 对账重渲染（useSupState 重跑时仍写 override 值），关闭（undefined）后如实回到
   // c24 计算态。c28 两值已进 SupStateId（批 6 评审 P2-1），调用点不再需要断言。
   const wizardSup = dialogs.isOpen('wizard') ? (wizardStep === 1 ? 'c28-wizard1' : 'c28-wizard2') : undefined
+  // c10 两值的产品成立条件（W1-a）：SessionChatPane 从逻辑层 pendingPermissionRequests 派生的
+  // 会话待答布尔对，上报给本状态后经 useSupState 透传 supStateFor（单写者通道；卸载/条件消失时
+  // 组件回执假值复位）。固定装置的 c10 演示不走这里（演示星座没有真实待答，仍走 override）。
+  const [interactivePending, setInteractivePending] = useState({ question: false, elicitation: false })
+  const reportInteractivePending = useCallback((next: { question: boolean; elicitation: boolean }) => {
+    setInteractivePending((prev) =>
+      prev.question === next.question && prev.elicitation === next.elicitation ? prev : next,
+    )
+  }, [])
   useSupState({
     projects: constellations,
     route: nav.route,
     pane: nav.pane,
     override: wizardSup,
+    interactive: interactivePending,
   })
 
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
@@ -411,7 +424,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     backToL1: () => {},
     onPaletteClose: () => togglePalette(false),
     onDialogClose: () => {},
-    onIndicatorStop: onIndicatorStopPlaceholder,
+    onIndicatorStop,
     onScrLoginEsc: onScrLoginEscNoop,
   })
   useEffect(() => {
@@ -428,7 +441,7 @@ function M3xWorkspace({ size }: { size: Size }) {
         if (canvas.renameOpen) canvas.cancelRename()
         else canvas.cancelDelete()
       },
-      onIndicatorStop: onIndicatorStopPlaceholder,
+      onIndicatorStop,
       onScrLoginEsc: onScrLoginEscNoop,
     }
   })
@@ -530,6 +543,7 @@ function M3xWorkspace({ size }: { size: Size }) {
             sessionMissing={sessionMissing}
             onBackToCanvas={() => nav.toCanvas({ instant: false })}
             onShowCost={() => dialogs.openDialog('cost')}
+            onInteractivePending={reportInteractivePending}
           />
         )}
       </ImmersiveLayer>

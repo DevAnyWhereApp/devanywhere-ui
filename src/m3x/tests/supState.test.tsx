@@ -1,7 +1,8 @@
 // src/m3x/tests/supState.test.tsx —— 任务 8：补稿件状态属性 data-sup（补充说明 §1.1 裁定 1）。
 // supStateFor 是纯函数：路由 + 星座列表 + pane → 当前成立的补稿件状态 id（或 null）。成立条件
 // （补充说明 §1.1）：c24-l2 ⟺ 0 项目且画布层；c24-l1 ⟺ 当前项目会话数为 0；c24-chat ⟺
-// /session/:id 指向的会话不存在或已归档；c24-transcript ⟺ 会话存在且 0 条消息且 pane 为 chat。
+// /session/:id 指向的会话不存在或已归档；c24-transcript ⟺ 会话存在且 0 条消息且 pane 为 chat
+// （挂着 c10 待答时让位——W1-a 续跑更正，msgs 的服务端源恒 0，不能作互斥依据，见 supState 头注）。
 // useSupState 把它如实写到 #canvas[data-sup]：成立设属性、不成立摘掉（s22-sup.css 的全部状态规则
 // 以这个属性为作用域；CSS 一字不改，对账两侧用同一机制）。override 仅固定装置用（c24-chat 的
 // 演示会话存在，状态按 URL 声明强制——报告「裁定」一节）。
@@ -76,6 +77,67 @@ test('两个都成立时不存在：条件按路由互斥（c24-l2 只看 canvas
   // 0 项目 + 会话深链：c24-chat 成立（会话不存在），c24-l2 不成立（路由不是画布）——单值返回
   const got = supStateFor([], routeOf({ name: 'session', sessionId: 'nope' }), 'chat')
   expect(got).toBe('c24-chat')
+})
+
+// —— c10 两值（W1-a）：interactive 参数（会话待答请求的布尔对，App 经 SessionChatPane 上报）——
+
+test('c10-question：会话路由 + 挂着 AskUserQuestion 待答 + pane 为 chat', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', { question: true }),
+  ).toBe('c10-question')
+})
+
+test('c10-elicitation：挂着 McpElicitation 待答时成立', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', { elicitation: true }),
+  ).toBe('c10-elicitation')
+})
+
+test('c10 两值同挂时 question 先成立（面板串行应答）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', {
+      question: true,
+      elicitation: true,
+    }),
+  ).toBe('c10-question')
+})
+
+test('c10 不成立：无待答（缺省参数）时回 null——既有 c24 用例的零参形态不受影响', () => {
+  expect(supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat')).toBeNull()
+})
+
+test('c10 不成立：pane 不是 chat（面板本体在 #pane-chat）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'term', { question: true }),
+  ).toBeNull()
+})
+
+test('c10 优先于 c24-transcript：msgs=0 但挂着待答时 c10-question 成立（W1-a 续跑更正）', () => {
+  // 初稿假设「待答出现时转录必有消息（msgs≥1）」——实跑证伪：星座 msgs 的服务端源硬编码
+  // messageCount=0，产品里 msgs 恒 0，先判 c24-transcript 会把 c10 永久遮死（R-PERM-2 取证）。
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', { question: true }),
+  ).toBe('c10-question')
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', { elicitation: true }),
+  ).toBe('c10-elicitation')
+})
+
+test('override 透传：override 与 supStateFor 计算值不同时 override 赢（固定装置的 URL 声明状态名）', () => {
+  // 议程⑫的遗留钉子：单写者通道里 override 是最高优先——计算态算出 c24-l2（0 项目 + 画布），
+  // 固定装置仍按 URL 声明写 c10-question（c24-chat 先例：演示星座算不出产品成立条件）。
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ args, override }: { args: Parameters<typeof supStateFor>; override?: SupStateId }) => {
+    useSupState({ projects: args[0], route: args[1], pane: args[2], override })
+    return null
+  }
+  const empty: [never, never, never] = [[], routeOf({ name: 'canvas' }), 'chat'] as never
+  render(<Probe args={empty} override="c10-question" />)
+  expect(
+    document.getElementById('canvas')!.getAttribute('data-sup'),
+    'override 不被计算态覆盖（透传 = 原样落属性）',
+  ).toBe('c10-question')
 })
 
 test('useSupState：成立时在 #canvas 上设 data-sup，不成立时摘掉', () => {

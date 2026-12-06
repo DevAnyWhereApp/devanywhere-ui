@@ -8,7 +8,7 @@
 //   c24-l1         ⟺ 当前项目（路由 project 指向的星座）会话数为 0；
 //   c24-chat       ⟺ /session/:id 指向的会话不存在或已归档——已归档条目不在 VM 列表里，
 //                     所以「VM 查不到」同时覆盖两种情形（C18 的归档字段随第 7 期进来后仍成立）；
-//   c24-transcript ⟺ 当前会话存在且消息数为 0 且 pane 为 chat。
+//   c24-transcript ⟺ 当前会话存在且消息数为 0 且 pane 为 chat（挂着 c10 待答时让位，见下）。
 //   c01-cli        ⟺ 产品侧本阶段没有自然成立条件——CLI 面的入口接线不在第 6 期（上位计划接线表
 //                     「tool 路由 TOOL_PANE | 不改；CLI 不走 URL」，归宿「—」），状态仅由固定装置经
 //                     override 声明（c24-chat 同款，sup-01 SUPS L2395：level 0、pane-cli）。属性名
@@ -21,8 +21,15 @@
 // override 生效（DesignFixturePage 按 URL 声明的状态名设置，c24-chat 同款）。
 //
 // c10-question / c10-elicitation（第 5 期任务 5.4 登记进 SupStateId）的产品成立条件是「会话里
-// 挂着 AskUserQuestion / MCP elicitation 的待答请求」——依赖会话运行状态，随任务 9 的接线补进
-// supStateFor；第 5 期与 c02-picker 同款，只在固定装置经 override 生效。
+// 挂着 AskUserQuestion / MCP elicitation 的待答请求」——真值由 SessionChatPane 从逻辑层的
+// pendingPermissionRequests 派生并经 App 透传（Chat 产品接线批 W1-a 落地，2026-12-06）：两者同时
+// 在挂时 question 先成立，与面板的串行应答顺序一致；pane 非 chat 时不成立（面板本体在
+// #pane-chat）。固定装置的 c10 演示仍走 override（演示星座没有真实待答，c24-chat 同款先例）。
+// 与 c24-transcript 的先后（W1-a 续跑更正）：待答判定在前——待答在场时 c10 必须成立。初稿把
+// c24-transcript 放在前并假设「待答出现时转录必有消息（msgs≥1）」，实跑证伪：星座 msgs 的服务端
+// 源（projects-with-sessions-fetch / ws session upsert）当前硬编码 messageCount=0，产品里 msgs
+// 恒 0，先判 c24-transcript 会把 c10 永久遮死（R-PERM-2 取证，见 lane5-report-w1a BLOCKED）。
+// 待答信号比消息计数更具体也更可靠，互斥假设不成立时按更具体的状态赢。
 //
 // c03-modellib / c03-modellib-custom-only / c04-help / c04-status / c04-models（批 10a 登记进
 // SupStateId，批准草案 C03/C04 段 2026-12-04 整体批准）的产品成立条件是「模型库 / 命令结果弹窗
@@ -117,10 +124,16 @@ export type SupStateId =
   | 'c18-node-menu'
   | 'c18-consthead'
 
+/** c10 两值的会话运行时真值（W1-a）：SessionChatPane 从逻辑层 pendingPermissionRequests 派生的
+ * 「会话里挂着待答请求」布尔对，经 App 的 useSupState 透传给 supStateFor（supStateFor 的
+ * projects/route/pane 取不到 hook 内状态，故走参数——c18-consthead 的「签名取不到」同口径）。 */
+export type InteractivePending = { question: boolean; elicitation: boolean }
+
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
   route: M3xRoute,
   pane: string,
+  interactive?: Partial<InteractivePending>,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
@@ -132,7 +145,16 @@ export const supStateFor = (
   if (route.name === 'session') {
     const hit = findNodeVM(projects as ConstellationVM[], route.sessionId)
     if (!hit) return 'c24-chat'
-    return hit.node.msgs === 0 && pane === 'chat' ? 'c24-transcript' : null
+    // c10 两值（W1-a；续跑更正先后）：待答判定在前——待答在场时 c10 必须成立。初稿把
+    // c24-transcript 放在前并假设「待答出现时转录必有消息」，实跑证伪：msgs 的服务端源硬编码
+    // messageCount=0，产品里 msgs 恒 0，先判 c24-transcript 会把 c10 永久遮死（R-PERM-2 取证，
+    // BLOCKED 申报）。同挂时 question 先成立（面板串行应答），pane 非 chat 时两值都不成立。
+    if (pane === 'chat') {
+      if (interactive?.question) return 'c10-question'
+      if (interactive?.elicitation) return 'c10-elicitation'
+      if (hit.node.msgs === 0) return 'c24-transcript'
+    }
+    return null
   }
   return null // tool 路由：没有补稿件空态
 }
@@ -142,17 +164,19 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override }: {
+export const useSupState = ({ projects, route, pane, override, interactive }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
   override?: SupStateId
+  /** c10 两值的会话运行时真值（W1-a；SessionChatPane 上报，App 透传）。 */
+  interactive?: Partial<InteractivePending>
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane)
+    const id = override ?? supStateFor(projects, route, pane, interactive)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override])
+  }, [projects, route, pane, override, interactive])
 }

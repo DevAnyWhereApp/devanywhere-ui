@@ -10,8 +10,16 @@
 // 链的挂载条件 = 会话路由 + 项目/会话在场 + 非 404：深链解析竞态窗口与 404 维持 dcf2bb5 的
 // 空壳行为（sup-empty-chat 卡）。C02 选择器的产品成立条件「空会话还没有模型」仍未接
 // （supState.ts 头注的登记事项，随选择器逻辑接线补进 supStateFor），产品 emptyPicker 维持
-// false 只立结构。comp-top 槽（排队/转向/权限卡的产品接线）与转录行动作回调（fork/编辑重发/
-// 复制）不在本批判据（「发一条消息 → 行出现」）内，维持缺省。
+// false 只立结构。
+// W1-a（Chat 产品接线批）接线：comp-top 槽（Composer 的 compTop prop）挂权限卡——真实会话的
+// permission_request 经 useChatProviderState 的 pendingPermissionRequests 派生（决策走
+// useChatComposerState 的既有 handlePermissionDecision / handleGrantToolPermission，与旧壳
+// PermissionRequestsBanner 同一应答语义）；AskUserQuestion / MCP elicitation 的待答请求换挂
+// 补稿的 QuestionPanel / ElicitationPanel（composer 槽内、composer 之前——sup-01 的面板同位，
+// s22-sup 以 data-sup=c10-* 放出并整体隐藏 composer）。面板挂载与 data-sup 的成立条件同源：
+// 本组件把布尔对经 onInteractivePending 上报 App，supStateFor 据此算 c10 两值（单写者通道，
+// supState.ts 头注）。ExitPlanMode 的待答不入本层（转录内 PlanDisplay 的呈现域，W1-b）。
+// 排队/转向/附件行随 W1-c；fork/编辑重发/复制随 W1-d——维持缺省。
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,14 +29,20 @@ import { useChatProviderState } from '@/modules/chat/hooks/useChatProviderState'
 import { useChatRealtimeHandlers } from '@/modules/chat/hooks/useChatRealtimeHandlers'
 import { useChatSessionState } from '@/modules/chat/hooks/useChatSessionState'
 import { useSessionStore } from '@/modules/chat/hooks/useSessionStore'
+import { buildClaudeToolPermissionEntry, formatToolInputForDisplay } from '@/modules/chat/utils/chatPermissions'
+import { getClaudeSettings } from '@/modules/chat/utils/chatStorage'
 import {
   useProcessingSessions,
   useSessionProtectionActions,
 } from '@/shared/context/SessionProtectionContext'
 import { useWebSocket } from '@/shared/context/WebSocketContext'
-import type { PermissionMode, Project, ProjectSession } from '@/shared/types'
+import { MCP_ELICITATION_TOOL_NAME } from '@/shared/constants'
+import type { PermissionMode, Project, ProjectSession, Question } from '@/shared/types'
 import { ChatPane } from '@/m3x/chat/ChatPane'
 import { Composer } from '@/m3x/chat/composer/Composer'
+import { ElicitationPanel, type ElicitationField, type ElicitationPanelDecision } from '@/m3x/chat/perm/ElicitationPanel'
+import { PermCard, type PermDecision } from '@/m3x/chat/perm/PermCard'
+import { QuestionPanel, type QuestionPanelDecision } from '@/m3x/chat/perm/QuestionPanel'
 import type { EffortOption, ModelOption } from '@/m3x/chat/ModelMenuAnchor'
 
 type SessionChatPaneProps = {
@@ -42,12 +56,89 @@ type SessionChatPaneProps = {
   /** /cost 开入口（TokenChip 与斜杠 /cost 的 showCostModal 语义键 → App 的 dialogs.openDialog('cost')
       ——开态归 useDialogs 状态机，Esc ④ 经 closeTopmost 关：收口批 CP5 议程⑨）。 */
   onShowCost: () => void
+  /** c10 两值的产品成立条件上报（W1-a）：会话挂着 AskUserQuestion / MCP elicitation 的待答请求时
+      对应位为真；App 经 supStateFor 把 data-sup 如实设到 #canvas（单写者通道）。条件消失与本组件
+      卸载时以假值回执（App 的状态复位，防止残留串会话）。 */
+  onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
 }
 
 // SplitSend 的 onSend 无事件参数；handleSubmit 只消费 preventDefault（useChatComposerState
 // 内部 createFakeSubmitEvent 同形——DOM 事件源适配，非规则复制）。
 const asSubmitEvent = (): FormEvent<HTMLFormElement> =>
   ({ preventDefault: () => undefined }) as unknown as FormEvent<HTMLFormElement>
+
+// MCP elicitation 的请求 input（Agent SDK onElicitation 转发形状，McpElicitationPanel 同一读取口径；
+// requestedSchema → 面板字段的解析属接线层——逻辑层 readFields 不导出，禁改）。
+type ElicitationToolInput = {
+  serverName?: string
+  displayName?: string
+  title?: string
+  message?: string
+  mode?: 'form' | 'url'
+  requestedSchema?: { properties?: Record<string, unknown>; required?: unknown }
+}
+
+// requestedSchema 的单属性 schema（接线层映射只认展示规格支持的形状）。
+type SchemaProperty = {
+  type?: string
+  title?: string
+  enum?: unknown[]
+  enumNames?: unknown[]
+  oneOf?: Array<Record<string, unknown>>
+  anyOf?: Array<Record<string, unknown>>
+  default?: unknown
+}
+
+// choice 词表（逻辑层 readChoices 同语义）：enum（有 enumNames 时仅取值串——面板展示与提交
+// 同一串，display label 通道留给补稿扩展）或 oneOf/anyOf 的 const+title。
+const readElicitationChoices = (schema: SchemaProperty): ReadonlyArray<string> | null => {
+  if (Array.isArray(schema.enum) && schema.enum.length > 0) {
+    return schema.enum.map((value) => String(value))
+  }
+  const alternatives = Array.isArray(schema.oneOf)
+    ? schema.oneOf
+    : Array.isArray(schema.anyOf)
+      ? schema.anyOf
+      : null
+  if (
+    alternatives
+    && alternatives.length > 0
+    && alternatives.every((entry) => entry && typeof entry === 'object' && 'const' in entry)
+  ) {
+    return alternatives.map((entry) => String((entry as Record<string, unknown>).const))
+  }
+  return null
+}
+
+/**
+ * requestedSchema → ElicitationPanel 字段（接线层最小映射；逻辑层禁改）。覆盖展示规格支持的
+ * 三种：text（string / 无 type）、boolean、choice（enum 或 const 备选）。number / integer /
+ * array(multi) 暂不入表——面板提交串型内容无法满足这些 schema 的类型约束，等真实触发链
+ * （BLOCKED：环境无 MCP 服务器配置）核验后随补稿扩展；缺字段比错型答案诚实。
+ */
+const readElicitationFields = (requestedSchema: ElicitationToolInput['requestedSchema']): ElicitationField[] => {
+  const properties = requestedSchema?.properties ?? {}
+  return Object.entries(properties).flatMap((([key, raw]): ElicitationField[] => {
+    const schema: SchemaProperty =
+      raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as SchemaProperty) : {}
+    const label = typeof schema.title === 'string' && schema.title ? schema.title : key
+    const choices = readElicitationChoices(schema)
+    if (choices) {
+      const defaultIndex = schema.default !== undefined
+        ? choices.findIndex((choice) => choice === String(schema.default))
+        : -1
+      return [{ key, label, kind: 'choice', choices, initial: defaultIndex >= 0 ? defaultIndex : undefined }]
+    }
+    if (schema.type === 'boolean') {
+      return [{ key, label, kind: 'boolean', initial: schema.default === true }]
+    }
+    if (schema.type === undefined || schema.type === 'string') {
+      const initial = typeof schema.default === 'string' ? schema.default : ''
+      return [{ key, label, kind: 'text', initial: initial || undefined }]
+    }
+    return []
+  }))
+}
 
 export function SessionChatPane({
   isActive,
@@ -56,6 +147,7 @@ export function SessionChatPane({
   sessionMissing,
   onBackToCanvas,
   onShowCost,
+  onInteractivePending,
 }: SessionChatPaneProps) {
   // 链的挂载门（hook 不可条件调用，故拆内外两层）：项目/会话在场且非 404 才挂既有链；
   // 其余情形与 dcf2bb5 的空壳逐字同款（messages=[] + sessionMissing 卡）。
@@ -76,6 +168,7 @@ export function SessionChatPane({
       selectedProject={selectedProject}
       selectedSession={selectedSession}
       onShowCost={onShowCost}
+      onInteractivePending={onInteractivePending}
     />
   )
 }
@@ -85,11 +178,13 @@ function WiredSessionChat({
   selectedProject,
   selectedSession,
   onShowCost,
+  onInteractivePending,
 }: {
   isActive: boolean
   selectedProject: Project
   selectedSession: ProjectSession
   onShowCost: () => void
+  onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
 }) {
   const { t } = useTranslation('chat')
   const { ws, sendMessage, subscribe } = useWebSocket()
@@ -185,6 +280,8 @@ function WiredSessionChat({
     handleTextareaClick,
     handleTextareaInput,
     handleSteerOutcome,
+    handlePermissionDecision,
+    handleGrantToolPermission,
     slashCommandsCount,
   } = useChatComposerState({
     selectedProject,
@@ -232,6 +329,99 @@ function WiredSessionChat({
 
   // 卸载清扫流式缓冲定时器（对齐 ChatInterface L319–323）。
   useEffect(() => () => resetStreamingState(), [resetStreamingState])
+
+  // —— W1-a 接线：待批权限与问答（逻辑层既有待答状态 → 产品界面）——
+
+  // 可呈现的待答请求 = 逻辑层全量待答滤掉 ExitPlanMode（useChatRealtimeHandlers /
+  // PermissionRequestsBanner 的同一过滤语义——plan 工具的应答界面在转录内 PlanDisplay，W1-b）。
+  const actionableRequests = useMemo(
+    () =>
+      pendingPermissionRequests.filter(
+        (request) => request.toolName !== 'ExitPlanMode' && request.toolName !== 'exit_plan_mode',
+      ),
+    [pendingPermissionRequests],
+  )
+  // 三路呈现各取首个（SSOT 的 #permPending 单卡契约 / c10 面板串行应答同口径）：普通工具请求
+  // 走权限卡；AskUserQuestion / McpElicitation 各自换挂补稿面板（注册表路由的接线层同构）。
+  const permRequest = actionableRequests.find(
+    (request) => request.toolName !== 'AskUserQuestion' && request.toolName !== MCP_ELICITATION_TOOL_NAME,
+  )
+  const questionRequest = actionableRequests.find((request) => request.toolName === 'AskUserQuestion')
+  const elicitationRequest = actionableRequests.find((request) => request.toolName === MCP_ELICITATION_TOOL_NAME)
+
+  // 权限卡的展示换算（值换算不改规则；与 PermissionRequestsBanner 同一工具函数）：
+  // rulechip 的规则串走 buildClaudeToolPermissionEntry（claude 工具语义，Bash 特判命令前缀）。
+  // 换算与应答句柄都是普通派生（React Compiler 口径：无语义需求的手动记忆化不写——lint 基线不增长）。
+  const permRawInput = permRequest ? formatToolInputForDisplay(permRequest.input) : undefined
+  const permEntry = permRequest ? buildClaudeToolPermissionEntry(permRequest.toolName, permRawInput) : undefined
+  const permCommand = (() => {
+    if (!permRequest) return undefined
+    const record = permRequest.input && typeof permRequest.input === 'object' && !Array.isArray(permRequest.input)
+      ? (permRequest.input as Record<string, unknown>)
+      : undefined
+    const command = typeof record?.command === 'string' ? record.command.trim() : ''
+    return command || undefined
+  })()
+
+  // 三动作应答（PermissionRequestsBanner 的同语义接线）：deny 带 userDeniedTool 文案；once 裸允许；
+  // remember 先写 Claude 设置的允许规则（claude-only，逻辑层 handleGrantToolPermission 自查 provider）
+  // 再带 rememberEntry 应答——同规则的多请求一并应答（matchingRequestIds 语义在接线层用同一
+  // 工具函数重算）。
+  const onPermDecide = (decision: PermDecision) => {
+    if (!permRequest) return
+    if (decision === 'deny') {
+      handlePermissionDecision(permRequest.requestId, { allow: false, message: t('misc.userDeniedTool') })
+      return
+    }
+    if (decision === 'once') {
+      handlePermissionDecision(permRequest.requestId, { allow: true })
+      return
+    }
+    const entry = buildClaudeToolPermissionEntry(permRequest.toolName, formatToolInputForDisplay(permRequest.input))
+    if (entry && !getClaudeSettings().allowedTools.includes(entry)) {
+      handleGrantToolPermission({ entry, toolName: permRequest.toolName })
+    }
+    const matchingIds = entry
+      ? actionableRequests
+          .filter(
+            (request) =>
+              buildClaudeToolPermissionEntry(request.toolName, formatToolInputForDisplay(request.input)) === entry,
+          )
+          .map((request) => request.requestId)
+      : [permRequest.requestId]
+    handlePermissionDecision(matchingIds, { allow: true, rememberEntry: entry })
+  }
+
+  // AskUserQuestion 的应答换算（AskUserQuestionPanel 同语义）：提交/跳过都是 allow，answers 塞回
+  // updatedInput（原 input 保留，只并 answers）。
+  const questionInput = questionRequest?.input as { questions?: Question[] } | undefined
+  const onQuestionDecide = (decision: QuestionPanelDecision) => {
+    if (!questionRequest) return
+    handlePermissionDecision(questionRequest.requestId, {
+      allow: decision.allow,
+      updatedInput: { ...(questionInput ?? {}), answers: decision.answers },
+    })
+  }
+
+  // MCP elicitation 的应答换算（McpElicitationPanel 同语义）：提交 = allow + { content }；
+  // 拒绝（头部 ✕ / footer）= allow:false。
+  const elicitationInput = elicitationRequest?.input as ElicitationToolInput | undefined
+  const onElicitationDecide = (decision: ElicitationPanelDecision) => {
+    if (!elicitationRequest) return
+    handlePermissionDecision(
+      elicitationRequest.requestId,
+      decision.allow ? { allow: true, updatedInput: { content: decision.content } } : { allow: false },
+    )
+  }
+
+  // c10 两值的成立条件上报（App → supStateFor → data-sup 单写者）：派生布尔对进 deps，
+  // 变化即上报；卸载/条件消失回执假值（App 状态复位，防止残留串到别的会话）。
+  const questionPending = questionRequest !== undefined
+  const elicitationPending = elicitationRequest !== undefined
+  useEffect(() => {
+    onInteractivePending?.({ question: questionPending, elicitation: elicitationPending })
+    return () => onInteractivePending?.({ question: false, elicitation: false })
+  }, [elicitationPending, onInteractivePending, questionPending])
 
   // —— 展示层适配（值与标签的换算，不改逻辑规则）——
 
@@ -282,35 +472,70 @@ function WiredSessionChat({
       messages={visibleMessages}
       hasMore={hasMoreMessages}
       composer={
-        <Composer
-          input={input}
-          textareaRef={textareaRef}
-          placeholder={t('input.placeholder', { provider: providerLabel })}
-          onTextareaKeyDown={handleKeyDown}
-          onInputChange={handleInputChange}
-          onTextareaInput={handleTextareaInput}
-          onTextareaClick={handleTextareaClick}
-          onTextareaPaste={supportsAttachments ? handlePaste : undefined}
-          sendLabel={t('input.send')}
-          onSend={() => void handleSubmit(asSubmitEvent())}
-          slashCount={String(slashCommandsCount)}
-          onPickCommand={(command) => {
-            // 斜杠菜单的语义键（批 5 纪律）：/cost（data-cost）开 #dlgCost——snack/其余命令
-            // 的产品执行链不在本批判据内，维持菜单缺省词表。
-            if (command.cost) onShowCost()
-          }}
-          onShowCost={onShowCost}
-          providerLabel={providerLabel}
-          models={models}
-          selectedModel={currentProviderModel}
-          efforts={efforts}
-          selectedEffort={currentProviderEffort}
-          onSelectModel={(id) => void onSelectModel(id)}
-          onSelectEffort={(id) => void onSelectEffort(id)}
-          permissionMode={permissionMode}
-          permModes={availablePermissionModes}
-          onSelectMode={onSelectPermissionMode}
-        />
+        <>
+          {/* c10 两面板（W1-a）：待答请求在场才挂载（产品不渲染无数据的面板），可见性由
+              data-sup=c10-* 的切片规则放出并整体隐藏 composer——挂载位 = composer 槽内、
+              .composer 之前（sup-01 面板同位）。 */}
+          {questionRequest && (
+            <QuestionPanel
+              questions={questionInput?.questions ?? []}
+              onDecide={onQuestionDecide}
+            />
+          )}
+          {elicitationRequest && (
+            <ElicitationPanel
+              title={elicitationInput?.displayName || elicitationInput?.serverName || 'MCP'}
+              tag="MCP"
+              message={elicitationInput?.message ?? ''}
+              fields={readElicitationFields(elicitationInput?.requestedSchema)}
+              onDecide={onElicitationDecide}
+            />
+          )}
+          <Composer
+            compTop={
+              /* 权限卡（W1-a）：普通工具请求在场才挂（SSOT #permPending 单卡契约；pop =
+                 showPerm 进场动画——每次挂载即进场）。展示串是真实请求的换算，非演示文案。 */
+              permRequest ? (
+                <PermCard
+                  title={`${permRequest.toolName} 请求权限`}
+                  description={permCommand}
+                  rule={permEntry ? `规则：${permEntry}` : undefined}
+                  input={permRawInput || undefined}
+                  visible
+                  pop
+                  onDecide={onPermDecide}
+                />
+              ) : undefined
+            }
+            input={input}
+            textareaRef={textareaRef}
+            placeholder={t('input.placeholder', { provider: providerLabel })}
+            onTextareaKeyDown={handleKeyDown}
+            onInputChange={handleInputChange}
+            onTextareaInput={handleTextareaInput}
+            onTextareaClick={handleTextareaClick}
+            onTextareaPaste={supportsAttachments ? handlePaste : undefined}
+            sendLabel={t('input.send')}
+            onSend={() => void handleSubmit(asSubmitEvent())}
+            slashCount={String(slashCommandsCount)}
+            onPickCommand={(command) => {
+              // 斜杠菜单的语义键（批 5 纪律）：/cost（data-cost）开 #dlgCost——snack/其余命令
+              // 的产品执行链不在本批判据内，维持菜单缺省词表。
+              if (command.cost) onShowCost()
+            }}
+            onShowCost={onShowCost}
+            providerLabel={providerLabel}
+            models={models}
+            selectedModel={currentProviderModel}
+            efforts={efforts}
+            selectedEffort={currentProviderEffort}
+            onSelectModel={(id) => void onSelectModel(id)}
+            onSelectEffort={(id) => void onSelectEffort(id)}
+            permissionMode={permissionMode}
+            permModes={availablePermissionModes}
+            onSelectMode={onSelectPermissionMode}
+          />
+        </>
       }
       emptyPicker={false}
       scrollRef={scrollContainerRef}
