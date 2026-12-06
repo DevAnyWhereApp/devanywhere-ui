@@ -392,6 +392,60 @@ test('⑧ McpElicitation → ElicitationPanel：requestedSchema 映射出 text/c
   });
 });
 
+// ---------------- W1-b 接线：真实工具行 → 变体注册表工具卡（转录内，可展开） ----------------
+
+test('⑩ 真实工具调用 → 注册表工具卡：ws tool_use/tool_result 帧 → #transcript 的 .toolcard（此前什么都不渲染）→ 点按展开', async () => {
+  const { container } = renderPane();
+
+  await vi.waitFor(() => {
+    expect(harness.listeners.length, '收链在场').toBeGreaterThan(0);
+  });
+
+  // 真实链形状：tool_use 帧（toolInput 为对象——useChatMessages 落库时转 JSON 串）+
+  // 同 toolId 的 tool_result 帧（收链折叠成 toolResult）。Read = one-line 变体。
+  act(() => {
+    const toolUse = {
+      id: 'rt-tool-1',
+      kind: 'tool_use',
+      role: 'assistant',
+      provider: 'claude',
+      sessionId: SESSION_ID,
+      toolId: 'toolu-w1b-1',
+      toolName: 'Read',
+      toolInput: { file_path: 'package.json' },
+      timestamp: '2026-12-07T10:02:00.000Z',
+      seq: harness.listeners.length + 200,
+    } as unknown as ServerEvent;
+    const toolResult = {
+      id: 'rt-tool-1r',
+      kind: 'tool_result',
+      role: 'assistant',
+      provider: 'claude',
+      sessionId: SESSION_ID,
+      toolId: 'toolu-w1b-1',
+      content: '读取完成 · 12 行',
+      isError: false,
+      timestamp: '2026-12-07T10:02:01.000Z',
+      seq: harness.listeners.length + 201,
+    } as unknown as ServerEvent;
+    for (const listener of harness.listeners) listener(toolUse);
+    for (const listener of harness.listeners) listener(toolResult);
+  });
+
+  const card = await vi.waitFor(() => {
+    const el = container.querySelector('#transcript .msg-ai .toolcard');
+    expect(el, '真实工具行应经注册表在转录出卡（W1-b 前该行什么都不渲染）').toBeTruthy();
+    return el as HTMLElement;
+  });
+  expect(card.querySelector('.tc-name')?.textContent, '卡名走注册表统一名').toBe('Read');
+  expect(card.querySelector('.tc-sub')?.textContent).toContain('package.json');
+  expect(card.querySelector('.tc-out')?.textContent).toBe('读取完成 · 12 行');
+
+  // 可展开（l0.chat.tool-open 的 DOM 契约同款：tc-head 点按 → .open）
+  fireEvent.click(card.querySelector('.tc-head') as HTMLElement);
+  expect(card.classList.contains('open'), '点按 tc-head 后卡展开').toBeTruthy();
+});
+
 test('⑨ ExitPlanMode 待答不入产品卡（转录内 PlanDisplay 的呈现域，W1-b）；c10 上报随待答翻转、卸载复位', async () => {
   const onInteractivePending = vi.fn();
   const { unmount } = renderPane({ onInteractivePending });
