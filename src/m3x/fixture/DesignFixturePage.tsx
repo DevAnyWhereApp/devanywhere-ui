@@ -290,8 +290,9 @@ export default function DesignFixturePage() {
     route: nav.route,
     pane: nav.pane,
     // c02-picker（任务 5.2）：产品的「空会话无模型」成立条件随选择器逻辑接线（fixture 演示
-    // 与 c24-chat 同款，走 URL 声明的状态名 override）。c10-*（任务 5.4）同款：产品成立条件随任务 9
-    // 的会话接线，本期 override。c01-cli（第 6 期任务 2）同走 override，但原因不同：产品侧本阶段没有自然
+    // 与 c24-chat 同款，走 URL 声明的状态名 override）。c10-*（任务 5.4）：产品成立条件已随
+    // W1-a 补进 supStateFor（会话挂着待答请求，App 经 interactive 参数透传）——fixture 演示
+    // 没有真实待答，override 维持（c24-chat 同款先例）。c01-cli（第 6 期任务 2）同走 override，但原因不同：产品侧本阶段没有自然
     // 成立条件（CLI 入口接线不在第 6 期，见 supState.ts 头注）。c03-/c04-（批 10a）同款：产品成立条件随命令面板
     // 与模型库的接线，本期 override。c05-/c06-（批 10b）同款：产品成立条件随转录内
     // SubagentPanel / Reasoning 的接线，本期 override。c07-/c08-/c09-/c11-（批 10c）同款：
