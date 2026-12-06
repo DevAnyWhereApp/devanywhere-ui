@@ -657,11 +657,13 @@ export const ChatBatch10dState = () => (
 )
 
 // 批 10d 四族共用的演示 composer（C24DemoComposer/ScheduledDemoComposer 先例）：
-// comp-tools 照 sup-01 迁入段 L2496-2554 属性逐字——与 C24DemoComposer 的五处演示后缀属性差异
-// （textarea placeholder / sendBtn aria / tokenChip、modelChip、permChip title）里 placeholder
-// 是可见文本（W3），本批比对根含 composer 的状态（c14 ×2 / c16 ×3 / c12-lightbox）以 sup-01 为准；
-// aria/title 为不可见属性，一并照 sup-01 使两侧 DOM 同构。四个弹出菜单（sched/slash/model/perm）
-// 是 .menu（默认 display:none），visibleOnly 跳过，保留为与 sup-01 同构的静息 DOM。
+// comp-tools 照 sup-01 迁入段 L2496-2554 属性逐字——textarea placeholder / sendBtn aria /
+// tokenChip、modelChip、permChip title 五处照 sup-01 原文（评审跟进 P2-1 修正：placeholder
+// 按 sup-01 L3195 原文写，自带演示后缀「（空输入点发送 = 演示回合）」；初版误写批准草案的
+// 无后缀形态。placeholder 不进 W1/W2 判据，唯 W3 可见——对齐 sup-01 后，比对根含 #ta 的
+// 状态（c14 ×2 / c16 ×3 / c12-lightbox）该区域像素差归零）；aria/title 为不可见属性，一并照
+// sup-01 使两侧 DOM 同构。四个弹出菜单（sched/slash/model/perm）是 .menu（默认 display:none），
+// visibleOnly 跳过，保留为与 sup-01 同构的静息 DOM。
 const Batch10dDemoComposer = () => (
   <div className="composer" id="composer">
     <ScrollBottomSup />
@@ -673,7 +675,7 @@ const Batch10dDemoComposer = () => (
       <MentionMenuSup />
       <HistoryMenuSup />
       <div className="inputcard">
-        <textarea id="ta" name="chatInput" placeholder="继续这个会话…" aria-label="消息输入" />
+        <textarea id="ta" name="chatInput" placeholder="继续这个会话…（空输入点发送 = 演示回合）" aria-label="消息输入" />
         <MentionMirrorSup />
         <HistoryBadgeSup />
         <div className="comp-tools">

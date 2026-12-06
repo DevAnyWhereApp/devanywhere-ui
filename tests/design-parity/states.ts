@@ -163,23 +163,30 @@ export const STATES: ParityState[] = [
   {
     // c24-chat 的演示：固定装置的星座列表带演示会话（trail 三个名字与设计侧一致），data-sup 由
     // URL 声明的状态名设置（引擎对「会话不存在」的既定口径是维持 L2——报告「裁定」一节）。
-    // interact 归一三处（两侧同段执行，App 侧同值/同目标为 no-op 或终值）：① bubbleDemoBtn 文案
+    // interact 归四处（两侧同段执行，App 侧同值/同目标为 no-op 或终值）：① bubbleDemoBtn 文案
     // （DEV-012，同 l0.shell）；② #l0 的 transform-origin——产品的 openNode 按节点位置算 origin
     // （zoomShow），sup-01 的 #l0 静态标记没有内联 origin（CSS 默认 50% 50%），过渡结束后
     // transform 已归零、origin 只进骨架/指纹，两侧归一到 50% 50%；③ .comp-tools 的基线漂移——
     // sup-01 把这条 SSOT 基线规则改成了 overflow-x:auto;scrollbar-width:none（它的注释自称
     // 「其余 CSS 从 SSOT 原样切出」，这条是例外，未经 §5.2 协议），产品切片走 SSOT。两侧注入
-    // SSOT 的规则值归一（产品侧注入同值 = no-op），不改补稿件、不改切片。
+    // SSOT 的规则值归一（产品侧注入同值 = no-op），不改补稿件、不改切片；④ .c14-input-anchor
+    // 解包归一（批 10d 评审跟进 P1-1 追加，DEV-014「补稿基线漂移经 interact 归一回基线」同口径，
+    // 登记进 lane5-report-batch10d.md「评审跟进 commit」节）——sup-01 的 inputcard 自批 10d 起
+    // 包进常显 .c14-input-anchor 容器（C14 两弹层的定位锚，无 data-sup 门控），本状态整画布对账
+    // （root #canvas + visibleOnly、composer 可见）会看到这层而产品 Composer 没有（comp-top +
+    // inputcard 直挂）；同段 interact 把设计侧解包回批 10d 之前的基线树（App 侧无该元素，
+    // guard no-op）；C14 产品接线批把 anchor 落进产品 Composer 后本条可撤。
     id: 'c24-chat', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
     designUrl: SUP01_URL, designSetup: "openSup('c24-chat');", visibleOnly: true,
-    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);}",
     exempt: ['DEV-012'],
   },
   {
-    // 同 c24-chat：bubbleDemoBtn 文案（DEV-012）、#l0 transform-origin、.comp-tools 基线漂移归一。
+    // 同 c24-chat：bubbleDemoBtn 文案（DEV-012）、#l0 transform-origin、.comp-tools 基线漂移归一、
+    // .c14-input-anchor 解包（批 10d 评审跟进 P1-1，见 c24-chat 注释④）。
     id: 'c24-transcript', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
     designUrl: SUP01_URL, designSetup: "openSup('c24-transcript');", visibleOnly: true,
-    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);}",
     exempt: ['DEV-012'],
   },
   {
@@ -274,10 +281,10 @@ export const STATES: ParityState[] = [
   {
     // C02 空会话的模型 / Provider 选择器（补稿 CP2 批准；任务 5.2 的入口结构）。visibleOnly +
     // 整画布 + 归一集同 c24-chat 既有状态（DEV-012 文案 / #l0 origin / .comp-tools 基线），任务 9
-    // 接线后复核。
+    // 接线后复核；.c14-input-anchor 解包（批 10d 评审跟进 P1-1，见 c24-chat 注释④）。
     id: 'c02-picker', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
     designUrl: SUP01_URL, designSetup: "openSup('c02-picker');", visibleOnly: true,
-    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);}",
     exempt: ['DEV-012'],
   },
   {
