@@ -30,7 +30,7 @@ export type NodeProps = {
   /** 装饰随机源（微漂 [duration, delay] 各一次）；缺省 Math.random（固定装置逐次对齐 SSOT）。 */
   rng?: () => number
   onOpenNode?: (nodeId: string, projectId: string) => void
-  /** rename 动作的落点（界面随第 7 期/C28 的待定清单裁定，本任务只接线）。 */
+  /** rename 动作的落点（重命名界面已随 C30 补稿接入：#dlgRename 由 App 挂载；本任务只接线）。 */
   onRenameRequest?: (nodeId: string, projectId: string) => void
   /** delete → 壳层开 #dlgConfirm（SSOT：pendingDelete=hit;openDlg('#dlgConfirm')）。 */
   onNodeMenuAction?: (action: NodeMenuAction, nodeId: string, projectId: string) => void

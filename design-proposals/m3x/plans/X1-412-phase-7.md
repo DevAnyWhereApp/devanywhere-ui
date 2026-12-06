@@ -284,7 +284,7 @@ export function FeedbackHost(): JSX.Element                // 挂在 #canvas 内
 
 **Interfaces:**
 - Consumes: `ProjectCreationWizard` 的步骤机与全部 hooks/utils（`initialFormState`：workspacePath/githubUrl/tokenMode/令牌，`ProjectCreationWizard.tsx:15-29`；`FolderBrowserModal`、`GithubAuthenticationCard` 的数据流原样复用）；`{onClose, onProjectCreated}` 同签名；任务 1 `DialogLayer variant`（#dlgWizard 宽 min(580px,100%)，切片已带）
-- Produces: `<WizardDialog open onClose onProjectCreated />` —— `#dlgWizard`（DOM 对照 sup-01 L2225–2252）：`.wz-steps` 三步（类型/配置/确认）、`.wz-1` 类型卡（`wz-types` radiogroup：现有工作区/新建工作区）+ 配置字段（路径 + 浏览 + GitHub URL + 身份验证下拉）、`.wz-2` 配置回看（`wz-review` 的 `.set-row`）、创建中 `.wz-progress`、动作条两组（`wz-acts-1/2`）。步骤 1 时 `#canvas` 设 `data-sup="c28-wizard1"`、步骤 2/3 设 `c28-wizard2`（步骤指示的 done 样式由 `.ws.done` 类自管，CSS 零改动）。「添加现有工作区」（EmptyCanvas 次按钮）= 同一向导预选「现有工作区」类型（C24 补稿说明里「并入向导第一步」的待定项维持待定，不在本期另作裁定）。
+- Produces: `<WizardDialog open onClose onProjectCreated />` —— `#dlgWizard`（DOM 对照 sup-01 L2225–2252）：`.wz-steps` 三步（类型/配置/确认）、`.wz-1` 类型卡（`wz-types` radiogroup：现有工作区/新建工作区）+ 配置字段（路径 + 浏览 + GitHub URL + 身份验证下拉）、`.wz-2` 配置回看（`wz-review` 的 `.set-row`）、创建中 `.wz-progress`、动作条两组（`wz-acts-1/2`）。步骤 1 时 `#canvas` 设 `data-sup="c28-wizard1"`、步骤 2/3 设 `c28-wizard2`（步骤指示的 done 样式由 `.ws.done` 类自管，CSS 零改动）。「添加现有工作区」（EmptyCanvas 次按钮）= 同一向导预选「现有工作区」类型（C24 补稿说明里「并入向导第一步」的待定项维持待定，不在本期另作裁定）。**【2026-12-06 预裁】**维持「并入向导第一步并预选」，不拆独立动作。
 - [ ] **Step 1 写失败测试**：三步推进（类型选择 → 配置校验 → 回看 → 创建）；类型卡 radiogroup 语义（sel/aria-checked）；预选现有工作区入口；创建成功 → `onProjectCreated` → 关闭；取消/`data-dlg-close` → 关闭；`data-sup` 随步骤切换。
 - [ ] **Step 2/3/4** FAIL → 实现 → PASS（wizard 模块既有测试不动）。
 - [ ] **Step 5 对账状态**：
@@ -419,4 +419,4 @@ fixture 喂全部分区演示数据（含 Git/文件/提交，产品入口在这
 - ④ **Esc ⑧（登录屏）产品语义为 no-op**：真实鉴权门不可 Esc 退出；SSOT 的 `openScr('workspace')` 是演示稿架语义。链结构保留（命中即 return），对账不受影响（登录屏状态里两侧 Esc 前的状态一致）。
 - ⑤ **预登记三条 DEV 行**（DEV-013/014/015，见任务 8 Step 5）：C18 已批准补稿给既有 DOM 增补的三处结构差，随本计划批准即视为可引用的已批准豁免。
 - ⑥ **C17/C22/C23 补稿状态清单**（任务 9 的五个状态与命名）：补稿件确认之前对应实现不开工（§2.7 规则）；批准方式随本计划确认或单独一轮。
-- ⑦ **C24 的「添加现有工作区」并入向导第一步并预选**——补稿说明里的待定项维持「并入」这个已画的呈现，是否拆独立动作仍留待定，不在此重裁。
+- ⑦ **C24 的「添加现有工作区」并入向导第一步并预选**——补稿说明里的待定项维持「并入」这个已画的呈现，是否拆独立动作仍留待定，不在此重裁。**【2026-12-06 预裁】**维持「并入向导第一步并预选」，不拆独立动作。

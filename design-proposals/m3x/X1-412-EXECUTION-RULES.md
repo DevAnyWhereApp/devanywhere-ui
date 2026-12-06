@@ -1,4 +1,4 @@
-# X1-412 多车道执行纪律（2026-12-02 用户批准版；规则四于 2026-12-05 按二次崩溃取证结论改写）
+# X1-412 多车道执行纪律（2026-12-02 用户批准版；规则四于 2026-12-05 按二次崩溃取证结论改写；规则五、六于 2026-12-06 按预裁增补）
 
 > 来源：2026-12-02 对 p5 批 6（2h37m/471 轮）的逐轮取证与用户批准的三项整改。本文是**控制者派单与代理执行的硬规则**，所有后续派单简报全文引用本文件；与各期子计划的 Global Constraints 并行生效，不改变子计划锁定的范围/来源/判据。
 
@@ -44,6 +44,24 @@
 | killed（会话重置波及） | metadata `status=stopped` + `output.txt` ≈31B 占位 + 无报告 + 产物未提交 | 控制者按续跑协议重派 |
 
 **续跑协议**：新代理第一步核对磁盘产物（`git status` + 未跟踪文件）对照子计划/简报 → 缺口补齐 → 按规则一跑门禁 → commit（沿用原 message）→ 报告注明「接手续跑，门禁数字以本代理复跑为准」。
+
+## 规则五：预裁后的施工口径（2026-12-06 增补；决议原文见 GATE-RECORD「预裁落地」节）
+
+> 2026-12-06 用户授权控制者把全部待裁项按倾向落定。以下是落定后对所有后续批次生效的口径；派单简报全文引用本文件时一并带上。
+
+1. **「施工」= 接到产品、用真实数据可达**。对账通过（parity / geometry）只是其中一环。批次报告的完成声明分两栏写：对账数字、产品可达性证据（每项一条 reachability 用例；本期不接的写明归期）。只被固定装置引用的组件不算交付——第 5 期第二批补稿（C03–C16 的 12 个组件）就是这样漏掉的，根因在子计划（`plans/X1-412-phase-5.md` 任务 10 的补注），不在实现者。
+2. **产品界面不显示假数据、假文案**。演示常量只进固定装置与演示模式；产品模式下拿不到的数据显示「—」或不渲染，不显示 SSOT 的演示样例（先例：DEV-007 演示桩绑定真实行为、DEV-012「演示」二字不是产品文案；CP5 议程⑰ 的 `/cost`、p6 草案 Q13 的「数值为示意」）。
+3. **依赖方向**：`src/modules/**`（逻辑层）不得反向依赖新壳 `src/m3x/**`。既成的例外只此两个：`@/m3x/overlays/feedback`（统一反馈）与 `@/m3x/tools/terminal/xtermTheme`（xterm 派生主题）。要新增第三个，先改本条（写明模块与理由），不得先写代码；第 9 期把这两块纯逻辑挪到 `src/shared/` 之后，例外清单清空（CP5 议程⑱）。
+4. **共享文件纪律**：动 `tests/design-parity/states.ts`、`src/m3x/shell/supState.ts`、补稿件、`src/m3x/App.tsx` 这类共享文件的批次，diff 里出现删除行必须在报告里逐行申报——那是合并冲突解错、覆盖他车道追加的典型信号。点名的 parity 回归清单 = 本批登记的状态 + 同文件里相邻的已登记状态族，写进派单简报。归一 / 包装的影响面按 `states.ts` 的 `root` 字段全枚举，不凭印象列举。
+5. **遗留测试**：`src/m3x` 之外仍有 109 个遗留测试文件在用 `node:assert`（上游 fork 代码）。不在第 9 期测试整理批里的时候，不主动迁移，也不照抄那种写法；改到其中对 React 渲染结果做断言的行时，顺手换成 vitest 的 `expect`（规则四第 4 条）。迁移范围与不做的三件事见 GATE-RECORD「12-04 二次崩溃根因与修复落地」节的末行。
+6. **接线批的边界**：产品接线只消费 `src/modules/**` 的既有导出。发现需要的 hook 出口不存在时，不自行改逻辑层——在报告里写 BLOCKED 交控制者，由控制者决定走第 9 期旧壳窗口还是专项授权。
+
+## 规则六：环境与取证（2026-12-06 增补；均为当日实测）
+
+1. **Node 版本**：机器重启后 shell 的默认 Node 是 v24。跑任何命令前先 `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"`（`.nvmrc` 即 v22）；隔离用的 `env.sh` 不含 PATH，不会替你设。v24 下服务端 better-sqlite3 ABI 失配起不来，`playwright` 会命中 v24 的全局二进制。
+2. **reachability 的启动方式**：`playwright.reachability.config.ts` 自带 webServer（`npm run dev`，`reuseExistingServer: true`，端口取 `VITE_PORT`），但 `npm run reachability` 不经 `gate:precheck`——起跑前先 `npm run gate:precheck` 查一遍（有 runner 在跑、浏览器车队泄漏、端口被占、内存不足都会拒绝）。手开浏览器用 `chromium.launch({ channel: 'chrome' })`，与测试同通道。
+3. **取证落持久目录**：门禁日志、评审报告、诊断脚本与快照一律落执行工作区 `.superpowers/sdd/X1-412-REFACTOR-PLAN/`（不入库，已被 `.superpowers/sdd/.gitignore` 忽略）。`/tmp` 在 macOS 重启时清空（2026-12-06 两次重启实测，GATE-RECORD 里 7 处 `/tmp/wizrepro/…` 引用已成死链）。
+4. **实验脚本也走包装器**：可能走到 `util.inspect` / `node:assert` 失败路径、或分配规模不确定的 node 脚本，一律 `GUARDED_TEST_TIMEOUT_S=120 npm run test:guard -- node <脚本>`。机器级看门狗只判定 vitest / Playwright 进程，裸 `node` 没有任何防线（2026-12-06 实测：一次 3.4GB 的失控）。只读写文件、不做序列化的小脚本不受此限。
 
 ## 附 B：背景（取证结论摘要）
 

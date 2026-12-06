@@ -197,7 +197,7 @@ const SEQUENCES: Sequence[] = [
     // 任务 9 转正（第 3 期遗留）：L0 帧里 #pane-chat 两侧 = SSOT 演示转录 vs fixture chatDemo
     // （任务 2 已对齐的同一 DOM——固定装置 l2.world 全程挂 ChatState，任务 9 的登记接线点）。
     // morph/rAF 循环动画不在本序列的帧里（指示器不出现；过渡全是 CSS transition，走
-    // getAnimations 定格）——批 4 P2-1 的 takeOverRaf 扩协议不需要（CP5 待裁项，见批次报告）。
+    // getAnimations 定格）——批 4 P2-1 的 takeOverRaf 扩协议不需要（CP5 议程①，2026-12-06 预裁：不扩，见批次报告）。
     id: 'L1-L0-openNode',
     arrive: [{ design: designOpenProject, app: appOpenProject }],
     trigger: { design: designOpenNode, app: appOpenNode },

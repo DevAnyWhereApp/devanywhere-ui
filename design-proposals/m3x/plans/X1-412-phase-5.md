@@ -352,7 +352,7 @@
 - Produces: 每个补稿状态一个 `data-sup` 状态名 + 对应组件（`visibleOnly` 对账，走 `designUrl + openSup`）
 
 - [ ] **Step 1 逐项起草**进补稿件（每状态：DOM 标记 + `style#sup` 作用域规则 + SUPS 登记 + 说明条目），**每批交用户评审**（§5.2 补稿通道），未过评审不施工。
-- [ ] **Step 2 评审通过后施工**：组件（逻辑复用锚点）→ fixture 状态 → states.ts 登记（`visibleOnly: true`）。
+- [ ] **Step 2 评审通过后施工**：组件（逻辑复用锚点）→ fixture 状态 → states.ts 登记（`visibleOnly: true`）。 **【2026-12-06 补注】**本步的文件清单只到组件 + 固定装置 + 对账登记，产品接线点（`SessionChatPane` / `ChatPane` / composer / `supStateFor`）不在本任务的 Files 里——这是子计划的缺口，不是实现偏离。12 个组件已按本步做完并对账通过；产品接线立「Chat 产品接线批」承接（GATE-RECORD「预裁落地」节、`X1-412-HANDOFF.md` §4）。
 - [ ] **Step 3 每项对账** `npm run parity -- --grep 'c0[3-9]|c1[1-6]' --workers=2` → 逐项全过（判据：每项对账通过）。
 - [ ] **Step 4 Commit**: `feat(m3x): 第二批补稿 Chat 部分施工（C03-C09/C11-C16 逐项对账过补稿源）`
 

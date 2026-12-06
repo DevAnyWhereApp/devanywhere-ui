@@ -266,7 +266,7 @@ test('the derived light palette keeps the ANSI mapping table item by item and st
     ['brightBlack', SPRING_XTERM_TOKENS.onSurfaceVar],
     ['brightWhite', SPRING_XTERM_TOKENS.outlineVar],
     // 评审跟进 P2-1：bright 彩族同族同值（spring 每族只有一个令牌值，粗体增亮由 xterm 渲染
-    // 承担，DEV-018 待用户决定），逐项钉死防止将来派生表漂移。
+    // 承担，DEV-018 已于 2026-12-06 预裁批准），逐项钉死防止将来派生表漂移。
     ['brightRed', SPRING_XTERM_TOKENS.error],
     ['brightGreen', SPRING_XTERM_TOKENS.tertiary],
     ['brightYellow', SPRING_XTERM_TOKENS.a1],
