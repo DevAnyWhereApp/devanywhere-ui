@@ -162,3 +162,6 @@ artifacts/
 # Playwright 运行产物（测试结果、追踪、报告，任何层级都不入库）
 test-results/
 /playwright-report/
+
+# X1-412 执行工作区（门禁日志/评审报告取证，不入库）
+.superpowers/
