@@ -3,6 +3,7 @@
 // 三件套自 src/shared/ui/Dialog.tsx:101,122-174 原样移植，单测逐条钉住：
 // Tab 首尾循环（含单可聚焦退化）、Esc 恰一次且 stopPropagation（keyboard 链的 bubble 兜底不再收到）、
 // body.style.overflow 上锁/还原、关闭还焦、[data-dlg-close] 与 scrim 关闭、open=false 不渲染。
+import { useState } from 'react'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -274,6 +275,122 @@ test('closeTopmost 按 SSOT DOM 顺序（settings→wizard→worktree→issue→
   expect(onCancelDelete.mock.calls.length, '开着的层没关完前不落兜底').toBe(0)
   fireEvent.click(h.getByTestId('esc4'))
   expect(onCancelDelete.mock.calls.length, '全关时回退到画布删除确认链的取消').toBe(1)
+})
+
+// ---------------- 叠层栈（CP5 议程⑩）：Esc 只由栈顶处理 + 引用计数滚动锁 ----------------
+
+// 缺陷证据（p7 车道批 4 独立评审 P2-2）：多层 DialogLayer 叠开（设置层之上弹 requestConfirm 的
+// #dlgConfirm）时 (1) 每个实例都在 document capture 注册 keydown 并 stopPropagation——
+// stopPropagation 不阻断同一 EventTarget 同阶段的后续监听，两层 handler 同一次事件双双执行
+// （一次 Esc 同关两层）；(2) 滚动锁按实例存 prev/还原 prev，双层同批卸载最后还原的是顶层的
+// prev='hidden'，整页滚动永久卡死。五个栈场景逐条钉住（简报 task9pre 修法要求 4）。
+
+// 受控双层 Host：一层=先挂载的底层，二层=后挂载的顶层（后挂载者在栈顶）；onClose = 记录/状态关闭。
+const StackHost = ({
+  open1,
+  open2,
+  onClose1,
+  onClose2,
+}: {
+  open1: boolean
+  open2: boolean
+  onClose1: () => void
+  onClose2: () => void
+}) => (
+  <>
+    <DialogLayer id="dlgStack1" open={open1} ariaLabel="一层" onClose={() => { onClose1(); }}>
+      <button data-testid="s1-first">一</button>
+    </DialogLayer>
+    <DialogLayer id="dlgStack2" open={open2} ariaLabel="二层" onClose={() => { onClose2(); }}>
+      <button data-testid="s2-first">二</button>
+    </DialogLayer>
+  </>
+)
+
+// 自持状态的双层 Host（产品入口的同构写法：onClose 翻自己的 open；也是 onClose 引用随渲染变化的形态）。
+const SelfStackHost = () => {
+  const [open1, setOpen1] = useState(true)
+  const [open2, setOpen2] = useState(true)
+  return <StackHost open1={open1} open2={open2} onClose1={() => setOpen1(false)} onClose2={() => setOpen2(false)} />
+}
+
+test('叠层栈 (a)：两层叠开，一次 Esc 只关顶层（后挂载者）；再按一次才关底层', async () => {
+  render(<SelfStackHost />)
+  expect(document.getElementById('dlgStack1'), '前置：底层在 DOM').not.toBeNull()
+  expect(document.getElementById('dlgStack2'), '前置：顶层在 DOM').not.toBeNull()
+
+  await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }) })
+  expect(document.getElementById('dlgStack2'), '第一下 Esc 关顶层').toBeNull()
+  expect(document.getElementById('dlgStack1'), '底层不得被连带关闭').not.toBeNull()
+  expect(document.body.style.overflow, '还剩一层：滚动锁保持上锁').toBe('hidden')
+
+  await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }) })
+  expect(document.getElementById('dlgStack1'), '第二下 Esc 关底层').toBeNull()
+})
+
+test('叠层栈 (b)：两层叠开后同批卸载（一次 setState 收两层），body.style.overflow 还原到打开前的值', async () => {
+  document.body.style.overflow = 'scroll' // 打开前的「原值」
+  const h = render(<StackHost open1 open2 onClose1={noop} onClose2={noop} />)
+  expect(document.body.style.overflow, '前置：两层都开时上锁').toBe('hidden')
+
+  await act(async () => { h.rerender(<StackHost open1={false} open2={false} onClose1={noop} onClose2={noop} />) })
+  expect(document.getElementById('dlgStack1')).toBeNull()
+  expect(document.getElementById('dlgStack2')).toBeNull()
+  expect(document.body.style.overflow, '同批卸载后还原原值（不得永久卡在 hidden）').toBe('scroll')
+})
+
+test('叠层栈 (c)：先关顶层再关底层（错峰），滚动锁中间保持、两层全关才还原', async () => {
+  document.body.style.overflow = 'scroll'
+  const h = render(<StackHost open1 open2 onClose1={noop} onClose2={noop} />)
+  expect(document.body.style.overflow, '前置：两层都开时上锁').toBe('hidden')
+
+  await act(async () => { h.rerender(<StackHost open1 open2={false} onClose1={noop} onClose2={noop} />) })
+  expect(document.getElementById('dlgStack2'), '顶层已关').toBeNull()
+  expect(document.body.style.overflow, '底层还开着：保持上锁').toBe('hidden')
+
+  await act(async () => { h.rerender(<StackHost open1={false} open2={false} onClose1={noop} onClose2={noop} />) })
+  expect(document.body.style.overflow, '两层全关后还原原值').toBe('scroll')
+})
+
+test('叠层栈 (d)：栈空后重新开一层，滚动锁按「当时的现值」重新保存/还原', async () => {
+  document.body.style.overflow = 'scroll'
+  const h = render(<StackHost open1={false} open2={false} onClose1={noop} onClose2={noop} />)
+
+  await act(async () => { h.rerender(<StackHost open1 open2={false} onClose1={noop} onClose2={noop} />) })
+  expect(document.body.style.overflow, '第一轮开：上锁').toBe('hidden')
+  await act(async () => { h.rerender(<StackHost open1={false} open2={false} onClose1={noop} onClose2={noop} />) })
+  expect(document.body.style.overflow, '第一轮关：还原').toBe('scroll')
+
+  document.body.style.overflow = 'auto' // 栈空期间宿主自身的滚动状态变了
+  await act(async () => { h.rerender(<StackHost open1 open2={false} onClose1={noop} onClose2={noop} />) })
+  expect(document.body.style.overflow, '栈空后重开：再上锁').toBe('hidden')
+  await act(async () => { h.rerender(<StackHost open1={false} open2={false} onClose1={noop} onClose2={noop} />) })
+  expect(document.body.style.overflow, '重开关后按新现值还原（不得还原成第一轮的 scroll）').toBe('auto')
+})
+
+test('叠层栈 (e)：同一次 Esc 事件里只有顶层 onClose 被调、底层不连带；stopPropagation 维持 keyboard 链收不到的通道约定', async () => {
+  const onClose1 = vi.fn()
+  const onClose2 = vi.fn()
+  const h = render(<StackHost open1 open2 onClose1={onClose1} onClose2={onClose2} />)
+  // keyboard 链同时在场：栈顶 capture 拦截后它不能收复（叠层下通道约定不变）
+  const onDialogClose = vi.fn()
+  const uninstall = installKeyboard({ ...noopKb, onDialogClose })
+  let bubbleSeen = 0
+  const bubbleSpy = () => { bubbleSeen += 1 }
+  document.addEventListener('keydown', bubbleSpy)
+
+  // 真实路径：事件从顶层对话框内部元素冒泡上来（在 document capture 被栈顶拦下）
+  await act(async () => { fireEvent.keyDown(h.getByTestId('s2-first'), { key: 'Escape' }) })
+  expect(onClose2.mock.calls.length, '顶层 onClose 恰一次').toBe(1)
+  expect(onClose1.mock.calls.length, '底层不得被连带（同一次事件只走栈顶）').toBe(0)
+  expect(onDialogClose.mock.calls.length, 'keyboard 链④收不到（通道约定维持）').toBe(0)
+  expect(bubbleSeen, 'document bubble 监听收不到').toBe(0)
+  expect(document.getElementById('dlgStack1'), '底层仍在 DOM').not.toBeNull()
+  expect(document.getElementById('dlgStack2'), '受控 spy 不翻状态：两层都还在').not.toBeNull()
+
+  document.removeEventListener('keydown', bubbleSpy)
+  uninstall()
+  h.unmount()
 })
 
 // ---------------- 清理 ----------------
