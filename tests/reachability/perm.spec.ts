@@ -11,6 +11,8 @@
 //            点选项 + 提交 → 面板撤、回合继续。
 // MCP elicitation（R-PERM-3 同款）不在本 spec：隔离实例无 MCP 服务器配置，真实触发链不可产生
 // （BLOCKED，简报口径）——「面板渲染成立条件」的组件级替代用例在 src/m3x/tests/chatRealSession.test.tsx ⑧。
+import { appendFileSync } from 'node:fs';
+
 import { expect, test, type Page } from '@playwright/test';
 
 // 真实回合要等模型决策 + 工具链（权限提示在回合中段才出现），墙钟预算放宽到 300s——只放宽墙钟，
@@ -136,6 +138,23 @@ const openSessionAndSend = async (page: Page, sessionId: string, message: string
   });
 };
 
+/**
+ * 产品 composer 的权限模式切换（键盘①的真路径）：#ta 聚焦时 Tab preventDefault、按
+ * default → acceptEdits → plan → bypassPermissions 循环（useChatComposerState 的
+ * handleKeyDown，改的是发送负载真实携带的 permissionMode）。PermMenu 的 mi 点击是
+ * DOM 直写的演示契约、不经 hook，不能用它切。循环读到 target 文案为止，上限 5 步。
+ */
+const selectPermissionMode = async (page: Page, target: string): Promise<void> => {
+  const chip = page.locator('#pane-chat #permChipTxt');
+  const ta = page.locator('#pane-chat #ta');
+  for (let i = 0; i < 5; i += 1) {
+    const current = (await chip.textContent())?.trim();
+    if (current === target) return;
+    await ta.press('Tab');
+  }
+  throw new Error(`权限模式切不到 ${target}：#permChipTxt 仍为 ${await chip.textContent()}`);
+};
+
 test('R-PERM-1 权限卡可达：真实会话出现待批权限 → #permPending 可见 → Allow once → 卡撤、回合继续', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -148,18 +167,30 @@ test('R-PERM-1 权限卡可达：真实会话出现待批权限 → #permPending
   );
 
   const sessionId = await createSession(page, project!.fullPath, '权限卡');
-  await openSessionAndSend(
-    page,
-    sessionId,
-    `${RUN} 请务必实际调用 Bash 工具执行命令 git status（不要解释、不要凭记忆编造输出——必须真实发起 Bash 工具调用），然后把工具返回的真实输出原样贴给我。`,
-  );
+  await gotoWarm(page, `/m3x.html/session/${sessionId}`);
+  await page.waitForSelector('#canvas');
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat')).toHaveClass(/on/);
+  const ta = page.locator('#pane-chat #ta');
+  await expect(ta).toBeVisible({ timeout: 15_000 });
 
-  // 待批权限出现：claude 默认权限模式下 Bash 工具触发 permission_request 帧 → 权限卡在 comp-top。
-  // 环境旁路探测（2026-12-07 取证，lane5-report-w1a BLOCKED 第 2 条）：SDK 子进程继承宿主
-  // ~/.claude/settings.json 的 permissions.defaultMode=bypassPermissions（服务端没把 HOME /
-  // CLAUDE_CONFIG_DIR 圈进隔离实例 home），非交互工具在 CLI 的 mode 步被放行、canUseTool 不回调
-  // （claude-runtime.provider.js L1129 的快路径在 sdkOptions.permissionMode 之上还有 CLI 侧设置）。
-  // 回合收尾而卡从未挂 => 按旁路跳过并附模型实跑证据（命令确实被执行了——放行的直接证明）。
+  // 评审跟进（lane5-report-w1a「评审跟进」节）：发送前把权限模式切到 acceptEdits——产品
+  // composer 的 Tab 循环真路径（接 useChatComposerState，chat.send 负载携带
+  // permissionMode='acceptEdits' 经 WS runtimeOptions 进 claude runtime；runtime L322 写
+  // sdkOptions.permissionMode，SDK 以 --permission-mode 显式覆盖宿主 settings 的
+  // defaultMode=bypassPermissions）。acceptEdits 只自动接受文件编辑，Bash 仍走 canUseTool →
+  // permission_request 发声（非交互工具的 bypass 快路径只在 ==='bypassPermissions' 命中）。
+  await selectPermissionMode(page, 'acceptEdits');
+  await ta.fill(`${RUN} 请务必实际调用 Bash 工具执行命令 git status（不要解释、不要凭记忆编造输出——必须真实发起 Bash 工具调用），然后把工具返回的真实输出原样贴给我。`);
+  await page.locator('#pane-chat #sendBtn').click();
+  await expect(page.locator('#pane-chat #transcript .msg-user').last()).toContainText(`${RUN} 请务必实际调用`, {
+    timeout: 15_000,
+  });
+
+  // 待批权限出现：acceptEdits 下 Bash 触发 permission_request 帧 → 权限卡在 comp-top。
+  // 兜底自诊断保留（2026-12-07 取证，lane5-report-w1a BLOCKED 第 2 条）：若发送负载的
+  // permissionMode 链路失效（宿主 defaultMode=bypassPermissions 重新生效、canUseTool 不回调），
+  // 回合会收尾而卡从未挂 => 按旁路跳过并附模型实跑证据（命令确实被执行了——放行的直接证明）。
   const card = page.locator('#pane-chat #compTop #permPending');
   let bypassed = '';
   {
@@ -175,6 +206,19 @@ test('R-PERM-1 权限卡可达：真实会话出现待批权限 → #permPending
     }
   }
   const cardVisible = await card.isVisible().catch(() => false);
+  if (bypassed !== '' && !cardVisible) {
+    // 证据同步落盘（规则四⑥：console 经 IPC 异步转发可能丢，skip 原因 reporter 不回显——
+    // 这份文件是「模型到底调没调 Bash」的唯一判读材料：有命令输出 = 仍在旁路；纯对话回复 =
+    // 提示词依从问题）。
+    try {
+      appendFileSync(
+        '.superpowers/sdd/w1a-perm-bypass-evidence.log',
+        `${new Date().toISOString()} R-PERM-1 skip（acceptEdits 已切）：turnFinished 而卡未挂；助手最终输出：${bypassed}\n`,
+      );
+    } catch {
+      // 落盘失败不阻塞 skip 本身
+    }
+  }
   test.skip(
     bypassed !== '' && !cardVisible,
     `环境旁路：宿主 claude settings 的 permissions.defaultMode=bypassPermissions 被 SDK 子进程继承，`
