@@ -163,23 +163,30 @@ export const STATES: ParityState[] = [
   {
     // c24-chat 的演示：固定装置的星座列表带演示会话（trail 三个名字与设计侧一致），data-sup 由
     // URL 声明的状态名设置（引擎对「会话不存在」的既定口径是维持 L2——报告「裁定」一节）。
-    // interact 归一三处（两侧同段执行，App 侧同值/同目标为 no-op 或终值）：① bubbleDemoBtn 文案
+    // interact 归四处（两侧同段执行，App 侧同值/同目标为 no-op 或终值）：① bubbleDemoBtn 文案
     // （DEV-012，同 l0.shell）；② #l0 的 transform-origin——产品的 openNode 按节点位置算 origin
     // （zoomShow），sup-01 的 #l0 静态标记没有内联 origin（CSS 默认 50% 50%），过渡结束后
     // transform 已归零、origin 只进骨架/指纹，两侧归一到 50% 50%；③ .comp-tools 的基线漂移——
     // sup-01 把这条 SSOT 基线规则改成了 overflow-x:auto;scrollbar-width:none（它的注释自称
     // 「其余 CSS 从 SSOT 原样切出」，这条是例外，未经 §5.2 协议），产品切片走 SSOT。两侧注入
-    // SSOT 的规则值归一（产品侧注入同值 = no-op），不改补稿件、不改切片。
+    // SSOT 的规则值归一（产品侧注入同值 = no-op），不改补稿件、不改切片；④ .c14-input-anchor
+    // 解包归一（批 10d 评审跟进 P1-1 追加，DEV-014「补稿基线漂移经 interact 归一回基线」同口径，
+    // 登记进 lane5-report-batch10d.md「评审跟进 commit」节）——sup-01 的 inputcard 自批 10d 起
+    // 包进常显 .c14-input-anchor 容器（C14 两弹层的定位锚，无 data-sup 门控），本状态整画布对账
+    // （root #canvas + visibleOnly、composer 可见）会看到这层而产品 Composer 没有（comp-top +
+    // inputcard 直挂）；同段 interact 把设计侧解包回批 10d 之前的基线树（App 侧无该元素，
+    // guard no-op）；C14 产品接线批把 anchor 落进产品 Composer 后本条可撤。
     id: 'c24-chat', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
     designUrl: SUP01_URL, designSetup: "openSup('c24-chat');", visibleOnly: true,
-    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);}",
     exempt: ['DEV-012'],
   },
   {
-    // 同 c24-chat：bubbleDemoBtn 文案（DEV-012）、#l0 transform-origin、.comp-tools 基线漂移归一。
+    // 同 c24-chat：bubbleDemoBtn 文案（DEV-012）、#l0 transform-origin、.comp-tools 基线漂移归一、
+    // .c14-input-anchor 解包（批 10d 评审跟进 P1-1，见 c24-chat 注释④）。
     id: 'c24-transcript', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
     designUrl: SUP01_URL, designSetup: "openSup('c24-transcript');", visibleOnly: true,
-    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);}",
     exempt: ['DEV-012'],
   },
   {
@@ -274,10 +281,10 @@ export const STATES: ParityState[] = [
   {
     // C02 空会话的模型 / Provider 选择器（补稿 CP2 批准；任务 5.2 的入口结构）。visibleOnly +
     // 整画布 + 归一集同 c24-chat 既有状态（DEV-012 文案 / #l0 origin / .comp-tools 基线），任务 9
-    // 接线后复核。
+    // 接线后复核；.c14-input-anchor 解包（批 10d 评审跟进 P1-1，见 c24-chat 注释④）。
     id: 'c02-picker', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
     designUrl: SUP01_URL, designSetup: "openSup('c02-picker');", visibleOnly: true,
-    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);}",
     exempt: ['DEV-012'],
   },
   {
@@ -485,6 +492,95 @@ export const STATES: ParityState[] = [
     // 仅本状态放开——全枚举受影响状态见 lane5-report-batch10c.md「集成措施」节）。
     id: 'c11-scheduled-with-qcard', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
     designUrl: SUP01_URL, designSetup: "openSup('c11-scheduled-with-qcard');", visibleOnly: true,
+  },
+  // ---------------- 第二批补稿（四）（批 10d；批准草案 C12/C13/C14/C16 段用户整体批准，sup-01 迁入段为事实源） ----------------
+  // 转录态（c12-transcript-media / c13-×3）：root 取 #transcript（批准草案 data-note 建议口径——
+  // 四个状态里默认转录由迁入段的 #transcriptDefault 隐藏规则整层收起，比对根内只剩状态本体；
+  // 整画布 #canvas 不取：稿架 chrome（tb-nav 等）不进切片、两侧不齐——批 10b/10c 同款论证）。
+  // visibleOnly：其余隐藏 .sup 与隐藏的 #transcriptDefault 不参与比对（任务 8 既有口径）。
+  // App 侧：固定装置 ChatBatch10dState 在真实 #transcript 壳里常挂全部补稿组件（组件零开合状态），
+  // data-sup 走 URL 声明的状态名 override（c05-/c11- 同款）；无 interact（比对根内没有需要归一的元素）。
+  {
+    // C12 转录媒体：用户缩略图×2 + 失败占位 + 下载卡×2 + Markdown 内嵌大图 + 失败胶囊。
+    id: 'c12-transcript-media', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c12-transcript-media');", visibleOnly: true,
+  },
+  {
+    // C13 Mermaid：渲染完成态静态 SVG 卡（Q21 落定：不等待异步渲染，批准草案即此形态）+ 源码回退块。
+    id: 'c13-md-mermaid', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c13-md-mermaid');", visibleOnly: true,
+  },
+  {
+    // C13 KaTeX：行内分式/上下标 + 两块块级公式（宽式 412px 容器内横滚）。
+    id: 'c13-md-katex', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c13-md-katex');", visibleOnly: true,
+  },
+  {
+    // C13 GFM 表格：4 列标准表 + 6 列宽门禁表（窄屏横滚容器）。
+    id: 'c13-md-table', sizes: ['expanded', 'medium', 'compact'], root: '#transcript',
+    designUrl: SUP01_URL, designSetup: "openSup('c13-md-table');", visibleOnly: true,
+  },
+  // composer 态（c12-composer-attachments / c14-×2）：root 取 .comp-top / #composer（批准草案
+  // data-note 建议口径——c12-att 状态本体全在 comp-top 内（l0.chat.queue 同款根口径，inputcard
+  // 不是状态本体，#composer 备选不取）；c14 两态状态本体（上弹菜单 + 镜面输入）全在 composer 内，
+  // #canvas 备选不取：c14 保留默认转录作上下文，整画布会把设计侧 transcriptDefault 全文卷进对账
+  // 而 App 侧为空占位（语境不入根，c11 同款论证）。visibleOnly：隐藏的另一半 .sup（c12-att /
+  // c14 菜单与镜像件互斥、C11 定时列表、qcard、permcard、attRow）不参与比对。
+  // interact 的 .comp-tools 基线归一（c24-chat 既有归一集第③条）：比对根含 comp-tools 的状态
+  // 必须归一 sup-01 的 overflow-x:auto;scrollbar-width:none 基线漂移（两侧注入 SSOT 规则值，
+  // App 侧同值为 no-op——states.ts c24-chat 注释）；其余两条（bubbleDemoBtn/#l0 origin）都在根外。
+  {
+    // C12 待发附件：.c12-att-tray 混合四项（图片 + 超限失败 + 两文件）+ 一键恢复钮。
+    id: 'c12-composer-attachments', sizes: ['expanded', 'medium', 'compact'], root: '.comp-top',
+    designUrl: SUP01_URL, designSetup: "openSup('c12-composer-attachments');", visibleOnly: true,
+  },
+  {
+    // C14 文件提及：@ 上弹 .menu.up.open（5 项命中、第 2 项 sel）+ 输入区路径高亮镜面（#ta 同规则隐藏）。
+    id: 'c14-file-mention', sizes: ['expanded', 'medium', 'compact'], root: '#composer',
+    designUrl: SUP01_URL, designSetup: "openSup('c14-file-mention');", visibleOnly: true,
+    interact: "const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+  },
+  {
+    // C14 输入历史：.menu.up.open 历史 4 条（第 2 条当前回溯）+ 输入区「历史 2/4」回显徽标。
+    id: 'c14-input-history', sizes: ['expanded', 'medium', 'compact'], root: '#composer',
+    designUrl: SUP01_URL, designSetup: "openSup('c14-input-history');", visibleOnly: true,
+    interact: "const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+  },
+  // 整 pane 态（c16-×3）：root 取 '#pane-chat'（批准草案两个建议口径取 #pane-chat——状态本体分居
+  // pane-chat 的三个容器：顶部 sticky 浮层在 chatScroll 顶、转录本体在 #transcript、底部浮钮在
+  // composer 顶缘，须整 pane 同根；#canvas 备选不取：稿架 chrome 与 trail 不进切片，c24 同款论证）。
+  // visibleOnly：隐藏的另一半浮层/浮钮与 transcriptDefault 不参与比对；indicator 本就 display:none。
+  // interact 同 c14：.comp-tools 基线归一（composer 在根内）。无滚动/点击交互步——批准草案的
+  // 三态流转是草案页评审演示（data-note「交互预览」），静态对账各状态各取静态初始呈现。
+  {
+    // C16 滚动到底钮：composer 顶缘上方居中浮钮 + 长对话语境（sup-c16-long）。
+    id: 'c16-scroll-bottom', sizes: ['expanded', 'medium', 'compact'], root: '#pane-chat',
+    designUrl: SUP01_URL, designSetup: "openSup('c16-scroll-bottom');", visibleOnly: true,
+    interact: "const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+  },
+  {
+    // C16 加载全部·待触发：顶部 sticky「加载全部消息 (148)」胶囊 + 底部浮钮同屏共存 + 长对话语境。
+    id: 'c16-load-all', sizes: ['expanded', 'medium', 'compact'], root: '#pane-chat',
+    designUrl: SUP01_URL, designSetup: "openSup('c16-load-all');", visibleOnly: true,
+    interact: "const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+  },
+  {
+    // C16 全部已加载：顶部 sticky「全部消息已加载」完成态胶囊 + 会话起点分隔带（浮钮不放出）。
+    id: 'c16-load-all-done', sizes: ['expanded', 'medium', 'compact'], root: '#pane-chat',
+    designUrl: SUP01_URL, designSetup: "openSup('c16-load-all-done');", visibleOnly: true,
+    interact: "const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+  },
+  {
+    // C12 全屏图片灯箱：root 取 '#canvas'（批准草案建议口径照取——遮罩为 88% 半透明 + backdrop
+    // blur，背后透出的 L0 转录语境与灯箱一体进 W2/W3，整画布才能承载；c24-* 同为 #canvas 整画布口径）。
+    // interact 归一三处（两侧同段执行，App 侧同值/同目标为 no-op 或终值；c24-chat 既有归一集）：
+    // ① bubbleDemoBtn 文案（DEV-012）；② #l0 transform-origin（产品 openNode 按节点位置算 origin，
+    // sup-01 静态标记无内联 origin，两侧归一 50% 50%）；③ .comp-tools 基线漂移。transcriptDefault
+    // 解包不需要：c12-lightbox 下它由 #transcriptDefault 隐藏规则整层收起（隐藏子树不入比对）。
+    id: 'c12-lightbox', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c12-lightbox');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st);",
+    exempt: ['DEV-012'],
   },
   // ---------------- 第 6 期任务 1：Terminal v2（SSOT L2592-2653，root=#pane-term） ----------------
   // 设计侧的函数均为页面全局；App 侧固定装置（fixture/states.tsx 的 TerminalState）用演示模式
