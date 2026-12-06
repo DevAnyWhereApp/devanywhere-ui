@@ -29,7 +29,7 @@ type AuthActionResult = { success: true } | { success: false; error: string };
 type AuthSessionPayload = {
   token?: string;
   user?: AuthUser;
-  error?: string;
+  error?: string | ApiErrorDetail;
   message?: string;
 };
 
