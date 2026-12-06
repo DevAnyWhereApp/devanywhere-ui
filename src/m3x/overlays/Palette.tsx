@@ -19,9 +19,47 @@
 // - Git / 文件 / 提交 · 分支三个 provider 是可选的（PaletteProviders.git?/files?/commits?）：
 //   数据源随第 6 期面板落地（跨任务接线登记表行），注册前产品入口不渲染这三个分区；
 //   固定装置喂 SSOT 同值演示数据做对账（fixture/states.tsx PaletteState）。
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+//
+// C18 任务 8b（sup-01 c18-search-*，CP2 批准的补稿）：.sv-modes 四模式（画布节点 / 最近对话 /
+// 对话内容 / 已归档，sup-01 L3546-3550 逐字）+ 三个模式列表块（.sup-sv-recent / .sup-sv-content /
+// .sup-sv-archived，sup-01 L3552-3574 的行模板，数据经 modeData 注入）。模式是受控状态（mode prop，
+// open 状态同款——App 持有，404 卡的「查看已归档」要直接开进已归档模式）；可见性走 PROP-007 的
+// data-sup 通道：App 在「面板开且处于对应模式」时经 useSupState override 设 #canvas[data-sup=
+// "c18-search-*"]，s22-sup.css 的切片规则放出行块、隐去画布节点列表、点亮当前模式胶囊——产品与
+// 对账两侧同机制，CSS 一字不改。模式块只在对应模式渲染（画布节点模式下不进 DOM——[data-sup] .sup
+// 的基线隐藏规则只在 data-sup 在场时生效，无属性时块会裸露）。画布节点列表的内联 display（ov.palette
+// 对账要求的空过滤样式）只在画布节点模式写——模式态下若仍写 display:flex，L181 的隐藏规则
+// （无 !important）压不过内联样式，两侧就分叉了。
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 import type { ConstellationVM, NodeVM, ToolVM } from '@/m3x/viewmodels'
+
+/** C18 任务 8b：⌘K 的四个范围（sup-01 data-svmode 逐字）。 */
+export type PaletteMode = 'nodes' | 'recent' | 'content' | 'archived'
+
+/** 「最近对话」行（sup-01 c18-search-recent 的 button.sv-item 行模板）。 */
+export type PaletteRecentItem = { sessionId: string; icon: string; label: string; sub: string; go: () => void }
+
+/** 「对话内容」命中行（sup-01 button.sv-hit：sh-t 正文分段（hl = .sv-hl 高亮段）+ sub 注）。 */
+export type PaletteContentHit = {
+  parts: ReadonlyArray<{ text: string; hl?: boolean }>
+  sub: string
+  go: () => void
+}
+/** 「对话内容」的会话分组（sup-01 的 .sv-sec 会话头 + 组内 .sv-hit）。 */
+export type PaletteContentGroup = { sec: string; hits: ReadonlyArray<PaletteContentHit> }
+
+/** 「已归档」行（sup-01 的 div.sv-item + .sv-act 行内「恢复」）。 */
+export type PaletteArchivedItem = { id: string; icon: string; label: string; sub: string; onRestore: () => void }
+
+/** 三个模式列表的数据源（App 经 usePaletteModes 注入真实数据；固定装置喂 sup-01 同值演示）。
+ *  某模式缺数据时该模式块不渲染（规则五第 2 条：产品不显示假数据——对话内容的数据出口
+ *  BLOCKED 期间产品侧没有 content 数据，模式胶囊可切、列表为空）。 */
+export type PaletteModeData = {
+  recent?: { items: ReadonlyArray<PaletteRecentItem>; hasMore: boolean; onLoadEarlier?: () => void }
+  content?: { matched: number; scanned: number; elapsed?: string; groups: ReadonlyArray<PaletteContentGroup> }
+  archived?: { sessions: ReadonlyArray<PaletteArchivedItem>; projects: ReadonlyArray<PaletteArchivedItem> }
+}
 
 /** SSOT PAL 条目（L2799 起）：icon/label/sub/go；sec 字段按计划 Produces 接口保留（分区标题是独立项）。 */
 export type PaletteItem = { sec?: string; icon: string; label: string; sub: string; go: () => void }
@@ -138,7 +176,22 @@ export type PaletteProps = {
   sources: PaletteSources
   /** togglePalette（open 状态在持有方）：paletteGo 的「先关再 go」与 open 翻转都经它（SSOT L2829-2846）。 */
   onToggle: (force?: boolean) => void
+  /** C18 任务 8b：当前范围（受控，缺省 'nodes'）。App 持有（404 卡直接开进已归档模式），
+   *  并据它经 useSupState override 设 data-sup（成立条件 = 面板开且处于对应模式）。 */
+  mode?: PaletteMode
+  /** 范围胶囊点击（.sv-modes 的 role=tab；受控组件回抛，App setState）。 */
+  onModeChange?: (mode: PaletteMode) => void
+  /** 三个模式列表的数据源（缺省 = 该模式块不渲染）。 */
+  modeData?: PaletteModeData
 }
+
+/** sup-01 L3547-3550 逐字：四枚胶囊的文案（data-svmode 顺序即 DOM 顺序）。 */
+const MODE_PILLS: ReadonlyArray<{ id: PaletteMode; label: string }> = [
+  { id: 'nodes', label: '画布节点' },
+  { id: 'recent', label: '最近对话' },
+  { id: 'content', label: '对话内容' },
+  { id: 'archived', label: '已归档' },
+]
 
 // paletteFilter（L2834–2839）：q.trim().toLowerCase() 对条目 textContent（= label+sub，svg 无文本）
 // 做子串匹配；空查询全命中。命中 'flex'、不命中 'none'——SSOT 对每个条目都写 style.display，
@@ -148,7 +201,7 @@ const paletteFilterHit = (q: string, it: PaletteItem): boolean => {
   return !needle || (it.label + it.sub).toLowerCase().includes(needle)
 }
 
-export function Palette({ open, providers, sources, onToggle }: PaletteProps) {
+export function Palette({ open, providers, sources, onToggle, mode = 'nodes', onModeChange, modeData }: PaletteProps) {
   // 条目列表按数据源记忆化（批 6 浏览面板的教训：provider 只在 useMemo 里取数，不渲染期 setState）
   const entries = useMemo(() => buildPaletteItems(providers, sources), [providers, sources])
 
@@ -174,12 +227,22 @@ export function Palette({ open, providers, sources, onToggle }: PaletteProps) {
     it.go()
   }
 
-  // Enter 只认 #svInput 上的 keydown（L2847–2849），触发第一个未隐藏条目
+  // Enter 只认 #svInput 上的 keydown（L2847–2849），触发第一个未隐藏条目。只对画布节点模式生效：
+  // 三个模式列表的行是各自的数据源行（点击直达），SSOT 的 Enter 直达语义定义在 PAL 条目上。
   const onInputKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>): void => {
-    if (e.key !== 'Enter') return
+    if (e.key !== 'Enter' || mode !== 'nodes') return
     const first = entries.find((en): en is PaletteItem => !isPaletteSection(en) && paletteFilterHit(query, en))
     if (first) goItem(first)
   }
+
+  // 画布节点条目的内联 display：只在画布节点模式写（ov.palette 对账要求的空过滤样式；
+  // 模式态不写——见文件头「C18 任务 8b」段的说明）。
+  const nodesDisplay = (hit: boolean): { display: 'flex' | 'none' } | undefined =>
+    mode === 'nodes' ? { display: hit ? 'flex' : 'none' } : undefined
+
+  const recent = modeData?.recent
+  const content = modeData?.content
+  const archived = modeData?.archived
 
   return (
     <div id="searchview" className={open ? 'open' : undefined}>
@@ -197,8 +260,93 @@ export function Palette({ open, providers, sources, onToggle }: PaletteProps) {
         />
         <span className="kbd">Esc</span>
       </div>
-      {/* SSOT L2821–2826：分区标题 .sv-sec + 条目 button.sv-item[data-pi]（扁平下标，含分区标题） */}
+      {/* C18 任务 8b（sup-01 L3546-3550 逐字）：范围切换四胶囊。胶囊不带 on 类、aria-selected 随
+          受控 mode——点亮样式来自 #canvas[data-sup="c18-search-*"] .sv-modes [data-svmode=…] 的
+          切片规则（两侧同机制），aria-* 不进 W1 比对。 */}
+      <div className="sv-modes" role="tablist" aria-label="搜索范围">
+        {MODE_PILLS.map((m) => (
+          <button
+            key={m.id}
+            className="ppill"
+            role="tab"
+            data-svmode={m.id}
+            aria-selected={mode === m.id}
+            onClick={() => onModeChange?.(m.id)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {/* SSOT L2821–2826：分区标题 .sv-sec + 条目 button.sv-item[data-pi]（扁平下标，含分区标题）。
+          三个模式块在前（sup-01 L3552-3574 的 #svBody 孩子序），画布节点列表随后。 */}
       <div className="sv-body" id="svBody">
+        {/* 最近对话（sup-01 c18-search-recent）：跨项目按更新时间，行尾「加载更早的对话」接分页。 */}
+        {mode === 'recent' && recent && (
+          <div className="sup sup-sv-recent">
+            <div className="sv-sec">最近对话 · 跨项目</div>
+            {recent.items.map((it) => (
+              <button key={it.sessionId} className="sv-item" onClick={() => { onToggle(false); it.go() }}>
+                <svg className="ic"><use href={`#${it.icon}`} /></svg>{it.label}<span className="sub">{it.sub}</span>
+              </button>
+            ))}
+            {recent.hasMore && (
+              <button className="sv-item" onClick={recent.onLoadEarlier}>
+                <svg className="ic"><use href="#i-down" /></svg>加载更早的对话
+              </button>
+            )}
+          </div>
+        )}
+        {/* 对话内容（sup-01 c18-search-content）：汇总行（.sv-sum + 耗时 chip）+ 按会话分组的命中
+            （.sv-hit，sh-t 正文内 .sv-hl 高亮段）。数据出口 BLOCKED 期间 modeData.content 缺省
+            → 整块不渲染（不显示假数据）。 */}
+        {mode === 'content' && content && (
+          <div className="sup sup-sv-content">
+            <div className="sv-sum">
+              {/* 汇总行必须是单文本节点（模板字面量，palette.test.tsx 钉住）：设计侧是单 text
+                  node；JSX 插值会拆成 5 个 node，Blink 分 run 排版、在 run 边界取整，宽度差
+                  1/64px——parity W2 的 width 就翻（批 8b 门禁实测 170.171875 vs 170.1875）。 */}
+              <span>{`找到 ${content.matched} 条匹配 · 扫描了 ${content.scanned} 个项目`}</span>
+              {content.elapsed && <span className="statuschip ok">{content.elapsed}</span>}
+            </div>
+            {content.groups.map((g) => (
+              <Fragment key={g.sec}>
+                <div className="sv-sec">{g.sec}</div>
+                {g.hits.map((h, hi) => (
+                  <button key={hi} className="sv-hit" onClick={() => { onToggle(false); h.go() }}>
+                    <span className="sh-t">
+                      {h.parts.map((p, pi) =>
+                        p.hl ? <span key={pi} className="sv-hl">{p.text}</span> : <Fragment key={pi}>{p.text}</Fragment>,
+                      )}
+                    </span>
+                    <span className="sub">{h.sub}</span>
+                  </button>
+                ))}
+              </Fragment>
+            ))}
+          </div>
+        )}
+        {/* 已归档（sup-01 c18-search-archived）：已归档的会话 / 已归档的项目两组，行内「恢复」。
+            恢复钮 = sup-01 的 .btn.btn-text.sm；行本体是 div（非整行按钮，与补稿一致）。 */}
+        {mode === 'archived' && archived && (
+          <div className="sup sup-sv-archived">
+            <div className="sv-sec">已归档的会话</div>
+            {archived.sessions.map((s) => (
+              <div key={s.id} className="sv-item">
+                <svg className="ic"><use href={`#${s.icon}`} /></svg>{s.label}
+                <span className="sv-act"><button className="btn btn-text sm" onClick={s.onRestore}>恢复</button></span>
+                <span className="sub">{s.sub}</span>
+              </div>
+            ))}
+            <div className="sv-sec">已归档的项目</div>
+            {archived.projects.map((p) => (
+              <div key={p.id} className="sv-item">
+                <svg className="ic"><use href={`#${p.icon}`} /></svg>{p.label}
+                <span className="sv-act"><button className="btn btn-text sm" onClick={p.onRestore}>恢复</button></span>
+                <span className="sub">{p.sub}</span>
+              </div>
+            ))}
+          </div>
+        )}
         {entries.map((en, i) =>
           isPaletteSection(en) ? (
             <div key={`sec-${i}`} className="sv-sec">{en.sec}</div>
@@ -207,7 +355,7 @@ export function Palette({ open, providers, sources, onToggle }: PaletteProps) {
               key={i}
               className="sv-item"
               data-pi={i}
-              style={{ display: paletteFilterHit(query, en) ? 'flex' : 'none' }}
+              style={nodesDisplay(paletteFilterHit(query, en))}
               onClick={() => goItem(en)}
             >
               <svg className="ic"><use href={`#${en.icon}`} /></svg>{en.label}<span className="sub">{en.sub}</span>

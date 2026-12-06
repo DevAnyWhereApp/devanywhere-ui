@@ -53,6 +53,9 @@ type SessionChatPaneProps = {
   /** 会话 404（任务 5.9 的登记谓词）：成立时空壳 ChatPane 渲染 sup-empty-chat 卡，链不挂。 */
   sessionMissing: boolean
   onBackToCanvas: () => void
+  /** C18 任务 8b：404 卡的「查看已归档」→ ⌘K 已归档模式（App 的 openPaletteInMode('archived')；
+      卡的可见性随引擎的 L2 口径与 p5 W1-d 的暖路径，本批接回调）。 */
+  onViewArchived?: () => void
   /** /cost 开入口（TokenChip 与斜杠 /cost 的 showCostModal 语义键 → App 的 dialogs.openDialog('cost')
       ——开态归 useDialogs 状态机，Esc ④ 经 closeTopmost 关：收口批 CP5 议程⑨）。 */
   onShowCost: () => void
@@ -146,6 +149,7 @@ export function SessionChatPane({
   selectedSession,
   sessionMissing,
   onBackToCanvas,
+  onViewArchived,
   onShowCost,
   onInteractivePending,
 }: SessionChatPaneProps) {
@@ -159,6 +163,7 @@ export function SessionChatPane({
         emptyPicker={false}
         sessionMissing={sessionMissing}
         onBackToCanvas={onBackToCanvas}
+        onViewArchived={onViewArchived}
       />
     )
   }

@@ -89,6 +89,12 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 常驻（工具行 / 搜索行 / 列头由 s22-sup.css 的「C19 · 产品通道」块按 #canvas[data-files-view]
 // 放出，属性由 FilesSurface 直写，data-files 同款手法），与 c18-consthead 的「产品路径不依赖
 // data-sup」同口径；本组三值只作固定装置 override 的对账把手。
+//
+// c18-search-recent / c18-search-content / c18-search-archived（任务 8b，批 8b 派单简报第 2 条）：
+// ⌘K 四模式的三个模式态。产品的成立条件 =「⌘K 面板开且处于对应模式」（派单简报：经 Palette
+// 开态——按 c28/c18 族先例走 override 通道；c28 两值的单写者纪律同款，App 把 paletteOpen+mode
+// 折成 override 传入，本文件的 supStateFor 不需要知道 ⌘K 的存在）。固定装置按 URL 声明的状态名
+// override（DesignFixturePage，c18-l1 同款）。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -132,6 +138,9 @@ export type SupStateId =
   | 'c19-editor-views'
   | 'c19-editor-search'
   | 'c19-editor-menu'
+  | 'c18-search-recent'
+  | 'c18-search-content'
+  | 'c18-search-archived'
 
 /** c10 两值的会话运行时真值（W1-a）：SessionChatPane 从逻辑层 pendingPermissionRequests 派生的
  * 「会话里挂着待答请求」布尔对，经 App 的 useSupState 透传给 supStateFor（supStateFor 的
@@ -143,13 +152,17 @@ export const supStateFor = (
   route: M3xRoute,
   pane: string,
   interactive?: Partial<InteractivePending>,
+  /** 本项目的归档会话数（任务 8b 预裁口径：空态卡只在活动与归档都为 0 时出现——仅有归档的项目
+   *  走常态列表，c24-l1 不成立、s22-sup 的「c24-l1 隐筛选条」规则也就不放行）。缺省恒 0，既有
+   *  调用点（固定装置 / 单测）行为不变；App 传归档列表按项目计数。 */
+  archivedSessionsCount: (projectId: string) => number = () => 0,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
   }
   if (route.name === 'project') {
     const proj = projects.find((p) => p.id === route.projectId)
-    return proj && proj.sessions.length === 0 ? 'c24-l1' : null
+    return proj && proj.sessions.length === 0 && archivedSessionsCount(proj.id) === 0 ? 'c24-l1' : null
   }
   if (route.name === 'session') {
     const hit = findNodeVM(projects as ConstellationVM[], route.sessionId)
@@ -173,19 +186,21 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
   override?: SupStateId
   /** c10 两值的会话运行时真值（W1-a；SessionChatPane 上报，App 透传）。 */
   interactive?: Partial<InteractivePending>
+  /** supStateFor 的第五参透传（任务 8b：仅有归档的项目不出 c24-l1——见 supStateFor 注）。 */
+  archivedSessionsCount?: (projectId: string) => number
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount])
 }

@@ -5,16 +5,18 @@
 // 多 data-nact="archive" 项，位于分隔线之上）；L1 的 sess-filters 四胶囊计数与过滤、归档卡
 // （.big-node.archived + bn-restore）恢复调用；星座头 const-star / const-more 项目菜单（sup-01
 // c18-l1：星座名后面多一颗星与一个 ⋯ 菜单——重命名项目 / 取消星标 / 归档项目）。
-// 8b 的条目（⌘K 模式切换、内容搜索防抖去重、onViewArchived）不在本文件。
+// 8b 追加（F 节）：归档项目失败出 snack（archiveProjectPure，批 8a 评审 P3-5）、「0 活动 + N 归档」
+// 走常态列表的空态卡口径、404 卡「查看已归档」回调；⌘K 模式切换的组件用例在 palette.test.tsx。
 import { act, fireEvent, render } from '@testing-library/react'
 import { useEffect } from 'react'
 import { expect, test, vi } from 'vitest'
 import type { TFunction } from 'i18next'
 
 import { World } from '@/m3x/shell/World'
-import { DELETE_CONFIRM_PROPS, useCanvasActions, type CanvasActionsDeps } from '@/m3x/shell/useCanvasActions'
+import { DELETE_CONFIRM_PROPS, archiveProjectPure, useCanvasActions, type CanvasActionsDeps } from '@/m3x/shell/useCanvasActions'
 import { ProjectLayer, type ArchivedSessionCardVM } from '@/m3x/shell/ProjectLayer'
 import { Constellation } from '@/m3x/shell/Constellation'
+import { EmptySessionMissing } from '@/m3x/shell/EmptyStates'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import {
   archiveSessionPure,
@@ -470,4 +472,79 @@ test('项目菜单三项派发：星标按钮与菜单项 → onToggleProjectSta
   fireEvent.click(constMore())
   fireEvent.click([...constMenu().querySelectorAll<HTMLElement>('.mi')][2])
   expect(onArchiveProject.mock.calls).toStrictEqual([['dui']])
+})
+
+// ---------------- F. 任务 8b：归档项目失败出 snack（批 8a 评审 P3-5）+ 空态卡口径 + 404 卡回调 ----------------
+
+test('archiveProjectPure 成功：api.deleteProject(id,false) → onArchived（数据层摘除），不出 snack', async () => {
+  const deleteProject = vi.fn(async () => new Response('{}', { status: 200 }))
+  const notify = vi.fn()
+  const onArchived = vi.fn()
+  const result = await archiveProjectPure({ deleteProject }, { projectId: 'dui', notify, onArchived })
+  expect(deleteProject.mock.calls, '软删 = 归档（restoreProject 可逆）').toStrictEqual([['dui', false]])
+  expect(onArchived.mock.calls, '成功回调不带参（数据层摘除按闭包里的 projectId）').toStrictEqual([[]])
+  expect(notify.mock.calls.length).toBe(0)
+  expect(result).toStrictEqual({ kind: 'archived' })
+})
+
+test('archiveProjectPure 失败/抛错两分支：notify 文案「归档项目失败，请稍后重试」，onArchived 不回调', async () => {
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const notify = vi.fn()
+  const onArchived = vi.fn()
+
+  const failed = await archiveProjectPure(
+    { deleteProject: async () => new Response('boom', { status: 500 }) },
+    { projectId: 'dui', notify, onArchived },
+  )
+  expect(notify.mock.calls, '失败出统一反馈 snack（P3-5）').toStrictEqual([['归档项目失败，请稍后重试']])
+  expect(onArchived.mock.calls.length).toBe(0)
+  expect(failed).toStrictEqual({ kind: 'failed', status: 500 })
+
+  notify.mockClear()
+  const errored = await archiveProjectPure(
+    { deleteProject: async () => { throw new Error('network') } },
+    { projectId: 'dui', notify, onArchived },
+  )
+  expect(notify.mock.calls).toStrictEqual([['归档项目失败，请稍后重试']])
+  expect(errored).toStrictEqual({ kind: 'error' })
+  errSpy.mockRestore()
+})
+
+test('任务 8b 预裁口径：0 活动 + N 归档的项目走常态列表——筛选条与归档卡照常、空态卡不渲染', () => {
+  render(<ProjectLayer
+    project={{ ...DUI, sessions: [] }}
+    tools={FIXED_TOOLS}
+    onOpenNode={noop}
+    onOpenTool={noop}
+    archivedSessions={ARCHIVED}
+    onRestoreSession={noop}
+  />)
+  // 常态列表：筛选条在（全部 0 / 运行中 0 / 需注意 0 / 已归档 2）、归档卡两张、无活动卡
+  expect(document.querySelector('.sess-filters')).not.toBeNull()
+  expect(pills().map((p) => p.querySelector('.cnt')?.textContent)).toStrictEqual(['0', '0', '0', '2'])
+  expect(archivedCards().length).toBe(2)
+  expect(bigNodes().length).toBe(0)
+  // 空态卡只在活动与归档都为 0 时出现（c24-l1 的成立条件带归档计数，见 supStateFor）
+  expect(document.querySelector('.sup-empty-sess')).toBeNull()
+})
+
+test('0 活动 + 0 归档：空态卡照旧（c24-l1 语义不变）', () => {
+  render(<ProjectLayer
+    project={{ ...DUI, sessions: [] }}
+    tools={FIXED_TOOLS}
+    onOpenNode={noop}
+    onOpenTool={noop}
+  />)
+  expect(document.querySelector('.sup-empty-sess')).not.toBeNull()
+  expect(document.querySelector('.sess-filters')).toBeNull()
+})
+
+test('404 卡「查看已归档」：onViewArchived 派发（→ App 的 ⌘K 已归档模式）', () => {
+  const onViewArchived = vi.fn()
+  render(<EmptySessionMissing onBackToCanvas={noop} onViewArchived={onViewArchived} />)
+  const btn = [...document.querySelectorAll<HTMLElement>('.sup-empty-chat .e-acts .btn')]
+    .find((b) => b.textContent?.includes('查看已归档'))
+  if (!btn) throw new Error('404 卡没有「查看已归档」按钮')
+  fireEvent.click(btn)
+  expect(onViewArchived.mock.calls.length).toBe(1)
 })

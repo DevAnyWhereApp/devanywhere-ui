@@ -45,6 +45,39 @@ const NEW_SESSION_PROVIDER: LLMProvider = 'claude'
 /** SSOT L2310：settimeout(…,520) 摘 .settle。 */
 const SETTLE_MS = 520
 
+// ---------------- 项目归档的纯函数（C18 任务 8b，批 8a 评审 P3-5） ----------------
+//
+// 归档项目 = api.deleteProject(id, false)（软删 = 归档，restoreProject 可逆）→ 成功回调交数据层
+// 摘除（项目与会话一起出画布）；失败/抛错出统一反馈 snack（原实现只有 console.error——P3-5），
+// onArchived 不回调。签名沿用 deleteSessionPure 的 (api, args) 形状（三个纯函数族同款）。
+export type ArchiveProjectResult = { kind: 'archived' } | { kind: 'failed'; status: number } | { kind: 'error' }
+
+export async function archiveProjectPure(
+  api: { deleteProject: (projectId: string, hardDelete: boolean) => Promise<Response> },
+  args: {
+    projectId: string
+    notify: (message: string) => void
+    /** response.ok：数据层摘除（sidebarSharedProps.onProjectDelete）。 */
+    onArchived: () => void
+  },
+): Promise<ArchiveProjectResult> {
+  let response: Response
+  try {
+    response = await api.deleteProject(args.projectId, false)
+  } catch (error) {
+    console.error('[m3x] 归档项目失败', error)
+    args.notify('归档项目失败，请稍后重试')
+    return { kind: 'error' }
+  }
+  if (response.ok) {
+    args.onArchived()
+    return { kind: 'archived' }
+  }
+  console.error('[m3x] 归档项目失败', response.status)
+  args.notify('归档项目失败，请稍后重试')
+  return { kind: 'failed', status: response.status }
+}
+
 export type CreateSessionArgs = { provider: string; projectPath: string }
 export type CreateSessionOutcome = { ok: boolean; sessionId: string | null; status?: number }
 export type RegisterSessionArgs = { sessionId: string; provider: LLMProvider; project: Project; summary?: string | null }

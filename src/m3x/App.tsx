@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { RenameDialog } from '@/m3x/overlays/RenameDialog'
 import { AuthGate } from '@/m3x/overlays/AuthGate'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
-import { Palette, makePaletteProviders, type PaletteSources } from '@/m3x/overlays/Palette'
+import { Palette, makePaletteProviders, type PaletteMode, type PaletteSources } from '@/m3x/overlays/Palette'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
@@ -30,10 +30,11 @@ import { ToolPanes } from '@/m3x/tools/ToolPanes'
 import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
-import { useSupState } from '@/m3x/shell/supState'
+import { usePaletteModes } from '@/m3x/shell/usePaletteModes'
+import { useSupState, type SupStateId } from '@/m3x/shell/supState'
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { THEMES } from '@/m3x/theme'
-import { DELETE_CONFIRM_PROPS, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
+import { DELETE_CONFIRM_PROPS, archiveProjectPure, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
 import type { FabAction } from '@/m3x/shell/FabMenu'
 import { seededRandom } from '@/m3x/motion/seededRandom'
 import { Stars } from '@/m3x/shell/Stars'
@@ -211,19 +212,13 @@ function M3xWorkspace({ size }: { size: Size }) {
   // c10 两值的产品成立条件（W1-a）：SessionChatPane 从逻辑层 pendingPermissionRequests 派生的
   // 会话待答布尔对，上报给本状态后经 useSupState 透传 supStateFor（单写者通道；卸载/条件消失时
   // 组件回执假值复位）。固定装置的 c10 演示不走这里（演示星座没有真实待答，仍走 override）。
+  // 透传走下方搬家后的 useSupState 调用（任务 8b 起 override 扩为 wizardSup ?? paletteSup）。
   const [interactivePending, setInteractivePending] = useState({ question: false, elicitation: false })
   const reportInteractivePending = useCallback((next: { question: boolean; elicitation: boolean }) => {
     setInteractivePending((prev) =>
       prev.question === next.question && prev.elicitation === next.elicitation ? prev : next,
     )
   }, [])
-  useSupState({
-    projects: constellations,
-    route: nav.route,
-    pane: nav.pane,
-    override: wizardSup,
-    interactive: interactivePending,
-  })
 
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
   // 的产出在路由离开后仍留在 DOM——openProject/openTool 只摘 #l1 的 .show，从不清内容；W4 trail2
@@ -320,11 +315,14 @@ function M3xWorkspace({ size }: { size: Size }) {
     })
   }, [starredProjectIds, refreshProjectsSilently])
   // 重命名项目：口径同节点重命名的裁定 4——接到占位回调为止（canvas.onProjectRenameRequest）。
-  // 归档项目：api.deleteProject(id, false)（软删 = 归档，restoreProject 可逆）→ 数据层摘除（会话随项目出画布）。
-  const onArchiveProject = useCallback(async (projectId: string) => {
-    const response = await api.deleteProject(projectId, false)
-    if (response.ok) sidebarSharedProps.onProjectDelete(projectId)
-    else console.error('[m3x] 归档项目失败', response.status)
+  // 归档项目：archiveProjectPure（api.deleteProject(id, false)，软删 = 归档，restoreProject 可逆）
+  // → 成功后数据层摘除（会话随项目出画布）；失败出统一反馈 snack（批 8a 评审 P3-5）。
+  const onArchiveProject = useCallback((projectId: string) => {
+    void archiveProjectPure(api, {
+      projectId,
+      notify: showSnackbar,
+      onArchived: () => sidebarSharedProps.onProjectDelete(projectId),
+    })
   }, [sidebarSharedProps])
   // L1 归档卡的恢复：restoreSessionPure → 刷新项目列表与归档列表（卡片消失、会话回列表）。
   const onRestoreSession = useCallback((sessionId: string) => {
@@ -365,10 +363,53 @@ function M3xWorkspace({ size }: { size: Size }) {
   // ⌘K 空间搜索（第 7 期任务 7）：togglePalette（SSOT L2841-2846）的 React 化——open 状态在 App，
   // 「开时清空输入、重跑空过滤、聚焦 #svInput」由 Palette 在 open 翻转时做。三个入口都走它：
   // ⌘K（onPalette 无参翻转）/ Esc ③（onPaletteClose）/ btnSearch（CanvasTopBar onSearchClick）。
+  // C18 任务 8b：范围模式也在 App（受控传给 Palette；open 时归位画布节点模式）——404 卡的
+  // 「查看已归档」要经 openPaletteInMode('archived') 直接开进已归档模式（计划任务 8 的
+  // EmptySessionMissing.onViewArchived 归宿），data-sup 的成立条件（面板开且处于模式）也由这对状态推导。
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [paletteMode, setPaletteMode] = useState<PaletteMode>('nodes')
   const togglePalette = (force?: boolean) => {
-    setPaletteOpen((prev) => (force === undefined ? !prev : force))
+    const next = force === undefined ? !paletteOpen : force
+    setPaletteOpen(next)
+    if (next) setPaletteMode('nodes')
   }
+  const openPaletteInMode = (m: PaletteMode) => {
+    setPaletteMode(m)
+    setPaletteOpen(true)
+  }
+  // ⌘K 模式的 data-sup override（c18-search-*，c28 两值的单写者通道同款）：面板开且处于三个
+  // 模式之一时成立；画布节点模式与关闭态如实回到计算态（supStateFor）。
+  const paletteSup: SupStateId | undefined =
+    paletteOpen && paletteMode !== 'nodes'
+      ? (`c18-search-${paletteMode}` as SupStateId)
+      : undefined
+  // 四模式的数据源（usePaletteModes：最近对话分页 / 已归档两组；对话内容出口 BLOCKED 恒缺省）。
+  const paletteModeData = usePaletteModes({
+    open: paletteOpen,
+    mode: paletteMode,
+    archivedSessions,
+    reloadArchived,
+    onRestoreArchivedSession: onRestoreSession,
+    refreshProjects: refreshProjectsSilently,
+    openNode: (sessionId) => nav.openNode(sessionId),
+    notify: showSnackbar,
+  }).modeData
+
+  // 补稿件状态属性（任务 8，补充说明 §1.1 裁定 1 / PROP-007 的单写者通道）：位置在 wizardSup /
+  // paletteSup / archivedSessions 都声明之后（任务 8b 起三个输入齐备）。
+  // - C18 任务 8b：⌘K 模式态（c18-search-*）与向导两态共用 override 通道（互斥——面板与对话框
+  //   不同时开）。
+  // - 任务 8b 预裁口径：仅有归档的项目不出 c24-l1（空态卡只在活动与归档都为 0 时出现）——
+  //   supStateFor 按项目计归档数。
+  // - c10 两值（W1-a）随本调用透传（原调用点在 wizardSup 旁，8b 搬家后并入此处）。
+  useSupState({
+    projects: constellations,
+    route: nav.route,
+    pane: nav.pane,
+    override: wizardSup ?? paletteSup,
+    interactive: interactivePending,
+    archivedSessionsCount: (projectId) => archivedSessions.filter((s) => s.projectId === projectId).length,
+  })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
   // useCallback（批 7 评审 P3-1）：身份稳定后 paletteProviders 的 useMemo 不再因它每渲染重算。
@@ -477,7 +518,7 @@ function M3xWorkspace({ size }: { size: Size }) {
           starredProjectIds={starredProjectIds}
           onToggleProjectStar={onToggleProjectStar}
           onRenameProject={canvas.onProjectRenameRequest}
-          onArchiveProject={(projectId) => void onArchiveProject(projectId)}
+          onArchiveProject={onArchiveProject}
           onRenameRequest={canvas.onRenameRequest}
           onNodeMenuAction={canvas.onNodeMenuAction}
           onBubbleRequest={canvas.onBubbleRequest}
@@ -542,6 +583,8 @@ function M3xWorkspace({ size }: { size: Size }) {
             selectedSession={selectedSession?.id === nav.route.sessionId ? selectedSession : null}
             sessionMissing={sessionMissing}
             onBackToCanvas={() => nav.toCanvas({ instant: false })}
+            // C18 任务 8b：404 卡的「查看已归档」直接开进 ⌘K 已归档模式（计划任务 8 的登记归宿）。
+            onViewArchived={() => openPaletteInMode('archived')}
             onShowCost={() => dialogs.openDialog('cost')}
             onInteractivePending={reportInteractivePending}
           />
@@ -556,8 +599,18 @@ function M3xWorkspace({ size }: { size: Size }) {
       <Dock onDock={onDock} onFabAction={onDockFabAction} />
       {/* ⌘K 空间搜索（第 7 期任务 7，SSOT L1557-1564 的 #searchview；与 SSOT 同位——dock 之后、
           对话框层之前）。open 状态在本组件（togglePalette）；Esc ③ 经 keyboard 的 onPaletteClose
-          状态关闭（键盘链不摘类），条目命中先关面板再 go（paletteGo L2829-2833）。 */}
-      <Palette open={paletteOpen} providers={paletteProviders} sources={paletteSources} onToggle={togglePalette} />
+          状态关闭（键盘链不摘类），条目命中先关面板再 go（paletteGo L2829-2833）。
+          C18 任务 8b：mode 受控（.sv-modes 四胶囊 + 三个模式块；modeData 来自 usePaletteModes），
+          data-sup 的模式态经上方 useSupState 的 override 写（成立条件 = 面板开且处于对应模式）。 */}
+      <Palette
+        open={paletteOpen}
+        mode={paletteMode}
+        onModeChange={setPaletteMode}
+        modeData={paletteModeData}
+        providers={paletteProviders}
+        sources={paletteSources}
+        onToggle={togglePalette}
+      />
       {/* 删除会话节点的确认对话框（SSOT L1671-1678：#dlgConfirm 在 #canvas 之内；
           属性与文案复用 ov.confirm 对账通过的那套）。焦点陷阱与 Esc 由 DialogLayer 承担（第 7 期任务 1）。 */}
       <ConfirmDialog

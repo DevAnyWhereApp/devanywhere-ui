@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ChatPane } from '@/m3x/chat/ChatPane'
@@ -31,7 +31,7 @@ import { RenameDialog } from '@/m3x/overlays/RenameDialog'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog } from '@/m3x/overlays/IssueDialog'
 import { LoginScreen } from '@/m3x/overlays/LoginScreen'
-import { Palette, makePaletteProviders, type PaletteProviders } from '@/m3x/overlays/Palette'
+import { Palette, makePaletteProviders, type PaletteMode, type PaletteModeData, type PaletteProviders } from '@/m3x/overlays/Palette'
 import { WizardDialog } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
@@ -1117,6 +1117,128 @@ export const PaletteState = () => {
   return (
     <Palette
       open
+      providers={providers}
+      sources={{ projects: constellations, tools: FIXED_TOOLS }}
+      onToggle={() => {}}
+    />
+  )
+}
+
+// ---------------- ⌘K 四模式（c18-search-*，第 7 期任务 8b；补稿 sup-01 L3546-3574） ----------------
+
+// 三个模式块的演示数据 = sup-01 标记逐字（行文案 / 计数 / 高亮段照抄 L3552-3574）。模块内常量
+// 不导出（states.tsx 的 only-export-components 约束，C18_DEMO_ARCHIVED 同款口径）。
+const SV_MODE_DEMO: Record<'recent' | 'content' | 'archived', PaletteModeData> = {
+  recent: {
+    recent: {
+      items: [
+        { sessionId: 'demo-recent-1', icon: 'i-claude', label: '修复 Chat 流式 Markdown 抖动', sub: 'devanywhere-ui · 2 分钟前', go: () => {} },
+        { sessionId: 'demo-recent-2', icon: 'i-zcode', label: '重构 Quick Settings 抽屉', sub: 'devanywhere-ui · 1 小时前', go: () => {} },
+        { sessionId: 'demo-recent-3', icon: 'i-claude', label: 'NAT 穿透：ICE 候选超时', sub: 'PeerToPeer-net · 3 小时前', go: () => {} },
+        { sessionId: 'demo-recent-4', icon: 'i-zcode', label: '关卡循环设计文档重写', sub: 'DemoDocs 文档 · 昨天', go: () => {} },
+        { sessionId: 'demo-recent-5', icon: 'i-claude', label: '升级 Vite 到 7.0', sub: 'devanywhere-ui · 昨天', go: () => {} },
+      ],
+      hasMore: true,
+    },
+  },
+  content: {
+    content: {
+      matched: 7,
+      scanned: 3,
+      elapsed: '0.4 秒',
+      groups: [
+        {
+          sec: '修复 Chat 流式 Markdown 抖动 · devanywhere-ui',
+          hits: [
+            {
+              parts: [
+                { text: '…composer 里' },
+                { text: '流式渲染', hl: true },
+                { text: ' Markdown 时整块高度抖动，先把 settled / pending 分段缓存做掉…' },
+              ],
+              sub: '第 1 条 · 你',
+              go: () => {},
+            },
+            {
+              parts: [
+                { text: '…根因是每个 delta 都触发了整块重排；' },
+                { text: '流式渲染', hl: true },
+                { text: '期间应该只追加最后一个块…' },
+              ],
+              sub: '第 6 条 · Claude',
+              go: () => {},
+            },
+          ],
+        },
+        {
+          sec: '升级 Vite 到 7.0 · devanywhere-ui',
+          hits: [
+            {
+              parts: [
+                { text: '…' },
+                { text: '流式渲染', hl: true },
+                { text: '的测试在 Vite 7 下需要换一种 mock…' },
+              ],
+              sub: '第 3 条 · Claude',
+              go: () => {},
+            },
+          ],
+        },
+      ],
+    },
+  },
+  archived: {
+    archived: {
+      sessions: [
+        { id: 'demo-arch-s1', icon: 'i-claude', label: '调研：流式渲染的帧预算', sub: 'devanywhere-ui', onRestore: () => {} },
+        { id: 'demo-arch-s2', icon: 'i-zcode', label: '整理 CI 的缓存策略', sub: 'devanywhere-ui', onRestore: () => {} },
+      ],
+      projects: [
+        { id: 'demo-arch-p1', icon: 'i-folder', label: 'DemoDocs 文档', sub: '2 个会话', onRestore: () => {} },
+      ],
+    },
+  },
+}
+
+// 三个 c18-search-* 状态的 App 侧载体：open + 对应模式（= designSetup openSup('c18-search-*')
+// 的 sv.open + data-sup 稳定态）；providers 与 ov.palette 同源（画布节点列表在模式态被切片规则
+// 隐藏，但 DOM 在场——设计侧同构）。对账静态比，go / onRestore 一律 no-op。
+export const PaletteSearchState = ({ variant }: { variant: Exclude<PaletteMode, 'nodes'> }) => {
+  const constellations = useFixtureConstellations()
+  const noop = useMemo(() => () => {}, [])
+  const providers = useMemo<PaletteProviders>(
+    () =>
+      makePaletteProviders({
+        constellations,
+        tools: FIXED_TOOLS,
+        currentSession: () => null,
+        newSessionNode: noop,
+        fabTerminal: noop,
+        openSettings: noop,
+        cycleTheme: noop,
+        onBubble: noop,
+        notify: noop,
+        openProject: noop,
+        openNode: noop,
+        openTool: noop,
+      }),
+    [constellations, noop],
+  )
+  // 挂载后摘掉输入框焦点（批 8b parity 36 例 W2 的根因修复）：Palette 的「open 翻转聚焦」是
+  // SSOT L2845 togglePalette 的语义，ov.palette 两侧都聚焦、必须保留；c18-search-* 的设计侧
+  // openSup 不聚焦（sup-01 驱动脚本只放行切片规则）——sup-01 L74 的全局 :focus-visible 规则
+  // （outline + outline-offset + border-radius:6px）会给带焦点的 #svInput 加增益，W2 就分叉了。
+  // 固定装置如实呈现「胶囊点击后」的无焦点状态（产品经胶囊切模式后焦点在按钮上，同样不落在
+  // 输入框）。摘焦在父组件的 effect 里做（React 父 effect 晚于子 effect——晚于 Palette 的聚焦）。
+  useEffect(() => {
+    const input = document.getElementById('svInput')
+    if (input && document.activeElement === input) input.blur()
+  }, [])
+  return (
+    <Palette
+      open
+      mode={variant}
+      modeData={SV_MODE_DEMO[variant]}
       providers={providers}
       sources={{ projects: constellations, tools: FIXED_TOOLS }}
       onToggle={() => {}}
