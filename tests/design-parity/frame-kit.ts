@@ -94,6 +94,10 @@ export const normalizeDecorations = (page: Page) =>
     // 「按钮显形」（const-star opacity:0）两种机制实测不成立。对照探针在触发前移除两元素，占比
     // 0.160% → 0.035%（残差 = SSOT 舞台圆角楔形 0.023% + 节点「N 条」字位微移 0.013%，皆批 7
     // 既有、亚门槛）。两侧同段移除归一到无（SSOT 侧无匹配 = no-op），不放宽任何门槛。
+    // R1 修订（2026-12-06，议程⑮）落地后：expanded / medium 档按钮已定位到流外（.const-head 的
+    // 流内宽度回到主稿值、DEV-032 的光环位移随之消除），本归一在 expanded / medium 已非必需；
+    // 保留是因为 compact 档按钮常显且 44px（真实像素）而 SSOT 主稿侧没有这两个元素——W4 与主稿
+    // 比，归一仍要。星座头新元素本身的对账由不归一的正向状态 c18-consthead 承担（states.ts）。
     document
       .querySelectorAll('#world .const-star, #world .const-menu-anchor, #world [data-nact=archive]')
       .forEach((el) => el.remove());

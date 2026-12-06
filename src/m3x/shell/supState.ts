@@ -71,6 +71,11 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // c18 两值（任务 8a，批 7 步骤 0 方式：追加，不动既有成员）：只对账用的演示状态——c18-l1
 // （L1 筛选与归档卡）与 c18-node-menu（第一个节点的菜单放出归档项）在产品里的成立条件
 // 随后续施工补进（同其它车道「只在固定装置经 override 生效」的口径）。
+// c18-consthead（R1 修订批，CP5 议程⑮）：星座头正向对账态。产品的成立条件 = 画布上有已
+// 星标的项目（数据在 App 的 starredProjectIds，不在 VM 里，supStateFor 的签名取不到）——
+// 且常显行为本身由 s22-sup.css 的无条件规则 `.const-star[data-starred]{opacity:1}` 承载，
+// 产品路径不依赖 data-sup；本值与 c18-l1 / c18-node-menu 同口径，作为固定装置 override 的
+// 对账把手（批 8a 评审 P3-1 的「星座头新元素无正向 parity 对账」由此钉住）。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -110,6 +115,7 @@ export type SupStateId =
   | 'c28-wizard2'
   | 'c18-l1'
   | 'c18-node-menu'
+  | 'c18-consthead'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

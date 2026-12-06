@@ -14,7 +14,7 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, CostState, FabMenuState, FilesState, GitState, IssueState, LoginState, ModelMenuState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitState, IssueState, LoginState, ModelMenuState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
 import { ImageLightboxSup } from '@/m3x/chat/supplements/MessageMediaSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
@@ -312,7 +312,7 @@ export default function DesignFixturePage() {
         || state === 'c13-md-mermaid' || state === 'c13-md-katex' || state === 'c13-md-table'
         || state === 'c14-file-mention' || state === 'c14-input-history'
         || state === 'c16-scroll-bottom' || state === 'c16-load-all' || state === 'c16-load-all-done' ? state
-      : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' ? state
+      : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' || state === 'c18-consthead' ? state
       : undefined,
   })
   // C21 首账户初始化（第 7 期任务 5，PROP-007）：在 useSupState 之后同序写入 data-sup="c21-setup"，
@@ -366,6 +366,9 @@ export default function DesignFixturePage() {
             没有它导航引擎整体不动作。 */}
         {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
           || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') ? <WorldState /> : null}
+        {/* c18-consthead（R1 修订批）：WorldState 同款世界 + 首个项目已星标（states.tsx 的
+            ConstHeadState）——星座头正向对账的 App 侧载体 */}
+        {state === 'c18-consthead' ? <ConstHeadState /> : null}
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}

@@ -22,6 +22,10 @@ const EXPECTED: Array<[string, string, string | null]> = [
   ['c28-wizard2', SUP01_URL, '#dlgWizard .dlg'],
   ['c18-l1', SUP01_URL, '.sess-filters.sup'],
   ['c18-node-menu', SUP01_URL, null],               // 复用 SSOT 的节点菜单标记，特征 = 打开的 [data-nodemenu]
+  // R1 修订批：星座头正向对账态（level 2，世界可见）。特征 = 首个星座的已星标 const-star——
+  // 默认态 c24-l2 里 .constellation 是 display:none，本态世界在场才算数（可见性判据只看
+  // display/visibility/rect，opacity 不在内——常显的像素归属由 states.ts 的 W1/W2/W3 判）。
+  ['c18-consthead', SUP01_URL, '#world .constellation:first-of-type .const-star[data-starred]'],
   ['c18-search-recent', SUP01_URL, '.sup-sv-recent'],
   ['c18-search-content', SUP01_URL, '.sup-sv-content'],
   ['c18-search-archived', SUP01_URL, '.sup-sv-archived'],

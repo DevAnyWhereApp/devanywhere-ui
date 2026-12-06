@@ -792,4 +792,28 @@ export const STATES: ParityState[] = [
     designUrl: SUP01_URL, designSetup: "openSup('c18-node-menu');", visibleOnly: true,
     interact: "const n=document.querySelector('#world .constellation:first-of-type .node:first-of-type'); n.style.animationDuration='8.7s'; n.style.animationDelay='-2.3s';",
   },
+  {
+    // C18 星座头正向对账（R1 修订批，CP5 议程⑮验收第 4 点 = 批 8a 评审 P3-1 的落地）：修订后的
+    // 星座头整体——已星标常显的 const-star（data-starred，常显规则随修订成为无条件）、流外定位的
+    // const-star / const-menu-anchor（expanded / medium）、贴回主稿位置的 const-halo（expanded /
+    // medium；compact 档 halo display:none、按钮 44px 命中区常显）。设计侧 = sup-01 c18-consthead
+    // （level 2，世界可见，首个星座 dui 已星标）；App 侧 = fixture 的 ConstHeadState（WorldState
+    // 同款组合 + starredProjectIds={'dui'}，states.tsx）。
+    // 注意 l2.world 与 W4 定格帧的归一口径不变（DEV-030：星座头新元素在那些状态里照旧归一到无，
+    // 与主稿比对）；本状态是不归一的正向钉——只归一 sup-01 稿架底版对 CP3 修订（PROP-004/005，
+    // DEV-040 登记）的滞后，与节点微漂（c18-node-menu 同款）。
+    // interact 两侧同段执行；App 侧同为等值写（inline 覆盖与级联同值）= no-op：
+    // ① sup-01 的 const-label 缺主稿 L160 的 min-width/max-width/white-space（inline 补齐），
+    //    项目名是裸文本节点（主稿 L1986 已包 .const-name span，sup-01 底版未回移植）——两侧统一
+    //    包 span 并给主稿 L161 的五条声明（inline，两侧 style 槽同值）；
+    // ② 节点缺 s21 compact 的 min-width:0（PROP-005）——两侧 inline 同值；
+    // ③ 首个节点的微漂 animation 归一到补稿字面量（sup-01 静态烙值 8.7s / -2.3s vs App 种子随机）。
+    // ④ 已星标钮的 `on` 类：组件 starred 分支渲染 'const-star on'（warn 配色走 s22 的 .const-star.on
+    //    规则），sup-01 标记只有 data-starred（配色走状态作用域规则）——两侧统一加 on（App 侧等值 no-op）。
+    // sup-01 本体的回移植归第 9 期补稿回填批（DEV-040），本状态不放宽任何判据。
+    id: 'c18-consthead', sizes: ['expanded', 'medium', 'compact'],
+    root: '#world .constellation:first-of-type',
+    designUrl: SUP01_URL, designSetup: "openSup('c18-consthead');", visibleOnly: true,
+    interact: "document.querySelectorAll('#world .const-label').forEach(function(b){b.style.minWidth='0';b.style.maxWidth='100%';b.style.whiteSpace='nowrap';var t=Array.from(b.childNodes).filter(function(n){return n.nodeType===3&&n.nodeValue.trim()!==''})[0];if(t){var s=document.createElement('span');s.className='const-name';s.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';s.textContent=t.nodeValue.trim();b.replaceChild(s,t);}});document.querySelectorAll('#world .constellation .const-name').forEach(function(s){s.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';});document.querySelectorAll('#world .constellation .node').forEach(function(n){n.style.minWidth='0';});document.querySelectorAll('#world .const-star[data-starred]').forEach(function(b){b.classList.add('on');});var n=document.querySelector('#world .constellation:first-of-type .node:first-of-type'); n.style.animationDuration='8.7s'; n.style.animationDelay='-2.3s';",
+  },
 ];

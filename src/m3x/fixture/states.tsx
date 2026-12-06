@@ -207,6 +207,36 @@ export const WorldState = () => {
   )
 }
 
+// ---------------- C18 星座头正向对账态（c18-consthead，R1 修订批 / CP5 议程⑮） ----------------
+
+// 不动上面的 WorldState（同上注）：本组件与它同款组合（顶栏占流 + 星尘 + 世界，同一段 map、
+// 同一消费顺序），差别只有一处——喂 starredProjectIds={'dui'}（sup-01 c18-consthead 设计侧的
+// 首个星座 data-proj="dui" 带 data-starred，产品侧经 World 的 starred prop 驱动 data-starred /
+// aria-pressed，星座头正向对账 = states.ts 的 c18-consthead 状态，批 8a 评审 P3-1 落地）。
+export const ConstHeadState = () => {
+  const constellations = useMemo(
+    () =>
+      PROJECTS.map((p, i) => {
+        const running = new Set(p.sessions.filter((s) => s.st === 'run').map((s) => s.id))
+        const attention = new Set(p.sessions.filter((s) => s.st === 'attn').map((s) => s.id))
+        return toConstellationVM(demoProject(p), i, {
+          isRunning: (id) => running.has(id),
+          attention,
+          layout: demoLayout,
+          total: PROJECTS.length,
+        })
+      }),
+    [],
+  )
+  return (
+    <>
+      <CanvasTopBar />
+      <Stars />
+      <World constellations={constellations} level={2} starredProjectIds={new Set([PROJECTS[0].id])} />
+    </>
+  )
+}
+
 // ---------------- SSOT L2 压力装置态（l2.stress，§7.5 任务 3.8）：世界 = makeStressWorld(kind) ----------------
 
 // 不动上面的 WorldState：它是对账状态 l2.world 的载体，随机数消费顺序被单测钉死；共享文件只追加。

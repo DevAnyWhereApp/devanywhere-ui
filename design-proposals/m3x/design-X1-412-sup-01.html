@@ -1275,6 +1275,23 @@ input,textarea,select{font-family:inherit;color:inherit}
 .constellation:hover .const-star,.constellation:hover .const-more,.const-star:focus-visible,.const-more:focus-visible{opacity:1}
 #canvas[data-sup="c18-l1"] .const-star[data-starred],#canvas[data-sup="c18-node-menu"] .constellation:first-of-type .const-star{opacity:1}
 #canvas[data-size="compact"] .const-star,#canvas[data-size="compact"] .const-more{opacity:1}
+/* ========== R1 修订（2026-12-06，CP5 议程⑮预裁 = §5.2 批准，以下列设计点为限） ==========
+   ① compact 档命中区 44×44（视觉可仍为 32，此处直接放大盒子到 44，与 compact .const-label
+      44px 高同排；geometry compact 档 tinyTargets 阈值 44 由盒子达成，不开 allowlist）；
+   ② 已星标常显——产品态无条件生效，不再依赖演示状态的作用域规则（上方两条保留，语义已被
+      本条覆盖）；
+   ③ 光环贴回标签：expanded / medium 两枚按钮定位到流外（星座头右缘之外的同一条带，hover
+      显隐与 focus-visible 揭示不变；不可见时 pointer-events 关闭，不在星座内容区拦点击），
+      .const-head 的流内宽度回到只有 const-label（与主稿一致，标签省略阈值不变），
+      .const-halo（主稿 L165，锚头右缘）不再被推开。compact 保持流内（头在文档流中、按钮
+      常显）。验收：expanded / medium 光环相对标签的 x 与主稿差 ≤ 1px；.const-head 宽度与
+      主稿一致；compact tinyTargets 归零；正向对账状态 = c18-consthead（见工具条与本段下方
+      tbNav / SUPS 登记）。DEV-032 随此消除。 */
+.const-star[data-starred]{opacity:1}
+#canvas[data-size="compact"] .const-star,#canvas[data-size="compact"] .const-more{width:44px;height:44px}
+#canvas:not([data-size="compact"]) .const-star{position:absolute;top:-12px;right:-84px;pointer-events:none}
+#canvas:not([data-size="compact"]) .const-menu-anchor{position:absolute;top:-12px;right:-44px;pointer-events:none}
+.constellation:hover .const-star,.constellation:hover .const-menu-anchor{pointer-events:auto}
 #canvas[data-sup="c18-l1"] .const-star[data-starred]{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent);background:var(--warn-cont)}
 #canvas[data-sup="c18-l1"] .const-star[data-starred] .ic{fill:currentColor}
 #canvas[data-sup="c18-l1"] #world{transform:none;opacity:1;filter:none}
@@ -1861,7 +1878,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-consthead">星座头</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -4239,6 +4256,11 @@ input,textarea,select{font-family:inherit;color:inherit}
   <li><b>画了什么</b>：会话节点的菜单在“拖出为气泡”之后多了一项「归档」，放在分隔线之上（它不是破坏性操作，所以不与“删除…”为伍）。</li>
   <li>图标是为这一项新画的（归档箱），设计稿的图标集里没有。</li>
 </ul></div>
+<div data-note="c18-consthead"><h4>C18 · 星座头（R1 修订后）</h4>
+<ul>
+  <li><b>画了什么</b>：修订后的星座头整体——首个星座已星标，星标钮常显；expanded / medium 档两枚按钮定位到星座头右缘之外的流外（星座头的流内宽度回到只有名字，光环「星座」贴回主稿位置）；compact 档按钮在流内、命中区 44×44。</li>
+  <li><b>为什么单独一态</b>：星座头新元素在 l2.world / W4 定格帧里被归一到无（DEV-030 口径），需要一个不归一的正向对账状态把它们本身钉住（批 8a 评审 P3-1）。</li>
+</ul></div>
 <div data-note="c18-search-recent"><h4>C18 · ⌘K：最近对话</h4>
 <ul>
   <li><b>画了什么</b>：搜索条下面多了一排范围切换——画布节点 / 最近对话 / 对话内容 / 已归档。这是“最近对话”：跨项目按更新时间排，每行是 Provider 图标、会话名、项目与时间；点一行就 zoom 到那颗节点。底部「加载更早的对话」。</li>
@@ -4515,7 +4537,7 @@ var SUPS={
   'c10-question':{level:0},'c10-elicitation':{level:0},
   'c21-setup':{level:2},
   'c28-wizard1':{level:2},'c28-wizard2':{level:2},
-  'c18-l1':{level:1},'c18-node-menu':{level:2},'c18-search-recent':{level:2,search:true},'c18-search-content':{level:2,search:true},'c18-search-archived':{level:2,search:true},
+  'c18-l1':{level:1},'c18-node-menu':{level:2},'c18-consthead':{level:2},'c18-search-recent':{level:2,search:true},'c18-search-content':{level:2,search:true},'c18-search-archived':{level:2,search:true},
   'c01-cli':{level:0,pane:'pane-cli'},
   'c29-layout':{level:2},
   /* 第二批补稿（一）：C03 模型库 + C04 命令结果弹窗（批准草案 c03-c06 的 SUPS 表逐字，2026-12-04） */

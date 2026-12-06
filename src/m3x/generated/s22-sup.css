@@ -261,6 +261,23 @@
 .constellation:hover .const-star,.constellation:hover .const-more,.const-star:focus-visible,.const-more:focus-visible{opacity:1}
 #canvas[data-sup="c18-l1"] .const-star[data-starred],#canvas[data-sup="c18-node-menu"] .constellation:first-of-type .const-star{opacity:1}
 #canvas[data-size="compact"] .const-star,#canvas[data-size="compact"] .const-more{opacity:1}
+/* ========== R1 修订（2026-12-06，CP5 议程⑮预裁 = §5.2 批准，以下列设计点为限） ==========
+   ① compact 档命中区 44×44（视觉可仍为 32，此处直接放大盒子到 44，与 compact .const-label
+      44px 高同排；geometry compact 档 tinyTargets 阈值 44 由盒子达成，不开 allowlist）；
+   ② 已星标常显——产品态无条件生效，不再依赖演示状态的作用域规则（上方两条保留，语义已被
+      本条覆盖）；
+   ③ 光环贴回标签：expanded / medium 两枚按钮定位到流外（星座头右缘之外的同一条带，hover
+      显隐与 focus-visible 揭示不变；不可见时 pointer-events 关闭，不在星座内容区拦点击），
+      .const-head 的流内宽度回到只有 const-label（与主稿一致，标签省略阈值不变），
+      .const-halo（主稿 L165，锚头右缘）不再被推开。compact 保持流内（头在文档流中、按钮
+      常显）。验收：expanded / medium 光环相对标签的 x 与主稿差 ≤ 1px；.const-head 宽度与
+      主稿一致；compact tinyTargets 归零；正向对账状态 = c18-consthead（见工具条与本段下方
+      tbNav / SUPS 登记）。DEV-032 随此消除。 */
+.const-star[data-starred]{opacity:1}
+#canvas[data-size="compact"] .const-star,#canvas[data-size="compact"] .const-more{width:44px;height:44px}
+#canvas:not([data-size="compact"]) .const-star{position:absolute;top:-12px;right:-84px;pointer-events:none}
+#canvas:not([data-size="compact"]) .const-menu-anchor{position:absolute;top:-12px;right:-44px;pointer-events:none}
+.constellation:hover .const-star,.constellation:hover .const-menu-anchor{pointer-events:auto}
 #canvas[data-sup="c18-l1"] .const-star[data-starred]{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent);background:var(--warn-cont)}
 #canvas[data-sup="c18-l1"] .const-star[data-starred] .ic{fill:currentColor}
 #canvas[data-sup="c18-l1"] #world{transform:none;opacity:1;filter:none}
