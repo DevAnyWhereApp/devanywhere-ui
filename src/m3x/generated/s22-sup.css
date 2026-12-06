@@ -457,7 +457,11 @@
 #canvas[data-size="medium"] .cmd-aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
 #canvas[data-size="compact"] .dlg.wide.cmd-dlg-auto{height:100%;max-height:100%}
-#canvas[data-size="compact"] .set-head{flex-wrap:wrap}
+/* R1 前置修正（2026-12-06，B0）：本段原为 `#canvas[data-size="compact"] .set-head{flex-wrap:wrap}`
+   ——无作用域，把 C03/C04 对话框头的 compact 换行泄漏进了产品设置对话框（ov.settings 八态的
+   设计侧是主稿，无此规则，parity W2 flex-wrap 失配，28 例红）。按 PROP-007 的状态作用域纪律
+   收紧到 C03/C04 五态；这五态里 data-sup 在场，像素逐位不变。 */
+#canvas[data-sup="c03-modellib"] .set-head,#canvas[data-sup="c03-modellib-custom-only"] .set-head,#canvas[data-sup="c04-help"] .set-head,#canvas[data-sup="c04-status"] .set-head,#canvas[data-sup="c04-models"] .set-head{flex-wrap:wrap}
 #canvas[data-size="compact"] #dlgModelLib .dlg-head-text{flex:1 1 calc(100% - 108px)}
 #canvas[data-size="compact"] #dlgModelLib #mlBackBtn{order:4}
 #canvas[data-size="compact"] .ml-provs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}

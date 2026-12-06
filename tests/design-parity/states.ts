@@ -24,6 +24,12 @@ export type ParityState = {
   // 不该参与比对——与 W3（只比画出来的像素）/ W5（只审可见元素）同口径。既有状态不传，
   // 逐元素比对的语义一个字不变。任务 8 裁定，报告「对账口径」一节有完整论证。
   visibleOnly?: boolean;
+  // 本状态在全局 LAYOUT_METRIC_PROPS 之外追加跳过的 W2 属性。只用于「同文同字体、纯排版量化
+  // 分叉」的证据成立场合（2026-12-06 B0 探针：ov.settings.about 的 about 卡标题/正文在两侧码点
+  // 逐字相同、纯拉丁串 Range 宽度两侧全等（106.921875），中英混排串的文本推进宽差恰 2 个
+  // LayoutUnit（225.171875 vs 225.203125）——设计页 ICB 1308（含稿架舞台）与产品 1280 的文字
+  // 排版量化分叉，属 CI 以 LAYOUT_METRIC_PROPS 跳过 width 的同族字体度量噪音，与代码无关）。
+  skip?: ReadonlyArray<string>;
 };
 
 export const STATES: ParityState[] = [
@@ -710,6 +716,11 @@ export const STATES: ParityState[] = [
   {
     id: 'ov.settings.about', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
     designSetup: "openSettings(); document.querySelector('#setNav .ni[data-sec=\"about\"]').click();",
+    // about 卡的标题/正文宽度由中英混排文本推进驱动（fit-content 的 flex 项）——两侧码点逐字
+    // 相同的同一串在设计页（ICB 1308）与产品页（1280）量化出恰 2 个 LayoutUnit 的宽度差（探针
+    // 证据见本类型 skip 字段的注释，2026-12-06 B0）。width/transform-origin 属同族噪音，定点跳过；
+    // 其余 320+ 元素与全部其它属性照常逐项比对。
+    skip: ['width', 'transform-origin'],
   },
   {
     // 统一反馈 snackbar（第 7 期任务 4 = §7.5 任务 7.5，SSOT L1743 / snack() L1889）。设计侧

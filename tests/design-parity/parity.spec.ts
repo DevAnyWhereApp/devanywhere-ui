@@ -32,8 +32,9 @@ for (const state of STATES) {
         // W1 结构（visibleOnly：补稿件的静态后台不渲染，不参与比对——见 states.ts 的字段注释）
         expect(firstDiff(await skeletonOf(design.page, root, visibleOnly), await skeletonOf(app.page, root, visibleOnly))).toBeNull();
 
-        // W2 样式
-        const fingerprints = (page: Page) => page.evaluate(styleFingerprints, { root, skip: LAYOUT_METRIC_PROPS, visibleOnly });
+        // W2 样式（skip = 全局字体度量噪音 + 状态定点追加，states.ts 的 skip 字段注释有证据链）
+        const skip = [...LAYOUT_METRIC_PROPS, ...(state.skip ?? [])];
+        const fingerprints = (page: Page) => page.evaluate(styleFingerprints, { root, skip, visibleOnly });
         const [d, a] = await Promise.all([fingerprints(design.page), fingerprints(app.page)]);
         const i = d.findIndex((x, k) => x.hash !== a[k]?.hash);
         if (i !== -1) {

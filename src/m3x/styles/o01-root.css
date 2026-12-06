@@ -5,3 +5,8 @@ body{font-family:var(--font-ui);background:var(--bg);color:var(--on-surface);dis
 
 /* L118：去掉 --cw 宽度上限、--frame-r 圆角、投影、宽度过渡；产品根占满视口 */
 #canvas{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--surface);color:var(--on-surface)}
+
+/* L115：设置主题卡的圆点复用稿架工具条的 .tb-dot 类（DEV-021，台账「已批准」表）。逐字抄 SSOT
+   L115 原文——该类被提取器的稿架过滤（^\.tb-）从产品切片剔除（§1.4 H 表），产品 DOM 复用它时
+   由本替身通道补回（DEV-001～003 同通道）。SSOT 回写批给设置区补非稿架前缀规则后本条可删。 */
+.tb-dot{width:10px;height:10px;border-radius:4px;background:#a7e79c;flex:none;transition:background-color var(--ef-slow-d) var(--ef-slow)}
