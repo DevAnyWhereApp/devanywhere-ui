@@ -2,6 +2,10 @@
 // tests/design-parity/entry.spec.ts —— 新入口的冒烟测试：m3x.html 渲染产品根、令牌与 sprite 来自 SSOT、旧入口不受影响
 import { test, expect, type Page } from '@playwright/test';
 
+// CP5 议程②【12-06 预裁】：本文件两例的 page.goto 在新起的 Vite 进程上耗时 25.5s（首次转换
+// 整个模块图；globalSetup 预热后通常远小于此）——显式超时只放宽墙钟，断言一字不动。
+test.setTimeout(90_000);
+
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error}`));

@@ -57,6 +57,10 @@ for (const kind of STRESS_KINDS) {
 // SSOT 基线从 init script 注入起量（含 300KB HTML 解析）。两侧量纲不完全同构——方向上 SSOT 基线
 // 偏大 → 门槛偏松，在慢机器上对 App 是保守方向，可接受；两轮实测（232 与 362）均落在 300ms 兜底内。
 test('压力装置态 sessions200 @ expanded：首帧中位数 ≤ max(300ms, 3×SSOT 原生首帧)（CP3 相对口径）', async ({ browser }) => {
+  // CP5 议程②【12-06 预裁】：本例含 3 轮 SSOT 基线 + 3 轮 App 采样，单跑实测 20.5–34.8s，
+  // 贴 30s 默认预算（2 worker 全量下曾 30.0s 超时；命令行放宽到 120s 后冷热全过）——判据本身
+  // 过，是墙钟不够。只放宽墙钟，断言一字不动。
+  test.setTimeout(120_000);
   const ssotBase: number[] = [];
   const samples: number[] = [];
   for (let i = 0; i < 3; i++) {

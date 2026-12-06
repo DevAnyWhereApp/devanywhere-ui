@@ -6,7 +6,13 @@ const BASE = `http://127.0.0.1:${VITE_PORT}`;
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
+  // CP5 议程②【12-06 预裁】：4 物理核上 4 worker ≈25s/例、2 worker ≈11s/例（吞吐反而不低），
+  // 默认 2；重用例的超时单独给（entry.spec / geometry 的 sessions200），不抬 30s 默认预算。
+  workers: 2,
   retries: 0,
+  // 预热（同上议程②）：webServer 就绪后先真实加载一次固定装置入口页，Vite 首次转换整张
+  // 模块图的约 25s 由 globalSetup 承担，最先起跑的用例不再贴 30s 默认预算。
+  globalSetup: './tests/design-parity/global-setup.ts',
   reporter: [['list']],
   use: {
     baseURL: BASE,

@@ -294,7 +294,12 @@ for (const seq of SEQUENCES) {
       const ratio = await pixelDiffRatio(designShot, appShot);
       const measured = `${(ratio * 100).toFixed(3)}%`;
       const gate = gateFor(seq.id, t);
-      console.log(`[w4-ratio] ${seq.id} @ ${t}ms -> ${measured} (gate ${(gate * 100).toFixed(1)}%)`);
+      // CP5 议程②【12-06 预裁】(d)：逐帧数字改附件（批 6 评审 P3-3）——console.log 在并行 runner
+      // 里互相穿插且丢上下文；附件按用例归属，报告里可查。
+      await test.info().attach('w4-ratio', {
+        body: Buffer.from(`${seq.id} @ ${t}ms -> ${measured} (gate ${(gate * 100).toFixed(1)}%)`),
+        contentType: 'text/plain',
+      });
       test.info().annotations.push({ type: 'w4-frame', description: `${seq.id} @ ${t}ms diff ${measured}` });
       if (ratio > gate) {
         await test.info().attach('design', { body: designShot, contentType: 'image/png' });

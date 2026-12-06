@@ -244,10 +244,12 @@ test('产品模式空起步 → #tmEmptyNew；重开环 rAF 文案/offset 公式
   expect(document.getElementById('reopenBar')!.classList.contains('show'), '关闭后重开条 show').toBeTruthy()
   const t0 = performance.now()
   // 1s 处：left=0.875 → offset=69.1*(1-0.875)=8.6375；文案 ceil(0.875*8)=7s。
-  // effect 的 t0 取在关闭提交时刻，与这里的基准差微秒级——公式用容差断言（0.01px）。
+  // effect 的 t0 取在关闭提交时刻，与这里的基准差微秒级——公式用容差断言。容差 1px（CP5 议程④
+  // 【12-06 预裁】：环周长约 69px / 8s，1px ≈ 116ms 的调度余量；0.01px 把「effect 的 t0 与断言
+  // 基准只差微秒级」这个环境假设写进了测试，负载窗口一翻滚就红。单跑 18/18 说明公式没问题）。
   flushFrame(t0 + 1000)
   const offset = parseFloat(document.getElementById('rgFg')!.style.strokeDashoffset)
-  expect(Math.abs(offset - 69.1 * (1 - 0.875)) < 0.01, `offset=${offset} 应≈8.6375（C*(1-left)）`).toBeTruthy()
+  expect(Math.abs(offset - 69.1 * (1 - 0.875)) < 1, `offset=${offset} 应≈8.6375（C*(1-left)，±1px）`).toBeTruthy()
   expect(document.getElementById('reopenTxt')!.textContent).toBe('重新打开 zsh（7s）')
 })
 
