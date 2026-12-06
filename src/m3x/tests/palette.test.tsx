@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import demo from '@/m3x/generated/demo-data.json'
+import { PaletteSearchState } from '@/m3x/fixture/states'
 import { Palette, buildPaletteItems, makePaletteProviders, type PaletteItem, type PaletteProviders, type PaletteSources } from '@/m3x/overlays/Palette'
 import { toConstellationVM, FIXED_TOOLS, type ConstellationVM, type NodeVM } from '@/m3x/viewmodels'
 import type { LLMProvider } from '@/shared/types'
@@ -177,7 +178,17 @@ const OPS_ITEMS = [
   svItem(5, 'i-bubble', 'Bubble 演示', 'Bubbles 多任务'),
 ].join('')
 
-test('Palette DOM 逐字符对照 SSOT：#searchview.open、.sv-bar（搜索图标 + #svInput + .kbd Esc）、#svBody 分区与条目、data-pi 为含分区标题的扁平下标', () => {
+// C18 任务 8b（sup-01 L3546-3550 逐字）：.sv-modes 四胶囊。aria-selected 随受控 mode（缺省
+// nodes → 首枚 true）；胶囊不带 on 类——点亮样式来自 #canvas[data-sup] 的切片规则。
+const SV_MODES =
+  '<div class="sv-modes" role="tablist" aria-label="搜索范围">'
+  + '<button class="ppill" role="tab" data-svmode="nodes" aria-selected="true">画布节点</button>'
+  + '<button class="ppill" role="tab" data-svmode="recent" aria-selected="false">最近对话</button>'
+  + '<button class="ppill" role="tab" data-svmode="content" aria-selected="false">对话内容</button>'
+  + '<button class="ppill" role="tab" data-svmode="archived" aria-selected="false">已归档</button>'
+  + '</div>'
+
+test('Palette DOM 逐字符对照 SSOT：#searchview.open、.sv-bar（搜索图标 + #svInput + .kbd Esc）、.sv-modes 四胶囊（sup-01 L3546-3550）、#svBody 分区与条目、data-pi 为含分区标题的扁平下标', () => {
   const html = renderToStaticMarkup(
     <Palette open providers={withDemoGitFilesCommits(providersOf(makeDeps()))} sources={SOURCES} onToggle={() => {}} />,
   )
@@ -195,6 +206,7 @@ test('Palette DOM 逐字符对照 SSOT：#searchview.open、.sv-bar（搜索图�
     + '<div class="sv-bar"><svg class="ic s20" style="color:var(--on-surface-var)"><use href="#i-search"></use></svg>'
     + '<input id="svInput" placeholder="空间搜索：输入过滤节点名，回车 zoom 直达…" aria-label="空间搜索" value=""/>'
     + '<span class="kbd">Esc</span></div>'
+    + SV_MODES
     + '<div class="sv-body" id="svBody">' + body + '</div></div>',
   )
 })
@@ -311,6 +323,176 @@ test('open 翻转：开时清空输入（过滤随之复位）并聚焦 #svInput
   h.rerender(<Palette open providers={providersOf(deps)} sources={SOURCES} onToggle={onToggle} />)
   expect(inputEl().value).toBe('')
   expect([...document.querySelectorAll('#svBody .sv-item')].every((el) => (el as HTMLElement).style.display === 'flex'), '重开跑空过滤').toBe(true)
+})
+
+// ---------------- C18 任务 8b：.sv-modes 四模式（sup-01 L3546-3574） ----------------
+
+// sup-01 同值演示数据（fixture/states.tsx 的 SV_MODE_DEMO 同源；测试本地最小副本）。
+const MODE_DEMO = {
+  recent: {
+    items: [
+      { sessionId: 'r1', icon: 'i-claude', label: '修复 Chat 流式 Markdown 抖动', sub: 'devanywhere-ui · 2 分钟前', go: () => {} },
+      { sessionId: 'r2', icon: 'i-zcode', label: '重构 Quick Settings 抽屉', sub: 'devanywhere-ui · 1 小时前', go: () => {} },
+    ],
+    hasMore: true,
+  },
+  archived: {
+    sessions: [
+      { id: 'a1', icon: 'i-claude', label: '调研：流式渲染的帧预算', sub: 'devanywhere-ui', onRestore: () => {} },
+    ],
+    projects: [
+      { id: 'p1', icon: 'i-folder', label: 'DemoDocs 文档', sub: '2 个会话', onRestore: () => {} },
+    ],
+  },
+}
+
+test('模式胶囊：四枚 data-svmode（sup-01 逐字）、aria-selected 随受控 mode、点击回抛 onModeChange', () => {
+  const onModeChange = vi.fn()
+  render(<Palette open mode="recent" onModeChange={onModeChange} providers={providersOf(makeDeps())} sources={SOURCES} onToggle={() => {}} />)
+  const pills = [...document.querySelectorAll<HTMLElement>('.sv-modes [data-svmode]')]
+  expect(pills.map((p) => p.getAttribute('data-svmode'))).toStrictEqual(['nodes', 'recent', 'content', 'archived'])
+  expect(pills.map((p) => p.getAttribute('aria-selected'))).toStrictEqual(['false', 'true', 'false', 'false'])
+  expect(pills.map((p) => p.textContent)).toStrictEqual(['画布节点', '最近对话', '对话内容', '已归档'])
+  fireEvent.click(pills[2])
+  expect(onModeChange.mock.calls).toStrictEqual([['content']])
+})
+
+test('已归档模式：.sup-sv-archived 两组（已归档的会话 / 已归档的项目）+ 行内「恢复」派发（面板不关）；画布节点条目不带内联 display（切片规则隐藏，两侧同机制）', () => {
+  const onToggle = vi.fn()
+  const restoreS = vi.fn()
+  const restoreP = vi.fn()
+  render(
+    <Palette
+      open mode="archived" onModeChange={() => {}}
+      modeData={{ archived: { sessions: [{ ...MODE_DEMO.archived.sessions[0], onRestore: restoreS }], projects: [{ ...MODE_DEMO.archived.projects[0], onRestore: restoreP }] } }}
+      providers={providersOf(makeDeps())} sources={SOURCES} onToggle={onToggle}
+    />,
+  )
+  const block = document.querySelector('.sup-sv-archived')
+  if (!block) throw new Error('.sup-sv-archived 未渲染')
+  const secs = [...block.querySelectorAll('.sv-sec')].map((s) => s.textContent)
+  expect(secs).toStrictEqual(['已归档的会话', '已归档的项目'])
+  const items = [...block.querySelectorAll('.sv-item')]
+  expect(items.map((i) => i.querySelector('use')?.getAttribute('href'))).toStrictEqual(['#i-claude', '#i-folder'])
+  expect(items.map((i) => i.textContent)).toStrictEqual(['调研：流式渲染的帧预算恢复devanywhere-ui', 'DemoDocs 文档恢复2 个会话'])
+  fireEvent.click(items[0].querySelector('.sv-act .btn')!)
+  expect(restoreS.mock.calls.length, '会话行的「恢复」派发 onRestore（id 由闭包携带，回调不接事件参）').toBe(1)
+  fireEvent.click(items[1].querySelector('.sv-act .btn')!)
+  expect(restoreP.mock.calls.length, '项目行的「恢复」派发 onRestore').toBe(1)
+  expect(onToggle.mock.calls.length, '恢复不关面板（行消失即反馈）').toBe(0)
+  // 画布节点条目仍在 DOM（对账同构），但无内联 display——隐藏交给 data-sup 的切片规则
+  const nodeItem = document.querySelector('#svBody > .sv-item') as HTMLElement | null
+  expect(nodeItem).not.toBeNull()
+  expect(nodeItem!.getAttribute('style')).toBeNull()
+})
+
+test('最近对话模式：.sup-sv-recent 行（icon/label/sub）+ 「加载更早的对话」随 hasMore、点击派发 onLoadEarlier；行点击先关面板再 go', () => {
+  const onToggle = vi.fn()
+  const go = vi.fn()
+  const loadEarlier = vi.fn()
+  const h = render(
+    <Palette
+      open mode="recent" onModeChange={() => {}}
+      modeData={{ recent: { items: [{ ...MODE_DEMO.recent.items[0], go }], hasMore: true, onLoadEarlier: loadEarlier } }}
+      providers={providersOf(makeDeps())} sources={SOURCES} onToggle={onToggle}
+    />,
+  )
+  const block = document.querySelector('.sup-sv-recent')
+  if (!block) throw new Error('.sup-sv-recent 未渲染')
+  expect(block.querySelector('.sv-sec')?.textContent).toBe('最近对话 · 跨项目')
+  const rows = [...block.querySelectorAll(':scope > .sv-item')]
+  expect(rows).toHaveLength(2)
+  expect(rows[0].querySelector('.sub')?.textContent).toBe('devanywhere-ui · 2 分钟前')
+  expect(rows[1].textContent).toBe('加载更早的对话')
+  fireEvent.click(rows[1])
+  expect(loadEarlier.mock.calls.length).toBe(1)
+  fireEvent.click(rows[0])
+  expect(onToggle.mock.calls, '行点击先关面板（paletteGo 同款纪律）').toStrictEqual([[false]])
+  expect(go.mock.calls.length).toBe(1)
+  // hasMore=false：分页行不渲染
+  h.rerender(
+    <Palette
+      open mode="recent" onModeChange={() => {}}
+      modeData={{ recent: { items: MODE_DEMO.recent.items, hasMore: false } }}
+      providers={providersOf(makeDeps())} sources={SOURCES} onToggle={onToggle}
+    />,
+  )
+  expect([...document.querySelectorAll('.sup-sv-recent > .sv-item')]).toHaveLength(2)
+})
+
+test('对话内容模式：.sv-sum 汇总（找到 N 条匹配 · 扫描了 M 个项目 + 耗时 chip）+ 会话分组 .sv-hit（.sv-hl 高亮段 + sub）；点击先关面板再 go；无数据不渲染（BLOCKED 期不显示假数据）', () => {
+  const onToggle = vi.fn()
+  const go = vi.fn()
+  const h = render(
+    <Palette
+      open mode="content" onModeChange={() => {}}
+      modeData={{
+        content: {
+          matched: 7, scanned: 3, elapsed: '0.4 秒',
+          groups: [{
+            sec: '修复 Chat 流式 Markdown 抖动 · devanywhere-ui',
+            hits: [{
+              parts: [{ text: '…composer 里' }, { text: '流式渲染', hl: true }, { text: ' Markdown 时整块高度抖动…' }],
+              sub: '第 1 条 · 你', go,
+            }],
+          }],
+        },
+      }}
+      providers={providersOf(makeDeps())} sources={SOURCES} onToggle={onToggle}
+    />,
+  )
+  const block = document.querySelector('.sup-sv-content')
+  if (!block) throw new Error('.sup-sv-content 未渲染')
+  expect(block.querySelector('.sv-sum span')?.textContent).toBe('找到 7 条匹配 · 扫描了 3 个项目')
+  // 汇总行必须是单文本节点（模板字面量）：JSX 插值会把数字拆成多个 text node，Blink 按 run
+  // 排版、在 run 边界取整，宽度与设计侧（单文本节点）差 1/64px——parity W2 的 width 会翻
+  // （批 8b 门禁实测：170.171875 vs 170.1875，两侧 canvas measureText 同值 170.16796875）。
+  const sumSpan = block.querySelector('.sv-sum > span')!
+  expect(sumSpan.childNodes.length, '汇总行拆成多个 text node → 排版分 run 取整，宽度与设计侧分叉').toBe(1)
+  expect(sumSpan.childNodes[0].nodeType).toBe(3)
+  expect(block.querySelector('.sv-sum .statuschip')?.textContent).toBe('0.4 秒')
+  const hit = block.querySelector('.sv-hit')!
+  expect(hit.querySelector('.sh-t .sv-hl')?.textContent).toBe('流式渲染')
+  expect(hit.querySelector('.sub')?.textContent).toBe('第 1 条 · 你')
+  fireEvent.click(hit)
+  expect(onToggle.mock.calls).toStrictEqual([[false]])
+  expect(go.mock.calls.length).toBe(1)
+  // 无 content 数据（产品 BLOCKED 期）：整块不渲染——模式胶囊仍可切（回抛回调）
+  h.rerender(
+    <Palette open mode="content" onModeChange={() => {}} providers={providersOf(makeDeps())} sources={SOURCES} onToggle={onToggle} />,
+  )
+  expect(document.querySelector('.sup-sv-content')).toBeNull()
+})
+
+test('非画布节点模式：Enter 不派发条目（SSOT 的 Enter 直达语义定义在 PAL 条目上）；切回 nodes 恢复内联 display 过滤', () => {
+  const onToggle = vi.fn()
+  const h = render(
+    <Palette open mode="recent" onModeChange={() => {}} modeData={{ recent: { items: [], hasMore: false } }}
+      providers={providersOf(makeDeps())} sources={SOURCES} onToggle={onToggle} />,
+  )
+  const input = document.getElementById('svInput') as HTMLInputElement
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(onToggle.mock.calls.length, '模式态 Enter 不动作').toBe(0)
+
+  h.rerender(
+    <Palette open mode="nodes" onModeChange={() => {}} providers={providersOf(makeDeps())} sources={SOURCES} onToggle={onToggle} />,
+  )
+  const items = () => [...document.querySelectorAll('#svBody > .sv-item')] as HTMLButtonElement[]
+  expect(items().every((el) => el.style.display === 'flex'), '画布节点模式恢复空过滤的内联样式').toBe(true)
+})
+
+// 门禁回归锚（批 8b parity 36 例 W2 失败的根因修复）：c18-search-* 固定装置挂载后输入框不带焦点。
+// Palette 的「open 翻转聚焦」是 SSOT L2845 togglePalette 的语义（ov.palette 两侧都聚焦，必须保留）；
+// c18-search-* 的设计侧 openSup 不聚焦——sup-01 L74 的全局 :focus-visible 规则（outline +
+// outline-offset + border-radius:6px）只会在带焦点的输入框上生效，固定装置必须如实呈现
+// 「胶囊点击后」的无焦点状态，两侧才同构。
+test('PaletteSearchState：挂载后 #svInput 无焦点（openSup 不聚焦的设计侧同构）', () => {
+  render(<PaletteSearchState variant="archived" />)
+  const input = document.getElementById('svInput') as HTMLInputElement
+  expect(
+    document.activeElement === input,
+    '输入框带焦点 → :focus-visible 的 border-radius/outline-offset 增益，openSup 的设计侧没有',
+  ).toBe(false)
 })
 
 // ---------------- 清理 ----------------

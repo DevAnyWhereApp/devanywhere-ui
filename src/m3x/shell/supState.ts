@@ -76,6 +76,12 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 且常显行为本身由 s22-sup.css 的无条件规则 `.const-star[data-starred]{opacity:1}` 承载，
 // 产品路径不依赖 data-sup；本值与 c18-l1 / c18-node-menu 同口径，作为固定装置 override 的
 // 对账把手（批 8a 评审 P3-1 的「星座头新元素无正向 parity 对账」由此钉住）。
+//
+// c18-search-recent / c18-search-content / c18-search-archived（任务 8b，批 8b 派单简报第 2 条）：
+// ⌘K 四模式的三个模式态。产品的成立条件 =「⌘K 面板开且处于对应模式」（派单简报：经 Palette
+// 开态——按 c28/c18 族先例走 override 通道；c28 两值的单写者纪律同款，App 把 paletteOpen+mode
+// 折成 override 传入，本文件的 supStateFor 不需要知道 ⌘K 的存在）。固定装置按 URL 声明的状态名
+// override（DesignFixturePage，c18-l1 同款）。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -116,18 +122,25 @@ export type SupStateId =
   | 'c18-l1'
   | 'c18-node-menu'
   | 'c18-consthead'
+  | 'c18-search-recent'
+  | 'c18-search-content'
+  | 'c18-search-archived'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
   route: M3xRoute,
   pane: string,
+  /** 本项目的归档会话数（任务 8b 预裁口径：空态卡只在活动与归档都为 0 时出现——仅有归档的项目
+   *  走常态列表，c24-l1 不成立、s22-sup 的「c24-l1 隐筛选条」规则也就不放行）。缺省恒 0，既有
+   *  调用点（固定装置 / 单测）行为不变；App 传归档列表按项目计数。 */
+  archivedSessionsCount: (projectId: string) => number = () => 0,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
   }
   if (route.name === 'project') {
     const proj = projects.find((p) => p.id === route.projectId)
-    return proj && proj.sessions.length === 0 ? 'c24-l1' : null
+    return proj && proj.sessions.length === 0 && archivedSessionsCount(proj.id) === 0 ? 'c24-l1' : null
   }
   if (route.name === 'session') {
     const hit = findNodeVM(projects as ConstellationVM[], route.sessionId)
@@ -142,17 +155,19 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override }: {
+export const useSupState = ({ projects, route, pane, override, archivedSessionsCount }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
   override?: SupStateId
+  /** supStateFor 的第四参透传（任务 8b：仅有归档的项目不出 c24-l1——见 supStateFor 注）。 */
+  archivedSessionsCount?: (projectId: string) => number
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane)
+    const id = override ?? supStateFor(projects, route, pane, archivedSessionsCount)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override])
+  }, [projects, route, pane, override, archivedSessionsCount])
 }

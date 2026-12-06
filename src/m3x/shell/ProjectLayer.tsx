@@ -154,9 +154,11 @@ export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSess
             </span>
           </div>
         ))}
-        {/* C24 空态（sup-01 L1488-1496）：0 会话时 #l1Sess 的末位。显示与否由
-            #canvas[data-sup="c24-l1"] 的切片规则决定（supState.ts）；0 会话时它就是全部内容。 */}
-        {project.sessions.length === 0 && <EmptySessions onNewSession={onNewSession} />}
+        {/* C24 空态（sup-01 L1488-1496）：#l1Sess 的末位。显示与否由
+            #canvas[data-sup="c24-l1"] 的切片规则决定（supState.ts）；0 会话时它就是全部内容。
+            任务 8b 预裁口径：空态卡只在活动与归档都为 0 时出现——仅有归档的项目走常态列表
+            （筛选条 + 归档卡，按 c18-l1 的画法；c24-l1 的成立条件带归档计数，见 supStateFor）。 */}
+        {project.sessions.length === 0 && archived.length === 0 && <EmptySessions onNewSession={onNewSession} />}
       </div>
       <div>
         <div className="l1-col-t">工具节点 · 本项目</div>

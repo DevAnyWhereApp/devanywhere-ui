@@ -10,11 +10,11 @@ import { L1TrailTop } from '@/m3x/shell/ZoomTrail'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
 import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/useM3xNav'
-import { useSupState } from '@/m3x/shell/supState'
+import { useSupState, type SupStateId } from '@/m3x/shell/supState'
 import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitState, IssueState, LoginState, ModelMenuState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitState, IssueState, LoginState, ModelMenuState, PaletteSearchState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
 import { ImageLightboxSup } from '@/m3x/chat/supplements/MessageMediaSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
@@ -313,6 +313,7 @@ export default function DesignFixturePage() {
         || state === 'c14-file-mention' || state === 'c14-input-history'
         || state === 'c16-scroll-bottom' || state === 'c16-load-all' || state === 'c16-load-all-done' ? state
       : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' || state === 'c18-consthead' ? state
+      : state.startsWith('c18-search-') ? state as SupStateId
       : undefined,
   })
   // C21 首账户初始化（第 7 期任务 5，PROP-007）：在 useSupState 之后同序写入 data-sup="c21-setup"，
@@ -550,6 +551,12 @@ export default function DesignFixturePage() {
       {/* ⌘K 空间搜索（第 7 期任务 7）：#searchview 与 SSOT 同位（dock 之后、对话框层之前）；
           PaletteState 以 open 挂载 = designSetup togglePalette(true) 之后的稳定态。 */}
       {state === 'ov.palette' && <PaletteState />}
+      {/* C18 任务 8b 的三个 ⌘K 模式态（c18-search-*）：open + 对应模式的 PaletteState（sup-01
+          L3546-3574 同值演示数据）；data-sup 走上面的 override，切片规则放出行块、隐画布节点
+          列表并点亮当前模式胶囊（两侧同机制）。SUPS 表 level 2（世界缺省挂载不进隔离根）。 */}
+      {(state === 'c18-search-recent' || state === 'c18-search-content' || state === 'c18-search-archived') && (
+        <PaletteSearchState variant={state === 'c18-search-recent' ? 'recent' : state === 'c18-search-content' ? 'content' : 'archived'} />
+      )}
       {state === 'ov.confirm' && <ConfirmState />}
       {/* C30 会话重命名对话框（补稿件 sup-02，CP4 裁定③后半句）：与 ov.confirm 同款在壳外直出。 */}
       {state === 'c30-rename' && <RenameState />}

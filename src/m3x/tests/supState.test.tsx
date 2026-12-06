@@ -54,6 +54,30 @@ test('c24-l1 不成立：项目层但有会话', () => {
   expect(supStateFor([DUI], routeOf({ name: 'project', projectId: 'dui' }), 'chat')).toBeNull()
 })
 
+test('c24-l1 不成立（任务 8b 预裁口径）：0 活动会话但有归档——空态卡只在活动与归档都为 0 时出现', () => {
+  const empty = { ...DUI, sessions: [] }
+  const archivedCount = (projectId: string) => (projectId === 'dui' ? 2 : 0)
+  expect(supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat', archivedCount)).toBeNull()
+  // 归档计数按项目取：别的项目不受影响（0 活动且 0 归档 → c24-l1 照常成立）
+  expect(supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat')).toBe('c24-l1')
+})
+
+test('c18-search-*（任务 8b）：产品成立条件 = ⌘K 面板开且处于对应模式，经 useSupState 的 override 通道（c28 族先例）', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ override }: { override?: SupStateId }) => {
+    useSupState({ projects: [DUI], route: routeOf({ name: 'canvas' }), pane: 'chat', override })
+    return null
+  }
+  // 面板开且处于模式：override 如实写（App 把 paletteOpen+mode 折成 override 传入）
+  render(<Probe override="c18-search-archived" />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c18-search-archived')
+  // 关闭 / 画布节点模式：override 缺省 → 如实回计算态（画布层有项目 → 摘掉）
+  cleanup()
+  document.body.innerHTML = '<div id="canvas" data-sup="c18-search-archived"></div>'
+  render(<Probe />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '模式不成立时如实回计算态').toBeNull()
+})
+
 test('c24-chat：会话路由指向不存在的会话', () => {
   expect(supStateFor([DUI], routeOf({ name: 'session', sessionId: 'nope' }), 'chat')).toBe('c24-chat')
 })

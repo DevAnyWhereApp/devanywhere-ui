@@ -762,8 +762,13 @@ export const STATES: ParityState[] = [
     // togglePalette(true)（开时清空输入 + 跑一次空过滤 + 聚焦 #svInput，L2841–2846——所以对账态
     // 每个条目都带 style="display:flex"）；App 侧固定装置由 PaletteState 以 open 挂载（open 状态在
     // App/固定装置的持有方，同一行为），providers 喂 SSOT 同值演示数据（含 Git / 文件 / 提交）。
+    // DEV-033（C18 任务 8b）：App 侧的搜索条下多 .sv-modes 模式行（sup-01 补稿，SSOT 主稿没画）
+    // ——interact 在两侧把它归一到无（SSOT 侧无匹配为 no-op），四模式本体由 c18-search-* 三态
+    // 正向对账（l2.world 的 DEV-030/031 同款做法，不改 SSOT、不改补稿件）。
     id: 'ov.palette', sizes: ['expanded', 'medium', 'compact'], root: '#searchview',
     designSetup: 'togglePalette(true);',
+    interact: "document.querySelectorAll('#searchview .sv-modes').forEach(function(el){el.remove();});",
+    exempt: ['DEV-033'],
   },
   // ---------------- C18 会话管理前半（任务 8a；事实源 = design-X1-412-sup-01 的 c18 段，CP2 批准） ----------------
   // visibleOnly 与 c24/c21/c28 同口径：补稿件的静态演示后台不参与比对。data-sup 由固定装置经
@@ -815,5 +820,26 @@ export const STATES: ParityState[] = [
     root: '#world .constellation:first-of-type',
     designUrl: SUP01_URL, designSetup: "openSup('c18-consthead');", visibleOnly: true,
     interact: "document.querySelectorAll('#world .const-label').forEach(function(b){b.style.minWidth='0';b.style.maxWidth='100%';b.style.whiteSpace='nowrap';var t=Array.from(b.childNodes).filter(function(n){return n.nodeType===3&&n.nodeValue.trim()!==''})[0];if(t){var s=document.createElement('span');s.className='const-name';s.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';s.textContent=t.nodeValue.trim();b.replaceChild(s,t);}});document.querySelectorAll('#world .constellation .const-name').forEach(function(s){s.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';});document.querySelectorAll('#world .constellation .node').forEach(function(n){n.style.minWidth='0';});document.querySelectorAll('#world .const-star[data-starred]').forEach(function(b){b.classList.add('on');});var n=document.querySelector('#world .constellation:first-of-type .node:first-of-type'); n.style.animationDuration='8.7s'; n.style.animationDelay='-2.3s';",
+  },
+  // ---------------- C18 ⌘K 四模式（任务 8b；事实源 = sup-01 的 c18-search-* 三段，CP2 批准） ----------------
+  // 与 ov.palette 同一覆盖层（root '#searchview'，隔离后以自身绘制的像素比对）。designSetup =
+  // openSup('c18-search-*')（SUPS 表 level 2 + search:true——#searchview.open + data-sup + data-level=2，
+  // 切片规则放出行块、隐画布节点列表 #svBody>.sv-sec/.sv-item、点亮当前模式胶囊）；App 侧固定装置
+  // = PaletteSearchState（open + 对应 mode，states.tsx 喂 sup-01 同值演示数据），data-sup 由
+  // DesignFixturePage 的 useSupState override 按 URL 状态名如实写（c18-l1 同款）——两侧同机制，
+  // CSS 一字不改。visibleOnly：设计侧 #svBody 里被 L181 隐藏的画布节点列表与另两个隐藏 .sup 块、
+  // 隐藏条目的内联样式差异不参与比对（任务 8 既有口径）；产品侧的画布节点条目在模式态不写内联
+  // display（见 Palette.tsx 文件头），两侧隐藏条目同构。
+  {
+    id: 'c18-search-recent', sizes: ['expanded', 'medium', 'compact'], root: '#searchview',
+    designUrl: SUP01_URL, designSetup: "openSup('c18-search-recent');", visibleOnly: true,
+  },
+  {
+    id: 'c18-search-content', sizes: ['expanded', 'medium', 'compact'], root: '#searchview',
+    designUrl: SUP01_URL, designSetup: "openSup('c18-search-content');", visibleOnly: true,
+  },
+  {
+    id: 'c18-search-archived', sizes: ['expanded', 'medium', 'compact'], root: '#searchview',
+    designUrl: SUP01_URL, designSetup: "openSup('c18-search-archived');", visibleOnly: true,
   },
 ];

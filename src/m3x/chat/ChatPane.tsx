@@ -29,6 +29,8 @@ type ChatPaneProps = {
   sessionMissing?: boolean
   /** sup-empty-chat 卡的「返回画布」（导航引擎 toCanvas，App 接线）。 */
   onBackToCanvas?: () => void
+  /** C18 任务 8b：sup-empty-chat 卡的「查看已归档」→ ⌘K 已归档模式（App 的 openPaletteInMode）。 */
+  onViewArchived?: () => void
   /** 滚动容器的 ref（批 7 的产品接线）：useChatSessionState.scrollContainerRef 原样挂
       .chat-scroll#chatScroll——滚动/分页的所有权与原生 scroll 监听全在逻辑层 hook（初始贴底、
       近顶分页、stick-to-bottom），组件只提供容器，DOM 契约零改动。缺省不挂（固定装置/jsdom
@@ -53,6 +55,7 @@ export function ChatPane({
   emptyPicker = true,
   sessionMissing = false,
   onBackToCanvas,
+  onViewArchived,
   scrollRef,
   onWheel,
   onTouchMove,
@@ -71,7 +74,7 @@ export function ChatPane({
         onWheel={onWheel}
         onTouchMove={onTouchMove}
       >
-        {sessionMissing && <EmptySessionMissing onBackToCanvas={onBackToCanvas} />}
+        {sessionMissing && <EmptySessionMissing onBackToCanvas={onBackToCanvas} onViewArchived={onViewArchived} />}
         {messages.length === 0 && emptyPicker && <ProviderPicker />}
         <Transcript
           messages={messages}
