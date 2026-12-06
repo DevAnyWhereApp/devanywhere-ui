@@ -1589,6 +1589,260 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-size="compact"] .cmp-summary{min-height:44px;padding:6px 14px}
 #canvas[data-size="compact"] .tn-row{padding:8px 10px;gap:8px}
 #canvas[data-size="compact"] .sched-card{padding:8px 6px 8px 10px;gap:8px}
+
+/* ============================================================
+   第二批补稿（四）：C12 附件与媒体 + C13 Markdown 扩展 + C14 文件提及与输入历史 + C16 加载更早（11 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c12-c16.html 的 C12/C13/C14/C16 段
+   经 §5.2 补稿通道整合（用户整体批准；批 10d 逐字迁移，2026-12-06）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   令牌与组件族全部复用 SSOT（.msg-user/.msg-ai/.ai-body/.md/.att-row/.chip/.menu/.mi/
+   .dialog-layer/.btn/.icon-btn/.chat-scroll/.composer）与 sup-01 既有约定，不发明新样式族。
+   草案里与本页既有规则同文的两行——[data-sup] .sup{display:none}（本段首规则）与
+   .tx-default{display:flex;flex-direction:column;gap:16px}（批 10b 迁入）——不再重复；
+   C12 转录媒体/C13 三态/C16 三态替换默认转录（#transcriptDefault 隐藏规则扩到本批八态），
+   C12 待发附件与 C14 两态保留默认转录作上下文；C14 两态的弹出锚点 = .c14-input-anchor
+   （批 10d 集成措施：包裹既有 .inputcard，见 DOM 迁入段注释），C16 底部浮钮锚 .composer 顶缘。
+   ============================================================ */
+/* ---------- 转录默认区切换 ---------- */
+#canvas[data-sup="c12-transcript-media"] #transcriptDefault,
+#canvas[data-sup="c12-lightbox"] #transcriptDefault,
+#canvas[data-sup="c13-md-mermaid"] #transcriptDefault,
+#canvas[data-sup="c13-md-katex"] #transcriptDefault,
+#canvas[data-sup="c13-md-table"] #transcriptDefault,
+#canvas[data-sup="c16-scroll-bottom"] #transcriptDefault,
+#canvas[data-sup="c16-load-all"] #transcriptDefault,
+#canvas[data-sup="c16-load-all-done"] #transcriptDefault{display:none}
+
+#canvas[data-sup="c12-transcript-media"] .sup-c12-tx,
+#canvas[data-sup="c12-lightbox"] .sup-c12-tx,
+#canvas[data-sup="c13-md-mermaid"] .sup-c13-mermaid,
+#canvas[data-sup="c13-md-katex"] .sup-c13-katex,
+#canvas[data-sup="c13-md-table"] .sup-c13-table,
+#canvas[data-sup="c16-scroll-bottom"] .sup-c16-long,
+#canvas[data-sup="c16-load-all"] .sup-c16-long,
+#canvas[data-sup="c16-load-all-done"] .sup-c16-full{display:flex;flex-direction:column;gap:16px}
+
+/* ============================================================
+   C12 · 图片 / 灯箱 / 下载 chip（.att-row 与转录内）
+   ============================================================ */
+.c12-user-turn{align-self:flex-end;max-width:85%;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.c12-user-turn .msg-user{max-width:100%}
+.c12-u-imgs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:100%}
+.c12-img-thumb{position:relative;display:block;width:112px;height:112px;padding:0;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-low);overflow:hidden;box-shadow:var(--elev-1);cursor:zoom-in;transition:transform var(--sp-fast-d) var(--sp-fast),border-color var(--ef-fast-d) var(--ef-fast)}
+.c12-img-thumb:hover{border-color:var(--primary);transform:scale(1.02)}
+.c12-img-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.c12-zoom-tag{position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:var(--sh-full);background:color-mix(in srgb,var(--inverse) 78%,transparent);color:var(--on-inverse);display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity var(--ef-fast-d) var(--ef-fast)}
+.c12-img-thumb:hover .c12-zoom-tag,.c12-img-thumb:focus-visible .c12-zoom-tag{opacity:1}
+.c12-zoom-tag .ic{width:14px;height:14px}
+.c12-img-fail{width:112px;height:112px;border-radius:var(--sh-m);border:1px dashed var(--outline);background:var(--surf-cont);color:var(--on-surface-var);padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center}
+.c12-img-fail .ic{width:18px;height:18px;color:var(--error)}
+.c12-img-fail-name{font-size:12px;line-height:1.35;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.c12-u-files{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:100%}
+.c12-file-card{display:flex;align-items:center;gap:10px;width:256px;max-width:100%;padding:9px 12px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface);text-align:left;box-shadow:var(--elev-1);transition:border-color var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast)}
+.c12-file-card:hover{border-color:var(--outline);background:var(--surf-cont)}
+.c12-file-card:active{transform:scale(.98)}
+.c12-file-ic{width:38px;height:38px;border-radius:10px;background:var(--prim-cont);color:var(--on-prim-cont);display:grid;place-items:center;flex:none}
+.c12-file-ic .ic{width:19px;height:19px}
+.c12-file-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.c12-file-name{font-size:13px;line-height:1.45;font-weight:600;color:var(--on-surface);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c12-file-size{font-size:12px;line-height:1.4;color:var(--on-surface-var)}
+.c12-file-dl{width:28px;height:28px;border-radius:var(--sh-full);color:var(--on-surface-var);display:grid;place-items:center;flex:none}
+.c12-file-dl .ic{width:16px;height:16px}
+.c12-file-card.downloading .c12-file-dl{color:var(--primary)}
+.c12-file-card.downloading .c12-file-size{color:var(--primary);font-weight:600}
+
+.c12-md-img-btn{position:relative;display:block;width:min(540px,100%);margin:10px 0;padding:0;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-low);overflow:hidden;box-shadow:var(--elev-1);cursor:zoom-in;text-align:left;transition:border-color var(--ef-fast-d) var(--ef-fast),box-shadow var(--ef-fast-d) var(--ef-fast)}
+.c12-md-img-btn:hover{border-color:var(--primary);box-shadow:var(--elev-2)}
+.c12-md-img-btn img{display:block;width:100%;max-height:320px;object-fit:contain;background:var(--surf-cont)}
+.c12-md-img-cap{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-top:1px solid var(--outline-var);background:var(--surf-low);font-size:12px;line-height:1.45;color:var(--on-surface-var)}
+.c12-md-img-cap span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c12-md-img-cap .ic{width:15px;height:15px;flex:none;color:var(--primary)}
+.c12-md-img-err{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:4px 0;padding:5px 10px;border-radius:var(--sh-xs);border:1px solid color-mix(in srgb,var(--error) 35%,var(--outline-var));background:var(--err-cont);color:var(--on-err-cont);font-size:12px;line-height:1.45;font-weight:600}
+.c12-md-img-err .ic{width:15px;height:15px;flex:none}
+.c12-md-img-err span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#canvas[data-sup="c12-composer-attachments"] .sup-c12-att{display:flex;width:100%;flex-direction:column;gap:8px}
+.c12-att-tray{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;width:100%;padding:8px;border-radius:var(--sh-l);border:1px solid var(--outline-var);background:var(--surf-low)}
+.c12-comp-img{position:relative;display:flex;flex-direction:column;width:84px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surf-cont);overflow:hidden;flex:none}
+.c12-comp-img.has-err{border-color:color-mix(in srgb,var(--error) 55%,var(--outline-var));background:var(--err-cont)}
+.c12-comp-thumb{display:block;width:100%;height:82px;padding:0;cursor:zoom-in;overflow:hidden}
+.c12-comp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.c12-comp-errbar{display:flex;align-items:center;justify-content:center;gap:4px;padding:3px 6px;background:var(--err-cont);color:var(--on-err-cont);font-size:12px;line-height:1.35;font-weight:700}
+.c12-comp-errbar .ic{width:13px;height:13px;flex:none}
+.c12-att-rm{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface);display:grid;place-items:center;box-shadow:var(--elev-1)}
+.c12-att-rm:hover{background:var(--err-cont);color:var(--on-err-cont);border-color:color-mix(in srgb,var(--error) 40%,var(--outline-var))}
+.c12-att-rm .ic{width:14px;height:14px}
+.c12-comp-file{display:flex;align-items:center;gap:10px;min-height:60px;max-width:240px;padding:8px 8px 8px 10px;border-radius:var(--sh-m);border:1px solid var(--outline-var);background:var(--surface);color:var(--on-surface)}
+.c12-comp-file .c12-file-ic{width:34px;height:34px}
+.c12-comp-file-rm{width:30px;height:30px;border-radius:var(--sh-full);color:var(--on-surface-var);display:grid;place-items:center;flex:none}
+.c12-comp-file-rm:hover{background:var(--surf-high);color:var(--on-surface)}
+.c12-comp-file-rm .ic{width:15px;height:15px}
+.c12-att-item.dismissed{display:none}
+.c12-att-reset{align-self:flex-start;display:none}
+.c12-att-reset.show{display:inline-flex}
+
+#canvas[data-sup="c12-lightbox"] .sup-c12-lb,
+.lb-layer.open{display:flex}
+.lb-layer{padding:16px}
+#canvas .lb-scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--inverse) 88%,transparent);backdrop-filter:blur(4px)}
+.lb-shell{position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:column;gap:12px;max-width:980px}
+#canvas .lb-bar{flex:none;display:flex;align-items:center;gap:10px;padding:6px 10px;color:var(--on-inverse);background:color-mix(in srgb,var(--inverse) 90%,transparent);border-radius:var(--sh-full);width:max-content;max-width:calc(100% - 8px)}
+.lb-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lb-title{font-size:14px;line-height:1.45;font-weight:700;color:var(--on-inverse);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-sub{font-size:12px;line-height:1.4;color:var(--on-inverse)}
+.lb-act{display:flex;align-items:center;gap:8px;flex:none}
+.lb-btn{width:40px;height:40px;border-radius:var(--sh-full);border:1px solid color-mix(in srgb,var(--on-inverse) 26%,transparent);background:color-mix(in srgb,var(--inverse) 55%,transparent);color:var(--on-inverse);display:grid;place-items:center;transition:background-color var(--ef-fast-d) var(--ef-fast),transform var(--sp-fast-d) var(--sp-fast)}
+.lb-btn:hover{background:color-mix(in srgb,var(--on-inverse) 16%,var(--inverse))}
+.lb-btn:active{transform:scale(.94)}
+.lb-btn .ic{width:20px;height:20px}
+.lb-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.lb-img{max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--sh-m);border:1px solid color-mix(in srgb,var(--on-inverse) 18%,transparent);background:var(--surf-low);box-shadow:var(--elev-3);display:block}
+
+/* ============================================================
+   C13 · Mermaid、KaTeX 公式、GFM 表格（.md 内）
+   ============================================================ */
+.md-mermaid-card{margin:10px 0;border:1px solid var(--outline-var);border-radius:var(--sh-m);background:var(--surf-low);overflow:hidden}
+.md-mermaid-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid var(--outline-var);background:var(--surf-cont)}
+.md-mermaid-lbl{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.5;font-weight:700;color:var(--on-surface-var)}
+.md-mermaid-lbl .ic{width:15px;height:15px}
+.md-mermaid-toggle{height:30px;padding:0 12px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface);font-size:12px;line-height:1.4;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.md-mermaid-toggle:hover{border-color:var(--outline);background:var(--surf-high)}
+.md-mermaid-canvas{padding:14px 16px;overflow-x:auto;display:flex;justify-content:center}
+.md-mermaid-svg{display:block;min-width:520px;max-width:none;width:min(560px,100%);height:auto;margin:0 auto}
+.md-mermaid-src{display:none;margin:0;border:none;border-radius:0;background:var(--surf-cont);font-size:12.5px;line-height:1.6;padding:12px 14px;overflow-x:auto;font-family:var(--font-mono);color:var(--on-surface)}
+.md-mermaid-card.show-src .md-mermaid-canvas{display:none}
+.md-mermaid-card.show-src .md-mermaid-src{display:block}
+.md-mermaid-fallback{margin:10px 0;border:1px solid var(--outline-var);border-radius:var(--sh-m);background:var(--surf-cont);overflow:hidden}
+.md-mermaid-fallback-head{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-bottom:1px solid var(--outline-var);font-size:12px;line-height:1.5;color:var(--on-surface-var);font-weight:600}
+.md-mermaid-fallback pre{margin:0;border:none;border-radius:0;background:transparent;font-size:12.5px;line-height:1.6;color:var(--on-surface-var)}
+
+.km-inline{display:inline-flex;align-items:baseline;gap:2px;font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1.45;color:var(--on-surface);padding:0 3px;vertical-align:baseline}
+.km-var{font-style:italic}
+.km-op{font-style:normal;padding:0 2px}
+.km-fn{font-style:normal;font-weight:600}
+.km-sub,.km-sup{font-size:12px;line-height:1;font-style:italic}
+.km-sub{vertical-align:-.24em}
+.km-sup{vertical-align:.4em}
+.km-sqrt{display:inline-flex;align-items:baseline}
+.km-rad{border-top:1.5px solid var(--on-surface);padding:0 2px;margin-left:1px}
+.km-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px;line-height:1.25}
+.km-num{padding:0 5px 2px;border-bottom:1.5px solid var(--on-surface);font-size:14px}
+.km-den{padding:2px 5px 0;font-size:14px}
+.km-inline .km-num,.km-inline .km-den{font-size:12px;padding:0 3px}
+.km-paren{font-size:28px;line-height:1;font-weight:400;padding:0 2px;color:var(--on-surface)}
+.km-sum-wrap{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px;line-height:1.1}
+.km-sum-sym{font-size:24px;line-height:1;font-style:normal}
+.km-sum-lim{font-size:12px;line-height:1.2;font-style:italic;color:var(--on-surface-var)}
+.md-math-block{margin:12px 0;padding:14px 18px;border:1px solid var(--outline-var);border-radius:var(--sh-m);background:var(--surf-low);overflow-x:auto;text-align:center}
+.md-math-eq{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.5;color:var(--on-surface)}
+.md-math-note{margin-top:8px;font-size:12px;line-height:1.5;color:var(--on-surface-var)}
+.md-math-note code{font-size:12px}
+
+.md-table-wrap{margin:12px 0;overflow-x:auto;border:1px solid var(--outline-var);border-radius:var(--sh-m);background:var(--surf-low)}
+.md-table{width:100%;min-width:100%;border-collapse:collapse;font-size:13px;line-height:1.55;color:var(--on-surface)}
+.md-table.wide{min-width:660px}
+.md-table thead{background:var(--surf-cont)}
+.md-table th{border-bottom:1px solid var(--outline-var);padding:9px 12px;text-align:left;font-weight:700;font-size:12.5px;line-height:1.5;color:var(--on-surface);white-space:nowrap}
+.md-table td{border-bottom:1px solid color-mix(in srgb,var(--outline-var) 65%,transparent);padding:9px 12px;vertical-align:top}
+.md-table tbody tr:last-child td{border-bottom:none}
+.md-table tbody tr:hover{background:color-mix(in srgb,var(--surf-high) 45%,transparent)}
+.md-table .num{text-align:right;font-family:var(--font-mono);white-space:nowrap}
+.md-table code{font-size:12px}
+.md-table-tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:var(--sh-full);font-size:12px;line-height:1.45;font-weight:700;white-space:nowrap;background:var(--tert-cont);color:var(--on-tert-cont)}
+.md-table-tag.sec{background:var(--sec-cont);color:var(--on-sec-cont)}
+
+/* ============================================================
+   C14 · 文件提及（@）、输入历史（.menu）
+   ============================================================ */
+.c14-input-anchor{position:relative;width:100%}
+#canvas[data-sup="c14-file-mention"] .sup-c14-mention,
+#canvas[data-sup="c14-input-history"] .sup-c14-history{display:block;animation:none}
+.c14-menu{left:0;right:0;width:100%;min-width:0;max-height:290px;overflow-y:auto;padding:6px 0}
+.c14-mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 14px 6px;border-bottom:1px solid var(--outline-var);margin-bottom:4px}
+.c14-mhead .menu-label{padding:0}
+.c14-keys{display:inline-flex;align-items:center;gap:4px;flex:none}
+.c14-menu .mi{padding:8px 14px;gap:10px;min-height:44px}
+.c14-menu .mi.sel{background:color-mix(in srgb,var(--prim-cont) 42%,var(--surf-low))}
+.c14-menu .mi.sel .mi-t{color:var(--on-prim-cont)}
+.c14-menu .mi.sel .mi-sub{color:var(--on-surface-var)}
+.c14-menu .mi .mi-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c14-menu .mi .mi-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c14-mfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px 4px;margin-top:4px;border-top:1px solid var(--outline-var);font-size:12px;line-height:1.45;color:var(--on-surface-var)}
+
+#canvas[data-sup="c14-file-mention"] #ta{display:none}
+#canvas[data-sup="c14-file-mention"] .sup-c14-mirror{display:block}
+#canvas[data-sup="c14-input-history"] #ta{display:none}
+#canvas[data-sup="c14-input-history"] .sup-c14-hist-box{display:flex}
+.c14-mirror{min-height:44px;font-size:14.5px;line-height:1.65;color:var(--on-surface);padding:2px 0;word-break:break-word}
+.c14-hl{display:inline;padding:1px 6px;border-radius:var(--sh-xs);background:var(--prim-cont);color:var(--on-prim-cont);font-family:var(--font-mono);font-size:13px;font-weight:600}
+.c14-at{color:var(--on-surface);font-weight:700}
+.c14-hist-box{min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:2px 0}
+.c14-hist-val{flex:1;min-width:0;font-size:14.5px;line-height:1.55;color:var(--on-surface);word-break:break-word}
+.c14-hist-badge{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:var(--sh-full);background:var(--sec-cont);color:var(--on-sec-cont);font-size:12px;line-height:1.45;font-weight:700;white-space:nowrap}
+
+/* ============================================================
+   C16 · 滚动到底按钮、「加载全部」浮层（.chat-scroll）
+   ============================================================ */
+#canvas[data-sup="c16-load-all"] .sup-c16-loadall,
+#canvas[data-sup="c16-load-all-done"] .sup-c16-loadall-done{display:flex}
+.c16-loadall-bar{position:sticky;top:10px;z-index:20;justify-content:center;pointer-events:none;padding:0 12px}
+.c16-loadall-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 16px;border-radius:var(--sh-full);border:1px solid color-mix(in srgb,var(--primary) 36%,var(--outline-var));background:var(--prim-cont);color:var(--on-prim-cont);font-size:12.5px;line-height:1.45;font-weight:700;box-shadow:var(--elev-2);transition:transform var(--sp-fast-d) var(--sp-fast),box-shadow var(--ef-fast-d) var(--ef-fast),background-color var(--ef-fast-d) var(--ef-fast)}
+.c16-loadall-pill:hover{transform:translateY(-1px);box-shadow:var(--elev-3)}
+.c16-loadall-pill:active{transform:scale(.96)}
+.c16-loadall-pill .ic{width:15px;height:15px;flex:none}
+.c16-loadall-pill.loading{border-color:color-mix(in srgb,var(--secondary) 42%,var(--outline-var));background:var(--sec-cont);color:var(--on-sec-cont);cursor:wait}
+.c16-loadall-pill.done{border-color:color-mix(in srgb,var(--tertiary) 45%,var(--outline-var));background:var(--tert-cont);color:var(--on-tert-cont)}
+.c16-loadall-pill .ic-spin{display:none}
+.c16-loadall-pill.loading .ic-def{display:none}
+.c16-loadall-pill.loading .ic-spin{display:block}
+.c16-loadall-pill.done .ic-def,.c16-loadall-pill.done .ic-spin{display:none}
+.c16-loadall-pill .ic-ok{display:none}
+.c16-loadall-pill.done .ic-ok{display:block}
+.c16-load-earlier-row{display:flex;justify-content:center;padding-top:46px}
+#canvas[data-sup="c16-scroll-bottom"] .c16-load-earlier-row{padding-top:0}
+#canvas[data-sup="c16-load-all"] .c16-load-earlier-row{padding-top:0}
+.c16-load-earlier-row .btn-outlined{border-color:var(--outline);background:var(--surf-low);color:var(--on-surface)}
+.c16-origin-banner{display:flex;align-items:center;gap:10px;padding-top:42px;font-size:12px;line-height:1.5;color:var(--on-surface-var);white-space:nowrap}
+.c16-origin-banner span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c16-origin-banner::before,.c16-origin-banner::after{content:"";flex:1;height:1px;background:var(--outline-var)}
+
+#canvas[data-sup="c16-scroll-bottom"] .sup-c16-scrollbtn,
+#canvas[data-sup="c16-load-all"] .sup-c16-scrollbtn{display:flex}
+.c16-scroll-wrap{position:absolute;left:0;right:0;bottom:calc(100% + 12px);z-index:20;justify-content:center;pointer-events:none}
+.c16-scroll-btn{pointer-events:auto;width:40px;height:40px;border-radius:var(--sh-full);border:1px solid var(--outline-var);background:var(--surf-low);color:var(--on-surface);box-shadow:var(--elev-2);display:grid;place-items:center;transition:transform var(--sp-fast-d) var(--sp-fast),background-color var(--ef-fast-d) var(--ef-fast),border-color var(--ef-fast-d) var(--ef-fast)}
+.c16-scroll-btn:hover{background:var(--surf-cont);border-color:var(--outline);transform:translateY(1px)}
+.c16-scroll-btn:active{transform:scale(.94)}
+.c16-scroll-btn .ic{width:20px;height:20px}
+.c16-scroll-wrap.at-bottom .c16-scroll-btn{display:none}
+.c16-scroll-restore{display:none;pointer-events:auto}
+.c16-scroll-wrap.at-bottom .c16-scroll-restore{display:inline-flex}
+
+.sup-c16-long .tc-head>span:nth-of-type(2),.sup-c16-full .tc-head>span:nth-of-type(2){text-overflow:ellipsis;white-space:nowrap}
+
+/* ============================================================
+   三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）
+   ============================================================ */
+#canvas[data-size="compact"] .c12-user-turn{max-width:94%}
+#canvas[data-size="compact"] .c12-img-thumb,
+#canvas[data-size="compact"] .c12-img-fail{width:96px;height:96px}
+#canvas[data-size="compact"] .c12-file-card{width:100%;min-height:52px}
+#canvas[data-size="compact"] .c12-comp-img{width:100%;flex-direction:row;align-items:center;gap:8px;padding:6px}
+#canvas[data-size="compact"] .c12-comp-thumb{width:56px;height:56px;border-radius:var(--sh-xs);flex:none}
+#canvas[data-size="compact"] .c12-comp-errbar{border-radius:var(--sh-full);padding:3px 9px}
+#canvas[data-size="compact"] .c12-att-rm{position:static;margin-left:auto;width:44px;height:44px;flex:none}
+#canvas[data-size="compact"] .c12-comp-file{max-width:100%;width:100%}
+#canvas[data-size="compact"] .c12-comp-file-rm{width:44px;height:44px}
+#canvas[data-size="compact"] .c12-att-reset{min-height:44px}
+#canvas[data-size="compact"] .lb-layer{padding:12px}
+#canvas[data-size="compact"] .lb-btn{width:44px;height:44px}
+#canvas[data-size="compact"] .md-mermaid-toggle{min-height:44px;padding:0 14px}
+#canvas[data-size="compact"] .c14-menu .mi{min-height:44px;padding:8px 12px}
+#canvas[data-size="compact"] .c14-keys{display:none}
+#canvas[data-size="compact"] .c16-loadall-pill{min-height:44px;padding:8px 18px}
+#canvas[data-size="compact"] .c16-scroll-btn{width:44px;height:44px}
+#canvas[data-size="compact"] .c16-scroll-restore{min-height:44px}
+#canvas[data-size="compact"] .c16-load-earlier-row .btn-outlined.btn.sm{height:44px;min-height:44px}
 </style>
 <style>
 /* 稿架 chrome（非产品，不进切片）：补稿状态切换器的分组标签 */
@@ -1603,7 +1857,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -1857,6 +2111,27 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div class="pk-foot"><button class="btn btn-text sm"><svg class="ic s16"><use href="#i-add"/></svg>添加自定义模型</button><span class="t-body-s">模型库 · 设置 → 智能体</span></div>
   </div>
 </div>
+            <!-- ============ 第二批补稿（四）：C16 顶部 sticky「加载全部」浮层（批准草案 c12-c16 逐字迁移，2026-12-06） ============ -->
+
+            <!-- ===== C16 状态 2：c16-load-all（待触发态，支持点击演示加载中 → 已完成） ===== -->
+            <div class="sup c16-loadall-bar sup-c16-loadall" role="region" aria-label="加载全部消息浮层">
+              <button class="c16-loadall-pill" id="c16LoadAllBtn" type="button" data-c16-phase="idle">
+                <svg class="ic ic-def"><use href="#i-pull"/></svg>
+                <svg class="ic ic-spin spin"><use href="#i-loader"/></svg>
+                <svg class="ic ic-ok"><use href="#i-check"/></svg>
+                <span id="c16LoadAllTxt">加载全部消息 (148)</span>
+              </button>
+            </div>
+
+            <!-- ===== C16 状态 3：c16-load-all-done（全部消息已加载完成态，点击可在加载中/已完成之间切换预览） ===== -->
+            <div class="sup c16-loadall-bar sup-c16-loadall-done" role="status" aria-live="polite">
+              <button class="c16-loadall-pill done" id="c16LoadDoneBtn" type="button" title="点击切换加载中/已完成预览">
+                <svg class="ic ic-spin spin"><use href="#i-loader"/></svg>
+                <svg class="ic ic-ok"><use href="#i-check"/></svg>
+                <span id="c16LoadDoneTxt">全部消息已加载</span>
+              </button>
+            </div>
+
             <div class="chat-inner" id="transcript">
               <!-- 第二批补稿（二）集成措施（批 10b）：默认后台转录包进 #transcriptDefault.tx-default——
                    批准草案 C05/C06 段的隐藏规则 #canvas[data-sup="c05-…/c06-…"] #transcriptDefault
@@ -2369,6 +2644,315 @@ input,textarea,select{font-family:inherit;color:inherit}
               </div>
             </div>
 
+            <!-- ============ 第二批补稿（四）：C12 转录媒体 + C13 Markdown 扩展 + C16 加载更早（批准草案 c12-c16 逐字迁移，2026-12-06） ============ -->
+
+            <!-- ===== C12 状态 1：c12-transcript-media（及 c12-lightbox 背景语境） ===== -->
+            <div class="sup sup-c12-tx">
+              <div class="c12-user-turn">
+                <div class="c12-u-imgs" aria-label="用户附加图片">
+                  <button class="c12-img-thumb" type="button" data-lb-open data-lb-title="canvas-l2-layout.png" data-lb-meta="640 × 400 · PNG · 184 KB" data-lb-src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e8f0e0%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23d4e3c5%22%2F%3E%20%3C%2FlinearGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2218%22%20fill%3D%22url(%23bg1)%22%2F%3E%20%3Crect%20x%3D%2220%22%20y%3D%2218%22%20width%3D%22600%22%20height%3D%2242%22%20rx%3D%2221%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Ccircle%20cx%3D%2244%22%20cy%3D%2239%22%20r%3D%229%22%20fill%3D%22%232e7d43%22%2F%3E%20%3Crect%20x%3D%2264%22%20y%3D%2233%22%20width%3D%22120%22%20height%3D%2212%22%20rx%3D%226%22%20fill%3D%22%2320351f%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%22460%22%20y%3D%2229%22%20width%3D%2270%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22540%22%20y%3D%2229%22%20width%3D%2264%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Crect%20x%3D%2232%22%20y%3D%2284%22%20width%3D%22270%22%20height%3D%22136%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%232e7d43%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22102%22%20width%3D%22130%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2320351f%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22126%22%20width%3D%22210%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.45%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22144%22%20width%3D%22175%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22176%22%20width%3D%2284%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22144%22%20y%3D%22176%22%20width%3D%2276%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22336%22%20y%3D%2284%22%20width%3D%22272%22%20height%3D%22136%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22102%22%20width%3D%22142%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2320351f%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22126%22%20width%3D%22218%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.45%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22144%22%20width%3D%22160%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22176%22%20width%3D%2296%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Crect%20x%3D%2232%22%20y%3D%22242%22%20width%3D%22576%22%20height%3D%22130%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22264%22%20width%3D%22160%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%232e7d43%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22290%22%20width%3D%22520%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.4%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22310%22%20width%3D%22460%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.3%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22330%22%20width%3D%22380%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.25%22%2F%3E%20%3C%2Fsvg%3E" aria-label="展开 canvas-l2-layout.png">
+                    <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e8f0e0%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23d4e3c5%22%2F%3E%20%3C%2FlinearGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2218%22%20fill%3D%22url(%23bg1)%22%2F%3E%20%3Crect%20x%3D%2220%22%20y%3D%2218%22%20width%3D%22600%22%20height%3D%2242%22%20rx%3D%2221%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Ccircle%20cx%3D%2244%22%20cy%3D%2239%22%20r%3D%229%22%20fill%3D%22%232e7d43%22%2F%3E%20%3Crect%20x%3D%2264%22%20y%3D%2233%22%20width%3D%22120%22%20height%3D%2212%22%20rx%3D%226%22%20fill%3D%22%2320351f%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%22460%22%20y%3D%2229%22%20width%3D%2270%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22540%22%20y%3D%2229%22%20width%3D%2264%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Crect%20x%3D%2232%22%20y%3D%2284%22%20width%3D%22270%22%20height%3D%22136%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%232e7d43%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22102%22%20width%3D%22130%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2320351f%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22126%22%20width%3D%22210%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.45%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22144%22%20width%3D%22175%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22176%22%20width%3D%2284%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22144%22%20y%3D%22176%22%20width%3D%2276%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22336%22%20y%3D%2284%22%20width%3D%22272%22%20height%3D%22136%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22102%22%20width%3D%22142%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2320351f%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22126%22%20width%3D%22218%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.45%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22144%22%20width%3D%22160%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22176%22%20width%3D%2296%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Crect%20x%3D%2232%22%20y%3D%22242%22%20width%3D%22576%22%20height%3D%22130%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22264%22%20width%3D%22160%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%232e7d43%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22290%22%20width%3D%22520%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.4%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22310%22%20width%3D%22460%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.3%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22330%22%20width%3D%22380%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.25%22%2F%3E%20%3C%2Fsvg%3E" alt="canvas-l2-layout.png">
+                    <span class="c12-zoom-tag" aria-hidden="true"><svg class="ic"><use href="#i-maximize"/></svg></span>
+                  </button>
+                  <button class="c12-img-thumb" type="button" data-lb-open data-lb-title="diff-regression-pass.png" data-lb-meta="640 × 400 · PNG · 128 KB" data-lb-src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2218%22%20fill%3D%22%23eef5e8%22%2F%3E%20%3Crect%20x%3D%2224%22%20y%3D%2224%22%20width%3D%22592%22%20height%3D%22352%22%20rx%3D%2216%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2244%22%20width%3D%22220%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%2320351f%22%20opacity%3D%22.8%22%2F%3E%20%3Crect%20x%3D%22480%22%20y%3D%2240%22%20width%3D%2252%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22540%22%20y%3D%2240%22%20width%3D%2252%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23fbdbcf%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2284%22%20width%3D%22552%22%20height%3D%2236%22%20rx%3D%228%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%2297%22%20width%3D%22280%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.6%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22132%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22147%22%20width%3D%22360%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%238c1d18%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22182%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23a7e79c%22%20opacity%3D%22.65%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22197%22%20width%3D%22420%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%2317532a%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22232%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23a7e79c%22%20opacity%3D%22.65%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22247%22%20width%3D%22340%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%2317532a%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22284%22%20width%3D%22552%22%20height%3D%2268%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22302%22%20width%3D%22240%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.5%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22324%22%20width%3D%22320%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3C%2Fsvg%3E" aria-label="展开 diff-regression-pass.png">
+                    <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2218%22%20fill%3D%22%23eef5e8%22%2F%3E%20%3Crect%20x%3D%2224%22%20y%3D%2224%22%20width%3D%22592%22%20height%3D%22352%22%20rx%3D%2216%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2244%22%20width%3D%22220%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%2320351f%22%20opacity%3D%22.8%22%2F%3E%20%3Crect%20x%3D%22480%22%20y%3D%2240%22%20width%3D%2252%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22540%22%20y%3D%2240%22%20width%3D%2252%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23fbdbcf%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2284%22%20width%3D%22552%22%20height%3D%2236%22%20rx%3D%228%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%2297%22%20width%3D%22280%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.6%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22132%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22147%22%20width%3D%22360%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%238c1d18%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22182%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23a7e79c%22%20opacity%3D%22.65%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22197%22%20width%3D%22420%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%2317532a%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22232%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23a7e79c%22%20opacity%3D%22.65%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22247%22%20width%3D%22340%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%2317532a%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22284%22%20width%3D%22552%22%20height%3D%2268%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22302%22%20width%3D%22240%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.5%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22324%22%20width%3D%22320%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3C%2Fsvg%3E" alt="diff-regression-pass.png">
+                    <span class="c12-zoom-tag" aria-hidden="true"><svg class="ic"><use href="#i-maximize"/></svg></span>
+                  </button>
+                  <div class="c12-img-fail" role="img" aria-label="old-wireframe.png 加载失败">
+                    <svg class="ic" aria-hidden="true"><use href="#i-shield-alert"/></svg>
+                    <span class="c12-img-fail-name" title="old-wireframe.png">old-wireframe.png</span>
+                  </div>
+                </div>
+                <div class="c12-u-files" aria-label="用户附加文件">
+                  <button class="c12-file-card" type="button" data-file-dl aria-label="下载 streamingMarkdown.ts">
+                    <span class="c12-file-ic" aria-hidden="true"><svg class="ic"><use href="#i-file"/></svg></span>
+                    <span class="c12-file-meta">
+                      <span class="c12-file-name" title="streamingMarkdown.ts">streamingMarkdown.ts</span>
+                      <span class="c12-file-size" data-file-size="14 KB">14 KB</span>
+                    </span>
+                    <span class="c12-file-dl" aria-hidden="true"><svg class="ic"><use href="#i-download"/></svg></span>
+                  </button>
+                  <button class="c12-file-card" type="button" data-file-dl aria-label="下载 parity-bundle-2026.zip">
+                    <span class="c12-file-ic" aria-hidden="true"><svg class="ic"><use href="#i-archive"/></svg></span>
+                    <span class="c12-file-meta">
+                      <span class="c12-file-name" title="parity-bundle-2026.zip">parity-bundle-2026.zip</span>
+                      <span class="c12-file-size" data-file-size="2.4 MB">2.4 MB</span>
+                    </span>
+                    <span class="c12-file-dl" aria-hidden="true"><svg class="ic"><use href="#i-download"/></svg></span>
+                  </button>
+                </div>
+                <div class="msg-user">这是我刚才截的两张基准图和打包日志，帮我对比一下分段渲染前后的帧耗时。</div>
+              </div>
+
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md">
+                    <p>已根据你上传的基准图与 <code>streamingMarkdown.ts</code> 生成前后对比图（点击下方图片可在全屏灯箱中放大检视）：</p>
+                    <button class="c12-md-img-btn" type="button" data-lb-open data-lb-title="streaming-markdown-benchmark.svg" data-lb-meta="720 × 340 · 工作区文件 · docs/bench/streaming-markdown-benchmark.svg" data-lb-src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20720%20340%22%3E%20%3Crect%20width%3D%22720%22%20height%3D%22340%22%20rx%3D%2216%22%20fill%3D%22%23eef5e8%22%2F%3E%20%3Crect%20x%3D%2220%22%20y%3D%2220%22%20width%3D%22330%22%20height%3D%22300%22%20rx%3D%2214%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%22370%22%20y%3D%2220%22%20width%3D%22330%22%20height%3D%22300%22%20rx%3D%2214%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%232e7d43%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%2242%22%20width%3D%22128%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Ctext%20x%3D%22104%22%20y%3D%2257%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%238a4a20%22%20text-anchor%3D%22middle%22%3EBefore%20%C2%B7%20%E5%85%A8%E9%87%8F%E9%87%8D%E6%B8%B2%E6%9F%93%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%2242%22%20width%3D%22144%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Ctext%20x%3D%22462%22%20y%3D%2257%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%2317532a%22%20text-anchor%3D%22middle%22%3EAfter%20%C2%B7%20%E5%88%86%E6%AE%B5%E7%A8%B3%E5%AE%9A%E6%B8%B2%E6%9F%93%3C%2Ftext%3E%20%3Crect%20x%3D%2240%22%20y%3D%2284%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%22140%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.7%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%22196%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.7%22%2F%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22110%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%233e4d37%22%3Eblock%20%231%20repainted%20(14.2%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22166%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%238c1d18%22%3Eblock%20%232%20jitter%20(28.6%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22222%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%238c1d18%22%3Ecode%20AST%20re-tokenized%3C%2Ftext%3E%20%3Crect%20x%3D%2240%22%20y%3D%22258%22%20width%3D%22200%22%20height%3D%2234%22%20rx%3D%2210%22%20fill%3D%22%23e0ead8%22%2F%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22279%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22600%22%20fill%3D%22%233e4d37%22%3E%E5%B8%A7%E8%80%97%E6%97%B6%20P95%3A%2042.8%20ms%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%2284%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22390%22%20y%3D%22140%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22390%22%20y%3D%22196%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%20stroke%3D%22%232e7d43%22%20stroke-dasharray%3D%225%204%22%2F%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22110%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2317532a%22%3Esettled%20%231%20memoized%20(0.0%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22166%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2317532a%22%3Esettled%20%232%20memoized%20(0.0%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22222%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2320351f%22%3Epending%20tail%20only%20(2.1%20ms)%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%22258%22%20width%3D%22210%22%20height%3D%2234%22%20rx%3D%2210%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22279%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%2317532a%22%3E%E5%B8%A7%E8%80%97%E6%97%B6%20P95%3A%203.4%20ms%20(-92%25)%3C%2Ftext%3E%20%3C%2Fsvg%3E" aria-label="展开 streaming-markdown-benchmark.svg">
+                      <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20720%20340%22%3E%20%3Crect%20width%3D%22720%22%20height%3D%22340%22%20rx%3D%2216%22%20fill%3D%22%23eef5e8%22%2F%3E%20%3Crect%20x%3D%2220%22%20y%3D%2220%22%20width%3D%22330%22%20height%3D%22300%22%20rx%3D%2214%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%22370%22%20y%3D%2220%22%20width%3D%22330%22%20height%3D%22300%22%20rx%3D%2214%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%232e7d43%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%2242%22%20width%3D%22128%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Ctext%20x%3D%22104%22%20y%3D%2257%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%238a4a20%22%20text-anchor%3D%22middle%22%3EBefore%20%C2%B7%20%E5%85%A8%E9%87%8F%E9%87%8D%E6%B8%B2%E6%9F%93%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%2242%22%20width%3D%22144%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Ctext%20x%3D%22462%22%20y%3D%2257%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%2317532a%22%20text-anchor%3D%22middle%22%3EAfter%20%C2%B7%20%E5%88%86%E6%AE%B5%E7%A8%B3%E5%AE%9A%E6%B8%B2%E6%9F%93%3C%2Ftext%3E%20%3Crect%20x%3D%2240%22%20y%3D%2284%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%22140%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.7%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%22196%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.7%22%2F%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22110%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%233e4d37%22%3Eblock%20%231%20repainted%20(14.2%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22166%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%238c1d18%22%3Eblock%20%232%20jitter%20(28.6%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22222%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%238c1d18%22%3Ecode%20AST%20re-tokenized%3C%2Ftext%3E%20%3Crect%20x%3D%2240%22%20y%3D%22258%22%20width%3D%22200%22%20height%3D%2234%22%20rx%3D%2210%22%20fill%3D%22%23e0ead8%22%2F%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22279%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22600%22%20fill%3D%22%233e4d37%22%3E%E5%B8%A7%E8%80%97%E6%97%B6%20P95%3A%2042.8%20ms%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%2284%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22390%22%20y%3D%22140%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22390%22%20y%3D%22196%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%20stroke%3D%22%232e7d43%22%20stroke-dasharray%3D%225%204%22%2F%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22110%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2317532a%22%3Esettled%20%231%20memoized%20(0.0%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22166%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2317532a%22%3Esettled%20%232%20memoized%20(0.0%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22222%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2320351f%22%3Epending%20tail%20only%20(2.1%20ms)%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%22258%22%20width%3D%22210%22%20height%3D%2234%22%20rx%3D%2210%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22279%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%2317532a%22%3E%E5%B8%A7%E8%80%97%E6%97%B6%20P95%3A%203.4%20ms%20(-92%25)%3C%2Ftext%3E%20%3C%2Fsvg%3E" alt="流式 Markdown 分段渲染前后帧耗时对比">
+                      <span class="c12-md-img-cap">
+                        <span>流式 Markdown 分段渲染前后帧耗时对比（点击放大）</span>
+                        <svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg>
+                      </span>
+                    </button>
+                    <p>另外检测到 Markdown 中引用的旧路径已失效，锚点 <code>MarkdownImage</code> 会降级为内联失败胶囊而非裂图：</p>
+                    <span class="c12-md-img-err" title="docs/screenshots/legacy-v1-missing.png">
+                      <svg class="ic" aria-hidden="true"><use href="#i-shield-alert"/></svg>
+                      <span>docs/screenshots/legacy-v1-missing.png</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C13 状态 1：c13-md-mermaid（渲染完成态 SVG + 流式源码回退态） ===== -->
+            <div class="sup sup-c13-mermaid">
+              <div class="msg-user">画一张 Mermaid 流程图说明 StreamingMarkdown 的分段管线，顺便确认一下未闭合时的回退表现。</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md">
+                    <p>下面是 <code>StreamingMarkdown</code> 的渲染管线图（渲染完成态由动态 <code>mermaid</code> 库输出 SVG，本草案以全令牌静态 SVG 呈现在四主题下的最终排版效果）：</p>
+                    <div class="md-mermaid-card" id="c13MermaidCard">
+                      <div class="md-mermaid-head">
+                        <span class="md-mermaid-lbl"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg>Mermaid · 流程图</span>
+                        <button class="md-mermaid-toggle" type="button" id="c13MermaidToggle" aria-pressed="false">查看源码</button>
+                      </div>
+                      <div class="md-mermaid-canvas">
+                        <svg class="md-mermaid-svg" viewBox="0 0 640 166" role="img" aria-label="StreamingMarkdown 分段渲染流程图">
+                          <path d="M126 83 L166 83" fill="none" stroke="var(--outline)" stroke-width="2"/>
+                          <polygon points="166,83 158,78 158,88" fill="var(--outline)"/>
+                          <path d="M294 70 C320 70, 322 44, 352 44" fill="none" stroke="var(--primary)" stroke-width="2"/>
+                          <polygon points="352,44 344,39 344,49" fill="var(--primary)"/>
+                          <path d="M294 96 C320 96, 322 122, 352 122" fill="none" stroke="var(--secondary)" stroke-width="2" stroke-dasharray="5 3"/>
+                          <polygon points="352,122 344,117 344,127" fill="var(--secondary)"/>
+                          <path d="M490 44 C512 44, 514 70, 532 76" fill="none" stroke="var(--outline)" stroke-width="2"/>
+                          <path d="M490 122 C512 122, 514 96, 532 90" fill="none" stroke="var(--outline)" stroke-width="2"/>
+                          <polygon points="534,83 526,78 526,88" fill="var(--outline)"/>
+                          <rect x="8" y="57" width="118" height="52" rx="12" fill="var(--surf-cont)" stroke="var(--outline-var)" stroke-width="1.5"/>
+                          <text x="67" y="79" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--on-surface)">SSE Chunk</text>
+                          <text x="67" y="97" text-anchor="middle" font-size="12" fill="var(--on-surface-var)">流式增量文本</text>
+                          <rect x="168" y="57" width="126" height="52" rx="12" fill="var(--prim-cont)" stroke="var(--primary)" stroke-width="1.5"/>
+                          <text x="231" y="79" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--on-prim-cont)">Segmenter</text>
+                          <text x="231" y="97" text-anchor="middle" font-size="12" fill="var(--on-prim-cont)">块级边界切分</text>
+                          <rect x="354" y="18" width="136" height="52" rx="12" fill="var(--tert-cont)" stroke="var(--tertiary)" stroke-width="1.5"/>
+                          <text x="422" y="40" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--on-tert-cont)">Settled 段</text>
+                          <text x="422" y="58" text-anchor="middle" font-size="12" fill="var(--on-tert-cont)">memo 冻结不重排</text>
+                          <rect x="354" y="96" width="136" height="52" rx="12" fill="var(--sec-cont)" stroke="var(--secondary)" stroke-width="1.5"/>
+                          <text x="422" y="118" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--on-sec-cont)">Pending 尾段</text>
+                          <text x="422" y="136" text-anchor="middle" font-size="12" fill="var(--on-sec-cont)">增量轻量重绘</text>
+                          <rect x="536" y="57" width="96" height="52" rx="12" fill="var(--surf-high)" stroke="var(--outline)" stroke-width="1.5"/>
+                          <text x="584" y="79" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--on-surface)">转录视图</text>
+                          <text x="584" y="97" text-anchor="middle" font-size="12" fill="var(--on-surface-var)">0 抖动输出</text>
+                        </svg>
+                      </div>
+                      <pre class="md-mermaid-src">flowchart LR
+  A[SSE Chunk] --&gt; B[Segmenter]
+  B --&gt;|已闭合块| C[Settled 段]
+  B -.-&gt;|流式尾段| D[Pending 尾段]
+  C --&gt; E[转录视图]
+  D --&gt; E</pre>
+                    </div>
+                    <p>当 Mermaid 代码块仍在流式输出中或语法尚未闭合时，锚点 <code>MermaidDiagram</code> 静默回退为原始源码块，避免闪烁报错框：</p>
+                    <div class="md-mermaid-fallback">
+                      <div class="md-mermaid-fallback-head">
+                        <span>Mermaid · 加载中 / 源码回退态</span>
+                        <span class="mono">raw</span>
+                      </div>
+                      <pre>sequenceDiagram
+  participant UI as ChatPane
+  participant WS as WebSocket
+  UI-&gt;&gt;WS: sendMessage(prompt)
+  WS--&gt;&gt;UI: stream_delta(chunk)...</pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C13 状态 2：c13-md-katex（KaTeX 行内公式与块级公式） ===== -->
+            <div class="sup sup-c13-katex">
+              <div class="msg-user">写一下缩放点积注意力的公式和复杂度，确认行内与块级 KaTeX 在窄屏下不会撑破气泡。</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md">
+                    <p>在标准多头注意力中，内积结果需要乘以缩放因子 <span class="km-inline"><span class="km-frac"><span class="km-num">1</span><span class="km-den"><span class="km-sqrt">√<span class="km-rad"><span class="km-var">d</span><span class="km-sub">k</span></span></span></span></span></span> 以避免梯度进入饱和区；对于序列长度 <span class="km-inline"><span class="km-var">n</span></span> 与隐藏维度 <span class="km-inline"><span class="km-var">d</span></span>，单层计算复杂度为 <span class="km-inline"><span class="km-var">O</span>(<span class="km-var">n</span><span class="km-sup">2</span><span class="km-var">d</span> <span class="km-op">+</span> <span class="km-var">n</span><span class="km-var">d</span><span class="km-sup">2</span>)</span>。</p>
+                    <div class="md-math-block" role="math" aria-label="Attention(Q, K, V) = softmax(Q K^T / sqrt(d_k)) V">
+                      <div class="md-math-eq">
+                        <span class="km-fn">Attention</span>(<span class="km-var">Q</span>, <span class="km-var">K</span>, <span class="km-var">V</span>)
+                        <span class="km-op">=</span>
+                        <span class="km-fn">softmax</span>
+                        <span class="km-paren">(</span>
+                        <span class="km-frac">
+                          <span class="km-num"><span class="km-var">Q</span><span class="km-var">K</span><span class="km-sup">T</span></span>
+                          <span class="km-den"><span class="km-sqrt">√<span class="km-rad"><span class="km-var">d</span><span class="km-sub">k</span></span></span></span>
+                        </span>
+                        <span class="km-paren">)</span>
+                        <span class="km-var">V</span>
+                      </div>
+                    </div>
+                    <p>较长的跨步长平滑目标公式在 412px 紧凑画布下由 <code>.md-math-block</code> 容器内部横向滚动承接，不产生外层溢出：</p>
+                    <div class="md-math-block" role="math" aria-label="L(theta) = (1 / N) sum_{i=1}^N [ -log p_theta(y_i | x_i) + lambda ||theta||_2^2 ]">
+                      <div class="md-math-eq">
+                        <span class="km-var">L</span>(<span class="km-var">θ</span>)
+                        <span class="km-op">=</span>
+                        <span class="km-frac"><span class="km-num">1</span><span class="km-den"><span class="km-var">N</span></span></span>
+                        <span class="km-sum-wrap">
+                          <span class="km-sum-lim">N</span>
+                          <span class="km-sum-sym">∑</span>
+                          <span class="km-sum-lim">i=1</span>
+                        </span>
+                        <span>[</span>
+                        <span class="km-op">−</span>
+                        <span class="km-fn">log</span>
+                        <span><span class="km-var">p</span><span class="km-sub">θ</span>(<span class="km-var">y</span><span class="km-sub">i</span> | <span class="km-var">x</span><span class="km-sub">i</span>)</span>
+                        <span class="km-op">+</span>
+                        <span><span class="km-var">λ</span> ‖<span class="km-var">θ</span>‖<span class="km-sub">2</span><span class="km-sup">2</span></span>
+                        <span>]</span>
+                      </div>
+                      <div class="md-math-note">注：锚点仅对 <code>$$...$$</code>、<code>\[...\]</code>、<code>\(...\)</code> 启用 <code>remark-math + rehype-katex</code>（关闭单 <code>$</code> 避免误伤货币金额）。</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C13 状态 3：c13-md-table（GFM 标准表 + 宽表窄屏横滚） ===== -->
+            <div class="sup sup-c13-table">
+              <div class="msg-user">把当前常用模型规格和第 5 期发布门禁整理成 Markdown 表格给我核对。</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md">
+                    <p>以下是标准 4 列规格表（表头填充 <code>--surf-cont</code>，数值列等宽右对齐，行内 <code>code</code> 保底 12px）：</p>
+                    <div class="md-table-wrap">
+                      <table class="md-table">
+                        <thead>
+                          <tr>
+                            <th>模型标识</th>
+                            <th class="num">上下文</th>
+                            <th>推理力度</th>
+                            <th>推荐场景</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><code>claude-sonnet-4-5</code></td>
+                            <td class="num">200k</td>
+                            <td><span class="md-table-tag">高 / 中 / 低</span></td>
+                            <td>日常开发、重构与设计对账</td>
+                          </tr>
+                          <tr>
+                            <td><code>claude-opus-4-1</code></td>
+                            <td class="num">200k</td>
+                            <td><span class="md-table-tag">高 / 中</span></td>
+                            <td>跨模块架构分析与复杂排错</td>
+                          </tr>
+                          <tr>
+                            <td><code>gpt-5-codex</code></td>
+                            <td class="num">400k</td>
+                            <td><span class="md-table-tag sec">xhigh 可选</span></td>
+                            <td>批量单测修复与静默脚本执行</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p>下方为 6 列宽对比表，用于检验 412px 紧凑视口下 <code>.md-table-wrap</code> 横向滚动不撑破转录列：</p>
+                    <div class="md-table-wrap">
+                      <table class="md-table wide">
+                        <thead>
+                          <tr>
+                            <th>门禁项</th>
+                            <th>命令</th>
+                            <th class="num">阈值</th>
+                            <th>覆盖档位</th>
+                            <th>状态</th>
+                            <th>说明</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>视觉像素对账</td>
+                            <td><code>npm run parity -- --workers=2</code></td>
+                            <td class="num">≤ 0.1%</td>
+                            <td>1280 / 760 / 412</td>
+                            <td><span class="md-table-tag">必过</span></td>
+                            <td>与 SSOT / 补稿件逐状态比对</td>
+                          </tr>
+                          <tr>
+                            <td>W5 几何审计</td>
+                            <td><code>npm run geometry</code></td>
+                            <td class="num">0 项</td>
+                            <td>zh-CN / en</td>
+                            <td><span class="md-table-tag">必过</span></td>
+                            <td>溢出、重叠、小字号、compact 44px 触控</td>
+                          </tr>
+                          <tr>
+                            <td>动效定格帧</td>
+                            <td><code>playwright zoom-frames</code></td>
+                            <td class="num">20 帧</td>
+                            <td>L2 ↔ L1 ↔ L0</td>
+                            <td><span class="md-table-tag sec">转正</span></td>
+                            <td>4 序列 × 5 关键相位像素一致</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C16 状态 1 & 2：c16-scroll-bottom / c16-load-all（向上翻阅长对话上下文） ===== -->
+            <div class="sup sup-c16-long">
+              <div class="c16-load-earlier-row">
+                <button class="btn btn-outlined sm" id="btnLoadEarlier" type="button">加载更早消息（还有 124 条）</button>
+              </div>
+              <div class="msg-user">我们先检查一下 <code>useChatSessionState</code> 在切回旧会话时的分页游标逻辑。</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>默认只拉取最近 20 条消息以保证首屏打开速度；当会话总消息数超过首屏页宽且用户往上翻阅时，顶部会浮现「加载全部消息」胶囊，方便一次拉齐整段上下文。</p></div>
+                  <div class="toolcard">
+                    <button class="tc-head" data-toggle="" aria-expanded="false"><span class="tc-ic"><svg class="ic s16"><use href="#i-file"/></svg></span><span><span class="tc-name">Read</span><span class="tc-sub"> src/modules/chat/transcript/LoadAllMessagesOverlay.tsx</span></span><span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>72 行</span><svg class="ic s18 tc-chev"><use href="#i-down"/></svg></button>
+                    <div class="tc-body"><div class="tc-out">三态：showLoadAllOverlay（待触发）/ isLoadingAllMessages（加载中）/ loadAllJustFinished（已加载自动淡出）</div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="msg-user">如果我在中间位置看历史消息，底部有快捷回到最新一条的按钮吗？</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>有的。当检测到 <code>isUserScrolledUp &amp;&amp; chatMessages.length &gt; 0</code> 时，Composer 顶缘上方居中会浮出一枚圆形「滚动到底部」按钮；点击即平滑回到最新消息并恢复自动跟随。</p></div>
+                </div>
+              </div>
+              <div class="msg-user">好的，顺便再核对一下 compact 412px 下顶部浮层和底部浮钮会不会互相挡住。</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>顶部胶囊通过 <code>sticky top: 10px</code> 吸附在转录区上缘，底部按钮锚定在 <code>.composer</code> 顶缘上方 12px，两者分居滚动视口上下两端，且 compact 档触控尺寸统一升至 44×44px。</p></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== C16 状态 3：c16-load-all-done（全部消息已加载完成态） ===== -->
+            <div class="sup sup-c16-full">
+              <div class="c16-origin-banner"><span>会话起点 · 共 148 条消息已全部加载</span></div>
+              <div class="msg-user">开始第 5 期 Chat 面重构，先盘点 SSOT 转录、工具卡与权限横幅的行号锚点。</div>
+              <div class="msg-ai" style="--na:var(--a1)">
+                <span class="ava"><svg class="ic s18"><use href="#i-claude"/></svg></span>
+                <div class="ai-body">
+                  <div class="md"><p>已完成 148 条历史消息的全量拉取，当前视图已定位到最早一轮对话。顶部绿色「全部消息已加载」胶囊在产品中展示 2.5 秒后自动淡出（<code>prefers-reduced-motion</code> 下保持静止）。</p></div>
+                  <div class="toolcard">
+                    <button class="tc-head" data-toggle="" aria-expanded="false"><span class="tc-ic"><svg class="ic s16"><use href="#i-checklist"/></svg></span><span><span class="tc-name">Summary</span><span class="tc-sub"> 会话全文索引就绪 · 148 条</span></span><span class="tc-badge ok"><svg class="ic"><use href="#i-check"/></svg>100%</span><svg class="ic s18 tc-chev"><use href="#i-down"/></svg></button>
+                    <div class="tc-body"><div class="tc-out">全部历史回合已挂载到转录列表，可继续全文检索或回滚到任意锚点分叉。</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             </div><!-- /#transcript（chat-inner）；下行闭合 .chat-scroll -->
           </div>
           <div class="indicator" id="indicator"><span class="morph-ind" id="indLoader"></span><span class="shimmer" id="indText">正在思考…</span><span class="ind-time" id="indTime">0s</span><button class="icon-btn small" id="indStop" aria-label="停止（Esc）" title="停止"><svg class="ic s16"><use href="#i-stop"></use></svg></button></div>
@@ -2415,8 +2999,55 @@ input,textarea,select{font-family:inherit;color:inherit}
     </div>
   </div>
 </div><div class="composer" id="composer">
+
+            <!-- ============ 第二批补稿（四）：C16 滚动到底部悬浮钮（批准草案 c12-c16 逐字迁移，2026-12-06） ============ -->
+            <!-- ===== C16 状态 1：c16-scroll-bottom（绝对定位贴合 .composer 顶缘上方 12px） ===== -->
+            <div class="sup c16-scroll-wrap sup-c16-scrollbtn" id="c16ScrollWrap">
+              <button class="c16-scroll-btn" id="c16ScrollBtn" type="button" title="滚动到底部" aria-label="滚动到底部">
+                <svg class="ic"><use href="#i-down"/></svg>
+              </button>
+              <button class="btn btn-outlined sm c16-scroll-restore" id="c16ScrollRestore" type="button">已滚动到底部 · 点击重新演示浮钮</button>
+            </div>
+
             <div class="comp-top" id="compTop">
               <div class="steer-slot" id="steerArea"></div>
+
+              <!-- ===== C12 状态 2：c12-composer-attachments（.att-row 图片缩略图 + 错误态 + 非图片文件） ===== -->
+              <div class="sup sup-c12-att" id="c12AttGroup">
+                <div class="c12-att-tray" aria-label="已附加 4 个文件">
+                  <div class="c12-comp-img c12-att-item" data-att-item>
+                    <button class="c12-comp-thumb" type="button" data-lb-open data-lb-title="canvas-l2-layout.png" data-lb-meta="待发送图片 · 640 × 400 · 184 KB" data-lb-src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e8f0e0%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23d4e3c5%22%2F%3E%20%3C%2FlinearGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2218%22%20fill%3D%22url(%23bg1)%22%2F%3E%20%3Crect%20x%3D%2220%22%20y%3D%2218%22%20width%3D%22600%22%20height%3D%2242%22%20rx%3D%2221%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Ccircle%20cx%3D%2244%22%20cy%3D%2239%22%20r%3D%229%22%20fill%3D%22%232e7d43%22%2F%3E%20%3Crect%20x%3D%2264%22%20y%3D%2233%22%20width%3D%22120%22%20height%3D%2212%22%20rx%3D%226%22%20fill%3D%22%2320351f%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%22460%22%20y%3D%2229%22%20width%3D%2270%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22540%22%20y%3D%2229%22%20width%3D%2264%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Crect%20x%3D%2232%22%20y%3D%2284%22%20width%3D%22270%22%20height%3D%22136%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%232e7d43%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22102%22%20width%3D%22130%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2320351f%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22126%22%20width%3D%22210%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.45%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22144%22%20width%3D%22175%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22176%22%20width%3D%2284%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22144%22%20y%3D%22176%22%20width%3D%2276%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22336%22%20y%3D%2284%22%20width%3D%22272%22%20height%3D%22136%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22102%22%20width%3D%22142%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2320351f%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22126%22%20width%3D%22218%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.45%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22144%22%20width%3D%22160%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22176%22%20width%3D%2296%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Crect%20x%3D%2232%22%20y%3D%22242%22%20width%3D%22576%22%20height%3D%22130%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22264%22%20width%3D%22160%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%232e7d43%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22290%22%20width%3D%22520%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.4%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22310%22%20width%3D%22460%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.3%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22330%22%20width%3D%22380%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.25%22%2F%3E%20%3C%2Fsvg%3E" aria-label="展开 canvas-l2-layout.png">
+                      <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22bg1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e8f0e0%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23d4e3c5%22%2F%3E%20%3C%2FlinearGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2218%22%20fill%3D%22url(%23bg1)%22%2F%3E%20%3Crect%20x%3D%2220%22%20y%3D%2218%22%20width%3D%22600%22%20height%3D%2242%22%20rx%3D%2221%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Ccircle%20cx%3D%2244%22%20cy%3D%2239%22%20r%3D%229%22%20fill%3D%22%232e7d43%22%2F%3E%20%3Crect%20x%3D%2264%22%20y%3D%2233%22%20width%3D%22120%22%20height%3D%2212%22%20rx%3D%226%22%20fill%3D%22%2320351f%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%22460%22%20y%3D%2229%22%20width%3D%2270%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22540%22%20y%3D%2229%22%20width%3D%2264%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Crect%20x%3D%2232%22%20y%3D%2284%22%20width%3D%22270%22%20height%3D%22136%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%232e7d43%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22102%22%20width%3D%22130%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2320351f%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22126%22%20width%3D%22210%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.45%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22144%22%20width%3D%22175%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3Crect%20x%3D%2250%22%20y%3D%22176%22%20width%3D%2284%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22144%22%20y%3D%22176%22%20width%3D%2276%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22336%22%20y%3D%2284%22%20width%3D%22272%22%20height%3D%22136%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22102%22%20width%3D%22142%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2320351f%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22126%22%20width%3D%22218%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.45%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22144%22%20width%3D%22160%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3Crect%20x%3D%22354%22%20y%3D%22176%22%20width%3D%2296%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Crect%20x%3D%2232%22%20y%3D%22242%22%20width%3D%22576%22%20height%3D%22130%22%20rx%3D%2218%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22264%22%20width%3D%22160%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%232e7d43%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22290%22%20width%3D%22520%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.4%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22310%22%20width%3D%22460%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.3%22%2F%3E%20%3Crect%20x%3D%2254%22%20y%3D%22330%22%20width%3D%22380%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.25%22%2F%3E%20%3C%2Fsvg%3E" alt="canvas-l2-layout.png">
+                    </button>
+                    <button class="c12-att-rm" type="button" data-att-rm title="移除 canvas-l2-layout.png" aria-label="移除 canvas-l2-layout.png"><svg class="ic"><use href="#i-close"/></svg></button>
+                  </div>
+                  <div class="c12-comp-img has-err c12-att-item" data-att-item>
+                    <button class="c12-comp-thumb" type="button" data-lb-open data-lb-title="raw-capture-4k.png" data-lb-meta="校验失败 · 超出单图大小上限" data-lb-src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2218%22%20fill%3D%22%23eef5e8%22%2F%3E%20%3Crect%20x%3D%2224%22%20y%3D%2224%22%20width%3D%22592%22%20height%3D%22352%22%20rx%3D%2216%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2244%22%20width%3D%22220%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%2320351f%22%20opacity%3D%22.8%22%2F%3E%20%3Crect%20x%3D%22480%22%20y%3D%2240%22%20width%3D%2252%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22540%22%20y%3D%2240%22%20width%3D%2252%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23fbdbcf%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2284%22%20width%3D%22552%22%20height%3D%2236%22%20rx%3D%228%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%2297%22%20width%3D%22280%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.6%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22132%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22147%22%20width%3D%22360%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%238c1d18%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22182%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23a7e79c%22%20opacity%3D%22.65%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22197%22%20width%3D%22420%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%2317532a%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22232%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23a7e79c%22%20opacity%3D%22.65%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22247%22%20width%3D%22340%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%2317532a%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22284%22%20width%3D%22552%22%20height%3D%2268%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22302%22%20width%3D%22240%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.5%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22324%22%20width%3D%22320%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3C%2Fsvg%3E" aria-label="展开 raw-capture-4k.png">
+                      <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%20%3Crect%20width%3D%22640%22%20height%3D%22400%22%20rx%3D%2218%22%20fill%3D%22%23eef5e8%22%2F%3E%20%3Crect%20x%3D%2224%22%20y%3D%2224%22%20width%3D%22592%22%20height%3D%22352%22%20rx%3D%2216%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2244%22%20width%3D%22220%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%2320351f%22%20opacity%3D%22.8%22%2F%3E%20%3Crect%20x%3D%22480%22%20y%3D%2240%22%20width%3D%2252%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Crect%20x%3D%22540%22%20y%3D%2240%22%20width%3D%2252%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%23fbdbcf%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%2284%22%20width%3D%22552%22%20height%3D%2236%22%20rx%3D%228%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%2297%22%20width%3D%22280%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.6%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22132%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22147%22%20width%3D%22360%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%238c1d18%22%20opacity%3D%22.75%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22182%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23a7e79c%22%20opacity%3D%22.65%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22197%22%20width%3D%22420%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%2317532a%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22232%22%20width%3D%22552%22%20height%3D%2240%22%20rx%3D%228%22%20fill%3D%22%23a7e79c%22%20opacity%3D%22.65%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22247%22%20width%3D%22340%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%2317532a%22%20opacity%3D%22.82%22%2F%3E%20%3Crect%20x%3D%2244%22%20y%3D%22284%22%20width%3D%22552%22%20height%3D%2268%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22302%22%20width%3D%22240%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.5%22%2F%3E%20%3Crect%20x%3D%2262%22%20y%3D%22324%22%20width%3D%22320%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%233e4d37%22%20opacity%3D%22.35%22%2F%3E%20%3C%2Fsvg%3E" alt="raw-capture-4k.png">
+                    </button>
+                    <div class="c12-comp-errbar"><svg class="ic" aria-hidden="true"><use href="#i-shield-alert"/></svg><span>超限</span></div>
+                    <button class="c12-att-rm" type="button" data-att-rm title="移除 raw-capture-4k.png" aria-label="移除 raw-capture-4k.png"><svg class="ic"><use href="#i-close"/></svg></button>
+                  </div>
+                  <div class="c12-comp-file c12-att-item" data-att-item>
+                    <span class="c12-file-ic" aria-hidden="true"><svg class="ic"><use href="#i-file"/></svg></span>
+                    <div class="c12-file-meta">
+                      <span class="c12-file-name" title="trace-2026-12-02.json">trace-2026-12-02.json</span>
+                      <span class="c12-file-size">42 KB</span>
+                    </div>
+                    <button class="c12-comp-file-rm" type="button" data-att-rm title="移除 trace-2026-12-02.json" aria-label="移除 trace-2026-12-02.json"><svg class="ic"><use href="#i-close"/></svg></button>
+                  </div>
+                  <div class="c12-comp-file c12-att-item" data-att-item>
+                    <span class="c12-file-ic" aria-hidden="true"><svg class="ic"><use href="#i-archive"/></svg></span>
+                    <div class="c12-file-meta">
+                      <span class="c12-file-name" title="m3x-parity-snapshots.zip">m3x-parity-snapshots.zip</span>
+                      <span class="c12-file-size">1.4 MB</span>
+                    </div>
+                    <button class="c12-comp-file-rm" type="button" data-att-rm title="移除 m3x-parity-snapshots.zip" aria-label="移除 m3x-parity-snapshots.zip"><svg class="ic"><use href="#i-close"/></svg></button>
+                  </div>
+                </div>
+                <button class="btn btn-outlined sm c12-att-reset" id="c12AttReset" type="button">恢复演示附件</button>
+              </div>
+
               <!-- ============ 第二批补稿（三）：C11 定时发送列表（批准草案 c07-c11 逐字迁移，2026-12-05） ============ -->
 
               <!-- ===== C11 状态 1：c11-scheduled（pending×2 + failed×1） ===== -->
@@ -2491,8 +3122,82 @@ input,textarea,select{font-family:inherit;color:inherit}
                 <span class="chip x">src/fixture/stream.json<button class="cx" aria-label="移除附件"><svg class="ic s14"><use href="#i-close"></use></svg></button></span>
               </div>
             </div>
+            <!-- ============ 第二批补稿（四）：C14 文件提及 + 输入历史（批准草案 c12-c16 逐字迁移，2026-12-06） ============
+                 集成措施：.c14-input-anchor 包裹既有 .inputcard——内容一字未动，只加一层定位容器
+                 （批准草案 C14 两态的 .menu.up 弹层以此为锚：bottom: calc(100% + 8px) 贴 inputcard 顶缘；
+                 .c14-input-anchor 自身只有 position:relative;width:100%，对全部既有状态零几何影响）。 -->
+            <div class="c14-input-anchor">
+            <!-- ===== C14 状态 1：c14-file-mention（@ 文件提及上弹 .menu.up.open） ===== -->
+            <div class="sup menu up open c14-menu sup-c14-mention" id="c14MentionMenu" role="listbox" aria-label="提及工作区文件">
+              <div class="c14-mhead">
+                <span class="menu-label">提及工作区文件 · 匹配 5 项</span>
+                <span class="c14-keys"><span class="kbd">↑↓</span><span class="kbd">Enter</span><span class="kbd">Esc</span></span>
+              </div>
+              <button class="mi" type="button" role="option" aria-selected="false" data-mention-path="src/modules/chat/transcript/Markdown.tsx">
+                <svg class="ic"><use href="#i-file"/></svg>
+                <span class="mi-t">Markdown.tsx<span class="mi-sub mono">src/modules/chat/transcript/Markdown.tsx</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+              <button class="mi sel" type="button" role="option" aria-selected="true" data-mention-path="src/modules/chat/transcript/MarkdownImage.tsx">
+                <svg class="ic"><use href="#i-file"/></svg>
+                <span class="mi-t">MarkdownImage.tsx<span class="mi-sub mono">src/modules/chat/transcript/MarkdownImage.tsx</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+              <button class="mi" type="button" role="option" aria-selected="false" data-mention-path="src/modules/chat/transcript/StreamingMarkdown.tsx">
+                <svg class="ic"><use href="#i-file"/></svg>
+                <span class="mi-t">StreamingMarkdown.tsx<span class="mi-sub mono">src/modules/chat/transcript/StreamingMarkdown.tsx</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+              <button class="mi" type="button" role="option" aria-selected="false" data-mention-path="src/modules/chat/utils/streamingMarkdown.ts">
+                <svg class="ic"><use href="#i-file"/></svg>
+                <span class="mi-t">streamingMarkdown.ts<span class="mi-sub mono">src/modules/chat/utils/streamingMarkdown.ts</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+              <button class="mi" type="button" role="option" aria-selected="false" data-mention-path="src/modules/chat/tests/markdownImage.test.tsx">
+                <svg class="ic"><use href="#i-file"/></svg>
+                <span class="mi-t">markdownImage.test.tsx<span class="mi-sub mono">src/modules/chat/tests/markdownImage.test.tsx</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+            </div>
+
+            <!-- ===== C14 状态 2：c14-input-history（本会话输入历史 .menu.up.open） ===== -->
+            <div class="sup menu up open c14-menu sup-c14-history" id="c14HistoryMenu" role="listbox" aria-label="输入历史">
+              <div class="c14-mhead">
+                <span class="menu-label">本会话输入历史 · 最近 4 条</span>
+                <span class="c14-keys"><span class="kbd">↑</span><span class="kbd">↓</span></span>
+              </div>
+              <button class="mi" type="button" role="option" aria-selected="false" data-hist-idx="1/4" data-hist-text="跑一遍 npm run geometry 核查 412px 紧凑档有没有 tinyTargets">
+                <svg class="ic"><use href="#i-history"/></svg>
+                <span class="mi-t">跑一遍 npm run geometry 核查 412px 紧凑档有没有 tinyTargets<span class="mi-sub">第 1 / 4 条 · 1 分钟前</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+              <button class="mi sel" type="button" role="option" aria-selected="true" data-hist-idx="2/4" data-hist-text="帮我对比 Transcript.tsx 与 MarkdownImage.tsx 的灯箱关闭焦点逻辑">
+                <svg class="ic"><use href="#i-history"/></svg>
+                <span class="mi-t">帮我对比 Transcript.tsx 与 MarkdownImage.tsx 的灯箱关闭焦点逻辑<span class="mi-sub">第 2 / 4 条 · 当前回溯</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+              <button class="mi" type="button" role="option" aria-selected="false" data-hist-idx="3/4" data-hist-text="整理 C12–C16 四项补稿草案的逻辑锚点差异与待拍板清单">
+                <svg class="ic"><use href="#i-history"/></svg>
+                <span class="mi-t">整理 C12–C16 四项补稿草案的逻辑锚点差异与待拍板清单<span class="mi-sub">第 3 / 4 条 · 8 分钟前</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+              <button class="mi" type="button" role="option" aria-selected="false" data-hist-idx="4/4" data-hist-text="把四主题下 lime 的按钮对比度再核一遍，确保全部 ≥ 4.5:1">
+                <svg class="ic"><use href="#i-history"/></svg>
+                <span class="mi-t">把四主题下 lime 的按钮对比度再核一遍，确保全部 ≥ 4.5:1<span class="mi-sub">第 4 / 4 条 · 15 分钟前</span></span>
+                <svg class="ic ck"><use href="#i-check"/></svg>
+              </button>
+              <div class="c14-mfoot">
+                <span>空输入框按 ↑ 回溯上一条，按 ↓ 前进并恢复草稿</span>
+              </div>
+            </div>
+
             <div class="inputcard">
               <textarea id="ta" name="chatInput" placeholder="继续这个会话…（空输入点发送 = 演示回合）" aria-label="消息输入"></textarea>
+              <div class="sup c14-mirror sup-c14-mirror" id="c14Mirror">请对比 <span class="c14-hl">src/m3x/chat/Transcript.tsx</span> 与 <span class="c14-at" id="c14MirrorQuery">@mark</span></div>
+              <div class="sup c14-hist-box sup-c14-hist-box" id="c14HistBox">
+                <span class="c14-hist-val" id="c14HistVal">帮我对比 Transcript.tsx 与 MarkdownImage.tsx 的灯箱关闭焦点逻辑</span>
+                <span class="c14-hist-badge" id="c14HistBadge">历史 2/4</span>
+              </div>
               <div class="comp-tools">
                 <div class="splitbtn">
                   <button class="sb-main" id="sendBtn" aria-label="发送（空输入触发演示回合）"><svg class="ic"><use href="#i-send"></use></svg></button>
@@ -2553,6 +3258,7 @@ input,textarea,select{font-family:inherit;color:inherit}
                 <span class="gap"></span>
               </div>
             </div>
+            </div><!-- /.c14-input-anchor（批 10d 集成措施容器） -->
           </div>
         </section>
 
@@ -2758,6 +3464,27 @@ input,textarea,select{font-family:inherit;color:inherit}
           </div>
         </section>
 
+      </div>
+    </div>
+
+    <!-- ============ 第二批补稿（四）：C12 全屏图片灯箱（批准草案 c12-c16 逐字迁移，2026-12-06） ============ -->
+    <!-- ===== C12 状态 3：c12-lightbox（全屏图片灯箱，复用 .dialog-layer 层级） ===== -->
+    <div class="sup dialog-layer lb-layer sup-c12-lb" id="c12Lightbox" role="dialog" aria-modal="true" aria-label="图片预览灯箱">
+      <div class="lb-scrim" id="c12LbScrim"></div>
+      <div class="lb-shell">
+        <div class="lb-bar">
+          <div class="lb-info">
+            <div class="lb-title" id="c12LbTitle">streaming-markdown-benchmark.svg</div>
+            <div class="lb-sub" id="c12LbMeta">720 × 340 · 工作区文件 · 点击遮罩或按 Esc 关闭</div>
+          </div>
+          <div class="lb-act">
+            <button class="lb-btn" id="c12LbDownload" type="button" title="下载原图" aria-label="下载原图"><svg class="ic"><use href="#i-download"/></svg></button>
+            <button class="lb-btn" id="c12LbClose" type="button" title="关闭图片预览" aria-label="关闭图片预览"><svg class="ic"><use href="#i-close"/></svg></button>
+          </div>
+        </div>
+        <div class="lb-stage" id="c12LbStage">
+          <img class="lb-img" id="c12LbImg" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20720%20340%22%3E%20%3Crect%20width%3D%22720%22%20height%3D%22340%22%20rx%3D%2216%22%20fill%3D%22%23eef5e8%22%2F%3E%20%3Crect%20x%3D%2220%22%20y%3D%2220%22%20width%3D%22330%22%20height%3D%22300%22%20rx%3D%2214%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%23ccdac0%22%20stroke-width%3D%221.5%22%2F%3E%20%3Crect%20x%3D%22370%22%20y%3D%2220%22%20width%3D%22330%22%20height%3D%22300%22%20rx%3D%2214%22%20fill%3D%22%23f4f9ef%22%20stroke%3D%22%232e7d43%22%20stroke-width%3D%222%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%2242%22%20width%3D%22128%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23fadfd0%22%2F%3E%20%3Ctext%20x%3D%22104%22%20y%3D%2257%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%238a4a20%22%20text-anchor%3D%22middle%22%3EBefore%20%C2%B7%20%E5%85%A8%E9%87%8F%E9%87%8D%E6%B8%B2%E6%9F%93%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%2242%22%20width%3D%22144%22%20height%3D%2222%22%20rx%3D%2211%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Ctext%20x%3D%22462%22%20y%3D%2257%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%2317532a%22%20text-anchor%3D%22middle%22%3EAfter%20%C2%B7%20%E5%88%86%E6%AE%B5%E7%A8%B3%E5%AE%9A%E6%B8%B2%E6%9F%93%3C%2Ftext%3E%20%3Crect%20x%3D%2240%22%20y%3D%2284%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%22140%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.7%22%2F%3E%20%3Crect%20x%3D%2240%22%20y%3D%22196%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23fbdbcf%22%20opacity%3D%22.7%22%2F%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22110%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%233e4d37%22%3Eblock%20%231%20repainted%20(14.2%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22166%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%238c1d18%22%3Eblock%20%232%20jitter%20(28.6%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22222%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%238c1d18%22%3Ecode%20AST%20re-tokenized%3C%2Ftext%3E%20%3Crect%20x%3D%2240%22%20y%3D%22258%22%20width%3D%22200%22%20height%3D%2234%22%20rx%3D%2210%22%20fill%3D%22%23e0ead8%22%2F%3E%20%3Ctext%20x%3D%2256%22%20y%3D%22279%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22600%22%20fill%3D%22%233e4d37%22%3E%E5%B8%A7%E8%80%97%E6%97%B6%20P95%3A%2042.8%20ms%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%2284%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22390%22%20y%3D%22140%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e2efc0%22%2F%3E%20%3Crect%20x%3D%22390%22%20y%3D%22196%22%20width%3D%22286%22%20height%3D%2244%22%20rx%3D%2210%22%20fill%3D%22%23e8f0e0%22%20stroke%3D%22%232e7d43%22%20stroke-dasharray%3D%225%204%22%2F%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22110%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2317532a%22%3Esettled%20%231%20memoized%20(0.0%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22166%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2317532a%22%3Esettled%20%232%20memoized%20(0.0%20ms)%3C%2Ftext%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22222%22%20font-family%3D%22monospace%22%20font-size%3D%2212%22%20fill%3D%22%2320351f%22%3Epending%20tail%20only%20(2.1%20ms)%3C%2Ftext%3E%20%3Crect%20x%3D%22390%22%20y%3D%22258%22%20width%3D%22210%22%20height%3D%2234%22%20rx%3D%2210%22%20fill%3D%22%23a7e79c%22%2F%3E%20%3Ctext%20x%3D%22406%22%20y%3D%22279%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2212%22%20font-weight%3D%22700%22%20fill%3D%22%2317532a%22%3E%E5%B8%A7%E8%80%97%E6%97%B6%20P95%3A%203.4%20ms%20(-92%25)%3C%2Ftext%3E%20%3C%2Fsvg%3E" alt="streaming-markdown-benchmark.svg">
+        </div>
       </div>
     </div>
 
@@ -3662,6 +4389,102 @@ input,textarea,select{font-family:inherit;color:inherit}
     <li><b>对账通道</b>：<code>openSup('c11-scheduled-with-qcard')</code> + <code>visibleOnly: true</code>，<code>root: '.comp-top'</code>（同 <code>c11-scheduled</code>）。</li>
   </ul>
 </div>
+
+<div data-note="c12-transcript-media"><h4>C12 · 转录内图片与下载卡（<code>c12-transcript-media</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>ChatMessageImages.tsx</code>、<code>ChatMessageFiles.tsx</code>、<code>MarkdownImage.tsx</code>、<code>MessageComponent.tsx:98-111</code>。</li>
+    <li><b>数据形状对照</b>：用户回合气泡上方右对齐先渲染 <code>images</code>（圆角缩略图 + 加载骨架/失败占位）再渲染 <code>files</code>（下载卡含文件类型图标、文件名省略、格式化体积与下载脉冲）；助手 <code>.md</code> 内 <code>MarkdownImage</code> 走工作区 blob 鉴权加载，成功可点击进灯箱，失败降级为内联胶囊（无裂图）。</li>
+    <li><b>草案交互</b>：点击任意缩略图或 Markdown 大图可直接唤起 C12 全屏灯箱；点击下载卡可体验下载中状态反馈。</li>
+    <li><b>对账通道</b>：<code>openSup('c12-transcript-media')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（三档；批准草案建议口径照取——默认转录由迁入段 #transcriptDefault 隐藏规则整层收起，比对根内只剩状态本体；整画布 #canvas 不取：稿架 chrome 不进切片，批 10b/10c 同款论证）。</li>
+    <li><b>疑虑落定（批准草案既定取舍）</b>：图标复用 <code>i-shield-alert</code> / <code>i-file</code> / <code>i-archive</code> 保持零新增 symbol——Q19–Q20 落定：不增绘 <code>i-image-off</code> 与代码文件图标，批准草案即此形态。</li>
+  </ul>
+</div>
+
+<div data-note="c12-composer-attachments"><h4>C12 · Composer 待发混合附件（<code>c12-composer-attachments</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>ComposerAttachment.tsx</code>、<code>ChatComposer.tsx:397-412</code>。</li>
+    <li><b>数据形状对照</b>：挂载在 <code>.comp-top</code> 托盘内，同时支持图片缩略图（点击可开灯箱预览）、校验失败错误标记（<code>fileErrors</code>）、非图片文件卡（图标 + 名称 + 大小）与逐项移除回调 <code>onRemove</code>。</li>
+    <li><b>三档人机工效</b>：expanded/medium 采用紧凑右上角移除钮；compact（412px）转为横排卡布局并把移除钮升至 44×44px 触控区，满足 W5 零 <code>tinyTargets</code>。</li>
+    <li><b>对账通道</b>：<code>openSup('c12-composer-attachments')</code> + <code>visibleOnly: true</code>，<code>root: '.comp-top'</code>（三档；批准草案建议口径照取——同 <code>l0.chat.queue</code> 既有根口径，状态本体全在 comp-top 内；<code>#composer</code> 备选不取：inputcard 不是状态本体）。</li>
+  </ul>
+</div>
+
+<div data-note="c12-lightbox"><h4>C12 · 全屏图片灯箱（<code>c12-lightbox</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>ChatMessageImages.tsx:92-130</code>（<code>ImageLightbox</code>，由用户图片、Markdown 图片、Composer 图片三处共用）。</li>
+    <li><b>复用层级</b>：沿用 SSOT <code>.dialog-layer</code> 体系（锚定 <code>#canvas</code> 内，z-index 150），遮罩采用 <code>color-mix(in srgb, var(--inverse) 88%, transparent)</code> 零硬编码色值，顶栏文字与关闭/下载按钮走 <code>--on-inverse</code> 四主题高对比。</li>
+    <li><b>Esc 链纪律</b>：施工时灯箱作为状态持有层接入 Esc 优先关闭（不退 L0）。</li>
+    <li><b>对账通道</b>：<code>openSup('c12-lightbox')</code> + <code>visibleOnly: true</code>，<code>root: '#canvas'</code>（三档；批准草案建议口径照取——遮罩为 88% 半透明 + backdrop blur，背后透出的 L0 转录语境与灯箱一体进 W2/W3，整画布才能承载；DEV-012 文案、#l0 transform-origin 与 .comp-tools 基线三处归一走 interact，c24-chat 既有状态同款归一集）。</li>
+  </ul>
+</div>
+
+<div data-note="c13-md-mermaid"><h4>C13 · Mermaid 流程图（<code>c13-md-mermaid</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>Markdown.tsx:125-127</code> + <code>src/modules/code-editor/markdown/MermaidDiagram.tsx</code>。</li>
+    <li><b>动态性说明（重要）</b>：产品运行时按需懒加载 <code>mermaid</code> 库动态编译 <code>mermaid</code> 围栏代码块为 SVG；本草案画的是<b>渲染完成态的静态呈现</b>（全 SSOT 令牌着色 SVG，四主题联动），同时下方完整保留锚点 <code>MermaidDiagram.tsx:68-74</code> 的「加载中 / 流式未闭合源码回退态」（静默展示原始 <code>&lt;pre&gt;</code>，不弹红框错误）。</li>
+    <li><b>草案交互</b>：卡片右上角「查看源码 / 查看渲染图」按钮支持实时切换对比两种表现。</li>
+    <li><b>对账通道</b>：<code>openSup('c13-md-mermaid')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（三档；批准草案建议口径照取。Q21 落定：静态对账直接采用草案的全令牌静态 SVG 呈现——不等待异步 mermaid 渲染、不另建 SVG fixture，批准草案即此形态；动态库接线归产品接线批）。</li>
+  </ul>
+</div>
+
+<div data-note="c13-md-katex"><h4>C13 · KaTeX 数学公式（<code>c13-md-katex</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>Markdown.tsx:86, 283-300</code>（仅在检测到 <code>$$</code> / <code>\(</code> / <code>\[</code> 时启用 <code>remark-math</code> + <code>rehype-katex</code>，刻意关闭单 <code>$</code> 防止误解析货币金额）。</li>
+    <li><b>动态性说明（重要）</b>：产品运行时由 <code>rehype-katex</code> + KaTeX 样式表生成数学 DOM；本草案画的是<b>渲染完成态的静态排版呈现</b>（无外链字体依赖，覆盖行内分式/上下标 + 常规块级公式 + 宽块级公式在 412px 下横向滚动容器承接），且全部字号严格 ≥ 12px。</li>
+    <li><b>对账通道</b>：<code>openSup('c13-md-katex')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（三档；批准草案建议口径照取——静态排版呈现入对账，KaTeX 运行时渲染归产品接线批）。</li>
+  </ul>
+</div>
+
+<div data-note="c13-md-table"><h4>C13 · GFM 表格（<code>c13-md-table</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>Markdown.tsx:255-270</code>（<code>remark-gfm</code> 渲染 <code>table</code>，外包 <code>overflow-x-auto</code> 圆角边框容器，<code>thead</code> 浅底色，末行去底线）。</li>
+    <li><b>覆盖场景</b>：同屏给出标准 4 列规格表与 6 列宽门禁表，重点检验紧凑 412px 视口下宽表横向滚动容器吞吐、行内 <code>code</code> 显式保底 12px 以及等宽右对齐数值列。</li>
+    <li><b>对账通道</b>：<code>openSup('c13-md-table')</code> + <code>visibleOnly: true</code>，<code>root: '#transcript'</code>（三档；批准草案建议口径照取）。</li>
+  </ul>
+</div>
+
+<div data-note="c14-file-mention"><h4>C14 · 文件提及 @（<code>c14-file-mention</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/hooks/useFileMentions.tsx</code> + <code>ChatComposer.tsx:331-360, 417-421</code>。</li>
+    <li><b>数据形状对照</b>：输入 <code>@</code> 后按名称/路径过滤最多 10 项（无匹配时不渲染弹层），每行展示文件名 + 等宽路径；键盘 <code>↑/↓</code> 切换 <code>selectedFileIndex</code>，<code>Tab/Enter</code> 插入路径并在输入卡内通过 <code>renderInputWithMentions</code> 镜面高亮已提及路径；<code>Esc</code> 中止请求并关闭弹层。</li>
+    <li><b>组件族复用</b>：完全复用 SSOT <code>.menu.up.open</code> + <code>.mi</code> + <code>.mi.sel</code>，与 <code>#slashMenu</code> 视觉血脉一致。</li>
+    <li><b>对账通道</b>：<code>openSup('c14-file-mention')</code> + <code>visibleOnly: true</code>，<code>root: '#composer'</code>（三档；批准草案两个建议口径取 <code>#composer</code>——状态本体（上弹菜单 + 镜面输入）全在 composer 内；<code>#canvas</code> 备选不取：c14 两态保留默认转录作上下文，整画布会把设计侧 transcriptDefault 全文卷进对账而 App 侧为空占位（语境不入根，C11 同款论证）；.comp-tools 基线归一走 interact）。</li>
+  </ul>
+</div>
+
+<div data-note="c14-input-history"><h4>C14 · 输入历史（<code>c14-input-history</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>src/modules/chat/hooks/useInputHistory.ts</code>（<code>readInputHistory(scope)</code> + <code>handleHistoryKeyDown</code>）。</li>
+    <li><b>锚点出入与取舍（Q22 落定）</b>：原版 <code>useInputHistory</code> 为无 UI 的纯 Shell 风格键盘 <code>↑/↓</code> 回溯（状态存在 <code>navRef</code> 内不重渲染）；任务 10 C 表将其与 <code>@</code> 提及并列标注在 <code>.menu</code> 呈现面下。批准草案给出可视 <code>.menu.up.open</code> 历史弹层（兼顾移动端无方向键回溯场景）+ 输入区「历史 2/4」轻徽标，点击可实时切换回填——即批准形态，产品接线批按此落地。</li>
+    <li><b>对账通道</b>：<code>openSup('c14-input-history')</code> + <code>visibleOnly: true</code>，<code>root: '#composer'</code>（三档；同 <code>c14-file-mention</code>）。</li>
+  </ul>
+</div>
+
+<div data-note="c16-scroll-bottom"><h4>C16 · 滚动到底部按钮（<code>c16-scroll-bottom</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>ChatInterface.tsx:486-498</code>（条件：<code>isUserScrolledUp &amp;&amp; chatMessages.length &gt; 0</code>；文案：<code>zh-CN/chat.json</code> <code>input.scrollToBottom</code>「滚动到底部」）。</li>
+    <li><b>落位与尺寸</b>：以 <code>position: absolute; bottom: calc(100% + 12px)</code> 居中锚定在 <code>.composer</code> 顶缘上方（随 <code>.comp-top</code> 动态高度自动上移，不遮挡排队卡或权限横幅）；expanded/medium 40×40px，compact 升至 44×44px 触控达标。</li>
+    <li><b>对账通道</b>：<code>openSup('c16-scroll-bottom')</code> + <code>visibleOnly: true</code>，<code>root: '#pane-chat'</code>（三档；批准草案两个建议口径取 <code>#pane-chat</code>——状态本体分居 pane-chat 的三个容器：转录本体在 #transcript、底部浮钮在 composer 顶缘，须整 pane 同根；<code>#canvas</code> 备选不取：稿架 chrome 与 trail 不进切片，c24 同款论证；.comp-tools 基线归一走 interact）。</li>
+  </ul>
+</div>
+
+<div data-note="c16-load-all"><h4>C16 · 「加载全部」浮层 · 待触发态（<code>c16-load-all</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>LoadAllMessagesOverlay.tsx</code>（<code>zh-CN/chat.json</code> <code>session.messages.loadAll</code>「加载全部消息」+ <code>(totalMessages)</code>）。</li>
+    <li><b>色板取舍（Q23 落定）</b>：锚点原用 <code>bg-blue-600 text-white</code>，但在 M3X <code>lime</code> 主题下 <code>--primary (#1fb5e0)</code> 配白字对比度不足 4.5:1；批准草案改用 <code>--prim-cont / --on-prim-cont</code> 胶囊（与 SSOT <code>.ppill.on</code> 同族），四主题对比度全部 ≥ 6:1——即批准形态。</li>
+    <li><b>交互预览</b>：点击「加载全部消息 (148)」可现场体验 <code>idle → loading（旋转 loader + 正在加载全部消息…）→ done（全部消息已加载）</code> 完整三态流转；同时验证顶部浮层与底部「滚动到底部」浮钮同屏共存零冲突。</li>
+    <li><b>对账通道</b>：<code>openSup('c16-load-all')</code> + <code>visibleOnly: true</code>，<code>root: '#pane-chat'</code>（三档；同 <code>c16-scroll-bottom</code>；无 interact 交互步——点击三态流转是草案页评审演示，静态对账各状态 id 各取静态初始呈现，批准草案未把交互步写进对账通道）。</li>
+  </ul>
+</div>
+
+<div data-note="c16-load-all-done"><h4>C16 · 「加载全部」浮层 · 已加载完成态（<code>c16-load-all-done</code>）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>LoadAllMessagesOverlay.tsx:47-53</code>（<code>loadAllJustFinished === true</code>，文案 <code>session.messages.allLoaded</code>「全部消息已加载」，2500ms 后自动淡出；<code>prefers-reduced-motion</code> 下静止）。</li>
+    <li><b>视觉定位</b>：使用 SSOT 成功容器色 <code>--tert-cont / --on-tert-cont</code> + <code>i-check</code> 图标，四主题对比度全部达标；下方呈现会话起点分隔带（移除 <code>#btnLoadEarlier</code>）。</li>
+    <li><b>草案交互</b>：点击顶部完成态胶囊可在「全部消息已加载」与「正在加载全部消息…」两种瞬态之间切换预览（Q24 落定：不单列第 4 态 <code>c16-load-all-loading</code>，批准草案即 3 状态形态——加载中瞬态仅是完成态胶囊的点击预览，不入对账登记）。</li>
+    <li><b>对账通道</b>：<code>openSup('c16-load-all-done')</code> + <code>visibleOnly: true</code>，<code>root: '#pane-chat'</code>（三档；同 <code>c16-scroll-bottom</code>）。</li>
+  </ul>
+</div>
   </div>
 </aside>
 <script>
@@ -3708,7 +4531,19 @@ var SUPS={
   'c08-compaction-summary':{level:0,pane:'pane-chat'},
   'c09-task-notification':{level:0,pane:'pane-chat'},
   'c11-scheduled':{level:0,pane:'pane-chat'},
-  'c11-scheduled-with-qcard':{level:0,pane:'pane-chat'}
+  'c11-scheduled-with-qcard':{level:0,pane:'pane-chat'},
+  /* 第二批补稿（四）：C12 附件与媒体 + C13 Markdown 扩展 + C14 文件提及与输入历史 + C16 加载更早（批准草案 c12-c16 的 SUPS 表逐字，批 10d 2026-12-06） */
+  'c12-transcript-media':{level:0,pane:'pane-chat'},
+  'c12-composer-attachments':{level:0,pane:'pane-chat'},
+  'c12-lightbox':{level:0,pane:'pane-chat'},
+  'c13-md-mermaid':{level:0,pane:'pane-chat'},
+  'c13-md-katex':{level:0,pane:'pane-chat'},
+  'c13-md-table':{level:0,pane:'pane-chat'},
+  'c14-file-mention':{level:0,pane:'pane-chat'},
+  'c14-input-history':{level:0,pane:'pane-chat'},
+  'c16-scroll-bottom':{level:0,pane:'pane-chat'},
+  'c16-load-all':{level:0,pane:'pane-chat'},
+  'c16-load-all-done':{level:0,pane:'pane-chat'}
 };
 function openSup(id){
   var s=SUPS[id]||{level:2};

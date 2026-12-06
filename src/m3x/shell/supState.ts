@@ -43,6 +43,16 @@
 // c03-/c04-/c05-/c06- 同款，只在固定装置经 override 生效（补稿元素常挂于 #transcript /
 // #compTop，可见性由 #canvas[data-sup] 的切片规则决定）。
 //
+// c12-transcript-media / c12-composer-attachments / c12-lightbox / c13-md-mermaid / c13-md-katex /
+// c13-md-table / c14-file-mention / c14-input-history / c16-scroll-bottom / c16-load-all /
+// c16-load-all-done（批 10d 登记进 SupStateId，批准草案 C12/C13/C14/C16 段用户整体批准）的产品
+// 成立条件是「转录里挂着图片/文件附件或 Markdown 扩展（mermaid/katex/表格）的对应形态、composer
+// 挂着待发附件 / @ 文件提及 / 输入历史弹层、或长对话翻阅浮层/浮钮的对应形态」——依赖会话转录与
+// MessageComponent / Markdown 扩展 / ComposerAttachment / useFileMentions / useInputHistory /
+// LoadAllMessagesOverlay 的接线，随后续施工补进 supStateFor；本期与 c03-/c04-/c05-/c06-/c07-
+// 同款，只在固定装置经 override 生效（补稿元素常挂于 #transcript / .comp-top / .composer /
+// #canvas 层，可见性由 #canvas[data-sup] 的切片规则决定）。
+//
 // 与导航引擎的关系：引擎对「会话不存在」的深链维持 L2（修复轮 3 N2 的既定口径，nav.test.tsx
 // 钉死；数据层「查找完成且为空」的信号不存在且禁止改旧数据层）——所以产品里 c24-chat 目前只在
 // 属性上成立（L2 的 #l0 隐藏，空态看不见），可见呈现随第 5 期 5.9「会话 404」接线。固定装置的
@@ -80,6 +90,17 @@ export type SupStateId =
   | 'c09-task-notification'
   | 'c11-scheduled'
   | 'c11-scheduled-with-qcard'
+  | 'c12-transcript-media'
+  | 'c12-composer-attachments'
+  | 'c12-lightbox'
+  | 'c13-md-mermaid'
+  | 'c13-md-katex'
+  | 'c13-md-table'
+  | 'c14-file-mention'
+  | 'c14-input-history'
+  | 'c16-scroll-bottom'
+  | 'c16-load-all'
+  | 'c16-load-all-done'
   | 'c01-cli'
   | 'c28-wizard1'
   | 'c28-wizard2'

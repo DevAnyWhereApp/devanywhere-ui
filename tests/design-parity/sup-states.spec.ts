@@ -45,6 +45,18 @@ const EXPECTED: Array<[string, string, string | null]> = [
   ['c09-task-notification', SUP01_URL, '.sup-c09'],
   ['c11-scheduled', SUP01_URL, '.sup-c11-only'],
   ['c11-scheduled-with-qcard', SUP01_URL, '.sup-c11-with-q'],
+  // 第二批补稿（四）（批 10d 迁移，用户整体批准）：C12 附件与媒体 + C13 Markdown 扩展 + C14 文件提及与输入历史 + C16 加载更早。
+  ['c12-transcript-media', SUP01_URL, '.sup-c12-tx'],
+  ['c12-composer-attachments', SUP01_URL, '.sup-c12-att'],
+  ['c12-lightbox', SUP01_URL, '#c12Lightbox'],
+  ['c13-md-mermaid', SUP01_URL, '.sup-c13-mermaid'],
+  ['c13-md-katex', SUP01_URL, '.sup-c13-katex'],
+  ['c13-md-table', SUP01_URL, '.sup-c13-table'],
+  ['c14-file-mention', SUP01_URL, '#c14MentionMenu'],
+  ['c14-input-history', SUP01_URL, '#c14HistoryMenu'],
+  ['c16-scroll-bottom', SUP01_URL, '.sup-c16-scrollbtn'],
+  ['c16-load-all', SUP01_URL, '.sup-c16-loadall'],
+  ['c16-load-all-done', SUP01_URL, '.sup-c16-loadall-done'],
   // 第二批（CP4）：sup-02 的 C30 会话重命名。零新增 CSS，特征 = 对话框本体（全由 SSOT 基元合成）。
   ['c30-rename', SUP02_URL, '#dlgRename .dlg'],
 ];

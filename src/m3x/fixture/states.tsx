@@ -18,6 +18,11 @@ import { MemoryCitationsSup } from '@/m3x/chat/supplements/MemoryCitationsSup'
 import { CompactionSup } from '@/m3x/chat/supplements/CompactionSup'
 import { TaskNotificationSup } from '@/m3x/chat/supplements/TaskNotificationSup'
 import { ScheduledListSup } from '@/m3x/chat/supplements/ScheduledListSup'
+// 批 10d：C12 附件与媒体 + C13 Markdown 扩展 + C14 文件提及与输入历史 + C16 加载更早（四族八件）。
+import { ComposerAttachmentsSup, TranscriptMediaSup } from '@/m3x/chat/supplements/MessageMediaSup'
+import { MarkdownExtensionSup } from '@/m3x/chat/supplements/MarkdownExtensionSup'
+import { HistoryBadgeSup, HistoryMenuSup, MentionMenuSup, MentionMirrorSup } from '@/m3x/chat/supplements/InputAssistSup'
+import { LoadAllOverlaySup, LoadAllTranscriptSup, ScrollBottomSup } from '@/m3x/chat/supplements/LoadAllMessagesSup'
 import { Composer } from '@/m3x/chat/composer/Composer'
 import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ModelMenuAnchor } from '@/m3x/chat/ModelMenuAnchor'
@@ -613,6 +618,124 @@ const ScheduledDemoComposer = () => (
           <div className="anchor" style={{ display: 'flex' }}>
             <button className="sb-arrow" id="sbArrow" aria-expanded="false" aria-label="定时发送"><svg className="ic"><use href="#i-down" /></svg></button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+)
+
+// ---------------- 批 10d：C12 附件与媒体 + C13 Markdown 扩展 + C14 文件提及与输入历史 + C16 加载更早（c12-/c13-/c14-/c16-） ----------------
+
+// 补稿四族的统一演示载体（ChatSupplementsState/ChatScheduledState 先例：共享文件只追加）。
+// 十一个状态（c12-transcript-media / c12-composer-attachments / c12-lightbox / c13-md-{mermaid,katex,table} /
+// c14-{file-mention,input-history} / c16-{scroll-bottom,load-all,load-all-done}）共用同一壳：
+// chat-scroll 里先挂 C16 双 sticky 浮层（#transcript 之前，迁入段同位）、#transcript 里
+// transcriptDefault 空占位（隐藏载体，c12 媒体/c13 三态/c16 三态由切片规则整层收起——可见侧只剩
+// 状态本体）+ 转录补稿四件同挂；composer 照 sup-01 迁入段孩子序（浮钮 → comp-top（steer-slot +
+// 待发附件托盘）→ .c14-input-anchor（两弹层 + inputcard(#ta + 镜面 + 徽标 + comp-tools)）——
+// c14-input-anchor 是 sup-01 集成措施容器（包裹既有 inputcard，position:relative;width:100%，
+// 全部既有状态零几何影响）；inputcard/comp-tools 照 sup-01 L2494-2555 属性逐字（placeholder 无
+// 演示后缀——c16 三态与 c12-lightbox 的比对根含可见 #ta，W3 像素以 sup-01 为准）。
+// 转录语境说明：c12-composer-attachments 与 c14 两态在批准草案里保留默认转录作上下文（不在
+// #transcriptDefault 隐藏规则内），但它们的比对根是 .comp-top / #composer（states.ts 批 10d 段
+// 注释）——转录两侧同为根外语境不入比对，App 侧空占位即可（c11 同款论证）。
+// c12-lightbox 的灯箱本体是 #canvas 层元素，由 DesignFixturePage 在壳外单独挂 ImageLightboxSup
+// （ModelLibrarySup/CommandResultSup 同款），不进本组件。
+export const ChatBatch10dState = () => (
+  <>
+    <div className="chat-scroll" id="chatScroll">
+      <LoadAllOverlaySup />
+      <div className="chat-inner" id="transcript">
+        <div className="tx-default" id="transcriptDefault" />
+        <TranscriptMediaSup />
+        <MarkdownExtensionSup />
+        <LoadAllTranscriptSup />
+      </div>
+    </div>
+    <Batch10dDemoComposer />
+  </>
+)
+
+// 批 10d 四族共用的演示 composer（C24DemoComposer/ScheduledDemoComposer 先例）：
+// comp-tools 照 sup-01 迁入段 L2496-2554 属性逐字——与 C24DemoComposer 的五处演示后缀属性差异
+// （textarea placeholder / sendBtn aria / tokenChip、modelChip、permChip title）里 placeholder
+// 是可见文本（W3），本批比对根含 composer 的状态（c14 ×2 / c16 ×3 / c12-lightbox）以 sup-01 为准；
+// aria/title 为不可见属性，一并照 sup-01 使两侧 DOM 同构。四个弹出菜单（sched/slash/model/perm）
+// 是 .menu（默认 display:none），visibleOnly 跳过，保留为与 sup-01 同构的静息 DOM。
+const Batch10dDemoComposer = () => (
+  <div className="composer" id="composer">
+    <ScrollBottomSup />
+    <div className="comp-top" id="compTop">
+      <div className="steer-slot" id="steerArea" />
+      <ComposerAttachmentsSup />
+    </div>
+    <div className="c14-input-anchor">
+      <MentionMenuSup />
+      <HistoryMenuSup />
+      <div className="inputcard">
+        <textarea id="ta" name="chatInput" placeholder="继续这个会话…" aria-label="消息输入" />
+        <MentionMirrorSup />
+        <HistoryBadgeSup />
+        <div className="comp-tools">
+          <div className="splitbtn">
+            <button className="sb-main" id="sendBtn" aria-label="发送"><svg className="ic"><use href="#i-send" /></svg></button>
+            <div className="anchor" style={{ display: 'flex' }}>
+              <button className="sb-arrow" id="sbArrow" aria-expanded="false" aria-label="定时发送"><svg className="ic"><use href="#i-down" /></svg></button>
+              <div className="menu up right" id="schedMenu" style={{ minWidth: '190px' }}>
+                <div className="menu-label">定时发送</div>
+                <button className="mi" data-sched="10 秒后发送"><svg className="ic"><use href="#i-clock" /></svg><span className="mi-t">10 秒后</span></button>
+                <button className="mi" data-sched="30 秒后发送"><svg className="ic"><use href="#i-clock" /></svg><span className="mi-t">30 秒后</span></button>
+                <button className="mi" data-sched="1 分钟后发送"><svg className="ic"><use href="#i-clock" /></svg><span className="mi-t">1 分钟后</span></button>
+                <button className="mi" data-sched="自定义时间"><svg className="ic"><use href="#i-edit" /></svg><span className="mi-t">自定义时间…</span></button>
+              </div>
+            </div>
+          </div>
+          <div className="anchor">
+            <button className="tchip" id="btnSlash" aria-expanded="false" aria-label="斜杠命令"><svg className="ic"><use href="#i-slash" /></svg><span className="nbadge">12</span></button>
+            <div className="menu up" id="slashMenu">
+              <div className="menu-label">斜杠命令 · 12</div>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/compact<span className="mi-sub">压缩上下文</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/model<span className="mi-sub">切换模型</span></span></button>
+              <button className="mi" data-cost=""><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/cost<span className="mi-sub">本会话用量与费用</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/status<span className="mi-sub">连接与版本</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/help<span className="mi-sub">全部命令</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/init<span className="mi-sub">初始化项目记忆</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/review<span className="mi-sub">评审当前变更</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/memory<span className="mi-sub">项目记忆</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/mcp<span className="mi-sub">MCP 服务器</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/agents<span className="mi-sub">子智能体</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/hooks<span className="mi-sub">生命周期钩子</span></span></button>
+              <button className="mi"><svg className="ic"><use href="#i-slash" /></svg><span className="mi-t">/pr-comments<span className="mi-sub">拉取 PR 评论</span></span></button>
+            </div>
+          </div>
+          <button className="tchip" id="btnAttach" aria-label="添加附件"><svg className="ic"><use href="#i-clip" /></svg></button>
+          <button className="tchip" id="tokenChip" title="已用量 12.4k"><svg className="ic"><use href="#i-token" /></svg><span>12.4k</span></button>
+          <ModelMenuAnchor
+            providerLabel="Claude"
+            providerIcon="i-claude"
+            models={[
+              { id: 'sonnet-4-5', label: 'claude-sonnet-4-5' },
+              { id: 'opus-4-1', label: 'claude-opus-4-1' },
+              { id: 'haiku-4-5', label: 'claude-haiku-4-5' },
+            ]}
+            selectedModel="sonnet-4-5"
+            efforts={[
+              { id: 'medium', label: 'medium' },
+              { id: 'high', label: 'high' },
+            ]}
+            selectedEffort="medium"
+          />
+          <div className="anchor">
+            <button className="tchip" id="permChip" aria-expanded="false" title="权限模式"><svg className="ic s16"><use href="#i-shield" /></svg><span id="permChipTxt">default</span><svg className="ic s14"><use href="#i-down" /></svg></button>
+            <div className="menu up right" id="permMenu">
+              <div className="menu-label">权限模式 · Claude 5 项</div>
+              <button className="mi sel" data-mode="default"><span className="mi-t">default<svg className="ic ck"><use href="#i-check" /></svg></span></button>
+              <button className="mi" data-mode="acceptEdits"><span className="mi-t">acceptEdits<svg className="ic ck"><use href="#i-check" /></svg></span></button>
+              <button className="mi" data-mode="plan"><span className="mi-t">plan<svg className="ic ck"><use href="#i-check" /></svg></span></button>
+              <button className="mi" data-mode="bypassPermissions"><span className="mi-t">bypassPermissions<svg className="ic ck"><use href="#i-check" /></svg></span></button>
+            </div>
+          </div>
+          <span className="gap" />
         </div>
       </div>
     </div>

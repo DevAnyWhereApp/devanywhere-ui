@@ -14,8 +14,9 @@ import { useSupState } from '@/m3x/shell/supState'
 import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, BoardState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, CostState, FabMenuState, FilesState, GitState, IssueState, LoginState, ModelMenuState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, CostState, FabMenuState, FilesState, GitState, IssueState, LoginState, ModelMenuState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
+import { ImageLightboxSup } from '@/m3x/chat/supplements/MessageMediaSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
 import type { SettingsSectionId } from '@/m3x/settings/sections'
 
@@ -64,7 +65,7 @@ export default function DesignFixturePage() {
   // c02-picker → level 0，任务 5.2 登记；c10-question/c10-elicitation → level 0，任务 5.4 登记；
   // c03-modellib(-custom-only) / c04-help|status|models → level 0 pane-chat，批 10a 登记；
   // c05-subagent(-open) / c06-reasoning(-streaming) → level 0 pane-chat，批 10b 登记；
-  // c07-/c08-/c09-/c11- → level 0 pane-chat，批 10c 登记）
+  // c07-/c08-/c09-/c11- → level 0 pane-chat，批 10c 登记；c12-/c13-/c14-/c16- → level 0 pane-chat，批 10d 登记）
   // c18-l1 → level 1、c18-node-menu → level 2 缺省（C18 两态，第 7 期任务 8a；不进前两个分支即落 2）
   const level: ZoomLevel =
     state.startsWith('l1.') || state === 'c24-l1' || state === 'c18-l1' ? 1
@@ -72,7 +73,8 @@ export default function DesignFixturePage() {
       || state === 'c10-question' || state === 'c10-elicitation'
       || state.startsWith('c03-') || state.startsWith('c04-')
       || state.startsWith('c05-') || state.startsWith('c06-')
-      || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-') ? 0
+      || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
+      || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
   // 任务 5.9 的转录压力档（l0.chat-stress）用独立白名单（几何 stress.spec 全档迭代 world 档，
@@ -265,9 +267,12 @@ export default function DesignFixturePage() {
     // c05-subagent(-open) / c06-reasoning(-streaming)（批 10b）与 c07-/c08-/c09-（批 10c）：SUPS 表
     // level 0——同 c10-* 走 openNode 稳定态，转录内补稿由 ChatSupplementsState 渲染（data-sup 走
     // override）。c11-scheduled(-with-qcard)（批 10c）：同 level 0，composer 上方补稿由
-    // ChatScheduledState 渲染（data-sup 走 override）。
+    // ChatScheduledState 渲染（data-sup 走 override）。c12-/c13-/c14-/c16-（批 10d）：同 level 0，
+    // 四族补稿统一由 ChatBatch10dState 渲染（data-sup 走 override；c12-lightbox 的灯箱本体另在
+    // 壳外挂 ImageLightboxSup）。
     if (state.startsWith('c05-') || state.startsWith('c06-')
-      || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')) {
+      || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
+      || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-')) {
       const node = constellations[0]?.sessions[0]
       if (!node) return
       drivenRef.current = state
@@ -302,7 +307,11 @@ export default function DesignFixturePage() {
         || state === 'c05-subagent' || state === 'c05-subagent-open'
         || state === 'c06-reasoning' || state === 'c06-reasoning-streaming'
         || state === 'c07-memory-citations' || state === 'c08-compaction' || state === 'c08-compaction-summary'
-        || state === 'c09-task-notification' || state === 'c11-scheduled' || state === 'c11-scheduled-with-qcard' ? state
+        || state === 'c09-task-notification' || state === 'c11-scheduled' || state === 'c11-scheduled-with-qcard'
+        || state === 'c12-transcript-media' || state === 'c12-composer-attachments' || state === 'c12-lightbox'
+        || state === 'c13-md-mermaid' || state === 'c13-md-katex' || state === 'c13-md-table'
+        || state === 'c14-file-mention' || state === 'c14-input-history'
+        || state === 'c16-scroll-bottom' || state === 'c16-load-all' || state === 'c16-load-all-done' ? state
       : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' ? state
       : undefined,
   })
@@ -355,7 +364,8 @@ export default function DesignFixturePage() {
             FabMenuState 挂 FabMenu 并把三动作接在演示副本上（补充说明裁定 7）。c02-picker
             （任务 5.2）与 l0.* 同款：L0 的引擎动作（openNode 的 zfocus / origin 基准）指向 #world，
             没有它导航引擎整体不动作。 */}
-        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-') ? <WorldState /> : null}
+        {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
+          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') ? <WorldState /> : null}
         {state === 'l2.fab-menu' ? <FabMenuState /> : null}
         {/* 压力装置态：同一个世界组合，星座来自压力数据工厂（§7.5 任务 3.8）；t0 供首帧测量 */}
         {state === 'l2.stress' ? <StressState kind={kind} t0={T0} /> : null}
@@ -471,12 +481,26 @@ export default function DesignFixturePage() {
             .comp-top（sup-01 迁入段同位同序），默认转录保留作上下文（批准草案注释）——真实 ChatPane
             + chatDemo（l0.chat.queue 同款），比对根 = .comp-top（states.ts 批 10c 段注释）。 */}
         {state.startsWith('c11-') && <ChatScheduledState />}
+        {/* 批 10d 的 C12 附件与媒体 / C13 Markdown 扩展 / C14 文件提及与输入历史 / C16 加载更早
+            （c12-transcript-media / c12-composer-attachments / c13-* / c14-* / c16-*，c12-lightbox
+            亦同壳——灯箱本体在下方壳外单独挂）：chat-scroll 顶 C16 双浮层 + #transcript 内补稿四件
+            常挂（sup-01 迁入段同位，transcriptDefault 空占位由同一规则收起）+ composer 照迁入段
+            孩子序（浮钮 → comp-top 托盘 → .c14-input-anchor 包裹 inputcard），可见性由 data-sup
+            （上面的 override）的切片规则放出；比对根 = #transcript / .comp-top / #composer /
+            '#pane-chat'（states.ts 批 10d 段注释）。组件 DOM 由 chatSupplements.test 对 sup-01
+            迁入段手抄逐树钉死。 */}
+        {(state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-')) && <ChatBatch10dState />}
         {/* C24 的 L0 内容（任务 8）：两个空态块 + 演示 composer（states.tsx 的对账载体）；「返回画布」
             接导航引擎（补充说明 §1.2 的 toCanvas(false)）。 */}
         {(state === 'c24-chat' || state === 'c24-transcript') && (
           <C24EmptyChatPane onBackToCanvas={() => nav.toCanvas({ instant: false })} />
         )}
       </ImmersiveLayer>
+      {/* 批 10d 的 C12 全屏图片灯箱（c12-lightbox）：#canvas 层常挂、紧随 #l0 之后（sup-01 迁入段
+          同位——#l0 之后、dock 之前；W1 是有序骨架，compact 档 dock 可见时灯箱必须在 dock 之前，
+          expanded/medium dock 隐藏不暴露次序），可见性由 data-sup 的切片规则放出；比对根 =
+          '#canvas'（遮罩半透明 + blur，背后 L0 语境一体进对账，states.ts 批 10d 段注释）。 */}
+      {state === 'c12-lightbox' && <ImageLightboxSup />}
       {/* 第 6 期任务 1（l0.term 四状态）：TerminalState 经 ToolPanes/PanePortal 挂进 #pane-term；
           变体由状态名给出（search/reopen/empty，缺省 = SSOT 初始两标签）。 */}
       {state.startsWith('l0.term') && (
