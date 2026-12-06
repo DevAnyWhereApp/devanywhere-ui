@@ -47,11 +47,50 @@ const gotoWarm = async (page: Page, url: string, attempts = 3): Promise<void> =>
 const RUN = `reach-chat-${Date.now()}`;
 const createdSessionIds: string[] = [];
 
+// 收尾清理（B0 集成侧清障；链 12 的教训）：用例在「回复行出现」时就结束，供应商进程这一轮
+// 还在写转录——afterAll 硬删之后，仍在写的进程把转录重新写出来，磁盘扫描把它重新收录成新的
+// 会话行（id = 供应商会话 id），每跑一轮就漏一个节点。修法：删之前先等写入稳定（GET /messages
+// 连续两轮 total 不变），等不到（45s 上限）也照删，但删除响应与回查结果不再静默——
+// failOnStatusCode:false + 逐条记录状态码，任何非 2xx 或删后仍可读，让 afterAll 失败发声。
+const messagesTotal = async (
+  request: import('@playwright/test').APIRequestContext,
+  sessionId: string,
+): Promise<number | null> => {
+  const res = await request.get(`/api/providers/sessions/${sessionId}/messages`);
+  if (!res.ok()) return null;
+  const { data } = (await res.json()) as { data?: { total?: number } };
+  return typeof data?.total === 'number' ? data.total : null;
+};
+
+const cleanupFailures: string[] = [];
+
 test.afterAll(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
+  // 每会话最多 45s 等待 + 删除与回查，多会话叠加超出 hook 默认 30s——hook 内的 setTimeout 只改本 hook
+  test.setTimeout(180_000);
   // 只删自己创建的（补充说明 §1.5：结束时不留测试数据）；force=true 硬删，不留归档残余
   for (const sessionId of createdSessionIds) {
-    await request.delete(`/api/providers/sessions/${sessionId}?force=true`, { failOnStatusCode: false });
+    // 先等这一轮写完（2s 间隔 × 连续两轮 total 不变；上限 45s——冒烟一轮实测 10–30s）
+    let prev = await messagesTotal(request, sessionId);
+    for (let i = 0; i < 22; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const cur = await messagesTotal(request, sessionId);
+      if (cur !== null && prev !== null && cur === prev) break;
+      prev = cur;
+    }
+    const del = await request.delete(`/api/providers/sessions/${sessionId}?force=true`, {
+      failOnStatusCode: false,
+    });
+    if (!del.ok()) {
+      cleanupFailures.push(`DELETE ${sessionId} → ${del.status()}`);
+      continue;
+    }
+    // 回查：删除后 GET 会话应 404（供应商进程已停止写入的前提下才成立——上面的等待是前提）
+    const probe = await request.get(`/api/providers/sessions/${sessionId}`);
+    if (probe.status() !== 404) {
+      cleanupFailures.push(`删除后回查 ${sessionId} → ${probe.status()}（期望 404；疑似 provider 仍在写、被磁盘扫描重新收录）`);
+    }
   }
+  expect(cleanupFailures, `收尾清理未彻底：\n${cleanupFailures.join('\n')}`).toEqual([]);
 });
 
 /** 自建会话（唯一前缀 initialMessage 仅用于命名标识，方便 afterAll 精准硬删；真实消息发送在

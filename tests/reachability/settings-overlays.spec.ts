@@ -51,7 +51,10 @@ const readAuthDbSnapshot = (): AuthDbSnapshot | null => {
 
 const restoreAuthDbSnapshot = (snap: AuthDbSnapshot | null): void => {
   if (!snap || !fs.existsSync(snap.dbPath)) return;
-  const db = new Database(snap.dbPath);
+  // busy timeout 15s（B0 集成侧清障）：链 13c 实测首启负载下服务端写窗口锁库，还原连接的
+  // better-sqlite3 默认 5s 不够，UPDATE 撞 SqliteError 后整个事务 ROLLBACK，泄漏当轮创建的
+  // 测试用户并把 auth_required 留在 true，毒化后续轮次。
+  const db = new Database(snap.dbPath, { timeout: 15_000 });
   try {
     db.exec('BEGIN');
     const keepIds = new Set(snap.users.map((u) => u.id));
@@ -111,6 +114,17 @@ test('N06 需要登录流程可达：开「需要登录」→ C21 首账户初�
   page.on('pageerror', (e) => errors.push(String(e)));
 
   const snapshot = readAuthDbSnapshot();
+  // 隔离实例 auth.db 的预期状态：只有系统用户、auth_required 不为 true。快照非空但与预期不符 =
+  // 上一轮失败的残留（链 14 实测：restore 撞锁泄漏的 m3x_reach_* 用户令 needsSetup=false，走
+  // 到下面的兜底分支静默 skip、伪装成绿）——硬失败让残留发声，先清残留再跑（GATE-RECORD 链 14）。
+  if (snapshot) {
+    const stray = snapshot.users.filter((u) => !u.is_system);
+    const authOn = snapshot.authRequiredValue === 'true';
+    expect(
+      stray.length === 0 && !authOn,
+      `隔离实例 auth.db 有残留：非系统用户 [${stray.map((u) => u.username).join(', ')}]，auth_required=${snapshot.authRequiredValue ?? 'null'}。先清残留（手工删用户 + 关 auth_required）再跑本用例`,
+    ).toBe(true);
+  }
   const suffix = Date.now().toString(36).slice(-5);
   const testUser = `m3x_reach_${suffix}`;
   const testPass = 'ReachPass123!';
