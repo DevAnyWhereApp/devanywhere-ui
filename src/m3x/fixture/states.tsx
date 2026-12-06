@@ -44,6 +44,7 @@ import { DELETE_CONFIRM_PROPS, useCanvasActions } from '@/m3x/shell/useCanvasAct
 import { makeStressFiles, makeStressGit, makeStressTranscript, makeStressWorld, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { ToolPanes } from '@/m3x/tools/ToolPanes'
+import type { FilesSupVariant } from '@/m3x/tools/files/FilesSurface'
 import { PanePortal } from '@/m3x/tools/PanePortal'
 import { CliSurface } from '@/m3x/tools/cli/CliSurface'
 import type { DemoTerminal } from '@/m3x/tools/terminal/TerminalSurface'
@@ -918,14 +919,17 @@ export const CliState = () => (
 // 层级/trail/pane 的 .on 由 DesignFixturePage 的导航引擎走出（openTool('files', 第一个项目)，
 // l0.* 同款纪律）。演示模式渲染 SSOT L1350-1393 的同一棵树字面量（.fbar「devanywhere-ui」、
 // StreamingMarkdown.tsx 行 .sel、编辑器隐藏），不发网络请求；交互路径由 filesPane.test 钉住。
-export const FilesState = () => {
+// C19（8b-1）：sup 变体把演示面切到 sup-01 C19 整合段的三状态字面量（工具行 / 搜索行 / 右键
+// 菜单 + .ft-name/.ft-meta 包裹），data-sup 由固定装置页的 useSupState override 设置——与
+// l0.files 的 SSOT 字面量（无 C19 增量）分开走。
+export const FilesState = ({ sup }: { sup?: FilesSupVariant }) => {
   const projects = useFixtureConstellations()
   return (
     <ToolPanes
       route={{ name: 'tool', projectId: projects[0]?.id ?? '', tool: 'files' }}
       pane="files"
       projects={projects}
-      demoFiles={{}}
+      demoFiles={sup ? { sup } : {}}
     />
   )
 }

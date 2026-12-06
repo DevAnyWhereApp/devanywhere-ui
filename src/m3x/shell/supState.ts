@@ -76,6 +76,12 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 且常显行为本身由 s22-sup.css 的无条件规则 `.const-star[data-starred]{opacity:1}` 承载，
 // 产品路径不依赖 data-sup；本值与 c18-l1 / c18-node-menu 同口径，作为固定装置 override 的
 // 对账把手（批 8a 评审 P3-1 的「星座头新元素无正向 parity 对账」由此钉住）。
+//
+// c19-editor-views / c19-editor-search / c19-editor-menu（8b-1 登记进 SupStateId，批准草案
+// C19 段 2026-12-06 预裁 Q1–Q6 整合）：编辑器能力的三个对账态。产品不需要 data-sup——能力
+// 常驻（工具行 / 搜索行 / 列头由 s22-sup.css 的「C19 · 产品通道」块按 #canvas[data-files-view]
+// 放出，属性由 FilesSurface 直写，data-files 同款手法），与 c18-consthead 的「产品路径不依赖
+// data-sup」同口径；本组三值只作固定装置 override 的对账把手。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -116,6 +122,9 @@ export type SupStateId =
   | 'c18-l1'
   | 'c18-node-menu'
   | 'c18-consthead'
+  | 'c19-editor-views'
+  | 'c19-editor-search'
+  | 'c19-editor-menu'
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,

@@ -277,6 +277,152 @@ test('DemoFiles.tree：nodes2000 压力树经演示入口全量渲染（2000 行
   expect(document.querySelectorAll('#paneFilesHost .trow.sel').length, 'selectedPath=null → 无选中行').toBe(0)
 })
 
+// ---------------- C19 编辑器能力（8b-1）：三状态演示面 + canvas 属性通道 ----------------
+
+// sup-01 C19 整合段的产品通道块（事实源 = s22-sup.css）：data-sup 门是对账通道，产品通道按
+// 「#canvas 无 data-sup 且有 data-files-view」放出——钉住规则在场，防整合段被误删/误改。
+test('s22-sup.css：C19 段与产品通道块在场（工具行/搜索行/列头/expanded 停靠/右键菜单/过滤）', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/m3x/generated/s22-sup.css'), 'utf8')
+  // 对账门（草案原文）
+  expect(css.includes('#canvas[data-sup="c19-editor-views"] .sup-fbar-tools'), 'views 态的工具行放出').toBeTruthy()
+  expect(css.includes('#canvas[data-sup="c19-editor-search"] .sup-fbar-search{display:flex}'), 'search 态的搜索行放出').toBeTruthy()
+  expect(css.includes('#canvas[data-size="expanded"][data-sup="c19-editor-menu"] .editor{display:flex}'), 'expanded 档编辑器停靠（Q1）').toBeTruthy()
+  expect(css.includes('#canvas[data-sup="c19-editor-menu"] #ftMenu:not([data-closed]){display:block}'), '菜单态的放出').toBeTruthy()
+  expect(css.includes('#canvas[data-size="compact"][data-files-view="detailed"] .ft-time{display:none}'), 'compact 下 detailed 收「修改时间」列（Q4）').toBeTruthy()
+  // 产品通道（整合增量）：条件 = 无 data-sup 且有 data-files-view；产品常写后者（data-files 同款手法）
+  expect(css.includes('#canvas:not([data-sup])[data-files-view] .sup-fbar-tools{display:inline-flex}'), '产品通道：工具行').toBeTruthy()
+  expect(css.includes('#canvas:not([data-sup])[data-size="expanded"][data-files-view] .editor{display:flex}'), '产品通道：expanded 停靠').toBeTruthy()
+  expect(css.includes('#canvas:not([data-sup])[data-files-view] .fileswrap{position:relative}'), '产品通道：菜单位置容器').toBeTruthy()
+  expect(css.includes('#canvas:not([data-sup])[data-ft-filtered="1"] .sup-ft-head{display:none}'), '产品通道：过滤态列头隐藏').toBeTruthy()
+})
+
+// C19 演示面三态的初始 DOM：工具行 + 搜索行预填「message」预滤 + 列头 + .ft-name/.ft-meta 包裹
+// 行（sup-01 C19 标记字面）；视图初始形态 = 草案标记原样（canvas detailed、simple 键 .on）。
+test('C19 演示（views 态）：工具行/搜索行/列头在场，行包裹 .ft-name/.ft-meta，「message」预滤成 .ft-hide，canvas 属性两枚', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  vi.spyOn(console, 'info').mockImplementation(() => {})
+  render(
+    <div id="paneFilesHost">
+      <FilesSurface demo={{ sup: 'c19-editor-views' }} />
+    </div>,
+  )
+  const canvas = document.getElementById('canvas')!
+  expect(canvas.getAttribute('data-files-view'), '草案初始 detailed').toBe('detailed')
+  expect(canvas.getAttribute('data-ft-filtered'), '预填「message」→ 过滤态').toBe('1')
+  // 工具行：5 动作钮 + sep + 3 视图键，.on 在 simple（草案标记原样）
+  const tools = document.querySelector('#paneFilesHost .sup-fbar-tools')!
+  expect(tools.querySelectorAll('.icon-btn.small').length).toBe(8)
+  expect(tools.querySelectorAll('.vm-btn').length).toBe(3)
+  expect(document.querySelector('#paneFilesHost .vm-btn.on')!.getAttribute('data-vm')).toBe('simple')
+  // 搜索行：预填 message、清除钮隐藏（!q 为 false → hidden 摘除）
+  const search = document.getElementById('ftSearch') as HTMLInputElement
+  expect(search.value).toBe('message')
+  expect(document.getElementById('ftSearchClear')!.hasAttribute('hidden')).toBe(false)
+  // 列头四列（sup-ft-head，detailed 由切片放出——jsdom 无级联，这里只钉标记）
+  expect(document.querySelector('#paneFilesHost .sup-ft-head')).toBeTruthy()
+  // 行包裹：.ft-name + .ft-meta（文件三段 / 目录只有时间）
+  const sel = fileRow('src/modules/chat/StreamingMarkdown.tsx')
+  expect(sel.querySelector('.ft-name')!.textContent).toBe('StreamingMarkdown.tsx')
+  expect(sel.querySelector('.ft-size')!.textContent).toBe('12.4 KB')
+  expect(sel.querySelector('.ft-time')!.textContent).toBe('2 小时前')
+  expect(sel.querySelector('.ft-perm')!.textContent).toBe('rw-r--r--')
+  // 目录行：.ft-meta 只补时间（首个 .kgroup = src；groupOf 按 textContent 找不到——C19 行的
+  // textContent 是「名称 + 时间段」拼接，这正是包裹语义的一部分）
+  const srcGroup = document.querySelector('#paneFilesHost .kgroup')!
+  expect(srcGroup.querySelector('.trow[data-kg] .ft-name')!.textContent).toBe('src')
+  expect(srcGroup.querySelector('.ft-meta .ft-time')!.textContent).toBe('2 小时前')
+  // 预滤：命中 MessageList / SteeredMessageCard 两行，其余文件行 .ft-hide（隐藏子树，对账跳过）
+  expect(fileRow('src/modules/chat/MessageList.tsx').classList.contains('ft-hide')).toBe(false)
+  expect(fileRow('src/modules/chat/composer/SteeredMessageCard.tsx').classList.contains('ft-hide')).toBe(false)
+  expect(fileRow('src/shared/types.ts').classList.contains('ft-hide')).toBe(true)
+  expect(fileRow('package.json').classList.contains('ft-hide')).toBe(true)
+  // 空态在 DOM 且隐藏（有命中 → display:none）
+  const none = document.querySelector('#paneFilesHost .sup-ft-none')! as HTMLElement
+  expect(none.style.display).toBe('none')
+})
+
+test('C19 演示（views 态）：视图三键切换 canvas data-files-view + .on 迁移；清除搜索恢复全树', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  vi.spyOn(console, 'info').mockImplementation(() => {})
+  render(
+    <div id="paneFilesHost">
+      <FilesSurface demo={{ sup: 'c19-editor-views' }} />
+    </div>,
+  )
+  // 三键实时切换（草案 vm 点击字面：attr 随键、.on 随键）
+  const vmButton = (vm: string) => document.querySelector(`#paneFilesHost .vm-btn[data-vm="${vm}"]`)! as HTMLElement
+  fireEvent.click(vmButton('compact'))
+  expect(document.getElementById('canvas')!.getAttribute('data-files-view')).toBe('compact')
+  expect(vmButton('compact').classList.contains('on')).toBe(true)
+  expect(vmButton('simple').classList.contains('on')).toBe(false)
+  fireEvent.click(vmButton('simple'))
+  expect(document.getElementById('canvas')!.getAttribute('data-files-view')).toBe('simple')
+  // 清除搜索：query 归空 → .ft-hide 摘除全树 + data-ft-filtered="0" + 清除钮隐藏
+  fireEvent.change(document.getElementById('ftSearch')!, { target: { value: '' } })
+  expect(fileRow('package.json').classList.contains('ft-hide')).toBe(false)
+  expect(document.getElementById('canvas')!.getAttribute('data-ft-filtered')).toBe('0')
+  expect(document.getElementById('ftSearchClear')!.hasAttribute('hidden')).toBe(true)
+})
+
+test('C19 演示（search 态）：输「zzz」出无匹配空态（display:flex）且全行收起，清空恢复', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  vi.spyOn(console, 'info').mockImplementation(() => {})
+  render(
+    <div id="paneFilesHost">
+      <FilesSurface demo={{ sup: 'c19-editor-search' }} />
+    </div>,
+  )
+  const none = document.querySelector('#paneFilesHost .sup-ft-none')! as HTMLElement
+  expect(none.style.display, '有命中时空态隐藏').toBe('none')
+  fireEvent.change(document.getElementById('ftSearch')!, { target: { value: 'zzz' } })
+  expect(none.style.display, 'applyFtFilter 字面：q 非空且 hits=0 → flex').toBe('flex')
+  expect(document.getElementById('canvas')!.getAttribute('data-ft-filtered')).toBe('1')
+  expect([...document.querySelectorAll('#paneFilesHost .trow[data-file]')].every((r) => r.classList.contains('ft-hide')),
+    '零命中：全部文件行 .ft-hide').toBe(true)
+  fireEvent.change(document.getElementById('ftSearch')!, { target: { value: '' } })
+  expect(none.style.display, '清空恢复').toBe('none')
+})
+
+test('C19 演示（menu 态）：#ftMenu 静态展开文件变体（4 项 + danger + 分隔线 + data-ftact），位置为标记静态值', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  vi.spyOn(console, 'info').mockImplementation(() => {})
+  render(
+    <div id="paneFilesHost">
+      <FilesSurface demo={{ sup: 'c19-editor-menu' }} />
+    </div>,
+  )
+  const menu = document.getElementById('ftMenu')!
+  expect(menu.hasAttribute('data-closed'), 'openSup 字面：菜单态摘掉 data-closed').toBe(false)
+  expect(menu.getAttribute('aria-label')).toBe('文件上下文菜单 · src/modules/chat/StreamingMarkdown.tsx')
+  expect(menu.style.left).toBe('150px')
+  expect(menu.style.top).toBe('120px')
+  const items = [...menu.querySelectorAll('[data-ftact]')]
+  expect(items.map((b) => b.getAttribute('data-ftact'))).toStrictEqual(['rename', 'del', 'copy', 'download'])
+  expect(items[1].classList.contains('danger'), '删除项 .mi.danger').toBe(true)
+  expect(menu.querySelectorAll('.menu-sep').length, '分隔线一条（Q5 文件变体）').toBe(1)
+  // 非菜单态不渲染菜单元素（views/search 的设计侧 #ftMenu 带 data-closed 隐藏，两侧都被 visibleOnly 跳过）
+  cleanup()
+  document.body.innerHTML = '<div id="canvas"></div>'
+  render(<FilesSurface demo={{ sup: 'c19-editor-views' }} />)
+  expect(document.getElementById('ftMenu')).toBeNull()
+})
+
+test('C19 canvas 属性通道：卸载摘除自己写的 data-files-view / data-ft-filtered（不碰他人写手）', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  vi.spyOn(console, 'info').mockImplementation(() => {})
+  const view = render(
+    <div id="paneFilesHost">
+      <FilesSurface demo={{ sup: 'c19-editor-search' }} />
+    </div>,
+  )
+  const canvas = document.getElementById('canvas')!
+  expect(canvas.getAttribute('data-files-view')).toBe('detailed')
+  expect(canvas.getAttribute('data-ft-filtered')).toBe('1')
+  view.unmount()
+  expect(canvas.hasAttribute('data-files-view'), '卸载摘除（useCanvasAttribute 清理）').toBe(false)
+  expect(canvas.hasAttribute('data-ft-filtered')).toBe(false)
+})
+
 // ---------------- 清理 ----------------
 
 afterEach(() => {

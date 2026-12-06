@@ -816,4 +816,31 @@ export const STATES: ParityState[] = [
     designUrl: SUP01_URL, designSetup: "openSup('c18-consthead');", visibleOnly: true,
     interact: "document.querySelectorAll('#world .const-label').forEach(function(b){b.style.minWidth='0';b.style.maxWidth='100%';b.style.whiteSpace='nowrap';var t=Array.from(b.childNodes).filter(function(n){return n.nodeType===3&&n.nodeValue.trim()!==''})[0];if(t){var s=document.createElement('span');s.className='const-name';s.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';s.textContent=t.nodeValue.trim();b.replaceChild(s,t);}});document.querySelectorAll('#world .constellation .const-name').forEach(function(s){s.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';});document.querySelectorAll('#world .constellation .node').forEach(function(n){n.style.minWidth='0';});document.querySelectorAll('#world .const-star[data-starred]').forEach(function(b){b.classList.add('on');});var n=document.querySelector('#world .constellation:first-of-type .node:first-of-type'); n.style.animationDuration='8.7s'; n.style.animationDelay='-2.3s';",
   },
+  {
+    // C19 编辑器能力三态（8b-1，批准草案 c19-c27 的 C19 段逐字整合；预裁 Q1–Q6 = 起草者建议）。
+    // 设计侧 = sup-01 c19-*（SUPS：level 0、pane-files）；App 侧 = fixture 的 FilesState sup 变体
+    // （C19 演示字面量，states.tsx）+ useSupState override。视图模式的初始形态 = 草案标记原样：
+    // canvas data-files-view="detailed"、simple 键 .on；expanded 档编辑器停靠随 data-sup 的门
+    // 两侧同机制（Q1：树 + 编辑器并排）。visibleOnly：C19 增量在无 data-files-view 的对账态
+    // （l0.files 族）由基线 display:none 压住，不参与比对——l0.files 本身不回退。
+    id: 'c19-editor-views', sizes: ['expanded', 'medium', 'compact'], root: '#pane-files',
+    designUrl: SUP01_URL, designSetup: "openSup('c19-editor-views');", visibleOnly: true,
+  },
+  {
+    // 搜索态（Q5 同族口径：单状态）：搜索行预填「message」（草案静态 value）输入即搜，命中
+    // MessageList.tsx / SteeredMessageCard.tsx 两行，其余行整行 .ft-hide（隐藏子树两侧同跳过）；
+    // data-ft-filtered="1" 时列头随过滤隐藏（草案规则，对账期对输入值定格）。
+    id: 'c19-editor-search', sizes: ['expanded', 'medium', 'compact'], root: '#pane-files',
+    designUrl: SUP01_URL, designSetup: "openSup('c19-editor-search');", visibleOnly: true,
+  },
+  {
+    // 右键菜单态：进状态即在选中文件行展开文件变体（重命名/删除(danger)/复制路径/下载 +
+    // 分隔线；Q5：目录变体经右键交互查看，不另立对账状态）。interact 归一菜单位置（两侧同段
+    // 执行；App 侧渲染的就是同一静态值，等值写 = no-op）：草案 JS 按 .sel 行实算定位，而 .sel
+    // 行被「message」预滤藏掉后 getBoundingClientRect 归零、坐标落 .fileswrap 外的小数值——
+    // 两侧统一钉到标记静态值（sup-01 C19 标记 style="min-width:200px;top:120px;left:150px"）。
+    id: 'c19-editor-menu', sizes: ['expanded', 'medium', 'compact'], root: '#pane-files',
+    designUrl: SUP01_URL, designSetup: "openSup('c19-editor-menu');", visibleOnly: true,
+    interact: "var m=document.getElementById('ftMenu'); if(m){m.style.left='150px';m.style.top='120px';}",
+  },
 ];

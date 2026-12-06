@@ -61,6 +61,10 @@ const EXPECTED: Array<[string, string, string | null]> = [
   ['c16-scroll-bottom', SUP01_URL, '.sup-c16-scrollbtn'],
   ['c16-load-all', SUP01_URL, '.sup-c16-loadall'],
   ['c16-load-all-done', SUP01_URL, '.sup-c16-loadall-done'],
+  // 第二批补稿（五）（8b-1 整合，2026-12-06 预裁批准）：C19 编辑器能力三态。
+  ['c19-editor-views', SUP01_URL, '.sup-fbar-tools'],
+  ['c19-editor-search', SUP01_URL, '.sup-fbar-search'],
+  ['c19-editor-menu', SUP01_URL, '#ftMenu'],
   // 第二批（CP4）：sup-02 的 C30 会话重命名。零新增 CSS，特征 = 对话框本体（全由 SSOT 基元合成）。
   ['c30-rename', SUP02_URL, '#dlgRename .dlg'],
 ];

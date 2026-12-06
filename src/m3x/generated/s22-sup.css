@@ -828,6 +828,92 @@
 .sup-c16-long .tc-head>span:nth-of-type(2),.sup-c16-full .tc-head>span:nth-of-type(2){text-overflow:ellipsis;white-space:nowrap}
 
 /* ============================================================
+   第二批补稿（工具面 8b-1）：C19 编辑器能力。批准草案
+   design-X1-412-sup-01-draft-c19-c27.html 的 C19 段逐字整合（2026-12-06 预裁：
+   Q1–Q6 = 起草者建议——Q1 expanded 并排 / Q2 新增 i-rows 与 i-table / Q3 两行 + 允许折行 /
+   Q4 compact 收「修改时间」列 / Q5 单状态（目录、空白变体经交互查看）/ Q6 弹出布局、上传进度、
+   未保存守卫、Cmd+S 不画）。状态 = c19-editor-views / c19-editor-search / c19-editor-menu。
+   整合增量只有段尾「C19 · 产品通道」一块（对账中性，理由见其注释），其余与草案逐字同文。
+   ============================================================ */
+
+/* ---------- C19 · .fbar 工具行（上传/新建/刷新/收起 + 视图模式三键；挂 .fbar 标题行之后） ---------- */
+.sup-fbar-tools{margin-left:auto;display:none;align-items:center;gap:2px}
+.sup-fbar-tools .sep{width:1px;height:18px;background:var(--outline-var);margin:0 4px;flex:none}
+#canvas[data-sup="c19-editor-views"] .sup-fbar-tools,
+#canvas[data-sup="c19-editor-search"] .sup-fbar-tools,
+#canvas[data-sup="c19-editor-menu"] .sup-fbar-tools{display:inline-flex}
+#canvas[data-sup="c19-editor-views"] .fbar,
+#canvas[data-sup="c19-editor-search"] .fbar,
+#canvas[data-sup="c19-editor-menu"] .fbar{flex-wrap:wrap;gap:4px}
+/* 视图模式三键 = .icon-btn.small 族 + .on 态（ppill.on 同款着色语汇） */
+#canvas[data-sup="c19-editor-views"] .vm-btn.on,
+#canvas[data-sup="c19-editor-search"] .vm-btn.on,
+#canvas[data-sup="c19-editor-menu"] .vm-btn.on{background:var(--prim-cont);color:var(--on-prim-cont)}
+
+/* ---------- C19 · 搜索行（.fbar 之下第二行；同 FileTreeHeader 两行结构） ---------- */
+.sup-fbar-search{flex:none;display:none;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--outline-var);color:var(--on-surface-var)}
+.sup-fbar-search input{flex:1;min-width:0;height:30px;border:none;background:transparent;outline:none;font-size:12.5px;color:var(--on-surface)}
+.sup-fbar-search input::placeholder{color:var(--on-surface-var);opacity:1}
+#canvas[data-sup="c19-editor-search"] .sup-fbar-search{display:flex}
+
+/* ---------- C19 · 三种视图模式（行布局切换；选中/展开共享，同 FileTreeNode「只换行布局」口径） ---------- */
+.ft-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden}
+.ft-meta{display:none;font-family:var(--font-mono);font-size:12px;color:var(--on-surface-var);white-space:nowrap}
+.trow.sel .ft-meta{color:var(--on-prim-cont)}
+/* simple：仅图标 + 名称（锚点 simple 分支） */
+#canvas[data-files-view="simple"] .ft-meta,
+#canvas[data-files-view="simple"] .sup-ft-head{display:none}
+/* compact：名称左 + 尺寸/权限靠右，时间收起（锚点 compact 分支） */
+#canvas[data-files-view="compact"] .sup-ft-head{display:none}
+#canvas[data-files-view="compact"] .ft-meta{display:inline-flex;gap:10px}
+#canvas[data-files-view="compact"] .ft-time{display:none}
+/* detailed：列头（名称/大小/修改时间/权限，同 FileTreeDetailedColumns 四列）+ 行网格 */
+.sup-ft-head{display:none;grid-template-columns:minmax(0,1fr) 56px 72px 78px;gap:8px;padding:6px 10px;font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--on-surface-var);border-bottom:1px solid var(--outline-var)}
+#canvas[data-files-view="detailed"] .sup-ft-head{display:grid}
+#canvas[data-files-view="detailed"] .trow{display:grid;grid-template-columns:minmax(0,1fr) 56px 72px 78px;gap:8px;border-radius:var(--sh-xs)}
+#canvas[data-files-view="detailed"] .ft-meta{display:contents}
+#canvas[data-files-view="detailed"] .ft-size{grid-column:2}
+#canvas[data-files-view="detailed"] .ft-time{grid-column:3}
+#canvas[data-files-view="detailed"] .ft-perm{grid-column:4}
+/* compact 394px 下 detailed 降级：收「修改时间」列（Q4） */
+#canvas[data-size="compact"][data-files-view="detailed"] .sup-ft-head,
+#canvas[data-size="compact"][data-files-view="detailed"] .trow{grid-template-columns:minmax(0,1fr) 56px 78px}
+#canvas[data-size="compact"][data-files-view="detailed"] .ft-time{display:none}
+#canvas[data-size="compact"][data-files-view="detailed"] .ft-perm{grid-column:auto}
+
+/* ---------- C19 · expanded 档编辑器停靠（补稿增量：SSOT 现状编辑器仅 compact 交换可见，见 Q1） ---------- */
+#canvas[data-size="expanded"][data-sup="c19-editor-views"] .editor,
+#canvas[data-size="expanded"][data-sup="c19-editor-search"] .editor,
+#canvas[data-size="expanded"][data-sup="c19-editor-menu"] .editor{display:flex}
+
+/* ---------- C19 · 搜索过滤（JS 加 .ft-hide；空态复用 .empty 族） ---------- */
+#pane-files .ft-hide{display:none!important}
+.sup-ft-none{display:none}
+/* 搜索过滤时列头随结果隐藏（过滤态下列头语义不成立，与锚点 filteredFiles.length>0 判定一致） */
+#canvas[data-sup="c19-editor-search"][data-ft-filtered="1"] .sup-ft-head{display:none}
+
+/* ---------- C19 · 右键菜单（.menu/.mi 族；文件/目录两变体由 JS 按行型填充） ---------- */
+#canvas[data-sup="c19-editor-menu"] .fileswrap{position:relative}
+#canvas[data-sup="c19-editor-menu"] #ftMenu:not([data-closed]){display:block}
+
+/* ---------- C19 · 产品通道（整合批增量，§5.2 追加；非草案原文） ----------
+   草案的放出规则以 data-sup="c19-*" 为门——那是 PROP-007 的对账通道，产品里平时缺席；
+   视图模式族的放出本就只看 data-files-view（草案原文，无 data-sup 门），产品由 FilesSurface
+   直写该属性（data-files 同款手法）即自动成立。下面七条把剩余六门以同一替换式搬到产品：
+   条件 = #canvas 无 data-sup（产品常态；对账的 c19 状态必带 data-sup，其它补稿状态由
+   [data-sup] .sup 基线压住）且有 data-files-view（C19 已激活的标记——l0.files 等对账态
+   不带它，基线 display:none 照旧压住，故本块对全部对账状态零放出、对账中性）。
+   菜单的 :not([data-closed]) 门与草案同款（产品由 React 按开关渲染，关闭时不渲染元素）。 */
+#canvas:not([data-sup])[data-files-view] .sup-fbar-tools{display:inline-flex}
+#canvas:not([data-sup])[data-files-view] .fbar{flex-wrap:wrap;gap:4px}
+#canvas:not([data-sup])[data-files-view] .vm-btn.on{background:var(--prim-cont);color:var(--on-prim-cont)}
+#canvas:not([data-sup])[data-files-view] .sup-fbar-search{display:flex}
+#canvas:not([data-sup])[data-size="expanded"][data-files-view] .editor{display:flex}
+#canvas:not([data-sup])[data-files-view] #ftMenu:not([data-closed]){display:block}
+#canvas:not([data-sup])[data-files-view] .fileswrap{position:relative}
+#canvas:not([data-sup])[data-ft-filtered="1"] .sup-ft-head{display:none}
+
+/* ============================================================
    三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）
    ============================================================ */
 #canvas[data-size="compact"] .c12-user-turn{max-width:94%}

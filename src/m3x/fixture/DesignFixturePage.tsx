@@ -67,6 +67,7 @@ export default function DesignFixturePage() {
   // c05-subagent(-open) / c06-reasoning(-streaming) → level 0 pane-chat，批 10b 登记；
   // c07-/c08-/c09-/c11- → level 0 pane-chat，批 10c 登记；c12-/c13-/c14-/c16- → level 0 pane-chat，批 10d 登记）
   // c18-l1 → level 1、c18-node-menu → level 2 缺省（C18 两态，第 7 期任务 8a；不进前两个分支即落 2）
+  // c19-editor-* → level 0 pane-files（C19 三态，8b-1 登记）
   const level: ZoomLevel =
     state.startsWith('l1.') || state === 'c24-l1' || state === 'c18-l1' ? 1
     : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c02-picker'
@@ -74,7 +75,8 @@ export default function DesignFixturePage() {
       || state.startsWith('c03-') || state.startsWith('c04-')
       || state.startsWith('c05-') || state.startsWith('c06-')
       || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
-      || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') ? 0
+      || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-')
+      || state.startsWith('c19-editor-') ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
   // 任务 5.9 的转录压力档（l0.chat-stress）用独立白名单（几何 stress.spec 全档迭代 world 档，
@@ -150,6 +152,15 @@ export default function DesignFixturePage() {
     }
     // 第 6 期任务 3（l0.files）：与 states.ts 的 designSetup 同款——openTool('files', 第一个项目)。
     if (state.startsWith('l0.files')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('files', proj.id)
+      return
+    }
+    // C19（8b-1）：与 l0.files 同款——openTool('files', 第一个项目)。三状态的差异只在 data-sup
+    // （override）与 C19 演示字面量（FilesState 的 sup 变体），层级 / trail / pane 同一条走出。
+    if (state.startsWith('c19-editor-')) {
       const proj = constellations[0]
       if (!proj) return
       drivenRef.current = state
@@ -298,6 +309,8 @@ export default function DesignFixturePage() {
     // 产品成立条件随 MemoryCitations / MessageComponent / ScheduledMessageList 的接线，本期 override。
     // c28-wizard1/2（第 7 期任务 6）与 c18-l1 / c18-node-menu（任务 8a）同款：演示状态经 override
     // 透传（C28 的 WizardDialog 固定装置自身也直写同值——子组件 effect 先于父 useSupState，同值覆盖无冲突）。
+    // c19-editor-*（8b-1）同口径：能力常驻、产品不依赖 data-sup（supState.ts 头注），三值只作
+    // 固定装置 override 的对账把手。
     override: state === 'c24-chat' ? 'c24-chat'
       : state === 'c01-cli' ? 'c01-cli'
       : state === 'c02-picker' ? 'c02-picker'
@@ -312,7 +325,8 @@ export default function DesignFixturePage() {
         || state === 'c13-md-mermaid' || state === 'c13-md-katex' || state === 'c13-md-table'
         || state === 'c14-file-mention' || state === 'c14-input-history'
         || state === 'c16-scroll-bottom' || state === 'c16-load-all' || state === 'c16-load-all-done' ? state
-      : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' || state === 'c18-consthead' ? state
+      : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' || state === 'c18-consthead'
+        || state === 'c19-editor-views' || state === 'c19-editor-search' || state === 'c19-editor-menu' ? state
       : undefined,
   })
   // C21 首账户初始化（第 7 期任务 5，PROP-007）：在 useSupState 之后同序写入 data-sup="c21-setup"，
@@ -365,7 +379,7 @@ export default function DesignFixturePage() {
             （任务 5.2）与 l0.* 同款：L0 的引擎动作（openNode 的 zfocus / origin 基准）指向 #world，
             没有它导航引擎整体不动作。 */}
         {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
-          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') ? <WorldState /> : null}
+          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') || state.startsWith('c19-editor-') ? <WorldState /> : null}
         {/* c18-consthead（R1 修订批）：WorldState 同款世界 + 首个项目已星标（states.tsx 的
             ConstHeadState）——星座头正向对账的 App 侧载体 */}
         {state === 'c18-consthead' ? <ConstHeadState /> : null}
@@ -513,8 +527,13 @@ export default function DesignFixturePage() {
       )}
       {/* 第 6 期任务 2（c01-cli）：CliState 经 PanePortal 挂进 #pane-cli（演示 = sup-01 L1773-1781 字面量）。 */}
       {state === 'c01-cli' && <CliState />}
-      {/* 第 6 期任务 3（l0.files）：FilesState 经 ToolPanes/PanePortal 挂进 #pane-files（演示 = SSOT L1350-1393 字面量）。 */}
-      {state.startsWith('l0.files') && <FilesState />}
+      {/* 第 6 期任务 3（l0.files）：FilesState 经 ToolPanes/PanePortal 挂进 #pane-files（演示 = SSOT L1350-1393 字面量）。
+          C19（8b-1）：c19-editor-* 三状态走同一个 FilesState，sup 变体切 C19 演示字面量（states.tsx）。 */}
+      {(state.startsWith('l0.files') || state.startsWith('c19-editor-')) && (
+        <FilesState
+          sup={state === 'c19-editor-views' || state === 'c19-editor-search' || state === 'c19-editor-menu' ? state : undefined}
+        />
+      )}
       {/* 第 6 期任务 4（l0.git 五状态）：GitState 经 ToolPanes/PanePortal 挂进 #pane-git
           （演示 = SSOT L1399-1466 字面量）；变体 = 视图名，缺省 changes。 */}
       {state.startsWith('l0.git') && (
