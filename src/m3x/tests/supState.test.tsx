@@ -58,7 +58,8 @@ test('c24-l1 不成立：项目层但有会话', () => {
 test('c24-l1 不成立（任务 8b 预裁口径）：0 活动会话但有归档——空态卡只在活动与归档都为 0 时出现', () => {
   const empty = { ...DUI, sessions: [] }
   const archivedCount = (projectId: string) => (projectId === 'dui' ? 2 : 0)
-  expect(supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat', archivedCount)).toBeNull()
+  // 第 4 参是 W1-a 的 interactive（c10），归档计数走第 5 参（8b 并入 dev 时与 W1-a 约定归一的口径）
+  expect(supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat', undefined, archivedCount)).toBeNull()
   // 归档计数按项目取：别的项目不受影响（0 活动且 0 归档 → c24-l1 照常成立）
   expect(supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat')).toBe('c24-l1')
 })
