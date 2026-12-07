@@ -30,7 +30,7 @@
 |---|---|---|
 | 第 0–4 期 | 完成，CP1–CP4 通过 | — |
 | 第 5 期 Chat | 对账完成；产品接线：5.1、W1-a（权限卡/问答/elicitation）、**W1-b（工具卡注册表）** 已接；其余大面积未接 | W1-b 并入（ca3357a：真实会话工具行经五变体注册表出卡，demo 路径逐字保留，jsdom 19 例全绿） |
-| 第 6 期 工具面 | 6.1/6.3/6.4、8b-1（C19 编辑器能力）完成；6.2 CLI 面未挂产品、6.5 Issue 详情未接、C20 施工未开始 | 8b-2 起步：C20 Git 确认弹窗整合增量落 sup-01（fc5bdf0，Q7/Q8 按 12-06 预裁） |
+| 第 6 期 工具面 | 6.1/6.3/6.4、8b-1（C19 编辑器能力）完成；6.2 CLI 面未挂产品、6.5 Issue 详情未接、**C20 首步（登记）完成、施工未开始** | 8b-2 起步（fc5bdf0 设计稿增量）→ **首步收口（2aae6c4：稿架三件 + c20 两态登记 + 重提取重钉；design:check / extract.test / slices.spec 三红转绿；评审 P2-1「底版 id 让位」归施工批）** |
 | 第 7 期 设置 | 7.1–7.7、**8b（⌘K 四模式）** 完成；7.9 与若干动作占位未做 | 8b 并入（b0cee10：.sv-modes 胶囊三模式接真实数据源，c18-search-* 三态正向对账 DEV-033） |
 | 第 8 期 | 未开工；子计划 `plans/X1-412-phase-8.md` 已备（四批拓扑） | — |
 | 第 9、10 期 | 未开工 | — |
@@ -43,11 +43,13 @@
   `interactive`（p7 归档计数让位第 5 参，用例 a3826e1 跟进）、`useSupState` 用 p7 搬家后的调用并参
   （override 扩为 `wizardSup ?? paletteSup`）、App/fixture 条件链并链。验证：tsc + oxlint 0 错，
   supState/palette/sessionMgmt/chatRealSession 四文件 72 例全绿（并入 W1-b 之前的数字）。
-- **dev 尖端的验证状态（接手方先看这条）**：已跑并全绿 = `npm run typecheck`（客户端 + 服务端）、
-  `npm run lint`（0 错，166 警告为既有基线）、`npm run test:client --` supState / palette / sessionMgmt /
-  chatRealSession / chatToolWiring 五文件 82 例。**未跑 = 全量门禁**（`test:client`、`test`、`parity`、
-  `geometry`、`reachability`、`design:check`、`build`）——dev 尖端的全量基线尚未建立，是接手后的
-  **第一件事**：跑一遍、把数字回填 GATE-RECORD「dev 承接与仓库清理」节，连同 L386 占位符一起清掉。
+- **dev 尖端的验证状态（接手方先看这条；12-07 C20 首步后更新）**：全量基线已建立——
+  A 的六门禁基线已回填 GATE-RECORD「dev 承接与仓库清理」第 8 条（f904a9a，L386 占位符同批关闭）；
+  C20 首步（2aae6c4）后的全量 parity 四片 = **1263 过 / 1 败 / 1264 例，且唯一败例（entry sprite
+  计数 8b-1 遗留漂移）已修并定向复跑 entry 2/2，等价全绿**——数字与归因见 GATE-RECORD
+  「C20 首步」节。typecheck / lint / design:check / geometry 36/36 / reachability 22 过 2 跳均绿。
+  **仍红/仍欠**：服务端 `npm run test` 默认并发挂死待隔离复跑判定（2 败成因未查实，见第 8 条①）；
+  W1-b 工具卡只有 jsdom 覆盖，真实会话核验待做；C20 施工（五弹窗 .dlg 迁移）未开工。
 
 ## 4. 剩余分期与任务（继承 HANDOFF §4 的 B 编号，不另立双源）
 
@@ -55,10 +57,13 @@
 - p5 Chat 接线剩余：**W1-c** 指示器与 comp-top 第二批（排队/转向/定时/附件）→ **W1-d** 瞬态空态
   小项（EmptyTranscript、C15 断线、404 snackbar、fork/编辑重发、C02 选择器、用量胶囊、斜杠菜单、
   /cost 真实三行）→ **W1-e** 第二批补稿 12 组件按四小批接进产品。
-- p6 工具面剩余：C20 施工（设计稿增量已落）、C26/C27、**8b-4 产品缺口**（CLI 挂载方案 B、看板
-  Issue 详情、snackbar、给 p7 导出 ⌘K 三分区数据源）、9 收尾。
+- p6 工具面剩余：C20 施工（设计稿增量与登记四件套已落＝**首步收口 `2aae6c4`**；施工 = ConfirmActionModal /
+  NewBranchModal 等五弹窗换 `.dlg` 外观 + 构建时同构迁移；**行动项：评审 P2-1——`#dlgConfirm` 底版
+  的 confirmTitle/confirmDelete 双份 id 须真摘或改壳内作用域选择器，否则接线会绑到被藏的底版**）、
+  C26/C27、**8b-4 产品缺口**（CLI 挂载方案 B、看板 Issue 详情、snackbar、给 p7 导出 ⌘K 三分区数据源）、
+  9 收尾。
 - p7 剩余：**9b** C17/C22/C23 + 设置缺口；**9c** `#dlgWorktree` 并轨 + 项目重命名；10 收尾。
-- 遗留：GATE-RECORD L386 占位符回填；W1-a 的 **BLOCKED（R-PERM-1）**——实测 CLI 按 config 放行
+- 遗留：~~GATE-RECORD L386 占位符回填~~（已完成，f904a9a）；W1-a 的 **BLOCKED（R-PERM-1）**——实测 CLI 按 config 放行
   仍不可解封，随 8b-4 或第 9 期旧壳窗口裁决（规则五⑥）。
 
 **R2 = B3 第 8 期**：四批拓扑照 phase-8 执行（批 1 = 8.1 轨道条 ∥ 8.4 Bubbles ∥ 8.2+8.3 ∥

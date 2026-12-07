@@ -487,3 +487,47 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
    - **`npm run reachability`**：**22 过 / 2 条件跳**（05b 日志，4.9m；05 首跑 webServer 未起未完成，05b 为完成轮；跳例 N02 按设计）。
    - **全量 parity 四片**（06 日志，08:09–10:11）：A **612 过**（56.6m）/ B **180 过**（14.6m）/ C **388 过**（43.5m）/ D **56 过 / 2 败**（6.9m）＝ **1236 过 / 1238 例**。2 败 = ① `entry.spec.ts:16`（布置依赖：需隔离后端 3012 在场，全量只起 Vite 必败；12-07 定向复跑 3 次同败，`2026-12-07-controller-verify/entry-rerun.log`）② `slices.spec.ts:43`「切片无损」。
    - **红账归因**：design:check 红 + extract.test 2 败 + slices.spec 败 = 同一根因（8b-2 的 C20 半步：缺重提取、重钉、状态登记）→ 归 R1 C20 批首步修；entry.spec = 布置依赖，带隔离后端复跑验证。四处均非集成回归，新增的红才是新问题。
+
+## C20 首步——8b-2 半步收口（2026-12-07，接手代理施工；提交 `2aae6c4` + entry 期望同步跟进）
+
+8b-2（`fc5bdf0`）只落了 sup-01 的 C20 CSS+DOM 增量；本批补齐其余全套：sup-01 稿架三件
+（tbNav C20 组 / SUPS 表两态 `{level:0,pane:'pane-git'}` / data-note 两块）、对账登记
+（parity states.ts 两态 root `#dlgConfirm .sup-c20-git` / `#dlgNewBranch .dlg`、sup-states 三元组、
+supState 联合类型两值并注明施工前无产品成立条件〔c01-cli 同款〕）、固定装置载体
+（GitConfirmC20State / GitNewBranchC20State = sup-01 L3835-3864 逐字 + DesignFixturePage 四处接线）、
+`--accept-ssot` 重提取重钉（sup01 sha `b790b8cc…` → `d4d8effc…`；SSOT 本体与 sup02 sha 不变）。
+
+- **批次任务级门禁**（v22.22.0；日志 `.superpowers/sdd/X1-412-REFACTOR-PLAN/2026-12-07-c20-first-step/GATES.md`）：
+  design:check 过；extract.test **2/2**；parity slices.spec **1 过**——三处已知红全绿。typecheck 过（双 tsconfig）；
+  lint 166 警 / 0 错（基线持平）；`--grep c20-git` **26 过**（两态 parity 24/24 + sup-states 可驱动性 2/2）；
+  sup-states 全量 **51 过**（36 旧态回归 + 锁定清单一致性报警例）；点名回归 supState/gitPane/fixtureGate **38/38**；
+  ov.confirm 定点 **12/12**（重提取的非门控 compact 宽度规则两侧对称生效，证对既有状态中性；
+  影响面枚举 = ov.confirm + c20 两态，无第三消费者，grep 复核）。
+- **施工事故（本批自引入、已修复）**：首轮 `--grep c20-git` 22/24 败，根因 = 改写 DesignFixturePage
+  nav 分支时 C19 注释续行行首 `//` 在替换串中丢失，Vite 对固定装置页整页编译失败、所有走固定装置
+  页的例 30s 超时（`error-context.md` 签名 `[plugin:vite:react-babel] Unexpected character '（' (163:4)`）。
+  教训：违反了「lint/typecheck 先行」的门禁顺序，直接先跑 Playwright；修复后按序重跑 26/26。
+- **独立评审 APPROVED_WITH_FOLLOWUPS**（零 P0/P1；报告 `2026-12-07-c20-first-step/review-2aae6c4.md`）：
+  P2-1 = fc5bdf0 继承的「id 让位」申报与 DOM 不符（#dlgConfirm 底版仍带 confirmTitle/confirmDelete，
+  与 Git 变体重复；本批如实镜像、对账中性〔对账根只扫 .sup-c20-git 子树〕，**C20 施工批接线
+  `$('#confirmDelete')` 时会按文档序绑到被 display:none 的底版——施工批行动项：真摘底版两行 id
+  （§5.2 改行申报 + 重提取重钉）或改壳内作用域选择器**）；P3-1 = s22-sup.css L902「七条→八条」
+  系 fc5bdf0 已改源未重提取的**源侧追平**（非漂移，记录在案）；P3-2 = C20 compact width 行与
+  SSOT L890 通用规则同值冗余，未来修订通用 compact 弹窗宽时须 grep `#dlgConfirm .dlg`（备忘）。
+  评审核过：DOM 逐字（defaultValue 经 renderToString 实证产出 `value=""`）、三方登记一致、
+  data-closed 两侧均缺席、追加段与 sup-01 源 diff 逐字节相同、`--check` 幂等、40/40 回归复跑、
+  卫生（无 node:assert / 探针残留 / 非申报删除行）。
+- **全量 parity 四片（重提取后的合并窗口门禁；隔离后端 3012 在场；日志
+  `2026-12-07-c20-first-step/full-parity-shards.log`，19:07–21:12）**：A **638 过**（1.1h）/ B **180 过**（14.0m）/
+  C **388 过**（31.6m）/ D **57 过 / 1 败**（5.8m）＝ **1263 过 / 1264 例**（基线 1238 + c20 两态 24 +
+  sup-states 可驱动性 2）。
+  - 唯一败例 = `entry.spec.ts:16` 的 sprite 计数断言（期望 73、实到 **75**）——**不是本批引入**：
+    8b-1（`d1f5660`，集成树历史）按 DEV-013 追加-only 通道把 C19 的 `i-rows`/`i-table` 提取进产品
+    sprite（+2，增量通道工作正确），entry 的期望值没同步；此后 entry 长期被布置依赖（后端缺席）
+    挡在此断言之前，漂移直至今日带后端跑才暴露。与该测试注释里记载的 CP3 先例同类。修法 =
+    期望同步 73 → 75（注释补谱系），**不放宽判据**（数字来自 extract 的 manifest 链）；定向复跑
+    **entry 2/2**（14.8s / 12.0s，后端在场）。全量等价于 **1264/1264 全过**。
+  - entry.spec 的布置依赖就此验证关闭：带隔离后端（`npm run server:dev`，SERVER_PORT=3012）时
+    `data-size`/`data-level`/令牌/sprite 全过；后端已停（3012 端口归零核验）。
+- **遗留移交**：评审 P2-1 归 C20 施工批；服务端默认并发挂死的隔离复跑判定与 W1-b 工具卡真实
+  会话核验仍待（接手指令的两项核验，紧随本批执行）。
