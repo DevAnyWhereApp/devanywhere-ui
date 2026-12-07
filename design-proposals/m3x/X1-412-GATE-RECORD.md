@@ -383,7 +383,7 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 **B1 R1 星座头修订（本轮提交）**：sup-01 C18 段按议程⑮三设计点修订——① compact 命中区 44×44；② `.const-star[data-starred]{opacity:1}` 无条件常显；③ expanded / medium 按钮定位到流外（hover/focus 揭示与 pointer-events 按可见性开关），`.const-head` 流内宽度回到主稿值、`.const-halo` 贴回标签；新正向对账状态 `c18-consthead`（tbNav + SUPS + data-note 四件套；App 侧 fixture `ConstHeadState` = WorldState 同款组合 + starredProjectIds={'dui'}，supState 追加一值并注明产品成立条件 = 画布有已星标项目、常显行为本身不依赖 data-sup）。验收探针（`l2.world` 两侧实测，expanded）：三星座 `.const-head` 宽 192.875 / 189.75 / 187.421875 **两侧逐位相等**（批 8a-1 的 App 273/270/267 +80px **消除**），光环相对标签 x 偏移 151.875 / 148.75 / 146.421875 **逐位相等**（≤1px 线达成）；medium 档 #world display:none，两侧如实全零。归一口径：`l2.world` interact 与 W4 `normalizeDecorations` 保留（compact 档按钮常显出真实像素，与主稿比仍需归一；expanded/medium 已非必需，注释注明），正向钉 = c18-consthead。台账 DEV-032 移入「已批准」，pending 断言归零。
 **B1 门禁**：geometry **36/36 全过**（2.8 分钟）——批 8a 起 5 个议程⑮红例（compact tinyTargets = const-star/const-more）与 sessions200 墙钟 1 红全部转绿，**未开 allowlist**；c18/世界面/W4 帧 parity 回归 grep `c18|l2\.world|l2\.node-menu|l1\.project|l2\.preview-ring|frames`（12.0 分钟）：**104 过 / 8 败**，8 败全部是新状态 c18-consthead 自身的 W1/W2（expanded + compact × 4 主题；medium 档 #world 隐藏两侧同为空 → 过；其余 104 例含 W4 zoom/drag/preview 三套件全绿——R1 未引入任何回归）。失败归因 = sup-01 稿架底版是 2026-11-28 的主稿快照、滞后于 CP3 的 PROP-004/005 修订（const-label 三声明缺失、星座名裸文本 vs 主稿 `.const-name` span、缺 compact node `min-width:0`、已星标钮缺 `on` 类）——按 DEV-014 既定口径以 interact 归一（两侧同段执行，App 侧等值写 = no-op；不放宽判据），登记 **DEV-040**（回移植随第 9 期补稿回填批落稿，编号避开 p7 8b 预留段 DEV-033～039）。归一后定点复跑 `c18-consthead` **13/13**（12 parity + 1 sup-states 可驱动性）。点名单测 79/79（deviations 6 / world 10 / l1 6 / supState 10 / nav 29 / terminalPane 18）；lint 166/0；typecheck 过；design:check 过。全量门禁（四片 parity / entry / reachability / test:client）见下节回填。
 
-<!-- B0B1-GATES-PLACEHOLDER -->
+**B0+B1 全量门禁回填（2026-12-07，接手代理注）**：上句指向的回填由「dev 承接与仓库清理」节第 8 条的 12-07 全量基线覆盖——dev 已快进含 B0/B1 全部提交（连同其后的集成树 241 提交与三车道并入成果），四片 parity / entry / reachability / test:client 的数字以该基线为准（A 片 612 / B 180 / C 388 / D 56 过；2 败归因见该节）。本占位符就此关闭。
 
 ## 预裁落地（2026-12-06，用户授权控制者按倾向落定）
 
@@ -479,3 +479,11 @@ CP4 裁定①（W4 定时器修复）实施并验证：定格协议接管 `zoomH
 5. **取证产物归拢**：三个 worktree 的 `.superpowers/sdd/`（lane5 49 项 / lane6 25 项 / lane7 39 项，约 1.6MB）迁至仓库根 `.superpowers/sdd/X1-412-REFACTOR-PLAN/{lane5,lane6,lane7}/`；根 .gitignore 增 `.superpowers/`（`b6ca240`）。
 6. **清理**：13 个分支删除（台账见 SSOT §7：11 个为集成树祖先、closure 与 0818985 同内容已收编、三条车道尖端经合并提交可达）；5 个 worktree 移除（嵌套 ctrl-fixes 先内后外）。此后唯余根 checkout（dev）。
 7. **新接手入口**：`design-proposals/m3x/X1-412-SSOT.md`（HANDOFF 顶部已加取代指针，B0–B6 编号沿用）。
+8. **12-07 全量门禁基线（接手代理回填；同事 A 于 10:25 前跑毕、未提交未落库）**：A 在 dev 尖端（`339c20a`，工作区干净、`339c20a..HEAD` 无提交）跑完六项门禁；接手代理逐项核数字于日志（`.superpowers/sdd/X1-412-REFACTOR-PLAN/2026-12-07-dev-takeover-gates/`，不入库）后照录。Node v22.22.0。
+   - **服务端 `npm run test`**：三段——① 默认并发首轮 **868 过 / 261 败**（01 日志；261 败 = better-sqlite3 ABI 失配整片 ERR_DLOPEN_FAILED，v24 下动过 npm 所致，v22 `npm rebuild better-sqlite3` 修复）；② rebuild 后默认并发挂死，被包装器 1800s 墙钟击杀（01b 日志，`BREACH timeout`，exit 86）；③ 串行 **1127 过 / 2 败 / 1 跳**（01c 日志，179s）。2 败 = `zcode runtime spawns the stream-json argv contract…`（:761，既有本机环境项）+ `SIGTERM names itself on stderr before exiting`（:1105，signal-shutdown）；两者成因未查实，默认并发挂死与隔离变量的关系待 source env.sh 后复跑判定。
+   - **`npm run test:client`**：171 文件，**1454 过 / 2 败**（02 日志，209s）；2 败均在 `tests/design-parity/extract.test.ts`。
+   - **`npm run design:check`**：**红**（03 日志）——sup-01 sha256 变（`2bb2154c…`）：8b-2 只把 C20 段并入 sup-01，未走重提取。
+   - **`npm run geometry`**：**36/36**（04 日志，2.9m）。
+   - **`npm run reachability`**：**22 过 / 2 条件跳**（05b 日志，4.9m；05 首跑 webServer 未起未完成，05b 为完成轮；跳例 N02 按设计）。
+   - **全量 parity 四片**（06 日志，08:09–10:11）：A **612 过**（56.6m）/ B **180 过**（14.6m）/ C **388 过**（43.5m）/ D **56 过 / 2 败**（6.9m）＝ **1236 过 / 1238 例**。2 败 = ① `entry.spec.ts:16`（布置依赖：需隔离后端 3012 在场，全量只起 Vite 必败；12-07 定向复跑 3 次同败，`2026-12-07-controller-verify/entry-rerun.log`）② `slices.spec.ts:43`「切片无损」。
+   - **红账归因**：design:check 红 + extract.test 2 败 + slices.spec 败 = 同一根因（8b-2 的 C20 半步：缺重提取、重钉、状态登记）→ 归 R1 C20 批首步修；entry.spec = 布置依赖，带隔离后端复跑验证。四处均非集成回归，新增的红才是新问题。
