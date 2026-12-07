@@ -899,7 +899,7 @@
 /* ---------- C19 · 产品通道（整合批增量，§5.2 追加；非草案原文） ----------
    草案的放出规则以 data-sup="c19-*" 为门——那是 PROP-007 的对账通道，产品里平时缺席；
    视图模式族的放出本就只看 data-files-view（草案原文，无 data-sup 门），产品由 FilesSurface
-   直写该属性（data-files 同款手法）即自动成立。下面七条把剩余六门以同一替换式搬到产品：
+   直写该属性（data-files 同款手法）即自动成立。下面八条把剩余六门以同一替换式搬到产品：
    条件 = #canvas 无 data-sup（产品常态；对账的 c19 状态必带 data-sup，其它补稿状态由
    [data-sup] .sup 基线压住）且有 data-files-view（C19 已激活的标记——l0.files 等对账态
    不带它，基线 display:none 照旧压住，故本块对全部对账状态零放出、对账中性）。
@@ -912,6 +912,46 @@
 #canvas:not([data-sup])[data-files-view] #ftMenu:not([data-closed]){display:block}
 #canvas:not([data-sup])[data-files-view] .fileswrap{position:relative}
 #canvas:not([data-sup])[data-ft-filtered="1"] .sup-ft-head{display:none}
+
+/* ============================================================
+   第二批补稿（工具面 8b-2）：C20 Git 确认弹窗。批准草案
+   design-X1-412-sup-01-draft-c19-c27.html 的 C20 段逐字整合（2026-12-06 预裁：
+   Q7 = 一稿代表制 + 构建时同构迁移（ConfirmActionModal 附加确认行与 merge/remove
+   表单体不另立对账状态）/ Q8 = 确认弹窗内选项行用 SSOT .switch（外观迁移范围、
+   行为不变，DEC-13））。状态 = c20-git-confirm / c20-git-newbranch。
+   整合增量只有「C20 · 整合增量」一小块（#dlgConfirm 外壳同位复用的内容切换：
+   sup-01 底版的会话删除确认原样保留，Git 变体以第二 .dlg 并入同一外壳）与
+   三档 .dlg 行的作用域收窄（护住既有 c04-* compact 对账），其余与草案逐字同文。
+   ============================================================ */
+
+/* ---------- C20 · 删除分支确认（#dlgConfirm 外壳；背后分支视图为动作来源上下文） ---------- */
+#canvas[data-sup="c20-git-confirm"] #dlgConfirm:not([data-closed]){display:flex}
+#canvas[data-sup="c20-git-confirm"] #gview-changes,
+#canvas[data-sup="c20-git-confirm"] #gview-history,
+#canvas[data-sup="c20-git-confirm"] #gview-worktrees{display:none}
+#canvas[data-sup="c20-git-confirm"] #gview-branches{display:block!important}
+#canvas[data-sup="c20-git-confirm"] #commitBox{display:none!important}
+#canvas[data-sup="c20-git-confirm"] #gviews [data-gview="changes"]{background:transparent;color:var(--on-surface-var)}
+#canvas[data-sup="c20-git-confirm"] #gviews [data-gview="branches"]{background:var(--prim-cont);color:var(--on-prim-cont)}
+
+/* ---------- C20 · 新建分支（#dlgNewBranch；背后分支菜单为入口上下文） ---------- */
+#canvas[data-sup="c20-git-newbranch"] #dlgNewBranch:not([data-closed]){display:flex}
+#canvas[data-sup="c20-git-newbranch"] #branchMenu:not([data-closed]){display:block;animation:menuin 240ms var(--sp-fast) both}
+#canvas[data-sup="c20-git-newbranch"] #branchChip{border-color:color-mix(in srgb,var(--primary) 42%,var(--outline-var))}
+#dlgNewBranch .tfield::placeholder{color:var(--on-surface-var);opacity:1}
+
+/* ---------- C20 · 整合增量（非草案原文）：#dlgConfirm 外壳同位复用 ----------
+   sup-01 的 #dlgConfirm 底版 .dlg（会话删除确认，SSOT L1671-1678 直录）原样保留；
+   Git 变体（草案内容逐字）以第二 .dlg（.sup 作用域）并入同一外壳——产品侧同构迁移后
+   只有一个确认外壳，对账根取 Git 变体本体。 */
+#canvas[data-sup="c20-git-confirm"] #dlgConfirm:not([data-closed]) .dlg:not(.sup-c20-git){display:none}
+#canvas[data-sup="c20-git-confirm"] #dlgConfirm:not([data-closed]) .sup-c20-git{display:block}
+
+/* C20 · 三档自适应（草案 L445 的 .dlg 行，作用域收窄到本批两壳——整页宽的版本会动
+   既有 c04-* 等非 wide 弹窗的 compact 对账；c28/#dlgWizard/.wide 各有更高特异性的
+   既有规则不受影响） */
+#canvas[data-size="compact"] #dlgConfirm .dlg,
+#canvas[data-size="compact"] #dlgNewBranch .dlg{width:calc(100% - 28px)}
 
 /* ============================================================
    三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）

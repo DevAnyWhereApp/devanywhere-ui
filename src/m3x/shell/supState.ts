@@ -95,6 +95,12 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 开态——按 c28/c18 族先例走 override 通道；c28 两值的单写者纪律同款，App 把 paletteOpen+mode
 // 折成 override 传入，本文件的 supStateFor 不需要知道 ⌘K 的存在）。固定装置按 URL 声明的状态名
 // override（DesignFixturePage，c18-l1 同款）。
+//
+// c20-git-confirm / c20-git-newbranch（工具面 8b-2，批准草案 C20 段 12-06 预裁 Q7/Q8；首步登记
+// 2026-12-07）：Git 面确认弹窗与新建分支的两个对账态。本阶段没有产品侧成立条件——Git 面的
+// .dlg 外观迁移（ConfirmActionModal / NewBranchModal → .dlg 同构迁移）是 C20 施工批的范围，
+// 届时 supStateFor 补自然成立条件（c01-cli 同款口径）；当前只作固定装置 override 的对账把手，
+// data-sup 由 DesignFixturePage 按 URL 状态名如实写。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -141,6 +147,8 @@ export type SupStateId =
   | 'c18-search-recent'
   | 'c18-search-content'
   | 'c18-search-archived'
+  | 'c20-git-confirm'
+  | 'c20-git-newbranch'
 
 /** c10 两值的会话运行时真值（W1-a）：SessionChatPane 从逻辑层 pendingPermissionRequests 派生的
  * 「会话里挂着待答请求」布尔对，经 App 的 useSupState 透传给 supStateFor（supStateFor 的

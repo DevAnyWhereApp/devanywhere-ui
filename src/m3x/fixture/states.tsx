@@ -951,6 +951,52 @@ export const GitState = ({ variant }: { variant?: 'history' | 'branches' | 'work
   )
 }
 
+// ---------------- C20 Git 确认弹窗两态（工具面 8b-2；sup-01 L3835-3864 逐字） ----------------
+
+// C20（8b-2 → 整合批首步登记 2026-12-07）：c20-git-confirm / c20-git-newbranch 的 App 侧载体。
+// 与 GitState 同款：branches 视图经 ToolPanes/PanePortal 挂进 #pane-git（动作来源上下文，设计侧
+// 由放出规则切换，App 侧直接以 variant 走出同态）；data-sup 由 DesignFixturePage 的 useSupState
+// override 按 URL 状态名如实写，弹窗层的显隐与两壳切换由切片放出规则承担（两侧同机制，CSS 一字
+// 不改，快照 DOM 无 data-closed）。弹窗 DOM = sup-01 逐字（含 #dlgConfirm 外壳同位复用的底版 +
+// Git 变体两块——底版由整合规则藏起、对账根取 .sup-c20-git 本体；C20 施工迁移前无真组件，
+// 10a 补稿先例：组件先行只进固定装置，产品通道随施工批换真组件）。
+export const GitConfirmC20State = () => (
+  <>
+    <GitState variant="branches" />
+    <div className="dialog-layer" id="dlgConfirm">
+      <div className="dlg-scrim" data-dlg-close=""></div>
+      <div className="dlg" role="alertdialog" aria-modal="true" aria-label="删除确认">
+        <h3 id="confirmTitle">永久删除此会话节点？</h3>
+        <div className="dlg-body">会话及其历史将从画布移除，此操作不可撤销。</div>
+        <div className="dlg-actions"><button className="btn btn-text" data-dlg-close="">取消</button><button className="btn btn-err" id="confirmDelete">永久删除</button></div>
+      </div>
+      <div className="dlg sup sup-c20-git" role="alertdialog" aria-modal="true" aria-label="删除分支">
+        <h3 id="confirmTitle">删除分支</h3>
+        <div className="dlg-body">删除分支「feat/terminal-v2」？普通删除仅在分支已完全合并时才会成功。此操作无法撤销。</div>
+        <div className="dlg-actions"><button className="btn btn-text" data-dlg-close="">取消</button><button className="btn btn-err" id="confirmDelete"><svg className="ic s16"><use href="#i-delete"></use></svg>删除</button></div>
+      </div>
+    </div>
+  </>
+)
+
+export const GitNewBranchC20State = () => (
+  <>
+    <GitState variant="branches" />
+    <div className="dialog-layer" id="dlgNewBranch">
+      <div className="dlg-scrim" data-dlg-close=""></div>
+      <div className="dlg" role="dialog" aria-modal="true" aria-label="创建新分支">
+        <h3>创建新分支</h3>
+        <div className="dlg-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+          <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }} htmlFor="nbName">分支名称</label>
+          <input className="tfield" id="nbName" defaultValue="" placeholder="feature/new-feature" aria-label="分支名称" />
+          <div style={{ fontSize: '12px', color: 'var(--on-surface-var)' }}>这将从当前分支（feat/terminal-v2）创建一个新分支 · Enter 创建 · Esc 取消</div>
+        </div>
+        <div className="dlg-actions"><button className="btn btn-text" data-dlg-close="">取消</button><button className="btn btn-filled" id="nbCreate" disabled><svg className="ic s16"><use href="#i-add"></use></svg>创建分支</button></div>
+      </div>
+    </div>
+  </>
+)
+
 // ---------------- SSOT L1472-1497 GitHub 看板（第 6 期任务 5：l0.board / l0.board.loading / ov.issue） ----------------
 
 // 与 FilesState/GitState 同款：演示星座的第一个项目走 ToolPanes 的 board 路由，层级/trail/pane 的

@@ -869,4 +869,23 @@ export const STATES: ParityState[] = [
     id: 'c18-search-archived', sizes: ['expanded', 'medium', 'compact'], root: '#searchview',
     designUrl: SUP01_URL, designSetup: "openSup('c18-search-archived');", visibleOnly: true,
   },
+  // ---------------- C20 Git 确认弹窗（工具面 8b-2；批准草案 c19-c27 的 C20 段，12-06 预裁 Q7/Q8） ----------------
+  // 8b-2 只落了 sup-01 的 CSS+DOM 增量（fc5bdf0），稿架三件与对账登记由整合批首步补齐（12-07 接手核账）。
+  // 两态都挂在 git 面上（SUPS 表 level 0 + pane-git）；背后 branches 视图/分支菜单为动作来源上下文，
+  // 由切片放出规则切换（快照 DOM 无 data-closed，:not([data-closed]) 门直接成立），designSetup 只需
+  // openSup。visibleOnly + 只比弹窗本体（ov.confirm 同款口径：scrim 半透明，背后是画布内容）。
+  // App 侧固定装置 = GitConfirmC20State / GitNewBranchC20State（GitState branches + sup-01 弹窗 DOM
+  // 逐字；C20 施工前无真组件，10a 补稿先例——组件先行只进固定装置，产品通道随 C20 施工迁移），
+  // data-sup 由 DesignFixturePage 的 useSupState override 按 URL 状态名如实写（c19-editor-* 同款）。
+  {
+    // 删除分支确认（Q7 一稿代表全部确认弹窗）：#dlgConfirm 外壳同位复用——底版（会话删除确认）
+    // 由整合规则藏起，Git 变体（.sup-c20-git）为对账根本体。
+    id: 'c20-git-confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgConfirm .sup-c20-git',
+    designUrl: SUP01_URL, designSetup: "openSup('c20-git-confirm');", visibleOnly: true,
+  },
+  {
+    // 新建分支（Q8：.dlg 外壳 + .tfield，SSOT 既有原语；空名禁用创建钮）。
+    id: 'c20-git-newbranch', sizes: ['expanded', 'medium', 'compact'], root: '#dlgNewBranch .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c20-git-newbranch');", visibleOnly: true,
+  },
 ];

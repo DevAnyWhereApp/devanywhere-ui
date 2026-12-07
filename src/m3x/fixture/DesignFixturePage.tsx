@@ -14,7 +14,7 @@ import { useSupState, type SupStateId } from '@/m3x/shell/supState'
 import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitState, IssueState, LoginState, ModelMenuState, PaletteSearchState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitConfirmC20State, GitNewBranchC20State, GitState, IssueState, LoginState, ModelMenuState, PaletteSearchState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
 import { ImageLightboxSup } from '@/m3x/chat/supplements/MessageMediaSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
@@ -68,6 +68,7 @@ export default function DesignFixturePage() {
   // c07-/c08-/c09-/c11- → level 0 pane-chat，批 10c 登记；c12-/c13-/c14-/c16- → level 0 pane-chat，批 10d 登记）
   // c18-l1 → level 1、c18-node-menu → level 2 缺省（C18 两态，第 7 期任务 8a；不进前两个分支即落 2）
   // c19-editor-* → level 0 pane-files（C19 三态，8b-1 登记）
+  // c20-git-confirm / c20-git-newbranch → level 0 pane-git（C20 两态，8b-2 登记 2026-12-07）
   const level: ZoomLevel =
     state.startsWith('l1.') || state === 'c24-l1' || state === 'c18-l1' ? 1
     : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c02-picker'
@@ -76,7 +77,7 @@ export default function DesignFixturePage() {
       || state.startsWith('c05-') || state.startsWith('c06-')
       || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
       || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-')
-      || state.startsWith('c19-editor-') ? 0
+      || state.startsWith('c19-editor-') || state.startsWith('c20-git-') ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
   // 任务 5.9 的转录压力档（l0.chat-stress）用独立白名单（几何 stress.spec 全档迭代 world 档，
@@ -165,6 +166,16 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openTool('files', proj.id)
+      return
+    }
+    // C20（8b-2 登记批，2026-12-07）：与 l0.git 同款——openTool('git', 第一个项目)。两态的差异只在
+    // data-sup（override）与弹窗载体（GitConfirmC20State / GitNewBranchC20State），branches 视图由
+    // 载体 variant 走出（设计侧由放出规则切换），层级 / trail / pane 同一条走出。
+    if (state.startsWith('c20-git-')) {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('git', proj.id)
       return
     }
     // 第 6 期任务 4（l0.git 五状态）：与 states.ts 的 designSetup 同款——openTool('git', 第一个项目)。
@@ -327,7 +338,8 @@ export default function DesignFixturePage() {
         || state === 'c14-file-mention' || state === 'c14-input-history'
         || state === 'c16-scroll-bottom' || state === 'c16-load-all' || state === 'c16-load-all-done' ? state
       : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' || state === 'c18-consthead'
-        || state === 'c19-editor-views' || state === 'c19-editor-search' || state === 'c19-editor-menu' ? state
+        || state === 'c19-editor-views' || state === 'c19-editor-search' || state === 'c19-editor-menu'
+        || state === 'c20-git-confirm' || state === 'c20-git-newbranch' ? state
       : state.startsWith('c18-search-') ? state as SupStateId
       : undefined,
   })
@@ -555,6 +567,13 @@ export default function DesignFixturePage() {
           #pane-files。只进 geometry 的 W5 审计（stress.spec.ts），没有 SSOT 一侧、不进 parity。 */}
       {state.startsWith('l0.stress-git') && <ToolStressState tool="git" kind={gitStressKind} />}
       {state.startsWith('l0.stress-files') && <ToolStressState tool="files" kind={filesStressKind} />}
+      {/* C20 Git 确认弹窗两态（8b-2 登记批，2026-12-07）：GitState(branches) + sup-01 弹窗 DOM 逐字
+          （GitConfirmC20State 的 #dlgConfirm 外壳同位复用含底版 + Git 变体，整合规则按 data-sup 切换；
+          GitNewBranchC20State 直出 #dlgNewBranch）。data-sup 走上面的 override，显隐由切片放出规则
+          承担（两侧同机制）；对账根 = .sup-c20-git / #dlgNewBranch .dlg，真组件随 C20 施工迁移。 */}
+      {(state === 'c20-git-confirm' || state === 'c20-git-newbranch') && (
+        state === 'c20-git-confirm' ? <GitConfirmC20State /> : <GitNewBranchC20State />
+      )}
       {/* Compact 浮动工具 dock（任务 7，SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由
           引擎的 updateDock 驱动；对账是静态比，动作接线与产品入口同款（回调是固定装置的 no-op）。 */}
       <Dock

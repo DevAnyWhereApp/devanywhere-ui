@@ -65,6 +65,10 @@ const EXPECTED: Array<[string, string, string | null]> = [
   ['c19-editor-views', SUP01_URL, '.sup-fbar-tools'],
   ['c19-editor-search', SUP01_URL, '.sup-fbar-search'],
   ['c19-editor-menu', SUP01_URL, '#ftMenu'],
+  // 第二批补稿（五）续（8b-2 → 整合批首步登记 2026-12-07）：C20 Git 确认弹窗（#dlgConfirm 外壳
+  // 同位复用的 Git 变体）+ 新建分支。特征 = 对账根本体（.sup-c20-git / #dlgNewBranch .dlg）。
+  ['c20-git-confirm', SUP01_URL, '#dlgConfirm .sup-c20-git'],
+  ['c20-git-newbranch', SUP01_URL, '#dlgNewBranch .dlg'],
   // 第二批（CP4）：sup-02 的 C30 会话重命名。零新增 CSS，特征 = 对话框本体（全由 SSOT 基元合成）。
   ['c30-rename', SUP02_URL, '#dlgRename .dlg'],
 ];
