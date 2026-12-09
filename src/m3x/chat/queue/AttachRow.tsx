@@ -18,7 +18,9 @@ export function AttachRow({ visible = false, attachments, onRemove }: AttachRowP
   return (
     <div className="att-row" id="attRow" style={{ display: visible ? 'flex' : 'none' }}>
       {attachments.map((name, index) => (
-        <span key={name} className="chip x">
+        // key 用下标合成（评审 P3-b）：同名文件两枚 chip 时 key={name} 会重复（移除钮按
+        // 下标寻址，顺序即 DOM 序——合成键不改变任何行为，只消重）。
+        <span key={`${index}-${name}`} className="chip x">
           {name}
           {/* SSOT 的 button 无 type 属性——DOM 逐字优先，不加 type="button" */}
           <button className="cx" aria-label="移除附件" onClick={() => onRemove?.(index)}>

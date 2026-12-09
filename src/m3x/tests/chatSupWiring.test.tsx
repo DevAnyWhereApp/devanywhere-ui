@@ -219,15 +219,16 @@ const sendViaComposer = async (text: string) => {
   await screen.findByText(text);
 };
 
-/** 忙碌会话的第二次发送：走既有排队分支（无本地回显行），等排队卡亮即可。排队文案同现于
-    真实 QueueCard 与 ScheduledListSup 的 sup 化 #qcard（同源真实草稿——findAllByText ≥1）。 */
+/** 忙碌会话的第二次发送：走既有排队分支（无本地回显行），等排队卡亮即可。产品恒传
+    withQCard=false（2026-12-10 控制者裁决 P2-a）——sup 化 #qcard 骨架不渲染，排队文案只在
+    真实 QueueCard 一处（findByText 单匹配即断言不重复）。 */
 const queueViaComposer = async (text: string) => {
   const ta = document.getElementById('ta') as HTMLTextAreaElement;
   const sendBtn = document.getElementById('sendBtn') as HTMLButtonElement;
   fireEvent.change(ta, { target: { value: text } });
   fireEvent.click(sendBtn);
   const matches = await screen.findAllByText(`排队中 · ${text}`);
-  expect(matches.length, '排队文案同现于真实 QueueCard 与 sup 化 #qcard（同源真实草稿）').toBeGreaterThanOrEqual(1);
+  expect(matches, '排队文案只在真实 QueueCard 一处（withQCard=false 裁决——无重复卡）').toHaveLength(1);
 };
 
 /** 逻辑层 useDropzone 的 drop 入口：fireEvent.drop 直接喂 dataTransfer（jsdom 半边——

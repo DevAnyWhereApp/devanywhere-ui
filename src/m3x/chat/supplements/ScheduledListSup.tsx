@@ -16,6 +16,10 @@
 // 草案页的「点击关闭 + 一键恢复」演示（data-sched-dismiss 加 .dismissed / data-sched-reset
 // 加 .show）是评审行为，静态补稿保留其 DOM 契约（.sched-card.dismissed / .sched-reset.show
 // 两态由切片规则承载，组件零状态）。
+// 2026-12-10 控制者裁决（W1-c2 评审 P2-a，评审确认且判优于备选）：withQCard 正向 opt-out——
+// 产品侧恒传 false（c11-withq 成立时真实 QueueCard 必在场——composer 真值定义，产品里那张
+// 真实卡就是设计稿的 #qcard，不重复渲染 sup 骨架）；缺省 true，固定装置 states.tsx 与既有
+// 手抄常量测试走缺省，c11-withq×12 对账与 DOM 契约零变化。
 
 /** 一张定时卡（锚点 ScheduledMessage 的 pending/failed 呈现形态）。 */
 export type ScheduledCardData = {
@@ -70,13 +74,19 @@ export type ScheduledListSupProps = {
   withQCards?: ReadonlyArray<ScheduledCardData>
   /** 排队卡文案（SSOT .qcard 的 sup 化元素；缺省草案样例）。 */
   queueMessage?: string
+  /** sup 化 #qcard 的正向 opt-out（2026-12-10 控制者裁决 P2-a，评审确认）：缺省 true = 固定装置
+      与既有对账逐字不变；产品恒传 false——c11-withq 成立时真实 QueueCard 必在场（composer 真值
+      定义），那张真实卡就是设计稿的 #qcard，产品里不再重复渲染 sup 骨架。 */
+  withQCard?: boolean
 }
 
-/** 补稿 C11 定时发送列表：两 .sched-list 与 sup 化 #qcard 同挂（可见性由 #canvas[data-sup] 切片放出）。 */
+/** 补稿 C11 定时发送列表：两 .sched-list 与 sup 化 #qcard 同挂（可见性由 #canvas[data-sup] 切片放出；
+    withQCard=false 摘除 sup 化 #qcard——产品侧的 #qcard 由真实 QueueCard 承担，见头注裁决段）。 */
 export function ScheduledListSup({
   onlyCards = DEMO_ONLY_CARDS,
   withQCards = DEMO_WITHQ_CARDS,
   queueMessage = DEMO_QUEUE_MESSAGE,
+  withQCard = true,
 }: ScheduledListSupProps) {
   return (
     <>
@@ -97,13 +107,16 @@ export function ScheduledListSup({
       </div>
 
       {/* SSOT 既有 .qcard（批 10c 集成措施：加 .sup .sup-c11-qcard，仅在 c11-scheduled-with-qcard 放开）。
-          DOM 与 QueueCard 同构（i-clock + qc-t>qc-msg#qMsg + qSteer），仅类与文案随批准草案。 */}
-      <div className="qcard sup sup-c11-qcard" id="qcard">
-        <svg className="ic s18" style={{ color: 'var(--on-surface-var)' }}><use href="#i-clock" /></svg>
-        <span className="qc-t"><span className="qc-msg" id="qMsg">{queueMessage}</span></span>
-        {/* SSOT 的 button 无 type 属性——DOM 逐字优先，不加 type="button"（QueueCard 同款注释） */}
-        <button className="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg className="ic s16"><use href="#i-bolt" /></svg></button>
-      </div>
+          DOM 与 QueueCard 同构（i-clock + qc-t>qc-msg#qMsg + qSteer），仅类与文案随批准草案。
+          withQCard=false 不渲染（产品侧裁决——真实 QueueCard 即设计稿的 #qcard，头注裁决段）。 */}
+      {withQCard && (
+        <div className="qcard sup sup-c11-qcard" id="qcard">
+          <svg className="ic s18" style={{ color: 'var(--on-surface-var)' }}><use href="#i-clock" /></svg>
+          <span className="qc-t"><span className="qc-msg" id="qMsg">{queueMessage}</span></span>
+          {/* SSOT 的 button 无 type 属性——DOM 逐字优先，不加 type="button"（QueueCard 同款注释） */}
+          <button className="icon-btn small" id="qSteer" title="转向：插话打断当前回合" aria-label="转向"><svg className="ic s16"><use href="#i-bolt" /></svg></button>
+        </div>
+      )}
     </>
   )
 }

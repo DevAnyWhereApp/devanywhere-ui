@@ -448,7 +448,7 @@ test('C06 真实会话转录可见性（W1-b 取证 2026-12-09）：空会话出
     兜测试中途失败留下的 pending 行，防 +1h 后对已删会话派发）。 */
 const createdScheduledIds: string[] = [];
 
-test('C10 定时列表（W1-c2）：API 建定时消息 → compTop 的 .sched-card 可见（data-sup=c11-scheduled）；产品卡上取消 → 列表撤、data-sup 摘除', async ({ page }) => {
+test('C10 定时列表（W1-c2）：API 建定时消息 → compTop 的 .sched-card 可见（data-sup=c11-scheduled）；产品卡上取消 → 列表撤、data-sup 回落 c24-transcript', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');

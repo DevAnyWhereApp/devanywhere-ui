@@ -676,13 +676,15 @@ function WiredSessionChat({
                     steer-slot → .sched-list → qcard → permcard → attRow 的列表位；产品不渲染
                     无数据的列表）。真实卡数据 = useScheduledMessages 换算（ScheduledMessageList
                     旧壳语义）；两个 .sched-list 同喂真实卡（可见性由 data-sup=c11-* 决定放哪个——
-                    sup-01 同机制），sup 化 #qcard 的文案喂真实排队草稿（仅 c11-withq 放出，与
-                    下方真实 QueueCard 并存——内容同源不显假数据，共存层次申报见报告）。 */}
+                    sup-01 同机制）。withQCard=false（2026-12-10 控制者裁决 P2-a，评审确认）：
+                    c11-withq 成立时真实 QueueCard 必在场（composer 真值定义），那张真实卡就是
+                    设计稿的 #qcard——产品不重复渲染 sup 化骨架，双 #qcard/#qMsg/#qSteer 重复
+                    id 的隐患随之消除（lane5-report-w1c2 申报②的裁决落法）。 */}
                 {scheduledCards.length > 0 && (
                   <ScheduledListSup
                     onlyCards={scheduledCards}
                     withQCards={scheduledCards}
-                    queueMessage={queuedDraft ? `排队中 · ${queuedDraft.content}` : ''}
+                    withQCard={false}
                   />
                 )}
                 {/* 排队卡（W1-c1）：queuedDraft 在场才挂（W1-a 权限卡同款的条件挂载——产品不渲染
