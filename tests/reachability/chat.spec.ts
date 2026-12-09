@@ -14,7 +14,7 @@
 // DialogLayer 基座）→ Esc 关；默认视口（C01 同款）。
 import { expect, test, type Page } from '@playwright/test';
 
-// 本文件 6 例的墙钟预算 120s（默认 30s）：gotoWarm 的重试 + 隔离后端查找回路（评审 I2 replay）
+// 本文件的墙钟预算 120s（默认 30s；C09 自放宽到 180s 等供应商转向链）：gotoWarm 的重试 + 隔离后端查找回路（评审 I2 replay）
 // 在负载窗口下需要富余；thinking-frames/fixtureGate 预算先例同款——只放宽墙钟，断言一字不动。
 test.setTimeout(120_000);
 
@@ -252,6 +252,147 @@ test('C05 /cost 产品接线：tokenChip 点开 #dlgCost（.dialog-layer.open ·
   // Esc：DialogLayer 的 document capture 先拦（stopPropagation）→ closeDialog('cost') → 卸载
   await page.keyboard.press('Escape');
   await expect(page.locator('#dlgCost')).toHaveCount(0);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+// ---------------- W1-c1（Chat 产品接线批 2026-12-10）：指示器 / 排队卡 / 转向卡 ----------------
+// 三条既有会话语义进产品树后的可达性钉子（HANDOFF W1-c 判据原文：运行中指示器出现并可停止；
+// 排队、转向各一条）。忙碌窗口 = initialMessage 自建的回合（服务端真实跑）——指示器未亮（首轮
+// 已收束）时从产品再发一条起自己的回合（handleSubmit 同步 markSessionProcessing，指示器即亮）。
+
+/** 深链打开自建会话并等 L0 chat 面与 composer 就位（C01/C06 同款前置）。 */
+const openSessionPane = async (page: Page, sessionId: string) => {
+  await gotoWarm(page, `/m3x.html/session/${sessionId}`);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat')).toHaveClass(/on/);
+  await expect(page.locator('#pane-chat #ta')).toBeVisible({ timeout: 15_000 });
+};
+
+/** 忙碌保障：#indicator 未亮（首轮已收束）就从产品发一条起回合；亮了就直接用首轮的忙碌窗口。
+    回合内容给「只回复、不用工具」的收束型指令——供应商回合长度不可控，测试只借它的忙碌窗口。
+    返回时的不变量 = processingSessions 里有本会话（#indicator.show 可见）。 */
+const ensureBusyTurn = async (page: Page, runLabel: string) => {
+  const indicator = page.locator('#pane-chat #indicator');
+  if (!(await indicator.evaluate((el) => el.classList.contains('show')))) {
+    const ta = page.locator('#pane-chat #ta');
+    await ta.fill(`${runLabel} 起回合（请只回复两个字：收到，不要使用任何工具）`);
+    await page.locator('#pane-chat #sendBtn').click();
+  }
+  await expect(indicator).toHaveClass(/show/, { timeout: 15_000 });
+  await expect(indicator).toBeVisible();
+};
+
+test('C07 运行指示器（W1-c1）：忙碌会话出 #indicator.show 且可见；Esc ⑥（onIndicatorStop → #indStop → chat.abort）可停', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, '指示器接线');
+  await openSessionPane(page, sessionId);
+
+  // 运行中指示器出现：#indicator 带 .show 且可见（切片 .indicator.show{display:flex}；
+  // §9.4 可见性断言口径——class 断言之外的 toBeVisible 钉显示半边）。
+  await ensureBusyTurn(page, RUN);
+  const indicator = page.locator('#pane-chat #indicator');
+  await expect(page.locator('#pane-chat #indTime')).toContainText(/s$/);
+
+  // 可停（Esc ⑥ 整链）：#indicator.show → keyboard 的 onIndicatorStop（App）→ #indStop 点击 →
+  // 组件 onStop → 既有 handleAbortSession（chat.abort）→ 服务端收束 → idle → .show 摘除。
+  await page.keyboard.press('Escape');
+  await expect(indicator).toBeHidden({ timeout: 45_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C08 排队卡（W1-c1）：忙碌会话发第二条消息 → #qcard.show 在 compTop 可见，文案 = 排队中 · +草稿（SSOT L2533）', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, '排队卡接线');
+  await openSessionPane(page, sessionId);
+  await ensureBusyTurn(page, RUN);
+
+  // 忙碌窗口里再发一条：既有排队分支（useChatComposerState.isLoading）→ queuedDraft → 排队卡亮。
+  const queuedText = `${RUN} 排队卡接线`;
+  const ta = page.locator('#pane-chat #ta');
+  await ta.fill(queuedText);
+  await page.locator('#pane-chat #sendBtn').click();
+
+  const qcard = page.locator('#pane-chat #qcard');
+  await expect(qcard).toBeVisible({ timeout: 15_000 });
+  await expect(qcard).toHaveClass(/show/);
+  await expect(page.locator('#pane-chat #qMsg')).toContainText(`排队中 · ${queuedText}`);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C09 转向卡（W1-c1）：排队卡 #qSteer → chat.steer → .steer-card 出现且回执（读达文案/卡撤）到达，转向消息落转录（转向后会话继续）', async ({ page }) => {
+  test.setTimeout(180_000); // 转向链等 agent 读达（供应商节奏），只放宽墙钟不改断言
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, '转向卡接线');
+  await openSessionPane(page, sessionId);
+  await ensureBusyTurn(page, RUN);
+
+  // 忙碌窗口里排队一条，再经 qSteer 派发进运行回合（既有 steerQueuedDraft → chat.steer 帧）。
+  const steeredText = `${RUN} 转向卡接线（收到请只回复两个字：收到，不要使用任何工具）`;
+  const ta = page.locator('#pane-chat #ta');
+  await ta.fill(steeredText);
+  await page.locator('#pane-chat #sendBtn').click();
+  const qcard = page.locator('#pane-chat #qcard');
+  await expect(qcard).toBeVisible({ timeout: 15_000 });
+  await page.locator('#pane-chat #qSteer').click();
+
+  // 转向卡出现（#steerArea 注入；标签 STEERING · 转向中 逐字），排队卡撤（消息离队）。
+  // 注入瞬态「发送中…」的文案断言在 jsdom 半边钉（chatQueueWiring ③）——真实后端的 accepted
+  // 回执快于本断言的到达（首轮实测 5s 窗口内已翻读达文案），这里只钉稳定标签。
+  const steerCard = page.locator('#pane-chat #steerArea .steer-card');
+  await expect(steerCard).toBeVisible({ timeout: 15_000 });
+  await expect(steerCard).toContainText('STEERING · 转向中');
+  await expect(qcard).toHaveCount(0);
+
+  // 既有回执链：accepted（chat_steer_accepted）→ 读达文案；agent 读到（live echo，delivered）→
+  // 卡撤。回执到达的判据 = 两者其一在 45s 内成立（供应商节奏决定先后，不钉顺序）。
+  await expect
+    .poll(async () => {
+      if ((await steerCard.count()) === 0) return 'delivered';
+      const text = await steerCard.first().textContent();
+      return text?.includes('· 将在下一个工具调用边界读取') ? 'accepted' : 'sending';
+    }, { timeout: 45_000 })
+    .not.toBe('sending');
+
+  // 转向后会话继续（判据口径）：转向消息落转录（.msg-user 行可见——agent 把它收进本轮对话），
+  // 消息不再回到排队（STEER_UNAVAILABLE 的 refused 路径会重出排队卡——不得出现）。
+  // 回合的最终收束不在此钉：供应商回合长度无上界（次轮实测 steer 后回合继续 >2m，转录行与
+  // 回执链均已到达），收束半边由 C07 的 abort 链（Esc → chat.abort → idle 灭）钉住。
+  await expect(page.locator('#pane-chat #transcript .msg-user').filter({ hasText: steeredText }).first()).toBeVisible({ timeout: 90_000 });
+  await expect(qcard).toHaveCount(0);
+
+  // 收尾 courtesy：回合仍在跑就经产品停掉（Esc ⑥ 同一停止链），加速 afterAll 的写入稳定等待。
+  const indicator = page.locator('#pane-chat #indicator');
+  if (await indicator.isVisible()) {
+    await page.keyboard.press('Escape');
+    await expect(indicator).toBeHidden({ timeout: 45_000 });
+  }
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
 

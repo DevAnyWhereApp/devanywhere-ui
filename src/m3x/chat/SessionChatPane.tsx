@@ -19,7 +19,13 @@
 // s22-sup 以 data-sup=c10-* 放出并整体隐藏 composer）。面板挂载与 data-sup 的成立条件同源：
 // 本组件把布尔对经 onInteractivePending 上报 App，supStateFor 据此算 c10 两值（单写者通道，
 // supState.ts 头注）。ExitPlanMode 的待答不入本层（转录内 PlanDisplay 的呈现域，W1-b）。
-// 排队/转向/附件行随 W1-c；fork/编辑重发/复制随 W1-d——维持缺省。
+// W1-c1（Chat 产品接线批 2026-12-10）接线：指示器进 composer 插槽（SSOT L1258 的 #indicator
+// 同位——转录区尾、.composer 之前；running = processingSessions 派生的回合运行中真值，
+// onStop 接既有停止出口 handleAbortSession（chat.abort），Esc ⑥ 经 App 的 onIndicatorStop →
+// #indStop 点击汇入同一回调）；排队卡/转向卡进 compTop（steerArea → qcard → permcard 的
+// SSOT comp-top 顺序，与 W1-a 权限卡并存——数据源 useChatComposerState 的 queuedDraft /
+// pendingSteers 既有出口，转向接 steerQueuedDraft + 既有 steer 链）。
+// 附件行/定时列表随 W1-c2；fork/编辑重发/复制随 W1-d——维持缺省。
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -40,6 +46,9 @@ import { MCP_ELICITATION_TOOL_NAME } from '@/shared/constants'
 import type { PermissionMode, Project, ProjectSession, Question } from '@/shared/types'
 import { ChatPane } from '@/m3x/chat/ChatPane'
 import { Composer } from '@/m3x/chat/composer/Composer'
+import { Indicator } from '@/m3x/chat/Indicator'
+import { QueueCard } from '@/m3x/chat/queue/QueueCard'
+import { SteerCard } from '@/m3x/chat/queue/SteerCard'
 import { ElicitationPanel, type ElicitationField, type ElicitationPanelDecision } from '@/m3x/chat/perm/ElicitationPanel'
 import { PermCard, type PermDecision } from '@/m3x/chat/perm/PermCard'
 import { QuestionPanel, type QuestionPanelDecision } from '@/m3x/chat/perm/QuestionPanel'
@@ -296,6 +305,10 @@ function WiredSessionChat({
     handlePermissionDecision,
     handleGrantToolPermission,
     slashCommandsCount,
+    queuedDraft,
+    pendingSteers,
+    steerQueuedDraft,
+    handleAbortSession,
   } = useChatComposerState({
     selectedProject,
     selectedSession,
@@ -513,21 +526,61 @@ function WiredSessionChat({
               onDecide={onElicitationDecide}
             />
           )}
+          {/* 指示器（W1-c1）：SSOT L1258 的 #indicator 同位——转录区尾（.chat-scroll 之后）、
+              .composer 之前（composer 插槽内、c10 面板之后、Composer 之前；固定装置
+              ChatThinkingState 同款）。静息 display:none 由切片 .indicator 规则落（class-即-状态，
+              .show 随 running）。running = useChatSessionState 的 isProcessing（processingSessions
+              派生的「本会话回合运行中」真值）；onStop = 既有停止出口 handleAbortSession
+              （chat.abort，canAbortSession 内闸）——indStop 点击与 Esc ⑥（App 的 onIndicatorStop
+              → #indStop 点击）汇入同一回调。计时不传 seconds——组件按头注口径自跑
+              （running 时每秒 +1，indStop 语义由回调承担，组件不发 snack）。 */}
+          <Indicator running={isProcessing} onStop={handleAbortSession} />
           <Composer
             compTop={
-              /* 权限卡（W1-a）：普通工具请求在场才挂（SSOT #permPending 单卡契约；pop =
-                 showPerm 进场动画——每次挂载即进场）。展示串是真实请求的换算，非演示文案。 */
-              permRequest ? (
-                <PermCard
-                  title={`${permRequest.toolName} 请求权限`}
-                  description={permCommand}
-                  rule={permEntry ? `规则：${permEntry}` : undefined}
-                  input={permRawInput || undefined}
-                  visible
-                  pop
-                  onDecide={onPermDecide}
-                />
-              ) : undefined
+              <>
+                {/* 转向卡（W1-c1）：本 tab 已派发进运行回合、agent 未读的转向消息
+                    （useChatComposerState 的 pendingSteers——按会话过滤后的 visiblePendingSteers）。
+                    挂载位 = SSOT comp-top 首孩子 #steerArea（.steer-slot，fixture ChatDemoComposer
+                    同款）。文案按既有 steer 链的 status 落：sending = L2544 注入态「发送中…」、
+                    accepted = L2546 读达文案「· 将在下一个工具调用边界读取」；delivered 移除与
+                    refused 回队列由 hook 的 handleSteerOutcome 承担（useChatRealtimeHandlers 的
+                    chat_steer_accepted / live echo / STEER_UNAVAILABLE 既有帧，不发明新帧）。 */}
+                {pendingSteers.length > 0 && (
+                  <div className="steer-slot" id="steerArea">
+                    {pendingSteers.map((steer) => (
+                      <SteerCard
+                        key={steer.messageId}
+                        text={steer.status === 'accepted' ? '· 将在下一个工具调用边界读取' : '发送中…'}
+                      />
+                    ))}
+                  </div>
+                )}
+                {/* 排队卡（W1-c1）：queuedDraft 在场才挂（W1-a 权限卡同款的条件挂载——产品不渲染
+                    无数据的卡；静息骨架由固定装置 l0.chat.queue 承载）。文案 = SSOT L2533 的拼接
+                    格式「排队中 · +草稿」；转向动作按能力矩阵 gate（chat.steer 的 supportsSteering）
+                    + 回合运行中（旧壳 ChatComposer 同款：回合已结束由排队派发接管），
+                    steerQueuedDraft 内层再闸一次。 */}
+                {queuedDraft && (
+                  <QueueCard
+                    visible
+                    message={`排队中 · ${queuedDraft.content}`}
+                    onSteer={supportsSteering && isProcessing ? steerQueuedDraft : undefined}
+                  />
+                )}
+                {/* 权限卡（W1-a）：普通工具请求在场才挂（SSOT #permPending 单卡契约；pop =
+                   showPerm 进场动画——每次挂载即进场）。展示串是真实请求的换算，非演示文案。 */}
+                {permRequest ? (
+                  <PermCard
+                    title={`${permRequest.toolName} 请求权限`}
+                    description={permCommand}
+                    rule={permEntry ? `规则：${permEntry}` : undefined}
+                    input={permRawInput || undefined}
+                    visible
+                    pop
+                    onDecide={onPermDecide}
+                  />
+                ) : undefined}
+              </>
             }
             input={input}
             textareaRef={textareaRef}
