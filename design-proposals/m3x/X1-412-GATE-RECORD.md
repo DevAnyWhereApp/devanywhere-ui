@@ -644,3 +644,36 @@ HANDOFF §4 W1-c 行前半（定时列表与附件行归 W1-c2）。简报 `2026
   - **㉑ 无转向能力 provider 的 qSteer 死控件**：DOM 逐字渲染但行为 no-op（接线层 onSteer=
     undefined + hook 内层 !supportsSteering 双闸，jsdom 钉死）——同族「逐字 vs 能力」决策。归
     R3 SSOT 回写批一并裁。
+
+## W1-c2 定时列表/附件行进产品树（2026-12-10，实现代理施工 + 独立评审 + 控制者裁决跟进；`67d86a9` + 跟进 `340cdb0`）
+
+HANDOFF §4 W1-c 行后半（W1-c 至此整行关闭）。简报 `2026-12-10-w1c2-brief.md`，约 60 轮，
+**BLOCKED 空**（useScheduledMessages、useDropzone、attachedFiles/handleSubmit 附件链全为既有出口）。
+
+- **接线概要**：ScheduledListSup 进 compTop（孩子序 sup-01 迁入段；只渲染 pending/failed，取消走
+  cancel 出口，定时菜单三档接 schedule 出口）；AttachRow 进 compTop 尾位（useDropzone 三出口、
+  supportsAttachments 能力 gate）；**supStateFor 第 7 参 `composer?: Partial<ComposerSupTruth>`**
+  （追加不重排；c11-scheduled / c11-scheduled-with-qcard / c12-composer-attachments 三态成立
+  条件进产品；优先序 c10→c11-withq→c11→c12→c24-transcript）。
+- **完成声明两栏**：
+  - **对账数字**（日志 `2026-12-10-w1c2-gates/`）：lint 166/0、typecheck 0；任务级 vitest
+    点名六文件 78/78（supState 21→31 含新增 10、chatSupWiring 新增 5）+ chatRealSession 10/10；
+    点名 grep parity **75/75**；本批 reachability C10/C11 **2/2**（首轮 2 败均判「断言设计修正」
+    ——data-sup 回落 c24-transcript 是单值通道的正确语义（评审核实「修正且是加强」）、afterAll
+    DELETE→409 = 终态已达成的判定修正；逐条留档报告 §六）。合并窗口（控制者串行）：design:check
+    过；全量 test:client **173 文件 / 1477 全过**；geometry **36/36**；reachability 全量
+    **29 过 / 1 跳**（条件跳例本轮未触发；0 败）。**裁决跟进（`340cdb0`）后复确认**：test:client
+    **173/1477 全过** + C10 定点 1/1（23.6s）。
+  - **产品可达性证据**：C10 API 建定时消息 → .sched-card 可见（data-sup=c11-scheduled）→ 产品卡
+    取消 → 列表撤 → 回落 c24-transcript；C11 Chromium DataTransfer 真拖 #ta → #attRow chip 可见
+    （data-sup=c12-composer-attachments）→ 移除回落。
+- **独立评审 APPROVED**（零 P0/P1；报告 `2026-12-10-review-w1c2.md`）：删除行 6 行逐行属实；
+  能力 gate 判为「qSteer 先例同一落法的正确延伸」（隐藏 input 是接线新增元素非设计 DOM）；
+  三跑链全部判修正非放宽（唯一形状级断言记 P3-d 加强建议）。
+- **控制者裁决（P2-a 双 #qcard，评审确认方案）**：c11-withq 产品态下 ScheduledListSup 的 sup 化
+  `#qcard` 骨架（对账载体）与真实 QueueCard 并存 → id 三份重复 + 静态死转向钮。裁决 = 组件加
+  正向 opt-out `withQCard?: boolean` 缺省 true（固定装置/既有测试/对账零变化），产品恒传 false、
+  摘 queueMessage 实参——c11-withq 成立时真实卡必在场，真实卡即设计稿的 qcard。跟进 `340cdb0`
+  落地：点名 parity c11 族 **26/26** 证「对账与 DOM 契约零变化」；连带评审 P3-b（chip key 下标
+  合成）、P3-c（C10 标题措辞）。**P3-d（options 形状断言加强）归后续测试整理批**；
+  申报①（「自定义时间…」无拾时器不派帧）归后续批（旧壳 ScheduleMessagePopover 是 tailwind 件）。
