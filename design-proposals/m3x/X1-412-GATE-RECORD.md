@@ -556,3 +556,59 @@ supState 联合类型两值并注明施工前无产品成立条件〔c01-cli 同
 - **基线口径**：服务端测试记「**须隔离**」；隔离下默认并发的干净基线需要先修掉上述 15 例的 home
   假设（改测试尊重 `DEVANYWHERE_HOME`）——**归第 9 期旧壳窗口的测试整理批**（服务端测试不在
   X1-412 接线边界内，不顺手改）；在那之前服务端测试的判读以无隔离串行 1127/2/1 与本节归因为准。
+
+## W1-b 工具卡真实会话核验与 c24-transcript P1 修复（2026-12-09，接手代理；提交 `689b218` + 跟进 `71197be`）
+
+接手指令两项核验的最后一件（服务端并发判定已于上节关闭）。核验按指令口径：隔离实例真实会话发一条
+触发工具调用的消息，确认出 `.toolcard`（tc-name/tc-sub/tc-out）并点开一次。核验脚本
+`w1b-toolcard-check.mjs`（上个会话已写好、未跑过）+ 三份诊断脚本，全部在
+`.superpowers/sdd/X1-412-REFACTOR-PLAN/2026-12-07-c20-first-step/`。
+
+- **核验被一个新 P1 阻断（本核验的核心产出）**：真实会话里 `.msg-user` 渲染在 DOM 但**包围盒 0×0**
+  ——`#transcript` 被切片规则 `s22-sup.css L32` 设为 `display:none`。时间线取证（`w1b-diag3.mjs`，
+  40+20 个采样点）：深链进入自建会话后 `data-sup="c24-transcript"` **恒成立**（30s 不清），发消息后
+  消息行进 DOM（users=1）仍不可见。根因链：`useProjectsState.ts:616`（客户端建会话）与
+  `projects-with-sessions-fetch.service.ts:125`、`session-upsert-broadcast.service.ts:50`（服务端
+  两源）三处硬编码 `messageCount: 0` → VM `msgs` 恒 0（`viewmodels.ts:142` 原样透传）→
+  `supStateFor` 的 c24-transcript 分支对**任何**真实会话成立 → L32 永久藏转录。**从未暴露的原因**：
+  reachability C01 断言 `toContainText`（不查可见性）；parity 的 c24-transcript 走固定装置 override
+  （supStateFor 不参与）；W1-a 的权限卡/问答面板在 `#compTop`，不在 `#transcript` 内。定性 = 产品级
+  P1（新壳里每个有消息的会话都看不到对话），非 8b/合并引入，属 W1-a 登记的「msgs 恒 0」问题的
+  未预见伤害面（R-PERM-2 当时只识别了互斥遮蔽）。
+- **修复（`689b218`，m3x 侧真值接线；数据层不动）**：`supStateFor` 增第 6 可选参
+  `sessionHasMessages`——WiredSessionChat 从 `useChatSessionState` 的转录消息数组派生
+  `hasTranscriptMessages`、经 `onSessionHasMessages` 上报 App 透传（W1-a interactive 同款单写者
+  通道：卸载/清空回执假值、useCallback 稳定引用、等值守卫）；缺省 `undefined` 维持 VM msgs 旧口径
+  （固定装置与既有单测零变化）。**VM 侧真 messageCount 修复不在这批做**（规则五⑥接线批不改逻辑层）
+  ——**归第 9 期旧壳窗口**（三处硬编码，随「信封消费点审计」同窗口）。
+- **附带发现（归 W1-d）**：产品 DOM 里没有 `.sup-empty-transcript` / `.sup-empty-chat` 卡元素
+  （探针 `w1b-probe-sup.mjs` 实测两值恒 false）——空态卡只是「被藏掉的转录」，卡片本体接线随 W1-d
+  的 EmptyTranscript/404 卡项。
+- **完成声明两栏**：
+  - **对账数字**（日志均在本目录）：typecheck 0 错（gate-typecheck.log）；lint 166 警/0 错
+    基线持平（gate-lint.log）；supState.test **21/21**（含 2 新例，P3-1 修后复跑同绿，
+    gate-supState-test*.log）；全量 test:client **171 文件 / 1458 全过**（gate-test-client-full.log，
+    217s）；reachability C06 新钉 **1/1**（18.0s，自管 webServer 完成——首次跑败于
+    「我预起的隔离后端占 3012 → `npm run dev` 的 concurrently kill-others 连带杀 Vite →
+    ERR_CONNECTION_REFUSED」，属 12-07 基线 05 首跑同款布置冲突，非测试缺陷；停自己后端复跑过，
+    gate-c06-reachability.log）；点名 parity `--grep 'c24-transcript|sup-states'` **63/63**
+    （2.6m，gate-parity-c24-supstates.log）。
+  - **产品可达性证据**：核验脚本 PASS（w1b-check.log RESULT PASS）——真实会话出卡
+    `tc-name=Bash / tc-sub="ls -la"`、点开 `open=1`、**tc-out×32 行真实工具输出**
+    （ls -la 目录列表逐行，w1b-transcript.html）、清理 DELETE 200/删后回查 404；
+    新钉 C06（空会话出 c24-transcript → 首条消息后 data-sup 摘除、.msg-user 可见）即本 P1 的
+    行为回归钉；**同事代理独立探针交叉印证**（`/tmp/w1b-probe-sup.json`，其会话：发消息后
+    data-sup 摘除、转录 860×88→860×433 可见、toolcards 0→1→3）。
+- **独立评审 APPROVED_WITH_FOLLOWUPS**（零 P0/P1/P2；报告 `review-2a8c999.md`）：8 项清单全 PASS——第 6 参语义逐字等价性、单写者同构、**stale-true 泄漏
+  不存在**（visibleMessages 按 activeSessionId 槽位渲染期派生）、影响面（生产 supStateFor 调用点
+  仅 useSupState；DesignFixturePage 不传新参恰靠旧口径驱动）、接线边界（diff 不触 src/modules 与
+  server）、注释三处 file:line 逐一实测精确。P3 五条处置：**P3-1 已修**（`71197be`：用例标题/
+  注释与夹具对齐 + 补「VM msgs=0 + true」「42 + false」两格）；**P3-2 即本节，关闭**；P3-3
+  （C06 前半 `/^c24-/` 窄竞态——initialMessage 行提前入转录则前缀断言落空；实测窗口窄，探针 11s
+  稳定 + 复跑过）归后续测试整理批（改不带 initialMessage 建会话）；P3-4（C01/perm.spec 等旧路径
+  的 toContainText 可见性盲区补 toBeVisible）归测试整理批；P3-5（SessionChatPane 注释「空态卡
+  照常成立」的措辞随上面 D2 修复一并修正）归 W1-d。
+- **提交来源申报（amend 补记）**：`689b218` 的 chat.spec.ts RUN→REACH_RUN hunk（取证复现钉同一
+  会话标签的环境变量覆盖，缺省表达式逐字保留）是**并发同事代理的同文件在途编辑**，被本批
+  `git add` 连带扫入——经独立评审核对为原地改写、内容良性，保留并如实申报。教训已写进 SSOT
+  §9「接手程序」（共享文件 add 前重查 `git status`，扫入的 hunk 在提交信息逐条申报）。

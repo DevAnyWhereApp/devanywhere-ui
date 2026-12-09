@@ -48,22 +48,33 @@
   C20 首步（2aae6c4）后的全量 parity 四片 = **1263 过 / 1 败 / 1264 例，且唯一败例（entry sprite
   计数 8b-1 遗留漂移）已修并定向复跑 entry 2/2，等价全绿**——数字与归因见 GATE-RECORD
   「C20 首步」节。typecheck / lint / design:check / geometry 36/36 / reachability 22 过 2 跳均绿。
-  **仍红/仍欠**：服务端 `npm run test` 默认并发挂死待隔离复跑判定（2 败成因未查实，见第 8 条①）；
-  W1-b 工具卡只有 jsdom 覆盖，真实会话核验待做；C20 施工（五弹窗 .dlg 迁移）未开工。
+  **仍红/仍欠（12-09 接手代理更新）**：服务端默认并发判定**已关闭**——「须隔离」口径 + 17 败归因
+  （GATE-RECORD「服务端测试默认并发挂死判定」节；隔离下干净基线归第 9 期测试整理）；W1-b 工具卡
+  真实会话核验**已完成**，并顺手修掉核验取出的产品级 P1——c24-transcript 因 VM messageCount
+  三处硬编码 0 而在任何有消息的会话上恒成立、转录被永久隐藏（`689b218`/`71197be`；全量
+  test:client **1458/1458** 等价全绿 + 新钉 C06 + 点名 parity 63/63 + 独立评审
+  APPROVED_WITH_FOLLOWUPS 零 P0-P2，见 GATE-RECORD「W1-b 工具卡核验」节）；C20 施工
+  （五弹窗 .dlg 迁移 + 评审 P2-1 行动项）未开工；VM 真 messageCount 修复归第 9 期旧壳窗口。
 
 ## 4. 剩余分期与任务（继承 HANDOFF §4 的 B 编号，不另立双源）
 
 **R1 = B2 收尾 + 遗留回填**（三车道内容已全部并入 dev，此后单线施工、按批提交）：
 - p5 Chat 接线剩余：**W1-c** 指示器与 comp-top 第二批（排队/转向/定时/附件）→ **W1-d** 瞬态空态
-  小项（EmptyTranscript、C15 断线、404 snackbar、fork/编辑重发、C02 选择器、用量胶囊、斜杠菜单、
-  /cost 真实三行）→ **W1-e** 第二批补稿 12 组件按四小批接进产品。
+  小项（EmptyTranscript——W1-b 核验实证产品 DOM 无 `.sup-empty-*` 卡本体、C15 断线、404 snackbar、
+  fork/编辑重发、C02 选择器、用量胶囊、斜杠菜单、/cost 真实三行）→ **W1-e** 第二批补稿 12 组件
+  按四小批接进产品。
 - p6 工具面剩余：C20 施工（设计稿增量与登记四件套已落＝**首步收口 `2aae6c4`**；施工 = ConfirmActionModal /
   NewBranchModal 等五弹窗换 `.dlg` 外观 + 构建时同构迁移；**行动项：评审 P2-1——`#dlgConfirm` 底版
   的 confirmTitle/confirmDelete 双份 id 须真摘或改壳内作用域选择器，否则接线会绑到被藏的底版**）、
   C26/C27、**8b-4 产品缺口**（CLI 挂载方案 B、看板 Issue 详情、snackbar、给 p7 导出 ⌘K 三分区数据源）、
   9 收尾。
 - p7 剩余：**9b** C17/C22/C23 + 设置缺口；**9c** `#dlgWorktree` 并轨 + 项目重命名；10 收尾。
-- 遗留：~~GATE-RECORD L386 占位符回填~~（已完成，f904a9a）；W1-a 的 **BLOCKED（R-PERM-1）**——实测 CLI 按 config 放行
+- 遗留：~~GATE-RECORD L386 占位符回填~~（已完成，f904a9a）；~~W1-b 工具卡真实会话核验~~
+  （已完成 2026-12-09——取出并修复 c24-transcript 恒成立 P1，`689b218`/`71197be`，见 GATE-RECORD
+  「W1-b 工具卡核验」节）；**旧壳窗口新增一项：VM session messageCount 三处硬编码 0 的真值修复**
+  （`useProjectsState.ts:616` / `projects-with-sessions-fetch.service.ts:125` /
+  `session-upsert-broadcast.service.ts:50`——m3x 侧已由第 6 参真值接线绕开，数据层真值归第 9 期）；
+  W1-a 的 **BLOCKED（R-PERM-1）**——实测 CLI 按 config 放行
   仍不可解封，随 8b-4 或第 9 期旧壳窗口裁决（规则五⑥）。
 
 **R2 = B3 第 8 期**：四批拓扑照 phase-8 执行（批 1 = 8.1 轨道条 ∥ 8.4 Bubbles ∥ 8.2+8.3 ∥
@@ -128,3 +139,60 @@ git reflog 对被删分支尖端另有 90 天兜底。
 1. **dev 是否推送远端备份**：约 250 个提交（含全部 X1-412 成果）截至 12-07 只存在于本机；
    遵「未经要求不 push」约定未推。建议尽早 `git push -u origin dev`。
 2. 推翻任何预裁/裁定：GATE-RECORD 对应条目末尾追加「【用户推翻】……」（HANDOFF §7 口径继续有效）。
+
+## 9. 接手程序（2026-12-09 立；来源 = 首次 dev 接手的指令三段并库，含当日实战修订）
+
+以后谁接手，只需要读本文（§1–§5 是现状与规则，本节是**程序**）。接手者与被接手者互为备份，
+每一步进展都要落库（提交 + GATE-RECORD + §3/§4 状态表），不能只留在会话里。
+
+### 9.1 环境（任何命令之前）
+
+- 本机默认 node 是 v24，不能用。每个 shell 先执行
+  `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"`。所有 npm 命令（install / ci /
+  rebuild 也算）都必须在 v22 下跑：better-sqlite3 按 Node ABI 编译，v24 下动过 npm 服务端测试会
+  整片 ERR_DLOPEN_FAILED（12-07 实测 261 败）。复发修复：v22 下 `npm rebuild better-sqlite3`。
+- 跑任何会起服务端的命令（reachability、npm run test、npm run dev）之前先
+  `source ~/.devanywhere-wt-m3x/env.sh`——本机有活着的桌面版（19527），不做会被挤掉。
+- **布置冲突警示（12-09 实测）**：reachability 的 webServer 是 `npm run dev`（concurrently 起
+  后端+Vite，`--kill-others`）——**不要预先手起隔离后端再跑 reachability**（3012 被占 →
+  server:dev 绑定失败 → Vite 被连带杀 → ERR_CONNECTION_REFUSED）；让它自管全套。需要预起后端的
+  只有 parity 定向复跑（entry 类）与手写 Playwright 库脚本。
+- 重活一件一件跑。Playwright 类门禁自带 gate:precheck，被拒绝就等，不要绕过。
+- git：不 push、不 rebase、不 stash、不 reset。
+
+### 9.2 接手现场（第一步）
+
+1. `git status --porcelain` 与 `git log --oneline <上一次接手基点>..HEAD`：有提交逐条读说明；
+   有未提交改动先读 diff 判断是半成品还是完成品——不丢（不 reset/checkout 覆盖/stash），
+   看不懂原样保留并记进 GATE-RECORD。**完成品直接提交**（写明判定依据）。
+2. 台账对账：前手若跑完门禁未落库，逐项核数字于日志（执行工作区）后照录进 GATE-RECORD
+   「dev 承接与仓库清理」模式（台账只追加，不改别人写的条目），清掉对应占位符。这是接手第一个提交。
+3. 后台残留：`ps` 确认没有前手的 runner/服务还在跑。日志仍在增长就等；十分钟以上不增长且确认
+   属本仓库的，按记录的 pgid 结束进程组。只结束确认过的 pid，禁按名字 pkill。
+4. **并发同事检查（12-09 新增）**：接手期间可能有兄弟代理并发在途（本机互为备份轮班制）。
+   发现来路不明的未跟踪文件/修改先查证（mtime + 内容头注），不删不动；判定后善用其产物
+   交叉印证。**共享文件 `git add` 前重查 `git status`**：add 整个文件会把同事的同文件在途编辑
+   连带扫入你的提交——扫入了就在提交信息逐条申报（先例：689b218 的【来源申报】）。
+
+### 9.3 已知红的核验程序
+
+接手指令/台账里列出的「已知红」每条都要按其成因文档走**定向核验**并回填台账（全部核完才算接手
+完成）：布置依赖类（如 entry.spec 要隔离后端）→ 布置后定向复跑；成因未定类（如服务端默认并发）
+→ 按指令设计的数据点组取证并写判定节；核验被新问题阻断（12-09 的 c24-transcript P1）→ 新问题
+按正常批走修复 + 评审 + 台账，核验随后补完。「仍然红才算新问题」——核验前它不算回归。
+
+### 9.4 证据标准与硬约束（每批通用）
+
+- 每批完成声明分两栏：「对账数字」「产品可达性证据」；每个数字都能在日志里找到出处
+  （日志落执行工作区，`/tmp` 引用视为死链——macOS 重启清空）。
+- 「已接」的证据只有两种：现有产品路径的 reachability 钉子通过，或真实会话人工走通并记下步骤。
+  jsdom 测试不算；跳过的用例不算通过，逐条写明原因。**可见性类核验必须断言可见**
+  （toBeVisible/包围盒），toContainText 类文本断言对 display:none 也成立——C01 盲区先例。
+- 不造假绿：不放宽阈值、不加 allowlist、不用 `--test-force-exit`；挂死（退出码 86）后禁止原样
+  重跑，先定位。单败按「-t/--grep 隔离复跑，过则记环境性并留档」处置。
+- 测试只走 `npm run test:client` / `test:guard`（经包装器）；组件测试禁 node:assert。
+- 接线只消费 `src/modules/**` 既有导出，缺出口写 BLOCKED 上报（控制者裁决走旧壳窗口还是专项
+  授权）；产品界面不显示假数据，拿不到显示「—」。
+- 已落定的预裁不推翻，有异议列给用户；需要用户拍板的（范围取舍、预裁异议、BLOCKED 归属）停下来问。
+- 共享文件（states.ts / supState.ts / App.tsx / DesignFixturePage.tsx / 补稿件）diff 出现删除行
+  必须逐行申报（规则五④）。
