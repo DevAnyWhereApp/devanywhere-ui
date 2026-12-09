@@ -529,5 +529,30 @@ supState 联合类型两值并注明施工前无产品成立条件〔c01-cli 同
     **entry 2/2**（14.8s / 12.0s，后端在场）。全量等价于 **1264/1264 全过**。
   - entry.spec 的布置依赖就此验证关闭：带隔离后端（`npm run server:dev`，SERVER_PORT=3012）时
     `data-size`/`data-level`/令牌/sprite 全过；后端已停（3012 端口归零核验）。
-- **遗留移交**：评审 P2-1 归 C20 施工批；服务端默认并发挂死的隔离复跑判定与 W1-b 工具卡真实
-  会话核验仍待（接手指令的两项核验，紧随本批执行）。
+- **遗留移交**：评审 P2-1 归 C20 施工批；接手指令两项核验的进展——服务端默认并发判定**已完成**
+  （见下节），W1-b 工具卡真实会话核验紧随。
+
+## 服务端测试「默认并发挂死」判定（2026-12-07，接手代理；接手指令核验项之一）
+
+三组数据点（Node v22.22.0；日志 `2026-12-07-c20-first-step/server-test-default-concurrency-isolated.log` 与
+`2026-12-07-dev-takeover-gates/01{,b,c}-*.log`）：
+
+| 环境 | 并发 | 结果 |
+|---|---|---|
+| 无隔离（A，01b） | 默认 | **挂死**，1800s 墙钟击杀（exit 86） |
+| 无隔离（A，01c） | 串行 | 1127 过 / 2 败 / 1 跳（179s；败 = zcode-runtime 本机环境 + SIGTERM signal-shutdown） |
+| **隔离 env.sh（本代理）** | 默认 | **112s 正常跑完，无挂死**：1112 过 / 17 败 / 1 跳 |
+
+- **判定①（挂死归因）**：挂死与隔离变量相关——隔离下默认并发不再挂死。服务端测试**须隔离**跑；
+  无隔离默认并发仍会挂死（独立于 X1-412 代码，不在现场调试，按指令记录不动）。
+- **判定②（隔离的代价，17 败根因已定位）**：这 17 例是**测试硬编码默认 home 假设与隔离变量互斥**，
+  非并发干扰、非回归——assets 族 6 例期望 `~/.devanywhere/assets/…` 实到 `~/.devanywhere-wt-m3x/assets/…`
+  （`DEVANYWHERE_HOME` 改写应用数据目录，`image-assets.service.test.ts:46` 实证）；Claude 主题/配置族
+  10 例自建临时 HOME 并期望 settings 落在里面，实际被 `DEVANYWHERE_HOME` 压过
+  （`shell-websocket.service.test.ts:714` 实证：期望 `/T/shell-claude-theme-*/home/.devanywhere/…`
+  实到 `~/.devanywhere-wt-m3x/…`）；zcode-runtime 1 例 = 既有本机环境项（01c 同败）。这 15 个新面孔
+  在无隔离串行下全绿（01c 只有 2 败）。另：01c 败的 SIGTERM signal-shutdown 本轮**通过**——同为
+  环境敏感，非确定性缺陷。
+- **基线口径**：服务端测试记「**须隔离**」；隔离下默认并发的干净基线需要先修掉上述 15 例的 home
+  假设（改测试尊重 `DEVANYWHERE_HOME`）——**归第 9 期旧壳窗口的测试整理批**（服务端测试不在
+  X1-412 接线边界内，不顺手改）；在那之前服务端测试的判读以无隔离串行 1127/2/1 与本节归因为准。
