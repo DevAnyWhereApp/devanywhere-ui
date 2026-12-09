@@ -103,14 +103,19 @@ test('c24-transcript 不成立：pane 不是 chat', () => {
 //    同款单写者通道）。取证：恒 0 曾让 c24-transcript 在任何有消息的真实会话上永久成立，
 //    #transcript 被 s22-sup.css L32 永久隐藏（GATE-RECORD「W1-b 工具卡核验」节）。
 
-test('c24-transcript 第 6 参：会话有消息（sessionHasMessages=true）时状态摘除——VM msgs 恒 0 也不遮', () => {
-  // VM 里 msgs=0（产品现状：三处硬编码），但转录里有消息 → c24-transcript 不成立（转录可见）
-  expect(
-    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, true),
-  ).toBeNull()
-  // 会话无消息 → 空态卡照常成立
+test('c24-transcript 第 6 参：会话有消息（sessionHasMessages=true）时状态摘除——传入真值即覆盖 VM msgs', () => {
+  // VM 里 msgs=42（dui-1 的既有夹具）——即使 VM 报有消息，上报 false 仍成立（传入即覆盖 VM）
   expect(
     supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, false),
+  ).toBe('c24-transcript')
+  // 产品关键格：VM msgs=0（三处硬编码的现状）但转录里有消息 → 摘除（转录可见）
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, true),
+  ).toBeNull()
+  // 会话无消息 → 空态卡照常成立（DUI msgs=42 同样被 false 覆盖成立，见上；零消息 false 双格同断）
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, false),
   ).toBe('c24-transcript')
 })
 
