@@ -399,6 +399,7 @@ test('⑤ c11/c12 成立条件经 onComposerSup 上报（单写者通道的真�
   });
 
   // 拖入附件 → attachments:true（三项同真 = c11-withq 的产品成立条件）。
+  // （W1-d 起真值载荷带追加位 picker（c02 选择器真值）——本会话有消息且目录正常，恒 false。）
   dropFile('w1c2-truth.json');
   await screen.findByText('w1c2-truth.json');
   await waitFor(() => {
@@ -406,6 +407,7 @@ test('⑤ c11/c12 成立条件经 onComposerSup 上报（单写者通道的真�
       scheduled: true,
       queued: true,
       attachments: true,
+      picker: false,
     });
   });
 

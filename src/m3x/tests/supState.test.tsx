@@ -253,6 +253,60 @@ test('c10 优先于 c11/c12：待答在场时面板赢（composer 三态同挂�
   ).toBe('c10-question')
 })
 
+// —— c02-picker（W1-d 2026-12-10）：composer.picker 位（追加不重排）——
+// 真实谓词 = 空会话且模型目录已加载而当前 provider 的 OPTIONS 为空（头注 c02 段）。
+
+test('c02-picker：空会话（msgs=0）且 picker 位成立——模型目录已加载而 OPTIONS 为空的真实「还没有模型」态', () => {
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, undefined, {
+      picker: true,
+    }),
+  ).toBe('c02-picker')
+})
+
+test('c02 优先于 c24-transcript：同是空会话，选择器（可恢复态）比空态卡更具体', () => {
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, false, {
+      picker: true,
+    }),
+  ).toBe('c02-picker')
+})
+
+test('c02 不成立：picker 位缺省（undefined——loading 瞬态窗 / 未上报），空会话回落 c24-transcript（既有钉子行为不变）', () => {
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, undefined, {
+      scheduled: false,
+    }),
+  ).toBe('c24-transcript')
+})
+
+test('c11/c12 优先于 c02：定时列表/附件比选择器更具体（composer 区的可操作态排前）', () => {
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, undefined, {
+      scheduled: true,
+      picker: true,
+    }),
+  ).toBe('c11-scheduled')
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, undefined, {
+      attachments: true,
+      picker: true,
+    }),
+  ).toBe('c12-composer-attachments')
+})
+
+test('c02 不成立：会话有消息（picker 位只由空会话上报；非空转录即使 picker 位为真也让位 c10/c11/c12 之后的转录本体）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      picker: true,
+    }),
+  ).toBeNull()
+})
+
 test('c11/c12 不成立：pane 不是 chat（列表与附件行本体在 #pane-chat 的 comp-top）', () => {
   expect(
     supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'term', undefined, undefined, undefined, {

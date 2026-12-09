@@ -17,11 +17,13 @@ type ChatPaneProps = {
   /** composer 插槽（任务 5.7 前由调用方给占位；缺省渲染空的 composer 条）。 */
   composer?: ReactNode
   /** C02 空会话选择器入口（补稿件 .sup 载体，标记按 sup-01 L1544）。缺省：空会话即渲染——
-      固定装置与 jsdom 契约用缺省。产品的成立条件「空会话还没有模型」随选择器逻辑接线补进
-      supStateFor（supState.ts 头注），接上前产品接线点传 false 只立结构（EmptyStates 的
-      「本期只由固定装置渲染」同款先例）：s22-sup 的隐藏规则以 #canvas[data-sup] 为前提，
-      产品会话路由通常无 data-sup，不关掉会把 .sup 元素放进产品会话视图。 */
+      固定装置与 jsdom 契约用缺省。产品的成立条件「空会话还没有模型」已随 W1-d 补进 supStateFor
+      （真实谓词 = 模型目录已加载而 OPTIONS 为空，supState.ts 头注 c02 段）：产品接线点只在
+      条件成立时传 true，并经 picker 槽传功能化的 ProviderPicker（真实目录与选择链）。 */
   emptyPicker?: boolean
+  /** 选择器槽（W1-d）：空会话且 emptyPicker 成立时渲染（缺省 = 静态对账载体 ProviderPicker，
+      固定装置/既有 jsdom 不变；产品传功能化实例——真实模型目录与选择回调）。 */
+  picker?: ReactNode
   /** 会话 404 的瞬态分支（任务 5.9）：调用方以「会话路由 + VM 查不到」为信号（App 侧与
       supStateFor 的 c24-chat 条件同一谓词）时渲染 sup-empty-chat 卡（sup-01 L1523 的标记，
       文案逐字；卡的放出 = #canvas[data-sup="c24-chat"] 的切片规则，data-sup 已由 useSupState
@@ -52,6 +54,7 @@ export function ChatPane({
   messages,
   hasMore,
   composer,
+  picker,
   emptyPicker = true,
   sessionMissing = false,
   onBackToCanvas,
@@ -75,7 +78,7 @@ export function ChatPane({
         onTouchMove={onTouchMove}
       >
         {sessionMissing && <EmptySessionMissing onBackToCanvas={onBackToCanvas} onViewArchived={onViewArchived} />}
-        {messages.length === 0 && emptyPicker && <ProviderPicker />}
+        {messages.length === 0 && emptyPicker && (picker ?? <ProviderPicker />)}
         <Transcript
           messages={messages}
           hasMore={hasMore}

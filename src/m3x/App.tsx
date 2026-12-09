@@ -238,10 +238,11 @@ function M3xWorkspace({ size }: { size: Size }) {
     scheduled: false,
     queued: false,
     attachments: false,
+    picker: false,
   })
   const reportComposerSup = useCallback((next: ComposerSupTruth) => {
     setComposerSup((prev) =>
-      prev.scheduled === next.scheduled && prev.queued === next.queued && prev.attachments === next.attachments
+      prev.scheduled === next.scheduled && prev.queued === next.queued && prev.attachments === next.attachments && prev.picker === next.picker
         ? prev
         : next,
     )
@@ -254,6 +255,29 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 换算——输入/输出/上下文窗口三行真值、缓存命中与费用合计恒「—」（议程⑰：扩服务端归
   // 第 9 期），五行 DOM 不变只换文本。
   const [costData, setCostData] = useState<CostCommandData | null>(null)
+
+  // fork 成功后的导航（W1-d）：旧壳 onNavigateToSession 同位——引擎 openNode 切到 fork 出的
+  // 新会话。两个既有事实让直接调用不可达：① fork 路由（server provider.routes.ts L846-852）
+  // 只 201 返回、不发 session_upserted 广播，而 VM「purely by incremental session_upserted」
+  // 维护（useProjectsState L769）——forked 节点不会自己进画布数据；② 引擎 openNode 对未知
+  // 节点静默返回（useM3xNav L404，议程⑯同族）。处置 = B0-4 openTool「挂起-重放」语义的
+  // App 层等价：有界重试（300ms×33 ≈ 10s），每拍先 refreshProjectsSilently（既有出口拉列表
+  // → VM 拿到 forked 节点）再试 openNode（幂等）；URL 落位即停。
+  const navigateToForkedSession = useCallback(
+    (sessionId: string) => {
+      let attempts = 0
+      const timer = window.setInterval(() => {
+        attempts += 1
+        if (window.location.pathname.includes(sessionId) || attempts > 33) {
+          window.clearInterval(timer)
+          return
+        }
+        void refreshProjectsSilently()
+        nav.openNode(sessionId)
+      }, 300)
+    },
+    [nav, refreshProjectsSilently],
+  )
 
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
   // 的产出在路由离开后仍留在 DOM——openProject/openTool 只摘 #l1 的 .show，从不清内容；W4 trail2
@@ -627,6 +651,7 @@ function M3xWorkspace({ size }: { size: Size }) {
             onSessionHasMessages={reportSessionHasMessages}
             onComposerSup={reportComposerSup}
             onCostData={setCostData}
+            onNavigateSession={navigateToForkedSession}
           />
         )}
       </ImmersiveLayer>

@@ -19,9 +19,14 @@
 // 四个条件按路由互斥（canvas / project / session 各判各的），「同一时刻只会有一个补稿件状态成立」
 // 由构造保证；若未来出现两个都成立的情形，以层级更深的为准并在报告里说明（§1.1）。
 //
-// c02-picker（第 5 期任务 5.2 登记进 SupStateId）的产品成立条件是「空会话还没有模型」——依赖
-// provider/model 选择状态，随选择器逻辑接线时补进 supStateFor；第 5 期它只在固定装置经
-// override 生效（DesignFixturePage 按 URL 声明的状态名设置，c24-chat 同款）。
+// c02-picker（第 5 期任务 5.2 登记进 SupStateId）的产品成立条件登记时写的是「空会话还没有模型」
+// ——W1-d 施工（2026-12-10）落地为「空会话且当前 provider 的模型目录已加载（providerModelsLoading
+// 落定）而 OPTIONS 为空」：providerModels 有 FALLBACK_DEFAULT_MODEL 兜底，模型字面为空不可达
+// （useChatProviderState.ts:150-160 实测），目录空才是产品的真实「还没有模型」态（模型菜单无项、
+// 发送无目标）；loading 门关掉目录异步到达前的瞬态窗（否则每个新会话都会闪 c02、与既有
+// c24-transcript 钉争窗）。恢复路径 = 选择器里切 provider / 选模型（旧壳
+// ProviderSelectionEmptyState 的 handleModelSelect 分支语义：setProvider + writeSelectedProvider
+// + selectProviderModel）。真值经 onComposerSup 的 picker 位上报（composer 真值通道同族，W1-c2）。
 //
 // c10-question / c10-elicitation（第 5 期任务 5.4 登记进 SupStateId）的产品成立条件是「会话里
 // 挂着 AskUserQuestion / MCP elicitation 的待答请求」——真值由 SessionChatPane 从逻辑层的
@@ -182,8 +187,11 @@ export type InteractivePending = { question: boolean; elicitation: boolean }
  * 「定时列表在挂 / 排队卡在挂 / 待发附件在挂」布尔三元组，经 App 的 useSupState 透传给
  * supStateFor（interactive/sessionHasMessages 同款单写者通道——hook 内状态签名取不到）。
  * queued 单独成立不出 c11 态（排队卡有自己的 .show 呈现，W1-c1），只与 scheduled 共存时进
- * c11-scheduled-with-qcard。 */
-export type ComposerSupTruth = { scheduled: boolean; queued: boolean; attachments: boolean }
+ * c11-scheduled-with-qcard。
+ * picker 位（W1-d 2026-12-10，追加不重排）：c02-picker 的选择器真值——「空会话且模型目录
+ * 已加载而当前 provider 的 OPTIONS 为空」（头注 c02 段的谓词与 loading 门）。缺省 undefined
+ * 不成立（固定装置 / 既有单测零变化）。 */
+export type ComposerSupTruth = { scheduled: boolean; queued: boolean; attachments: boolean; picker?: boolean }
 
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
@@ -233,6 +241,11 @@ export const supStateFor = (
       // WiredSessionChat 从 useChatSessionState 的转录消息数组派生、经 App 透传（第 6 参，
       // W1-a interactive 同款单写者通道）；缺省 undefined 维持旧口径（固定装置/既有单测不变）。
       const transcriptEmpty = sessionHasMessages === undefined ? hit.node.msgs === 0 : !sessionHasMessages
+      // c02-picker（W1-d 2026-12-10，先于 c24-transcript 且以空转录为前提）：比空态卡更具体的
+      // 可恢复态——空会话且模型目录已加载而当前 provider 无可用模型（真实「还没有模型」；头注
+      // c02 段的谓词与 loading 门）。c02 赢时 s22-sup 放出 .sup-picker（模型选择器）；transcriptEmpty
+      // 门把误报位挡下（产品只在空会话上报 picker 位，防御同源双保险）。
+      if (composer?.picker && transcriptEmpty) return 'c02-picker'
       if (transcriptEmpty) return 'c24-transcript'
     }
     return null

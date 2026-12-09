@@ -644,3 +644,112 @@ test('C13 斜杠菜单真实命令表（W1-d）：#btnSlash 菜单 = 服务端�
   await expect(page.locator('#dlgCost')).toHaveCount(0);
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
+
+// ---------------- W1-d 二批（Chat 产品接线批 2026-12-10）：fork / 编辑并重发 / C02 选择器 ----------------
+
+test('C14 fork 与编辑并重发（W1-d）：用户行 fork → api.forkSession → 导航到 fork 出的新会话；resend → 输入回填 → 提交走编辑重发', async ({ page }) => {
+  test.setTimeout(180_000); // initialMessage 回合 + fork 服务端语义，只放宽墙钟不改断言
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, 'fork 接线');
+  await openSessionPane(page, sessionId);
+
+  // 锚行必须由产品发出（确定性）：initialMessage 的行不经产品发送不进转录窗口（C10/C06 的
+  // 既知语义）。先自发自收一条（C12 同款）并等回合收束；随后重载拿「带 transcriptAnchorId 的
+  // 历史行」——本地回显行无锚（服务端回合写完后 reconcile 回填前的窗口），fork/resend 的
+  // 接线层语义在无锚时是静默早退（旧壳 MessageComponent L132 的按钮 gate 同源），可操作性
+  // 只对带锚行成立。
+  const indicator = page.locator('#pane-chat #indicator');
+  const ta = page.locator('#pane-chat #ta');
+  const anchorText = `${RUN} fork 锚行（请只回复两个字：收到，不要使用任何工具）`;
+  await ta.fill(anchorText);
+  await page.locator('#pane-chat #sendBtn').click();
+  await expect(indicator).toHaveClass(/show/, { timeout: 15_000 });
+  await expect(indicator).not.toHaveClass(/show/, { timeout: 150_000 });
+  await gotoWarm(page, `/m3x.html/session/${sessionId}`);
+  await expect(page.locator('#pane-chat #ta')).toBeVisible({ timeout: 15_000 });
+
+  // 用户行 + hover 显形的 u-actions（s06-chat.css：opacity:0 → .msg-user:hover 才 1）。
+  const userRow = page.locator('#pane-chat #transcript .msg-user', { hasText: anchorText }).first();
+  await expect(userRow).toBeVisible({ timeout: 15_000 });
+  await userRow.hover();
+  const forkBtn = userRow.locator('[data-uact="fork"]');
+  await expect(forkBtn).toBeVisible();
+
+  // fork → api.forkSession → onNavigateSession（App 的 refresh+openNode 有界重试）→ 路由切到
+  // fork 出的新会话。等待用「与原会话不同的 id」判据——waitForURL 的正则对当前 URL 立即满足
+  // （首轮失败的根因：断言没等导航，forkedId 恒等于原 id）。
+  await forkBtn.click();
+  await page.waitForFunction(
+    (original) => {
+      const match = window.location.pathname.match(/\/session\/([0-9a-f-]{36})/);
+      return match !== null && match[1] !== original;
+    },
+    sessionId,
+    { timeout: 30_000 },
+  );
+  const forkedId = page.url().split('/session/')[1]?.split(/[?#]/)[0] ?? '';
+  expect(forkedId, '路由已切到 fork 出的新会话 id').toBeTruthy();
+  expect(forkedId).not.toBe(sessionId);
+  createdSessionIds.push(forkedId);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
+
+  // 编辑并重发（回到原会话深链）：resend 回填原文 → 改写 → 发送 → 本地回显行即时上屏。
+  await gotoWarm(page, `/m3x.html/session/${sessionId}`);
+  await expect(page.locator('#pane-chat #ta')).toBeVisible({ timeout: 15_000 });
+  const resendRow = page.locator('#pane-chat #transcript .msg-user', { hasText: anchorText }).first();
+  await expect(resendRow).toBeVisible({ timeout: 15_000 });
+  await resendRow.hover();
+  await resendRow.locator('[data-uact="resend"]').click();
+  await expect(ta).not.toHaveValue('', { timeout: 15_000 });
+  const edited = `${RUN} 编辑重发冒烟（应答已改写）`;
+  await ta.fill(edited);
+  await page.locator('#pane-chat #sendBtn').click();
+  await expect(page.locator('#pane-chat #transcript .msg-user', { hasText: edited }).first()).toBeVisible({
+    timeout: 15_000,
+  });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C15 C02 选择器（W1-d）：空转录会话 + 模型目录不可达 → .sup-picker 可见（data-sup=c02-picker）；目录恢复后选择器撤、回落 c24-transcript', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  // 先拦模型目录端点（真 abort——providerModelsLoading 落定后 catalog 仍空 = c02 的真实谓词
+  // 「目录已加载而当前 provider 无可用模型」；loading 门保证目录未到时不闪选择器）。
+  await page.route(/\/api\/providers\/.+\/models/, (route) => route.abort());
+
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, 'c02 选择器');
+  await openSessionPane(page, sessionId);
+
+  // 选择器可见（§9.4 可见性断言口径）+ 成立条件进 data-sup（c02 优先于 c24-transcript——
+  // 空转录会话的可恢复态赢）。
+  const picker = page.locator('#pane-chat #chatScroll .sup-picker');
+  await expect(picker).toBeVisible({ timeout: 15_000 });
+  await expect(picker.locator('.pk-models .mi')).toHaveCount(0); // 目录空 = 行如实空
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c02-picker', { timeout: 15_000 });
+
+  // 解除拦截 + 重载：claude 目录到达（OPTIONS 非空）→ 谓词翻假 → 选择器撤、data-sup 回落
+  // c24-transcript（空转录会话的空态卡，C06 同款语义）。
+  await page.unroute(/\/api\/providers\/.+\/models/);
+  await gotoWarm(page, `/m3x.html/session/${sessionId}`);
+  await expect(page.locator('#pane-chat #ta')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#pane-chat #chatScroll .sup-picker')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c24-transcript', { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});

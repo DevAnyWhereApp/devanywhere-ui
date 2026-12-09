@@ -8,9 +8,11 @@
 // handleSubmit（chat.send 帧 + 本地回显行）、收链经 useChatRealtimeHandlers（挂载即
 // chat.subscribe，ws 帧 → sessionStore → 同一条渲染管线）。
 // 链的挂载条件 = 会话路由 + 项目/会话在场 + 非 404：深链解析竞态窗口与 404 维持 dcf2bb5 的
-// 空壳行为（sup-empty-chat 卡）。C02 选择器的产品成立条件「空会话还没有模型」仍未接
-// （supState.ts 头注的登记事项，随选择器逻辑接线补进 supStateFor），产品 emptyPicker 维持
-// false 只立结构。
+// 空壳行为（sup-empty-chat 卡）。C02 选择器（W1-d 2026-12-10）已接：真实谓词 = 空会话且模型
+// 目录已加载（providerModelsLoading 落定）而当前 provider 的 OPTIONS 为空（providerModels 有
+// FALLBACK 默认值、模型字面为空不可达——supState.ts 头注 c02 段），经 onComposerSup 的 picker
+// 位上报；选择器经 ChatPane 的 picker 槽喂功能化 ProviderPicker（真实目录 + 旧壳
+// ProviderSelectionEmptyState 的 handleModelSelect 分支语义：tab 浏览、模型行提交）。
 // W1-a（Chat 产品接线批）接线：comp-top 槽（Composer 的 compTop prop）挂权限卡——真实会话的
 // permission_request 经 useChatProviderState 的 pendingPermissionRequests 派生（决策走
 // useChatComposerState 的既有 handlePermissionDecision / handleGrantToolPermission，与旧壳
@@ -48,7 +50,14 @@
 // rows 三行真值，缓存命中与费用合计恒「—」= 议程⑰ 预裁原文，扩服务端归第 9 期）；斜杠菜单
 // 数据源换真实命令表（useChatComposerState 既有出口 filteredCommands / handleCommandSelect，
 // SSOT 演示词表只在固定装置缺省）。
-// fork/编辑重发随 W1-d 二批（本段随施工更新）；复制按钮维持缺省（MsgActions 的 copied 链 W1-b 已接）。
+// fork/编辑重发（W1-d 二批 2026-12-10）：fork 挂用户消息侧（MsgUser 的 [data-uact=fork]，审计
+// 结论「fork 挂用户消息非 AI 消息」）——旧壳 ChatInterface handleForkFromMessage 同款组装面
+// （api.forkSession(source, {upToAnchorId: anchorId}) → onNavigateSession(forkedSessionId)），
+// gate = supportsAnchoredForking（per-message fork 只给锚定 fork 的 runtime，kimi 整会话 fork
+// 不出钮回调）；编辑并重发 = useChatComposerState 既有 beginEditMessage 出口（editingAnchorId
+// → 提交走 chat.edit-send），gate = supportsMessageEditing && !isProcessing（旧壳
+// ChatInterface L476 同款）。取消编辑无设计面（SSOT composer 无编辑态元素，不发明）——重发
+// 或重选消息即换锚（hook 语义）。复制按钮维持缺省（MsgActions 的 copied 链 W1-b 已接）。
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { FormEvent, HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -67,10 +76,13 @@ import {
 } from '@/shared/context/SessionProtectionContext'
 import { useWebSocket } from '@/shared/context/WebSocketContext'
 import { MCP_ELICITATION_TOOL_NAME } from '@/shared/constants'
-import type { CostCommandData, PermissionMode, Project, ProjectSession, Question } from '@/shared/types'
+import { api } from '@/shared/api'
+import { writeSelectedProvider } from '@/shared/selectedProvider'
+import type { CostCommandData, LLMProvider, PermissionMode, Project, ProjectSession, Question } from '@/shared/types'
 import { ChatPane } from '@/m3x/chat/ChatPane'
 import { Composer } from '@/m3x/chat/composer/Composer'
 import { Indicator } from '@/m3x/chat/Indicator'
+import { ProviderPicker } from '@/m3x/chat/ProviderPicker'
 import { AttachRow } from '@/m3x/chat/queue/AttachRow'
 import { QueueCard } from '@/m3x/chat/queue/QueueCard'
 import { SteerCard } from '@/m3x/chat/queue/SteerCard'
@@ -78,6 +90,7 @@ import { ScheduledListSup, type ScheduledCardData } from '@/m3x/chat/supplements
 import { ElicitationPanel, type ElicitationField, type ElicitationPanelDecision } from '@/m3x/chat/perm/ElicitationPanel'
 import { PermCard, type PermDecision } from '@/m3x/chat/perm/PermCard'
 import { QuestionPanel, type QuestionPanelDecision } from '@/m3x/chat/perm/QuestionPanel'
+import type { TranscriptMessage } from '@/m3x/chat/Transcript'
 import type { EffortOption, ModelOption } from '@/m3x/chat/ModelMenuAnchor'
 
 type SessionChatPaneProps = {
@@ -111,6 +124,9 @@ type SessionChatPaneProps = {
       换算）→ App 喂 CostDialog rows 三行真值。payload 清空与本组件卸载时回执 null（对话框
       由 useDialogs 持有，rows 回落「—」不残留上一会话的数据）。 */
   onCostData?: (data: CostCommandData | null) => void
+  /** fork 成功后的导航回调（W1-d）：旧壳 handleForkFromMessage 的 onNavigateToSession 同位——
+      App 接 nav.openNode(forkedSessionId)（画布数据经 session upsert 广播自会跟上）。 */
+  onNavigateSession?: (sessionId: string) => void
 }
 
 // SplitSend 的 onSend 无事件参数；handleSubmit 只消费 preventDefault（useChatComposerState
@@ -244,6 +260,7 @@ export function SessionChatPane({
   onSessionHasMessages,
   onComposerSup,
   onCostData,
+  onNavigateSession,
 }: SessionChatPaneProps) {
   // 链的挂载门（hook 不可条件调用，故拆内外两层）：项目/会话在场且非 404 才挂既有链；
   // 其余情形与 dcf2bb5 的空壳逐字同款（messages=[] + sessionMissing 卡）。
@@ -269,6 +286,7 @@ export function SessionChatPane({
       onSessionHasMessages={onSessionHasMessages}
       onComposerSup={onComposerSup}
       onCostData={onCostData}
+      onNavigateSession={onNavigateSession}
     />
   )
 }
@@ -282,6 +300,7 @@ function WiredSessionChat({
   onSessionHasMessages,
   onComposerSup,
   onCostData,
+  onNavigateSession,
 }: {
   isActive: boolean
   selectedProject: Project
@@ -289,8 +308,9 @@ function WiredSessionChat({
   onShowCost: () => void
   onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
   onSessionHasMessages?: (has: boolean) => void
-  onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean }) => void
+  onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean; picker?: boolean }) => void
   onCostData?: (data: CostCommandData | null) => void
+  onNavigateSession?: (sessionId: string) => void
 }) {
   const { t } = useTranslation('chat')
   const { ws, sendMessage, subscribe } = useWebSocket()
@@ -315,6 +335,7 @@ function WiredSessionChat({
 
   const {
     provider,
+    setProvider,
     permissionMode,
     pendingPermissionRequests,
     setPendingPermissionRequests,
@@ -326,10 +347,14 @@ function WiredSessionChat({
     currentProviderEffort,
     currentProviderModelOptions,
     currentProviderEffortOptions,
+    providerModelCatalog,
+    providerModelsLoading,
     selectProviderModel,
     selectProviderEffort,
     supportsSteering,
     supportsAttachments,
+    supportsAnchoredForking,
+    supportsMessageEditing,
   } = useChatProviderState({ selectedSession, selectedProject })
 
   const {
@@ -394,6 +419,7 @@ function WiredSessionChat({
     handleCommandSelect,
     commandModalPayload,
     showCostModal,
+    beginEditMessage,
     queuedDraft,
     pendingSteers,
     steerQueuedDraft,
@@ -561,6 +587,12 @@ function WiredSessionChat({
     return () => onSessionHasMessages?.(false)
   }, [hasTranscriptMessages, onSessionHasMessages])
 
+  // C02 选择器的真实谓词（W1-d 二批）：空会话且模型目录已加载（loading 门关掉目录异步到达
+  // 前的瞬态窗）而当前 provider 的 OPTIONS 为空——providerModels 有 FALLBACK 默认值、模型字面
+  // 为空不可达（useChatProviderState.ts:150-160），目录空 = 模型菜单无项、发送无目标的真实
+  // 「还没有模型」态。经 onComposerSup 的 picker 位上报（下方 composer 真值 effect）。
+  const pickerVisible = visibleMessages.length === 0 && !providerModelsLoading && currentProviderModelOptions.length === 0
+
   // —— W1-c2 接线：定时列表 / 附件行 ——
 
   // 定时卡（ScheduledListSup 的卡数据 = 旧壳 ScheduledMessageList 的呈现语义换算，值换算不改
@@ -624,12 +656,18 @@ function WiredSessionChat({
   // c11/c12 三态的成立条件上报（App → supStateFor 第 7 参 → data-sup 单写者）：派生布尔三元组
   // 进 deps，变化即上报；卸载/条件消失回执假值（interactive/c24 同款回执纪律）。queued 单独
   // 在场不上报成立位以外的东西——排队卡的呈现走 .show（W1-c1），queued 只参与 c11-withq 共存。
+  // picker 位（W1-d）：C02 选择器的真实谓词（上方 pickerVisible）。
   const scheduledMounted = scheduledCards.length > 0
   const attachmentsMounted = attachedFiles.length > 0
   useEffect(() => {
-    onComposerSup?.({ scheduled: scheduledMounted, queued: queuedDraft !== null, attachments: attachmentsMounted })
-    return () => onComposerSup?.({ scheduled: false, queued: false, attachments: false })
-  }, [attachmentsMounted, onComposerSup, queuedDraft, scheduledMounted])
+    onComposerSup?.({
+      scheduled: scheduledMounted,
+      queued: queuedDraft !== null,
+      attachments: attachmentsMounted,
+      picker: pickerVisible,
+    })
+    return () => onComposerSup?.({ scheduled: false, queued: false, attachments: false, picker: false })
+  }, [attachmentsMounted, onComposerSup, pickerVisible, queuedDraft, scheduledMounted])
 
   // —— W1-d 接线：用量胶囊 / /cost 真实数据 / 斜杠菜单真实命令表 ——
 
@@ -670,6 +708,61 @@ function WiredSessionChat({
         cost: command.name === '/cost' || undefined,
       })),
     [filteredCommands],
+  )
+
+  // —— W1-d 二批接线：fork / 编辑并重发 / C02 选择器 ——
+
+  // fork（旧壳 ChatInterface handleForkFromMessage L329-346 同款组装面，只换导航出口）：
+  // api.forkSession(source, { upToAnchorId: anchorId }) → onNavigateSession(forkedSessionId)。
+  // gate = supportsAnchoredForking（per-message fork 只给锚定 fork 的 runtime——kimi 等整会话
+  // fork 的不出回调，MsgUser 的 fork 钮保持无 onClick 的 DOM 常驻形态）。
+  const onForkFromMessage = supportsAnchoredForking
+    ? async (message: TranscriptMessage) => {
+        const anchorId = message.transcriptAnchorId
+        if (!anchorId) return
+        try {
+          const response = await api.forkSession(selectedSession.id, { upToAnchorId: anchorId })
+          const payload = (await response.json()) as { data?: { sessionId?: string }; message?: string }
+          const forkedSessionId = payload?.data?.sessionId
+          if (!response.ok || typeof forkedSessionId !== 'string') {
+            throw new Error(payload?.message || `HTTP ${response.status}`)
+          }
+          onNavigateSession?.(forkedSessionId)
+        } catch (error) {
+          console.error('Error forking session:', error)
+        }
+      }
+    : undefined
+
+  // 编辑并重发 = 既有 beginEditMessage 出口（editingAnchorId → 提交走 chat.edit-send，
+  // hook L1040-1071 的语义——输入回填 + 焦点，提交后锚清）。gate = supportsMessageEditing
+  // && !isProcessing（旧壳 ChatInterface L476 同款）。取消编辑无设计面（SSOT composer 无编辑态
+  // 元素，不发明）——重选消息即换锚、提交后锚清（hook 语义）。
+  const onEditResend = supportsMessageEditing && !isProcessing ? beginEditMessage : undefined
+
+  // C02 选择器的分 provider 真实模型表（providerModelCatalog → 组件词表形状；目录未覆盖的
+  // provider 如实空——组件内不回落演示词表）。选择器本体的谓词（pickerVisible）与上报在上方
+  // c24-transcript 段之后。
+  const pickerModels = useMemo(
+    () =>
+      Object.entries(providerModelCatalog).map(([providerId, catalog]) => ({
+        provider: providerId,
+        models: catalog.OPTIONS.map((option) => ({ id: option.value, label: option.label })),
+      })),
+    [providerModelCatalog],
+  )
+
+  // 模型行提交（旧壳 ProviderSelectionEmptyState handleModelSelect 同语义：选好就记住——
+  // writeSelectedProvider + setProvider 切 provider，selectProviderModel 持久化模型并按会话
+  // 写活动模型）。提交后当前 provider 的 OPTIONS 非空 → pickerVisible 翻假 → 选择器撤。
+  const onPickerPickModel = useCallback(
+    (modelId: string, providerId: string) => {
+      const target = providerId as LLMProvider
+      writeSelectedProvider(target)
+      setProvider(target)
+      void selectProviderModel(target, modelId, currentSessionId || selectedSession.id)
+    },
+    [currentSessionId, selectProviderModel, selectedSession.id, setProvider],
   )
 
   // —— 展示层适配（值与标签的换算，不改逻辑规则）——
@@ -876,7 +969,17 @@ function WiredSessionChat({
           />
         </>
       }
-      emptyPicker={false}
+      emptyPicker={pickerVisible}
+      picker={
+        <ProviderPicker
+          activeProvider={provider}
+          modelsByProvider={pickerModels}
+          selectedModel={currentProviderModel}
+          onPickModel={onPickerPickModel}
+        />
+      }
+      onFork={onForkFromMessage}
+      onEditResend={onEditResend}
       scrollRef={scrollContainerRef}
       onWheel={handleScroll}
       onTouchMove={handleScroll}
