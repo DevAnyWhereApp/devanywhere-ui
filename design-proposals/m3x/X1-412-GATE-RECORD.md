@@ -612,3 +612,35 @@ supState 联合类型两值并注明施工前无产品成立条件〔c01-cli 同
   会话标签的环境变量覆盖，缺省表达式逐字保留）是**并发同事代理的同文件在途编辑**，被本批
   `git add` 连带扫入——经独立评审核对为原地改写、内容良性，保留并如实申报。教训已写进 SSOT
   §9「接手程序」（共享文件 add 前重查 `git status`，扫入的 hunk 在提交信息逐条申报）。
+
+## W1-c1 指示器/排队卡/转向卡进产品树（2026-12-10，实现代理施工 + 独立评审；提交 `5f8ab3f`）
+
+HANDOFF §4 W1-c 行前半（定时列表与附件行归 W1-c2）。简报 `2026-12-10-w1c1-brief.md`，约 45 轮，
+**BLOCKED 空**（running=processingSessions 派生的 isProcessing、停止=既有 handleAbortSession
+（chat.abort）、排队=queuedDraft、转向=能力矩阵 chat.steer 双闸——全走既有出口，逻辑层零改动）。
+
+- **完成声明两栏**：
+  - **对账数字**（日志 `2026-12-10-w1c1-gates/`）：lint 166/0、typecheck 0 错；任务级 vitest
+    44/44（点名回归 40 + 新增 chatQueueWiring 4）；点名 grep parity **87/87**（thinking/queue/
+    steer/attach + c11 族/c12-composer-attachments 相邻族，8.5m）；本批 reachability C07/C08/C09
+    **3/3**。合并窗口（控制者串行）：design:check 过；全量 test:client **171 文件 / 1462 全过**；
+    geometry **36/36**；reachability 全量 **26 过 / 2 跳**（跳例 = R-PERM-1 BLOCKED + N02 按设计，
+    与基线口径一致；新增 C06–C09 全部计入）。
+  - **产品可达性证据**：C07 运行中指示器出现（.show + toBeVisible）且 Esc ⑥/#indStop→chat.abort
+    可停；C08 排队卡 #qcard.show 在 compTop；C09 转向卡出现、回执链（读达文案）与转录行到达。
+    新钉 3 条 + jsdom 4 例（指示器静息/亮/停止、排队链、转向读达卡撤、能力缺失 gate）。
+- **独立评审 APPROVED**（零 P0/P1/P2，报告 `2026-12-10-review-w1c1.md`）：八项全 PASS；删除行
+  核对表逐行属实（SessionChatPane −14 = 1 头注行 + 13 PermCard 纯重缩进/包裹，props 逐字）；
+  **C09 前两败判为「测试断言设计修正，非放宽造假绿」**（发送中文案竞态下沉 jsdom 真链；「回合
+  照常收束」是首版自加码、不在判据原文内，删它是向判据回归；留档在案）。
+- **P3 五条处置**：P3-a（C09 delivered→卡撤半边为或然钉捕、收束半边移交 C07 abort 链）留档；
+  P3-b（gates 目录的 mw-*.log「未申报」）= **控制者合并窗口门禁的 tee 产物，归属澄清**，非同事
+  产物、非实现代理越权（规则一对控制者允许全量）；P3-c（申报③「亮在面板上方」方向措辞，实际
+  序 = 面板→指示器）随下次报告更正；P3-d（lint 未独立复跑，采信声明）知悉；P3-e 见议程⑳。
+- **议程新登记**（编号自 20 起）：
+  - **⑳ 排队卡编辑/丢弃钮**：hook 出口在（useChatComposerState）而 SSOT 卡面无按钮（L1262/sup-01
+    L3257 只有 #qSteer）——加钮 = §5.2 组件对账态修订；本批按「DOM 逐字优先」未加并申报。归
+    R3 SSOT 回写批一并裁。
+  - **㉑ 无转向能力 provider 的 qSteer 死控件**：DOM 逐字渲染但行为 no-op（接线层 onSteer=
+    undefined + hook 内层 !supportsSteering 双闸，jsdom 钉死）——同族「逐字 vs 能力」决策。归
+    R3 SSOT 回写批一并裁。
