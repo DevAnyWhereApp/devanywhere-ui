@@ -63,6 +63,10 @@ type SessionChatPaneProps = {
       对应位为真；App 经 supStateFor 把 data-sup 如实设到 #canvas（单写者通道）。条件消失与本组件
       卸载时以假值回执（App 的状态复位，防止残留串会话）。 */
   onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
+  /** c24-transcript 的会话真值上报（W1-b 取证 2026-12-09）：转录消息数组非空 = 会话有消息——
+      VM 的 messageCount 三处硬编码 0 不能作真值（supState.ts 头注）。App 经 supStateFor 第 6 参
+      消费；清空与本组件卸载时以假值回执（空会话的空态卡照常成立）。 */
+  onSessionHasMessages?: (has: boolean) => void
 }
 
 // SplitSend 的 onSend 无事件参数；handleSubmit 只消费 preventDefault（useChatComposerState
@@ -152,6 +156,7 @@ export function SessionChatPane({
   onViewArchived,
   onShowCost,
   onInteractivePending,
+  onSessionHasMessages,
 }: SessionChatPaneProps) {
   // 链的挂载门（hook 不可条件调用，故拆内外两层）：项目/会话在场且非 404 才挂既有链；
   // 其余情形与 dcf2bb5 的空壳逐字同款（messages=[] + sessionMissing 卡）。
@@ -174,6 +179,7 @@ export function SessionChatPane({
       selectedSession={selectedSession}
       onShowCost={onShowCost}
       onInteractivePending={onInteractivePending}
+      onSessionHasMessages={onSessionHasMessages}
     />
   )
 }
@@ -184,12 +190,14 @@ function WiredSessionChat({
   selectedSession,
   onShowCost,
   onInteractivePending,
+  onSessionHasMessages,
 }: {
   isActive: boolean
   selectedProject: Project
   selectedSession: ProjectSession
   onShowCost: () => void
   onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
+  onSessionHasMessages?: (has: boolean) => void
 }) {
   const { t } = useTranslation('chat')
   const { ws, sendMessage, subscribe } = useWebSocket()
@@ -427,6 +435,15 @@ function WiredSessionChat({
     onInteractivePending?.({ question: questionPending, elicitation: elicitationPending })
     return () => onInteractivePending?.({ question: false, elicitation: false })
   }, [elicitationPending, onInteractivePending, questionPending])
+
+  // c24-transcript 的会话真值上报（W1-b 取证 2026-12-09，interactive 同款单写者通道）：
+  // 转录消息数组非空 = 会话有消息（VM 的 messageCount 三处硬编码 0，supState.ts 头注）。
+  // 变化即上报；卸载/清空回执假值——切换会话时旧值随 deps 变化复位，空态卡照常成立。
+  const hasTranscriptMessages = visibleMessages.length > 0
+  useEffect(() => {
+    onSessionHasMessages?.(hasTranscriptMessages)
+    return () => onSessionHasMessages?.(false)
+  }, [hasTranscriptMessages, onSessionHasMessages])
 
   // —— 展示层适配（值与标签的换算，不改逻辑规则）——
 

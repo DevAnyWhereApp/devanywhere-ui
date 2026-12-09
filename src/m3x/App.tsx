@@ -220,6 +220,15 @@ function M3xWorkspace({ size }: { size: Size }) {
     )
   }, [])
 
+  // c24-transcript 的会话真值（W1-b 取证 2026-12-09）：WiredSessionChat 从 useChatSessionState 的
+  // 转录消息数组派生并上报（interactive 同款单写者通道；VM 的 messageCount 三处硬编码 0，
+  // supState.ts 头注——恒 0 曾让 c24-transcript 在有消息的会话上永久成立、转录永久隐藏）。
+  // 卸载/清空时组件回执假值复位；透传走下方 useSupState 调用的第 6 参。
+  const [sessionHasMessages, setSessionHasMessages] = useState(false)
+  const reportSessionHasMessages = useCallback((has: boolean) => {
+    setSessionHasMessages((prev) => (prev === has ? prev : has))
+  }, [])
+
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
   // 的产出在路由离开后仍留在 DOM——openProject/openTool 只摘 #l1 的 .show，从不清内容；W4 trail2
   // 定格帧实测（2026-11-29）：退场过渡 0-340ms 里 #l1 仍不透明地盖在画布上，设计侧会话列还在，
@@ -409,6 +418,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     override: wizardSup ?? paletteSup,
     interactive: interactivePending,
     archivedSessionsCount: (projectId) => archivedSessions.filter((s) => s.projectId === projectId).length,
+    sessionHasMessages,
   })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
@@ -587,6 +597,7 @@ function M3xWorkspace({ size }: { size: Size }) {
             onViewArchived={() => openPaletteInMode('archived')}
             onShowCost={() => dialogs.openDialog('cost')}
             onInteractivePending={reportInteractivePending}
+            onSessionHasMessages={reportSessionHasMessages}
           />
         )}
       </ImmersiveLayer>

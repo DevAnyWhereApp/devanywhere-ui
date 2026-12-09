@@ -98,6 +98,30 @@ test('c24-transcript 不成立：pane 不是 chat', () => {
   expect(supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'term')).toBeNull()
 })
 
+// —— c24-transcript 的会话真值（W1-b 取证 2026-12-09）：VM 的 msgs 三处硬编码 0 不能作产品真值，
+//    WiredSessionChat 从转录消息数组派生、经 App 透传第 6 参 sessionHasMessages（W1-a interactive
+//    同款单写者通道）。取证：恒 0 曾让 c24-transcript 在任何有消息的真实会话上永久成立，
+//    #transcript 被 s22-sup.css L32 永久隐藏（GATE-RECORD「W1-b 工具卡核验」节）。
+
+test('c24-transcript 第 6 参：会话有消息（sessionHasMessages=true）时状态摘除——VM msgs 恒 0 也不遮', () => {
+  // VM 里 msgs=0（产品现状：三处硬编码），但转录里有消息 → c24-transcript 不成立（转录可见）
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, true),
+  ).toBeNull()
+  // 会话无消息 → 空态卡照常成立
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, false),
+  ).toBe('c24-transcript')
+})
+
+test('c24-transcript 缺省：undefined 维持 VM msgs 旧口径（固定装置 / 既有单测不变）', () => {
+  // 既有形态：msgs>0 不成立（DUI 的 dui-1 msgs=42）
+  expect(supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat')).toBeNull()
+  // msgs=0 成立
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat')).toBe('c24-transcript')
+})
+
 test('两个都成立时不存在：条件按路由互斥（c24-l2 只看 canvas，c24-l1 只看 project）', () => {
   // 0 项目 + 会话深链：c24-chat 成立（会话不存在），c24-l2 不成立（路由不是画布）——单值返回
   const got = supStateFor([], routeOf({ name: 'session', sessionId: 'nope' }), 'chat')

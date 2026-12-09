@@ -14,7 +14,7 @@
 // DialogLayer 基座）→ Esc 关；默认视口（C01 同款）。
 import { expect, test, type Page } from '@playwright/test';
 
-// 本文件 5 例的墙钟预算 120s（默认 30s）：gotoWarm 的重试 + 隔离后端查找回路（评审 I2 replay）
+// 本文件 6 例的墙钟预算 120s（默认 30s）：gotoWarm 的重试 + 隔离后端查找回路（评审 I2 replay）
 // 在负载窗口下需要富余；thinking-frames/fixtureGate 预算先例同款——只放宽墙钟，断言一字不动。
 test.setTimeout(120_000);
 
@@ -44,7 +44,10 @@ const gotoWarm = async (page: Page, url: string, attempts = 3): Promise<void> =>
   }
 };
 
-const RUN = `reach-chat-${Date.now()}`;
+// 本轮标签 = 本文件内所有用例共享的唯一前缀（会话 initialMessage 与发送文本都带它，便于
+// 事后按标签定位与清理）。默认取墙钟时间戳；REACH_RUN 允许「复跑/取证复现」钉住同一个标签，
+// 使 Playwright 输出与实例里残留的会话行能对上号（2026-12-09 转录可见性取证）。
+const RUN = process.env.REACH_RUN ?? `reach-chat-${Date.now()}`;
 const createdSessionIds: string[] = [];
 
 // 收尾清理（B0 集成侧清障；链 12 的教训）：用例在「回复行出现」时就结束，供应商进程这一轮
@@ -249,5 +252,38 @@ test('C05 /cost 产品接线：tokenChip 点开 #dlgCost（.dialog-layer.open ·
   // Esc：DialogLayer 的 document capture 先拦（stopPropagation）→ closeDialog('cost') → 卸载
   await page.keyboard.press('Escape');
   await expect(page.locator('#dlgCost')).toHaveCount(0);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C06 真实会话转录可见性（W1-b 取证 2026-12-09）：空会话出 c24-transcript → 首条消息后 data-sup 摘除、.msg-user 可见', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, '转录可见性');
+  await gotoWarm(page, `/m3x.html/session/${sessionId}`);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat')).toHaveClass(/on/);
+
+  // 前半：空会话 → c24-transcript 成立（空态卡暖路径，s22-sup L32 隐藏默认转录）。
+  // VM 到达前短暂 c24-chat（同属隐藏默认转录的两态），故钉 c24-* 前缀而非具体值。
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', /^c24-/, { timeout: 15_000 });
+
+  // 后半（取证修复的行为钉）：首条消息发出后 —— WiredSessionChat 上报 sessionHasMessages →
+  // supStateFor 摘 c24-transcript → 转录行可见。本地回显行即时出现，不等供应商回复。
+  const ta = page.locator('#pane-chat #ta');
+  const sendBtn = page.locator('#pane-chat #sendBtn');
+  await expect(ta).toBeVisible();
+  await ta.fill(`${RUN} 转录可见性冒烟`);
+  await sendBtn.click();
+  await expect(page.locator('#canvas')).not.toHaveAttribute('data-sup', 'c24-transcript', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #transcript .msg-user').first()).toBeVisible({ timeout: 15_000 });
+  await expect(ta).toHaveValue('');
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });

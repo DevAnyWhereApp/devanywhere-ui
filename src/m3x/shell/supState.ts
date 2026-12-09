@@ -9,6 +9,9 @@
 //   c24-chat       ⟺ /session/:id 指向的会话不存在或已归档——已归档条目不在 VM 列表里，
 //                     所以「VM 查不到」同时覆盖两种情形（C18 的归档字段随第 7 期进来后仍成立）；
 //   c24-transcript ⟺ 当前会话存在且消息数为 0 且 pane 为 chat（挂着 c10 待答时让位，见下）。
+//                     「消息数为 0」的产品真值 = 会话转录的消息数组（WiredSessionChat 上报、经 App
+//                     透传的 sessionHasMessages 第 6 参，2026-12-09 W1-b 取证接线）——VM 的 msgs
+//                     恒 0 不能作真值，见下段。
 //   c01-cli        ⟺ 产品侧本阶段没有自然成立条件——CLI 面的入口接线不在第 6 期（上位计划接线表
 //                     「tool 路由 TOOL_PANE | 不改；CLI 不走 URL」，归宿「—」），状态仅由固定装置经
 //                     override 声明（c24-chat 同款，sup-01 SUPS L2395：level 0、pane-cli）。属性名
@@ -30,6 +33,12 @@
 // 源（projects-with-sessions-fetch / ws session upsert）当前硬编码 messageCount=0，产品里 msgs
 // 恒 0，先判 c24-transcript 会把 c10 永久遮死（R-PERM-2 取证，见 lane5-report-w1a BLOCKED）。
 // 待答信号比消息计数更具体也更可靠，互斥假设不成立时按更具体的状态赢。
+// 2026-12-09 W1-b 取证补记：msgs 恒 0 的伤害不止互斥——c24-transcript 在任何有消息的真实会话上
+// 永久成立，#transcript 被 s22-sup.css L32 永久隐藏（发消息进得了 DOM、出不了显示；证据链见
+// GATE-RECORD「W1-b 工具卡核验」节）。真值改由 WiredSessionChat 从 useChatSessionState 的转录
+// 消息数组派生、经 App 透传（supStateFor 第 6 参 sessionHasMessages）；VM 侧真 messageCount 的
+// 修复归旧壳窗口（三处硬编码：useProjectsState.ts:616 / projects-with-sessions-fetch.service.ts:125 /
+// session-upsert-broadcast.service.ts:50，接线批不改逻辑层）。
 //
 // c03-modellib / c03-modellib-custom-only / c04-help / c04-status / c04-models（批 10a 登记进
 // SupStateId，批准草案 C03/C04 段 2026-12-04 整体批准）的产品成立条件是「模型库 / 命令结果弹窗
@@ -164,6 +173,9 @@ export const supStateFor = (
    *  走常态列表，c24-l1 不成立、s22-sup 的「c24-l1 隐筛选条」规则也就不放行）。缺省恒 0，既有
    *  调用点（固定装置 / 单测）行为不变；App 传归档列表按项目计数。 */
   archivedSessionsCount: (projectId: string) => number = () => 0,
+  /** 会话转录是否有消息（W1-b 取证 2026-12-09 的真值接线，见 session 分支注）：WiredSessionChat
+   *  上报、App 透传；缺省 undefined 维持 VM msgs 旧口径（固定装置 / 既有单测不变）。 */
+  sessionHasMessages?: boolean,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
@@ -182,7 +194,13 @@ export const supStateFor = (
     if (pane === 'chat') {
       if (interactive?.question) return 'c10-question'
       if (interactive?.elicitation) return 'c10-elicitation'
-      if (hit.node.msgs === 0) return 'c24-transcript'
+      // c24-transcript 的真值（W1-b 取证 2026-12-09）：VM 的 msgs 恒 0（三处硬编码
+      // messageCount=0，见头注 R-PERM-2 补记），不能作产品真值——恒 0 曾让本状态在任何有消息的
+      // 真实会话上永久成立、#transcript 被切片规则（s22-sup.css L32）永久隐藏。真值 =
+      // WiredSessionChat 从 useChatSessionState 的转录消息数组派生、经 App 透传（第 6 参，
+      // W1-a interactive 同款单写者通道）；缺省 undefined 维持旧口径（固定装置/既有单测不变）。
+      const transcriptEmpty = sessionHasMessages === undefined ? hit.node.msgs === 0 : !sessionHasMessages
+      if (transcriptEmpty) return 'c24-transcript'
     }
     return null
   }
@@ -194,7 +212,7 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
@@ -203,12 +221,14 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   interactive?: Partial<InteractivePending>
   /** supStateFor 的第五参透传（任务 8b：仅有归档的项目不出 c24-l1——见 supStateFor 注）。 */
   archivedSessionsCount?: (projectId: string) => number
+  /** supStateFor 的第六参透传（W1-b 取证：c24-transcript 的会话真值——见 supStateFor 注）。 */
+  sessionHasMessages?: boolean
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive, archivedSessionsCount])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages])
 }
