@@ -751,5 +751,55 @@ test('C15 C02 选择器（W1-d）：空转录会话 + 模型目录不可达 → 
   await expect(page.locator('#pane-chat #ta')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#pane-chat #chatScroll .sup-picker')).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c24-transcript', { timeout: 15_000 });
+  // 空转录卡本体（W1-d）：c24-transcript 成立 → sup-empty-transcript 卡可见（s22 L1047 放出
+  // 规则；W1-d 挂载前产品里这张卡不存在——空转录一片空白）。
+  await expect(page.locator('#pane-chat #chatScroll .sup-empty-transcript')).toBeVisible({ timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C16 工具失败卡（W1-d 查漏）：真实会话里一条会失败的 Bash → .toolcard.tc-bad 可见（isError → 注册表 bad 形态，jsdom 半边 chatToolWiring 已钉）', async ({ page }) => {
+  test.setTimeout(180_000); // 真实回合（供应商节奏），只放宽墙钟不改断言
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, '工具失败卡');
+  await openSessionPane(page, sessionId);
+
+  // 让 agent 真跑一条必败的 Bash（明确指令：只跑这条、不要修复）——tool_result isError=true
+  // → 注册表 deriveStatus 'error' → ToolCard tc-bad 形态。
+  const ta = page.locator('#pane-chat #ta');
+  await ta.fill(`${RUN} 请使用 Bash 工具原样运行这条命令：ls /definitely-nonexistent-w1d-${Date.now()} 。不要尝试修复、不要运行其它命令、不要解释，直接给结果。`);
+  await page.locator('#pane-chat #sendBtn').click();
+
+  // 回合运行中先见 run 形态（工具在飞），收束后翻 bad。
+  const badCard = page.locator('#pane-chat #transcript .toolcard.tc-bad').first();
+  await expect(badCard).toBeVisible({ timeout: 150_000 });
+  await expect(badCard.locator('.tc-badge.bad')).toBeVisible();
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C17 冷深链 404 snackbar（议程⑧ 预裁①，W1-d）：不存在的会话深链 → 回画布（引擎既定口径）+ 统一反馈「找不到这个会话」', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  // 冷深链指向不存在的会话：引擎维持 L2（回画布，nav.test N2 钉死口径）+ snackbar 一条
+  // （.snackbar.show + #snackText 逐字；2.6s 自动退场——断言紧随导航起跑）。
+  await gotoWarm(page, `/m3x.html/session/00000000-0000-4000-8000-000000000000`);
+  const snack = page.locator('#snackbar.show');
+  await expect(snack).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#snackText')).toHaveText('找不到这个会话');
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '2', { timeout: 15_000 });
+  // 「知道了」可立即关（snackbar 三通道之一——feedback.test 的 store 语义在真实页面上的端到端）。
+  await page.locator('#snackClose').click();
+  await expect(page.locator('#snackbar.show')).toHaveCount(0, { timeout: 5_000 });
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });

@@ -226,6 +226,30 @@ test('缺省（无 sessionMissing）：不渲染 sup-empty-chat 卡——产品�
   expect(root.querySelector('.sup-picker'), 'emptyPicker=false 时选择器也不渲染').toBeNull();
 });
 
+// ---------------- W1-d（2026-12-10）：空转录卡本体进产品路径 ----------------
+
+test('emptyTranscript 槽：空转录渲染 sup-empty-transcript 卡（sup-01 L1532 标记；三枚建议钮在场）', () => {
+  const html = renderToStaticMarkup(
+    <ChatPane messages={[]} emptyPicker={false} emptyTranscript onSuggestion={() => {}} />,
+  );
+  const root = parse(html);
+  const card = root.querySelector('.sup-empty-transcript');
+  expect(card, '空转录渲染 .sup-empty-transcript 卡').toBeTruthy();
+  expect(card?.getAttribute('role'), '补稿件无 role=status——原样保留').toBeNull();
+  expect(card?.querySelector('.e-t')?.textContent).toBe('开始新会话');
+  expect(card?.querySelectorAll('.sugg button').length, '三枚起手建议').toBe(3);
+  expect(
+    root.querySelector('#chatScroll')?.children[0]?.className,
+    '卡在 chat-scroll 首位（本形态无 404 卡在前——固定装置 C24EmptyChatPane 同序）',
+  ).toContain('sup-empty-transcript');
+});
+
+test('缺省（无 emptyTranscript）：不渲染 sup-empty-transcript 卡——固定装置/既有 jsdom 零变化', () => {
+  const html = renderToStaticMarkup(<ChatPane messages={[]} emptyPicker={false} />);
+  const root = parse(html);
+  expect(root.querySelector('.sup-empty-transcript'), '无 emptyTranscript 槽位时不渲染空转录卡').toBeNull();
+});
+
 // ---------------- 批 8（批 7 评审 P2-1）：连续用户消息逐条渲染 ----------------
 
 const userMsg = (content: string): TranscriptMessage => ({

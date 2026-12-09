@@ -9,7 +9,7 @@ import type { RefObject, ReactNode } from 'react'
 
 import { ProviderPicker } from '@/m3x/chat/ProviderPicker'
 import { Transcript, type TranscriptMessage } from '@/m3x/chat/Transcript'
-import { EmptySessionMissing } from '@/m3x/shell/EmptyStates'
+import { EmptySessionMissing, EmptyTranscript } from '@/m3x/shell/EmptyStates'
 
 type ChatPaneProps = {
   messages: ReadonlyArray<TranscriptMessage>
@@ -24,6 +24,15 @@ type ChatPaneProps = {
   /** 选择器槽（W1-d）：空会话且 emptyPicker 成立时渲染（缺省 = 静态对账载体 ProviderPicker，
       固定装置/既有 jsdom 不变；产品传功能化实例——真实模型目录与选择回调）。 */
   picker?: ReactNode
+  /** 空转录卡槽（W1-d 2026-12-10）：空转录会话的本体卡（sup-01 L1532-1541 的
+      sup-empty-transcript——固定装置 C24EmptyChatPane 同一块）。缺省 false 不渲染（既有
+      jsdom/固定装置零变化——C24EmptyChatPane 是独立对账载体）；产品传 true。可见性仍由
+      #canvas[data-sup="c24-transcript"] 的切片规则放出（c02/c10/c11/c12 赢时 CSS 藏它），
+      挂载位与固定装置同序（chat-scroll 内、EmptySessionMissing 之后、#transcript 之前）。 */
+  emptyTranscript?: boolean
+  /** 空转录卡的三枚起手建议 → composer 的既有 setInput 出口（组件头注「点击行为随 composer
+      进来」的落法）。 */
+  onSuggestion?: (text: string) => void
   /** 会话 404 的瞬态分支（任务 5.9）：调用方以「会话路由 + VM 查不到」为信号（App 侧与
       supStateFor 的 c24-chat 条件同一谓词）时渲染 sup-empty-chat 卡（sup-01 L1523 的标记，
       文案逐字；卡的放出 = #canvas[data-sup="c24-chat"] 的切片规则，data-sup 已由 useSupState
@@ -55,6 +64,8 @@ export function ChatPane({
   hasMore,
   composer,
   picker,
+  emptyTranscript,
+  onSuggestion,
   emptyPicker = true,
   sessionMissing = false,
   onBackToCanvas,
@@ -78,6 +89,10 @@ export function ChatPane({
         onTouchMove={onTouchMove}
       >
         {sessionMissing && <EmptySessionMissing onBackToCanvas={onBackToCanvas} onViewArchived={onViewArchived} />}
+        {/* 空转录卡（W1-d）：产品路径挂本体（固定装置的 C24EmptyChatPane 同序——chat-scroll 内、
+            #transcript 之前；可见性由 data-sup=c24-transcript 的切片规则放出，c02/c10/c11/c12
+            赢时 CSS 藏它）。 */}
+        {messages.length === 0 && emptyTranscript && <EmptyTranscript onPickSuggestion={onSuggestion} />}
         {messages.length === 0 && emptyPicker && (picker ?? <ProviderPicker />)}
         <Transcript
           messages={messages}

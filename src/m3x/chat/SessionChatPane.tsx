@@ -970,6 +970,10 @@ function WiredSessionChat({
         </>
       }
       emptyPicker={pickerVisible}
+      // 空转录卡（W1-d）：空转录会话的本体卡（sup-empty-transcript）+ 三枚起手建议接 composer
+      // 的既有 setInput 出口（组件头注「点击行为随 composer 进来」）。
+      emptyTranscript
+      onSuggestion={setInput}
       picker={
         <ProviderPicker
           activeProvider={provider}

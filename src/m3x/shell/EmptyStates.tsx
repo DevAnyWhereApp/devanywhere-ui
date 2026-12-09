@@ -6,9 +6,12 @@
 // 动作接线（补充说明 §1.2）：能接的接到导航引擎 / 任务 5 的回调上（新建会话 → 新建会话流程、
 // 返回画布 → toCanvas(false)）；新建项目向导 / 添加现有工作区已接 openWizard（第 7 期任务 7.6，
 // C24「添加现有工作区」并入向导第一步并预选），「查看已归档」仍是回调占位（随 p7 批 8b）。
-// 转录区（#transcript / .chat-scroll）属于第 5 期：EmptySessionMissing /
-// EmptyTranscript 目前只由固定装置渲染（对账 + 以后产品的直接可复用件），产品入口不挂（随
-// Chat 产品接线批 W1-d）。
+// 转录区（#transcript / .chat-scroll）属于第 5 期：EmptySessionMissing 已随任务 5.9 进产品
+// （ChatPane 的 sessionMissing 分支）；EmptyTranscript 随 Chat 产品接线批 W1-d（2026-12-10）
+// 进产品——ChatPane 的 emptyTranscript 槽（空转录会话的本体卡；可见性仍由
+// #canvas[data-sup="c24-transcript"] 的切片规则放出，与固定装置同机制）。三枚起手建议随
+// onPickSuggestion 接 composer 的既有 setInput 出口（组件头注「点击行为随 composer 进来」的
+// 落法）；缺省 undefined 维持静态演示形态（固定装置零变化）。
 import { Icon } from '@/m3x/ui/Icon'
 
 // sup-01 L1434-1442：画布上还没有项目——一个空星座，把人引向「新建项目」
@@ -64,17 +67,24 @@ export function EmptySessionMissing({ onBackToCanvas, onViewArchived }: {
 }
 
 // sup-01 L1532-1541：转录为空（会话存在、0 条消息）。注意：补稿件里这个块没有 role="status"，
-// 原样保留。三个起手建议是演示静态标记（点击行为随第 5 期的 composer 一起进来）。
-export function EmptyTranscript() {
+// 原样保留。三枚起手建议 = composer 的填充入口（onPickSuggestion → 既有 setInput；W1-d），
+// 缺省不挂回调时维持静态演示形态（固定装置 DOM 零变化）。
+export function EmptyTranscript({ onPickSuggestion }: { onPickSuggestion?: (text: string) => void }) {
   return (
     <div className="sup empty chat-empty sup-empty-transcript">
       <div className="e-ic"><Icon id="i-sparkles" /></div>
       <div className="e-t">开始新会话</div>
       <div className="e-d">描述你想做的事，或从下面的建议起手。</div>
       <div className="sugg" aria-label="建议">
-        <button><Icon id="i-checklist" />梳理这个模块的结构</button>
-        <button><Icon id="i-bolt" />找一个性能瓶颈</button>
-        <button><Icon id="i-edit" />为最近的改动补测试</button>
+        <button onClick={onPickSuggestion ? () => onPickSuggestion('梳理这个模块的结构') : undefined}>
+          <Icon id="i-checklist" />梳理这个模块的结构
+        </button>
+        <button onClick={onPickSuggestion ? () => onPickSuggestion('找一个性能瓶颈') : undefined}>
+          <Icon id="i-bolt" />找一个性能瓶颈
+        </button>
+        <button onClick={onPickSuggestion ? () => onPickSuggestion('为最近的改动补测试') : undefined}>
+          <Icon id="i-edit" />为最近的改动补测试
+        </button>
       </div>
     </div>
   )

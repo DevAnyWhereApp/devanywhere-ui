@@ -183,6 +183,19 @@ function M3xWorkspace({ size }: { size: Size }) {
   const sessionMissing =
     nav.route.name === 'session' && !findNodeVM(constellations, nav.route.sessionId)
 
+  // 冷深链 404 的用户反馈（议程⑧ 预裁①，W1-d 接线）：引擎对未知会话维持 L2（回画布，N2
+  // 钉死的既定口径），用户只看到「莫名回了画布」——补一条统一反馈 snackbar（.snackbar 是
+  // SSOT 既有组件，不新增样式族；属产品行为不进对账）。文案逐字 = 议程⑧ 预裁原文（与
+  // sup-empty-chat 卡标题同一句）。sessionMissing 的上升沿触发一次（深链解析竞态窗口里
+  // 成立-清除的翻转不重复报）。
+  const sessionMissingReportedRef = useRef(false)
+  useEffect(() => {
+    if (sessionMissing && !sessionMissingReportedRef.current) {
+      showSnackbar('找不到这个会话')
+    }
+    sessionMissingReportedRef.current = sessionMissing
+  }, [sessionMissing])
+
   // /cost 对话框的开态归 useDialogs 的 'cost' 类（集成收口批 CP5 议程⑨并入：第 7 期计划 L76
   // 「任务 3 交 dialogs.openDialog('cost')」——costOpen 局部状态退役；开入口 = SessionChatPane
   // 的 onShowCost → openDialog('cost')，关闭 = closeDialog/closeTopmost + DialogLayer 三通道）。
