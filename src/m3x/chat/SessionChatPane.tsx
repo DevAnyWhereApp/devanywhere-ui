@@ -25,11 +25,28 @@
 // #indStop 点击汇入同一回调）；排队卡/转向卡进 compTop（steerArea → qcard → permcard 的
 // SSOT comp-top 顺序，与 W1-a 权限卡并存——数据源 useChatComposerState 的 queuedDraft /
 // pendingSteers 既有出口，转向接 steerQueuedDraft + 既有 steer 链）。
-// 附件行/定时列表随 W1-c2；fork/编辑重发/复制随 W1-d——维持缺省。
+// W1-c2（Chat 产品接线批 2026-12-10）接线：定时列表进 compTop（sup-01 迁入段孩子序：
+// steer-slot → .sched-list → qcard → permcard → attRow 中的列表位——ScheduledListSup 以真实
+// 数据挂载，数据源 = 逻辑层既有出口 useScheduledMessages（旧壳 ChatInterface 同款组装面：
+// currentSessionId || selectedSession.id + WebSocketContext 的 subscribe；呈现语义 = 旧壳
+// ScheduledMessageList——只渲染 pending/failed、取消走 cancel 出口）；定时菜单（SplitSend 四档）
+// 的固定三档接 schedule 出口（ChatInterface handleScheduleMessage 同款：当前输入 + provider
+// 设置入 options），「自定义时间…」无产品拾时器不派帧（申报事项）。附件行进 compTop 尾位
+// （AttachRow，#attRow 的内联 display 契约）：chips = attachedFiles 文件名、移除走
+// setAttachedFiles（旧壳 ChatInterface onRemoveAttachment 同款 filter 语义）、拖放 = 逻辑层
+// useChatComposerState 既有 useDropzone 出口（getRootProps 经 Composer 的 textareaProps 展开——
+// react-dropzone 自带 role=presentation + aria-label 契约属性在后展开，conflict-resolution 下
+// 文本域语义保持；getInputProps 的隐藏 input 渲染在 composer 插槽，btnAttach 经
+// openAttachmentPicker 走同一 input），supportsAttachments 能力矩阵 gate（旧壳同款——无能力
+// 不铺拖放入口，避免静默丢文件路径）。三态（c11-scheduled(-with-qcard) / c12-composer-attachments）
+// 的产品成立条件经 onComposerSup 上报 App 透传 supStateFor 第 7 参（W1-a onInteractivePending
+// 同款单写者通道）。
+// fork/编辑重发/复制随 W1-d——维持缺省。
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useScheduledMessages } from '@/modules/chat/composer/useScheduledMessages'
 import { useChatComposerState } from '@/modules/chat/hooks/useChatComposerState'
 import { useChatProviderState } from '@/modules/chat/hooks/useChatProviderState'
 import { useChatRealtimeHandlers } from '@/modules/chat/hooks/useChatRealtimeHandlers'
@@ -47,8 +64,10 @@ import type { PermissionMode, Project, ProjectSession, Question } from '@/shared
 import { ChatPane } from '@/m3x/chat/ChatPane'
 import { Composer } from '@/m3x/chat/composer/Composer'
 import { Indicator } from '@/m3x/chat/Indicator'
+import { AttachRow } from '@/m3x/chat/queue/AttachRow'
 import { QueueCard } from '@/m3x/chat/queue/QueueCard'
 import { SteerCard } from '@/m3x/chat/queue/SteerCard'
+import { ScheduledListSup, type ScheduledCardData } from '@/m3x/chat/supplements/ScheduledListSup'
 import { ElicitationPanel, type ElicitationField, type ElicitationPanelDecision } from '@/m3x/chat/perm/ElicitationPanel'
 import { PermCard, type PermDecision } from '@/m3x/chat/perm/PermCard'
 import { QuestionPanel, type QuestionPanelDecision } from '@/m3x/chat/perm/QuestionPanel'
@@ -76,6 +95,10 @@ type SessionChatPaneProps = {
       VM 的 messageCount 三处硬编码 0 不能作真值（supState.ts 头注）。App 经 supStateFor 第 6 参
       消费；清空与本组件卸载时以假值回执（空会话的空态卡照常成立）。 */
   onSessionHasMessages?: (has: boolean) => void
+  /** c11/c12 三态的 composer 真值上报（W1-c2）：定时列表在挂 / 排队卡在挂 / 待发附件在挂——
+      App 经 supStateFor 第 7 参消费（supState.ts 头注「产品成立条件已随施工补进」段）。条件
+      消失与本组件卸载时以假值回执（App 状态复位，防止残留串会话）。 */
+  onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean }) => void
 }
 
 // SplitSend 的 onSend 无事件参数；handleSubmit 只消费 preventDefault（useChatComposerState
@@ -166,6 +189,7 @@ export function SessionChatPane({
   onShowCost,
   onInteractivePending,
   onSessionHasMessages,
+  onComposerSup,
 }: SessionChatPaneProps) {
   // 链的挂载门（hook 不可条件调用，故拆内外两层）：项目/会话在场且非 404 才挂既有链；
   // 其余情形与 dcf2bb5 的空壳逐字同款（messages=[] + sessionMissing 卡）。
@@ -189,6 +213,7 @@ export function SessionChatPane({
       onShowCost={onShowCost}
       onInteractivePending={onInteractivePending}
       onSessionHasMessages={onSessionHasMessages}
+      onComposerSup={onComposerSup}
     />
   )
 }
@@ -200,6 +225,7 @@ function WiredSessionChat({
   onShowCost,
   onInteractivePending,
   onSessionHasMessages,
+  onComposerSup,
 }: {
   isActive: boolean
   selectedProject: Project
@@ -207,6 +233,7 @@ function WiredSessionChat({
   onShowCost: () => void
   onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
   onSessionHasMessages?: (has: boolean) => void
+  onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean }) => void
 }) {
   const { t } = useTranslation('chat')
   const { ws, sendMessage, subscribe } = useWebSocket()
@@ -294,6 +321,7 @@ function WiredSessionChat({
 
   const {
     input,
+    setInput,
     textareaRef,
     handleSubmit,
     handleInputChange,
@@ -309,6 +337,11 @@ function WiredSessionChat({
     pendingSteers,
     steerQueuedDraft,
     handleAbortSession,
+    attachedFiles,
+    setAttachedFiles,
+    getRootProps,
+    getInputProps,
+    openAttachmentPicker,
   } = useChatComposerState({
     selectedProject,
     selectedSession,
@@ -331,6 +364,15 @@ function WiredSessionChat({
     setIsUserScrolledUp,
     setPendingPermissionRequests,
   })
+
+  // 定时列表的数据源（W1-c2）：逻辑层既有出口 useScheduledMessages——旧壳 ChatInterface L347
+  // 同款组装面（currentSessionId || selectedSession.id；subscribe 供 scheduled_messages_changed /
+  // 重连的活更新）。呈现语义 = 旧壳 ScheduledMessageList：只渲染 pending/failed；取消/关闭失败
+  // 提示同走 cancel 出口（服务端同一端点）。
+  const { scheduledMessages, schedule: scheduleMessage, cancel: cancelScheduledMessage } = useScheduledMessages(
+    currentSessionId || selectedSession.id,
+    subscribe,
+  )
 
   useChatRealtimeHandlers({
     isActive,
@@ -458,6 +500,76 @@ function WiredSessionChat({
     return () => onSessionHasMessages?.(false)
   }, [hasTranscriptMessages, onSessionHasMessages])
 
+  // —— W1-c2 接线：定时列表 / 附件行 ——
+
+  // 定时卡（ScheduledListSup 的卡数据 = 旧壳 ScheduledMessageList 的呈现语义换算，值换算不改
+  // 规则）：只取 pending/failed（sent/cancelled 不上卡——旧壳同一过滤）；pending 的 when =
+  // scheduledFor 的本地串（旧壳 toLocaleString 同款）、failed 的 reason = failureReason。
+  // onDismiss = 既有 cancel 出口（pending 取消 / failed 关闭失败提示同一端点）。
+  const scheduledCards = useMemo<ScheduledCardData[]>(
+    () =>
+      scheduledMessages.flatMap((message): ScheduledCardData[] => {
+        if (message.status === 'pending') {
+          return [
+            {
+              status: 'pending',
+              when: new Date(message.scheduledFor).toLocaleString(),
+              message: message.content,
+              onDismiss: () => {
+                void cancelScheduledMessage(message.id)
+              },
+            },
+          ]
+        }
+        if (message.status === 'failed') {
+          return [
+            {
+              status: 'failed',
+              reason: message.failureReason ?? '',
+              message: message.content,
+              onDismiss: () => {
+                void cancelScheduledMessage(message.id)
+              },
+            },
+          ]
+        }
+        return []
+      }),
+    [cancelScheduledMessage, scheduledMessages],
+  )
+
+  // 定时菜单（SplitSend 四档 → 既有 schedule 出口）：固定三档按 data-sched 语义键换算发送时间
+  // （ChatInterface handleScheduleMessage 同款——当前输入 + provider 设置入 options，成功清输入）；
+  // 「自定义时间…」需要拾时器（旧壳 ScheduleMessagePopover 为 tailwind 组件，不在本批）——不派
+  // 帧维持缺省（申报事项，见 lane5-report-w1c2）。
+  const SCHEDULE_OFFSETS_MS: Record<string, number> = {
+    '10 秒后发送': 10_000,
+    '30 秒后发送': 30_000,
+    '1 分钟后发送': 60_000,
+  }
+  const onPickSchedule = (sched: string) => {
+    const offsetMs = SCHEDULE_OFFSETS_MS[sched]
+    const content = input.trim()
+    if (!offsetMs || !content) return
+    void scheduleMessage({
+      content,
+      scheduledFor: new Date(Date.now() + offsetMs),
+      options: { model: currentProviderModel, effort: currentProviderEffort, permissionMode },
+    }).then((scheduled) => {
+      if (scheduled) setInput('')
+    })
+  }
+
+  // c11/c12 三态的成立条件上报（App → supStateFor 第 7 参 → data-sup 单写者）：派生布尔三元组
+  // 进 deps，变化即上报；卸载/条件消失回执假值（interactive/c24 同款回执纪律）。queued 单独
+  // 在场不上报成立位以外的东西——排队卡的呈现走 .show（W1-c1），queued 只参与 c11-withq 共存。
+  const scheduledMounted = scheduledCards.length > 0
+  const attachmentsMounted = attachedFiles.length > 0
+  useEffect(() => {
+    onComposerSup?.({ scheduled: scheduledMounted, queued: queuedDraft !== null, attachments: attachmentsMounted })
+    return () => onComposerSup?.({ scheduled: false, queued: false, attachments: false })
+  }, [attachmentsMounted, onComposerSup, queuedDraft, scheduledMounted])
+
   // —— 展示层适配（值与标签的换算，不改逻辑规则）——
 
   // provider 的展示名（ChatInterface 同款三元；zh messageTypes 键）。
@@ -535,6 +647,11 @@ function WiredSessionChat({
               → #indStop 点击）汇入同一回调。计时不传 seconds——组件按头注口径自跑
               （running 时每秒 +1，indStop 语义由回调承担，组件不发 snack）。 */}
           <Indicator running={isProcessing} onStop={handleAbortSession} />
+          {/* 拖放的隐藏 file input（W1-c2）：逻辑层 useChatComposerState 既有 useDropzone 出口的
+              getInputProps（自带视觉隐藏的内联样式，react-dropzone 契约）；btnAttach 的
+              openAttachmentPicker 与拖放共用同一 input。supportsAttachments 能力矩阵 gate——
+              无能力不铺拖放入口（旧壳 ChatComposer 同款，避免静默丢文件路径）。 */}
+          {supportsAttachments && <input {...getInputProps()} />}
           <Composer
             compTop={
               <>
@@ -554,6 +671,19 @@ function WiredSessionChat({
                       />
                     ))}
                   </div>
+                )}
+                {/* 定时列表（W1-c2）：pending/failed 定时消息在场才挂（sup-01 迁入段孩子序：
+                    steer-slot → .sched-list → qcard → permcard → attRow 的列表位；产品不渲染
+                    无数据的列表）。真实卡数据 = useScheduledMessages 换算（ScheduledMessageList
+                    旧壳语义）；两个 .sched-list 同喂真实卡（可见性由 data-sup=c11-* 决定放哪个——
+                    sup-01 同机制），sup 化 #qcard 的文案喂真实排队草稿（仅 c11-withq 放出，与
+                    下方真实 QueueCard 并存——内容同源不显假数据，共存层次申报见报告）。 */}
+                {scheduledCards.length > 0 && (
+                  <ScheduledListSup
+                    onlyCards={scheduledCards}
+                    withQCards={scheduledCards}
+                    queueMessage={queuedDraft ? `排队中 · ${queuedDraft.content}` : ''}
+                  />
                 )}
                 {/* 排队卡（W1-c1）：queuedDraft 在场才挂（W1-a 权限卡同款的条件挂载——产品不渲染
                     无数据的卡；静息骨架由固定装置 l0.chat.queue 承载）。文案 = SSOT L2533 的拼接
@@ -580,10 +710,30 @@ function WiredSessionChat({
                     onDecide={onPermDecide}
                   />
                 ) : undefined}
+                {/* 附件行（W1-c2）：待发附件在场才亮（SSOT L1276 的 #attRow 内联 display 契约，
+                    comp-top 尾位——sup-01 迁入段与 SSOT comp-top 段同序）。chips = attachedFiles
+                    文件名；移除走 setAttachedFiles（旧壳 ChatInterface onRemoveAttachment 同款
+                    filter 语义，回调带 chip 下标）。可见性是内联 display 不吃 data-sup——c11 态
+                    赢时 chips 照常可见。 */}
+                <AttachRow
+                  visible={attachmentsMounted}
+                  attachments={attachedFiles.map((file) => file.name)}
+                  onRemove={(index) =>
+                    setAttachedFiles((previous) => previous.filter((_, currentIndex) => currentIndex !== index))
+                  }
+                />
               </>
             }
             input={input}
             textareaRef={textareaRef}
+            // 拖放（W1-c2）：逻辑层 useDropzone 的 getRootProps 经 textareaProps 展开到 #ta
+            // （Composer 契约属性在展开序之后不被覆盖；react-dropzone 自带 role=presentation，
+            // aria-label 全局属性按 ARIA conflict-resolution 使呈现回退文本域隐含语义）。
+            // onAttachPicker = btnAttach（#i-clip）→ openAttachmentPicker 既有出口；定时菜单
+            // = SplitSend 四档 → 既有 schedule 出口（onPickSchedule 内换算发送时间）。
+            textareaProps={supportsAttachments ? (getRootProps() as HTMLAttributes<HTMLTextAreaElement>) : undefined}
+            onAttachPicker={supportsAttachments ? openAttachmentPicker : undefined}
+            onPickSchedule={onPickSchedule}
             placeholder={t('input.placeholder', { provider: providerLabel })}
             onTextareaKeyDown={handleKeyDown}
             onInputChange={handleInputChange}

@@ -178,6 +178,111 @@ test('c10 优先于 c24-transcript：msgs=0 但挂着待答时 c10-question 成�
   ).toBe('c10-elicitation')
 })
 
+// —— c11/c12 三态（W1-c2）：composer 参数（第 7 参，SessionChatPane 上报的布尔三元组——
+//    定时列表在挂 / 排队卡在挂 / 待发附件在挂；追加不重排，缺省 undefined 三态不成立）——
+
+test('c11-scheduled：定时列表在挂（scheduled=true）且 pane 为 chat', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      scheduled: true,
+    }),
+  ).toBe('c11-scheduled')
+})
+
+test('c11-scheduled-with-qcard：定时列表与排队卡共存（scheduled+queued）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      scheduled: true,
+      queued: true,
+    }),
+  ).toBe('c11-scheduled-with-qcard')
+})
+
+test('c11 不成立：仅排队卡在挂（queued 单独）——排队卡的呈现走 .show（W1-c1），不占 data-sup', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      queued: true,
+    }),
+  ).toBeNull()
+})
+
+test('c12-composer-attachments：待发附件在挂（attachments=true）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      attachments: true,
+    }),
+  ).toBe('c12-composer-attachments')
+})
+
+test('c11 优先于 c12：定时列表与附件同挂时 c11-scheduled 赢（单写者单值；chips 的可见性是 AttachRow 内联 display，不吃 data-sup）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      scheduled: true,
+      queued: true,
+      attachments: true,
+    }),
+  ).toBe('c11-scheduled-with-qcard')
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      scheduled: true,
+      attachments: true,
+    }),
+  ).toBe('c11-scheduled')
+})
+
+test('c11/c12 优先于 c24-transcript：空会话（msgs=0）挂定时列表/附件时更具体的态赢（c10 待答同款口径——否则列表被 c24 切片规则遮死）', () => {
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, undefined, {
+      scheduled: true,
+    }),
+  ).toBe('c11-scheduled')
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, undefined, {
+      attachments: true,
+    }),
+  ).toBe('c12-composer-attachments')
+})
+
+test('c10 优先于 c11/c12：待答在场时面板赢（composer 三态同挂仍是 c10-question）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', { question: true }, undefined, undefined, {
+      scheduled: true,
+      attachments: true,
+    }),
+  ).toBe('c10-question')
+})
+
+test('c11/c12 不成立：pane 不是 chat（列表与附件行本体在 #pane-chat 的 comp-top）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'term', undefined, undefined, undefined, {
+      scheduled: true,
+      attachments: true,
+    }),
+  ).toBeNull()
+})
+
+test('c11/c12 缺省：undefined 维持既有形态（固定装置 / 既有单测不变——追加不重排）', () => {
+  expect(supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat')).toBeNull()
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, true),
+  ).toBeNull()
+})
+
+test('useSupState 透传 composer（第 7 参）：c11-scheduled 成立时如实设 data-sup', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ composer }: { composer?: { scheduled?: boolean; queued?: boolean; attachments?: boolean } }) => {
+    useSupState({ projects: [DUI], route: routeOf({ name: 'session', sessionId: 'dui-1' }), pane: 'chat', composer })
+    return null
+  }
+  render(<Probe composer={{ scheduled: true }} />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c11-scheduled')
+  cleanup()
+  document.body.innerHTML = '<div id="canvas" data-sup="c11-scheduled"></div>'
+  render(<Probe />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '条件消失时摘掉').toBeNull()
+})
+
 test('override 透传：override 与 supStateFor 计算值不同时 override 赢（固定装置的 URL 声明状态名）', () => {
   // 议程⑫的遗留钉子：单写者通道里 override 是最高优先——计算态算出 c24-l2（0 项目 + 画布），
   // 固定装置仍按 URL 声明写 c10-question（c24-chat 先例：演示星座算不出产品成立条件）。

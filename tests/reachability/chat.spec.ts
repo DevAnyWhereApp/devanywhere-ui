@@ -70,6 +70,16 @@ const cleanupFailures: string[] = [];
 test.afterAll(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
   // 每会话最多 45s 等待 + 删除与回查，多会话叠加超出 hook 默认 30s——hook 内的 setTimeout 只改本 hook
   test.setTimeout(180_000);
+  // 本批（W1-c2）经 API 自建的定时消息：正常流程测试内已走产品取消（cancelled），这里只兜
+  // 测试中途失败留下的 pending 行（DELETE = 取消标记——服务端同语义），防 +1h 后对已删会话派发。
+  // 已取消的行再 DELETE 会 409「already been sent or cancelled」（实测）——行已终态，按兜底
+  // 语义不视为失败。
+  for (const scheduledId of createdScheduledIds) {
+    const del = await request.delete(`/api/scheduled-messages/${scheduledId}`, { failOnStatusCode: false });
+    if (!del.ok() && del.status() !== 400 && del.status() !== 409) {
+      cleanupFailures.push(`DELETE /api/scheduled-messages/${scheduledId} → ${del.status()}`);
+    }
+  }
   // 只删自己创建的（补充说明 §1.5：结束时不留测试数据）；force=true 硬删，不留归档残余
   for (const sessionId of createdSessionIds) {
     // 先等这一轮写完（2s 间隔 × 连续两轮 total 不变；上限 45s——冒烟一轮实测 10–30s）
@@ -426,5 +436,101 @@ test('C06 真实会话转录可见性（W1-b 取证 2026-12-09）：空会话出
   await expect(page.locator('#canvas')).not.toHaveAttribute('data-sup', 'c24-transcript', { timeout: 15_000 });
   await expect(page.locator('#pane-chat #transcript .msg-user').first()).toBeVisible({ timeout: 15_000 });
   await expect(ta).toHaveValue('');
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+// ---------------- W1-c2（Chat 产品接线批 2026-12-10）：定时列表 / 附件行 ----------------
+// HANDOFF W1-c 后半判据：定时列表出现并可取消一条；附件拖入出现 chip。定时消息经现有 API
+// 自建（scheduledFor = +1h，测试内必不触发派发；取消即 cancelled——服务端标记语义，无派发残留）。
+// 取消后回执等价物 = 列表撤 + data-sup 摘除（supStateFor 第 7 参的同一单写者通道，C06 同款口径）。
+
+/** 本批经 API 自建的定时消息 id（afterAll 兜底标记 cancelled——正常流程测试内已取消，这里只
+    兜测试中途失败留下的 pending 行，防 +1h 后对已删会话派发）。 */
+const createdScheduledIds: string[] = [];
+
+test('C10 定时列表（W1-c2）：API 建定时消息 → compTop 的 .sched-card 可见（data-sup=c11-scheduled）；产品卡上取消 → 列表撤、data-sup 摘除', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, '定时列表接线');
+
+  // API 自建定时消息（+1h——测试窗口内必不派发；cancel 语义 = 标记 cancelled，无派发残留）。
+  const scheduledContent = `${RUN} 定时列表接线（测试内取消）`;
+  const scheduledFor = new Date(Date.now() + 3_600_000).toISOString();
+  const createScheduled = await page.request.post('/api/scheduled-messages', {
+    data: { sessionId, content: scheduledContent, scheduledFor },
+  });
+  expect(createScheduled.status(), 'POST /api/scheduled-messages 应 201').toBe(201);
+  const { data: scheduledRow } = (await createScheduled.json()) as { data: { id: string } };
+  createdScheduledIds.push(scheduledRow.id);
+
+  // 打开会话：useScheduledMessages 挂载即读（真实列表）→ ScheduledListSup 进 compTop。
+  await openSessionPane(page, sessionId);
+
+  // 列表出现（§9.4 可见性断言口径）+ 成立条件进 data-sup（c11 优先于 c24-transcript——
+  // initialMessage 的行不经产品发送不进转录窗口，此时转录为空、c24-transcript 本可成立，
+  // c11 以更具体赢：supStateFor 第 7 参 scheduled 位的产品证明，C06 的空会话语义同款）。
+  const schedCard = page.locator('#pane-chat #compTop .sched-card', { hasText: scheduledContent }).first();
+  await expect(schedCard).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c11-scheduled', { timeout: 15_000 });
+  await expect(schedCard).toContainText('将于');
+
+  // 产品取消（卡上 data-sched-dismiss → 既有 cancel 出口 DELETE /api/scheduled-messages/:id →
+  // 重读真实列表）→ 卡撤、列表撤、data-sup 回落到 c24-transcript（本会话转录为空——
+  // initialMessage 的行不经产品发送不进转录窗口，C06 同款语义；c11 摘除后空转录态照常成立，
+  // 正是 supStateFor 优先序 c11 > c24-transcript 的另一面）。
+  await schedCard.locator('[data-sched-dismiss]').click();
+  await expect(schedCard).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #compTop .sched-list')).toHaveCount(0);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c24-transcript', { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C11 附件拖入 chip（W1-c2）：DataTransfer 拖到 #ta → 逻辑层 useDropzone → #attRow 亮 chip 可见（data-sup=c12-composer-attachments）；cx 移除 → 撤', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, '附件拖入接线');
+  await openSessionPane(page, sessionId);
+
+  // 拖入（真实 Chromium DataTransfer：dragenter/over/drop 三连到 #ta——getRootProps 经
+  // Composer textareaProps 展开的拖放域）。
+  const fileName = `w1c2-attach-${Date.now()}.json`;
+  await page.evaluate((name) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['reachability'], name, { type: 'application/json' }));
+    const ta = document.querySelector('#pane-chat #ta') as HTMLTextAreaElement;
+    for (const type of ['dragenter', 'dragover', 'drop']) {
+      ta.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: dt }));
+    }
+  }, fileName);
+
+  // chip 出现（#attRow 内联 display:flex——SSOT L2552 的落法；可见性 toBeVisible 钉显示半边）
+  // + 成立条件进 data-sup（supStateFor 第 7 参的 attachments 位）。
+  const chip = page.locator('#pane-chat #attRow .chip.x', { hasText: fileName });
+  await expect(page.locator('#pane-chat #attRow')).toBeVisible({ timeout: 15_000 });
+  await expect(chip).toBeVisible();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c12-composer-attachments', { timeout: 15_000 });
+
+  // 移除（cx 带 aria-label「移除附件」→ setAttachedFiles filter 语义）→ chip 撤、行收、
+  // data-sup 回落到 c24-transcript（空转录会话的空态卡，C06 同款——c12 摘除即回落）。
+  await chip.locator('.cx').click();
+  await expect(chip).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #attRow')).toBeHidden();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c24-transcript', { timeout: 15_000 });
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });

@@ -72,6 +72,20 @@
 // 以上各段写的「随后续施工补进 supStateFor」自 2026-12-06 起统一归「Chat 产品接线批」承接（CP5 议程外
 // 事项，见 X1-412-HANDOFF.md §4）：各状态的成立条件随该批补进本文件的 supStateFor。
 //
+// 产品成立条件已随施工补进（Chat 产品接线批 W1-c2，2026-12-10）——c11-scheduled /
+// c11-scheduled-with-qcard / c12-composer-attachments 三态（c10 两值与 c24-transcript 先行补进）：
+//   c11-scheduled                ⟺ composer 上方挂着定时发送列表（useScheduledMessages 的
+//                                  pending/failed 卡非空，SessionChatPane 上报）；
+//   c11-scheduled-with-qcard     ⟺ 上列 + 排队卡在场（W1-c1 的 queuedDraft 派生）共存；
+//   c12-composer-attachments     ⟺ composer 挂着待发附件（useChatComposerState 的 attachedFiles
+//                                  非空）。产品侧附件的呈现本体是 AttachRow（#attRow，l0.chat.attach
+//                                  的内联 display 契约），可见性不吃 data-sup——c11 赢时 chips 照常
+//                                  可见；sup 化托盘（.sup-c12-att）仍是固定装置的对账载体。
+// 三值经 SessionChatPane 的 onComposerSup 单写者上报、App 的 useSupState 第 7 参透传
+// （interactive/sessionHasMessages 同款通道），优先序 c10 → c11-withq → c11 → c12 → c24-transcript
+// （更具体的可操作态赢——c10 待答先例）。定时列表（.sched-list）等 .sup 元素在 data-sup 未设时
+// 没有隐藏规则兜底，产品只在列表非空时挂载 ScheduledListSup，与 data-sup 的成立同窗。
+//
 // 与导航引擎的关系：引擎对「会话不存在」的深链维持 L2（修复轮 3 N2 的既定口径，nav.test.tsx
 // 钉死；数据层「查找完成且为空」的信号不存在且禁止改旧数据层）——所以产品里 c24-chat 目前只在
 // 属性上成立（L2 的 #l0 隐藏，空态看不见）。可见呈现已在 CP5 议程⑧预裁（2026-12-06）：冷深链维持回画布
@@ -164,6 +178,13 @@ export type SupStateId =
  * projects/route/pane 取不到 hook 内状态，故走参数——c18-consthead 的「签名取不到」同口径）。 */
 export type InteractivePending = { question: boolean; elicitation: boolean }
 
+/** c11/c12 三态的 composer 运行时真值（W1-c2）：SessionChatPane 从逻辑层既有出口派生的
+ * 「定时列表在挂 / 排队卡在挂 / 待发附件在挂」布尔三元组，经 App 的 useSupState 透传给
+ * supStateFor（interactive/sessionHasMessages 同款单写者通道——hook 内状态签名取不到）。
+ * queued 单独成立不出 c11 态（排队卡有自己的 .show 呈现，W1-c1），只与 scheduled 共存时进
+ * c11-scheduled-with-qcard。 */
+export type ComposerSupTruth = { scheduled: boolean; queued: boolean; attachments: boolean }
+
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
   route: M3xRoute,
@@ -176,6 +197,10 @@ export const supStateFor = (
   /** 会话转录是否有消息（W1-b 取证 2026-12-09 的真值接线，见 session 分支注）：WiredSessionChat
    *  上报、App 透传；缺省 undefined 维持 VM msgs 旧口径（固定装置 / 既有单测不变）。 */
   sessionHasMessages?: boolean,
+  /** c11/c12 三态的 composer 真值（W1-c2，追加不重排）：定时列表 / 排队卡 / 待发附件的在挂
+   *  布尔对，SessionChatPane 上报、App 透传（头注「产品成立条件已随施工补进」段）。缺省
+   *  undefined 三态不成立（固定装置 / 既有单测不变）。 */
+  composer?: Partial<ComposerSupTruth>,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
@@ -194,6 +219,14 @@ export const supStateFor = (
     if (pane === 'chat') {
       if (interactive?.question) return 'c10-question'
       if (interactive?.elicitation) return 'c10-elicitation'
+      // c11/c12 三态（W1-c2 2026-12-10，先于 c24-transcript）：定时列表与待发附件是比空转录
+      // 更具体的可操作态（c10 待答同款「更具体赢」口径——c24-transcript 的空态卡让位，否则
+      // 列表被 c24 的切片规则遮死不可达）。c11-scheduled-with-qcard = 定时列表与排队卡共存
+      // （queued 单独在场不成立，排队卡的呈现走 W1-c1 的 .show，不占 data-sup）；
+      // c12-composer-attachments = 待发附件在挂（chips 本体的可见性是 AttachRow 内联 display，
+      // l0.chat.attach 契约——c11 赢时 chips 照常可见，见头注「已随施工补进」段）。
+      if (composer?.scheduled) return composer.queued ? 'c11-scheduled-with-qcard' : 'c11-scheduled'
+      if (composer?.attachments) return 'c12-composer-attachments'
       // c24-transcript 的真值（W1-b 取证 2026-12-09）：VM 的 msgs 恒 0（三处硬编码
       // messageCount=0，见头注 R-PERM-2 补记），不能作产品真值——恒 0 曾让本状态在任何有消息的
       // 真实会话上永久成立、#transcript 被切片规则（s22-sup.css L32）永久隐藏。真值 =
@@ -212,7 +245,7 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
@@ -223,12 +256,14 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   archivedSessionsCount?: (projectId: string) => number
   /** supStateFor 的第六参透传（W1-b 取证：c24-transcript 的会话真值——见 supStateFor 注）。 */
   sessionHasMessages?: boolean
+  /** supStateFor 的第七参透传（W1-c2：c11/c12 三态的 composer 真值——见 supStateFor 注）。 */
+  composer?: Partial<ComposerSupTruth>
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer])
 }

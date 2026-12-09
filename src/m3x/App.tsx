@@ -31,7 +31,7 @@ import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { usePaletteModes } from '@/m3x/shell/usePaletteModes'
-import { useSupState, type SupStateId } from '@/m3x/shell/supState'
+import { useSupState, type ComposerSupTruth, type SupStateId } from '@/m3x/shell/supState'
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { THEMES } from '@/m3x/theme'
 import { DELETE_CONFIRM_PROPS, archiveProjectPure, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
@@ -229,6 +229,23 @@ function M3xWorkspace({ size }: { size: Size }) {
     setSessionHasMessages((prev) => (prev === has ? prev : has))
   }, [])
 
+  // c11/c12 三态的 composer 真值（W1-c2）：SessionChatPane 从逻辑层既有出口派生（定时列表在挂 /
+  // 排队卡在挂 / 待发附件在挂）并上报（interactive/sessionHasMessages 同款单写者通道）。卸载/
+  // 条件消失时组件回执假值复位；透传走下方 useSupState 调用的第 7 参（supState.ts 头注
+  // 「产品成立条件已随施工补进」段）。
+  const [composerSup, setComposerSup] = useState<ComposerSupTruth>({
+    scheduled: false,
+    queued: false,
+    attachments: false,
+  })
+  const reportComposerSup = useCallback((next: ComposerSupTruth) => {
+    setComposerSup((prev) =>
+      prev.scheduled === next.scheduled && prev.queued === next.queued && prev.attachments === next.attachments
+        ? prev
+        : next,
+    )
+  }, [])
+
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
   // 的产出在路由离开后仍留在 DOM——openProject/openTool 只摘 #l1 的 .show，从不清内容；W4 trail2
   // 定格帧实测（2026-11-29）：退场过渡 0-340ms 里 #l1 仍不透明地盖在画布上，设计侧会话列还在，
@@ -419,6 +436,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     interactive: interactivePending,
     archivedSessionsCount: (projectId) => archivedSessions.filter((s) => s.projectId === projectId).length,
     sessionHasMessages,
+    composer: composerSup,
   })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
@@ -598,6 +616,7 @@ function M3xWorkspace({ size }: { size: Size }) {
             onShowCost={() => dialogs.openDialog('cost')}
             onInteractivePending={reportInteractivePending}
             onSessionHasMessages={reportSessionHasMessages}
+            onComposerSup={reportComposerSup}
           />
         )}
       </ImmersiveLayer>
