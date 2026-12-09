@@ -8,6 +8,7 @@ import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsS
 import { restoreSessionPure, toggleStarProjectPure } from '@/modules/sidebar/hooks/useSidebarController'
 import { api } from '@/shared/api'
 import { SessionChatPane } from '@/m3x/chat/SessionChatPane'
+import { costRowsFromData } from '@/m3x/chat/costRows'
 import { CostDialog } from '@/m3x/chat/CostDialog'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { RenameDialog } from '@/m3x/overlays/RenameDialog'
@@ -17,7 +18,7 @@ import { Palette, makePaletteProviders, type PaletteMode, type PaletteSources } 
 import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
-import type { ArchivedSessionListItem, WizardStep } from '@/shared/types'
+import type { ArchivedSessionListItem, CostCommandData, WizardStep } from '@/shared/types'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
@@ -245,6 +246,14 @@ function M3xWorkspace({ size }: { size: Size }) {
         : next,
     )
   }, [])
+
+  // /cost 的真实数据（W1-d，议程⑰ 预裁①）：SessionChatPane 的 showCostModal 执行链产出
+  // （builtin /cost → 服务端按 context tokenUsage 换算 CostCommandData → commandModalPayload）
+  // 经 onCostData 上报（interactive 同款单写者通道）；payload 清空/切走与本组件卸载回执 null
+  // （对话框 rows 回落「—」，不残留上一会话的数字）。CostDialog 的 rows 由 costRowsFromData
+  // 换算——输入/输出/上下文窗口三行真值、缓存命中与费用合计恒「—」（议程⑰：扩服务端归
+  // 第 9 期），五行 DOM 不变只换文本。
+  const [costData, setCostData] = useState<CostCommandData | null>(null)
 
   // L1 项目星座的当前项目（任务 6 立框架；任务 8/CP3 修正为 sticky）。SSOT renderL1（L2178-2211）
   // 的产出在路由离开后仍留在 DOM——openProject/openTool 只摘 #l1 的 .show，从不清内容；W4 trail2
@@ -617,6 +626,7 @@ function M3xWorkspace({ size }: { size: Size }) {
             onInteractivePending={reportInteractivePending}
             onSessionHasMessages={reportSessionHasMessages}
             onComposerSup={reportComposerSup}
+            onCostData={setCostData}
           />
         )}
       </ImmersiveLayer>
@@ -664,7 +674,11 @@ function M3xWorkspace({ size }: { size: Size }) {
           在 #dlgConfirm / #dlgRename 之后挂载（后挂者在上）；开入口 = SessionChatPane 的
           onShowCost → openDialog('cost')；关闭 = DialogLayer 的 scrim/关闭钮/Esc（capture）+
           Esc ④ 的 closeTopmost。 */}
-      <CostDialog open={dialogs.isOpen('cost')} onClose={() => dialogs.closeDialog('cost')} />
+      <CostDialog
+        open={dialogs.isOpen('cost')}
+        onClose={() => dialogs.closeDialog('cost')}
+        rows={costRowsFromData(costData)}
+      />
       {/* 设置对话框（第 7 期任务 2，SSOT L1567-1672）：initialTab = useDialogs 的 settingsTab
           （openDialog('settings', {settingsTab}) 带初值、不带参数重开保持上一分区）；令牌删除确认
           随任务 5 的 requestConfirm 接线（先留回调 prop）。 */}

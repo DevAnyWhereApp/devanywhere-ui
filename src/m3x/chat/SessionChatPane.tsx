@@ -41,7 +41,14 @@
 // 不铺拖放入口，避免静默丢文件路径）。三态（c11-scheduled(-with-qcard) / c12-composer-attachments）
 // 的产品成立条件经 onComposerSup 上报 App 透传 supStateFor 第 7 参（W1-a onInteractivePending
 // 同款单写者通道）。
-// fork/编辑重发/复制随 W1-d——维持缺省。
+// W1-d（Chat 产品接线批 2026-12-10）接线：用量胶囊喂真实值（tokenBudget 的读数与 K/M 格式化
+// 与旧壳 TokenUsageSummary 同语义的值换算，无数据显示「—」不显示假数——规则五②）；TokenChip
+// 与斜杠 /cost 的开入口走「开对话框 + 既有 showCostModal 执行链」双通道（服务端按 context
+// tokenUsage 换算 CostCommandData → commandModalPayload → onCostData 上报 App 喂 CostDialog
+// rows 三行真值，缓存命中与费用合计恒「—」= 议程⑰ 预裁原文，扩服务端归第 9 期）；斜杠菜单
+// 数据源换真实命令表（useChatComposerState 既有出口 filteredCommands / handleCommandSelect，
+// SSOT 演示词表只在固定装置缺省）。
+// fork/编辑重发随 W1-d 二批（本段随施工更新）；复制按钮维持缺省（MsgActions 的 copied 链 W1-b 已接）。
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { FormEvent, HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -60,7 +67,7 @@ import {
 } from '@/shared/context/SessionProtectionContext'
 import { useWebSocket } from '@/shared/context/WebSocketContext'
 import { MCP_ELICITATION_TOOL_NAME } from '@/shared/constants'
-import type { PermissionMode, Project, ProjectSession, Question } from '@/shared/types'
+import type { CostCommandData, PermissionMode, Project, ProjectSession, Question } from '@/shared/types'
 import { ChatPane } from '@/m3x/chat/ChatPane'
 import { Composer } from '@/m3x/chat/composer/Composer'
 import { Indicator } from '@/m3x/chat/Indicator'
@@ -99,12 +106,58 @@ type SessionChatPaneProps = {
       App 经 supStateFor 第 7 参消费（supState.ts 头注「产品成立条件已随施工补进」段）。条件
       消失与本组件卸载时以假值回执（App 状态复位，防止残留串会话）。 */
   onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean }) => void
+  /** /cost 的真实数据上报（W1-d）：showCostModal 执行链的 builtin 结果（CostCommandData，
+      src/shared/types.ts:662-673 的 tokenUsage/tokenBreakdown——服务端按 context tokenUsage
+      换算）→ App 喂 CostDialog rows 三行真值。payload 清空与本组件卸载时回执 null（对话框
+      由 useDialogs 持有，rows 回落「—」不残留上一会话的数据）。 */
+  onCostData?: (data: CostCommandData | null) => void
 }
 
 // SplitSend 的 onSend 无事件参数；handleSubmit 只消费 preventDefault（useChatComposerState
 // 内部 createFakeSubmitEvent 同形——DOM 事件源适配，非规则复制）。
 const asSubmitEvent = (): FormEvent<HTMLFormElement> =>
   ({ preventDefault: () => undefined }) as unknown as FormEvent<HTMLFormElement>
+
+// —— W1-d：tokenBudget 的展示读数（值换算，不改逻辑规则）——
+// 读数与格式化均与旧壳 TokenUsageSummary 同语义（used ?? breakdown.input+output；K/M 阈值
+// 9,950/999,500——该组件不导出，接线层按同语义重算，键位出处 modules/chat/composer/
+// TokenUsageSummary.tsx L10-48）。无可读读数显示「—」不显示假数（规则五②）——「无读数」
+// 比 TokenUsageSummary 的呈现宽一档：budget 在场但 used/breakdown 全 0 时（服务端 messages
+// 页对无用量会话回全 0 的非空 tokenUsage，经 useSessionStore 的 slot 进 useChatSessionState
+// 的 tokenBudget——2026-12-10 C12 取证实测），旧壳显示 0，本组件按 SSOT chip 契约显示「—」；
+// 值换算规则本身（used 直读、缺直读取 input+output）与旧壳一致。
+const readUsageNumber = (value: unknown): number => {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+const formatTokenCount = (value: number): string => {
+  if (!Number.isFinite(value) || value <= 0) {
+    return '0'
+  }
+  if (value >= 999_500) {
+    return `${(value / 1_000_000).toFixed(value >= 9_950_000 ? 0 : 1)}M`
+  }
+  if (value >= 9_950) {
+    return `${Math.round(value / 1_000)}K`
+  }
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1)}K`
+  }
+  return value.toLocaleString()
+}
+
+const tokenBudgetUsed = (budget: Record<string, unknown> | null): number | null => {
+  if (!budget) return null
+  const breakdown =
+    budget.breakdown && typeof budget.breakdown === 'object'
+      ? (budget.breakdown as Record<string, unknown>)
+      : null
+  const direct = readUsageNumber(budget.used)
+  if (direct > 0) return direct
+  const summed = readUsageNumber(breakdown?.input) + readUsageNumber(breakdown?.output)
+  return summed > 0 ? summed : null
+}
 
 // MCP elicitation 的请求 input（Agent SDK onElicitation 转发形状，McpElicitationPanel 同一读取口径；
 // requestedSchema → 面板字段的解析属接线层——逻辑层 readFields 不导出，禁改）。
@@ -190,6 +243,7 @@ export function SessionChatPane({
   onInteractivePending,
   onSessionHasMessages,
   onComposerSup,
+  onCostData,
 }: SessionChatPaneProps) {
   // 链的挂载门（hook 不可条件调用，故拆内外两层）：项目/会话在场且非 404 才挂既有链；
   // 其余情形与 dcf2bb5 的空壳逐字同款（messages=[] + sessionMissing 卡）。
@@ -214,6 +268,7 @@ export function SessionChatPane({
       onInteractivePending={onInteractivePending}
       onSessionHasMessages={onSessionHasMessages}
       onComposerSup={onComposerSup}
+      onCostData={onCostData}
     />
   )
 }
@@ -226,6 +281,7 @@ function WiredSessionChat({
   onInteractivePending,
   onSessionHasMessages,
   onComposerSup,
+  onCostData,
 }: {
   isActive: boolean
   selectedProject: Project
@@ -234,6 +290,7 @@ function WiredSessionChat({
   onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
   onSessionHasMessages?: (has: boolean) => void
   onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean }) => void
+  onCostData?: (data: CostCommandData | null) => void
 }) {
   const { t } = useTranslation('chat')
   const { ws, sendMessage, subscribe } = useWebSocket()
@@ -333,6 +390,10 @@ function WiredSessionChat({
     handlePermissionDecision,
     handleGrantToolPermission,
     slashCommandsCount,
+    filteredCommands,
+    handleCommandSelect,
+    commandModalPayload,
+    showCostModal,
     queuedDraft,
     pendingSteers,
     steerQueuedDraft,
@@ -570,6 +631,47 @@ function WiredSessionChat({
     return () => onComposerSup?.({ scheduled: false, queued: false, attachments: false })
   }, [attachmentsMounted, onComposerSup, queuedDraft, scheduledMounted])
 
+  // —— W1-d 接线：用量胶囊 / /cost 真实数据 / 斜杠菜单真实命令表 ——
+
+  // 用量胶囊（#tokenChip）的真实值：tokenBudget 读数（模块尾注的 TokenUsageSummary 同语义
+  // 值换算）→ K/M 格式化；无数据显示「—」（规则五②不显示假数）。title 同步真实值（SSOT
+  // L1315 的 title 契约槽位）。
+  const tokenLabel = useMemo(() => {
+    const used = tokenBudgetUsed(tokenBudget)
+    return used === null ? '—' : formatTokenCount(used)
+  }, [tokenBudget])
+  const tokenTitle = `已用量 ${tokenLabel} · 点击打开 /cost`
+
+  // /cost 的开入口（W1-d 双通道）：onShowCost 开 #dlgCost（useDialogs 'cost' 类，Esc ④ 归
+  // closeTopmost）+ 既有 showCostModal 执行链（useChatComposerState——/cost 同源，服务端按
+  // context tokenUsage 换算 CostCommandData → commandModalPayload → 下方 onCostData 上报）。
+  // TokenChip 点击与斜杠 /cost 项汇入同一处理器（SSOT L2553 的 openDlg('#dlgCost') 语义）。
+  const openCost = useCallback(() => {
+    onShowCost()
+    showCostModal()
+  }, [onShowCost, showCostModal])
+
+  // /cost 数据上报（App 喂 CostDialog rows 的单写者通道）：payload 为 cost 类时如实上报
+  // CostCommandData；清空/卸载回执 null（rows 回落「—」，不残留上一会话的数字）。
+  useEffect(() => {
+    onCostData?.(commandModalPayload?.kind === 'cost' ? (commandModalPayload.data as CostCommandData) : null)
+    return () => onCostData?.(null)
+  }, [commandModalPayload, onCostData])
+
+  // 斜杠菜单的真实命令表（W1-d）：filteredCommands = useSlashCommands 的现过滤输出（无输入
+  // 查询 = 全表；按输入前缀过滤时与旧壳 CommandMenu 同一数据源）。SlashCommand → SlashMenu
+  // 词表形状（label = 命令名、sub = 描述——缺省空串不显示假描述；cost = data-cost 语义键）。
+  // 空表（命令清单未到达/取数失败）如实空——nbadge 的 count 本就是同一出口的 slashCommandsCount。
+  const slashChoices = useMemo(
+    () =>
+      filteredCommands.map((command) => ({
+        label: command.name,
+        sub: command.description ?? '',
+        cost: command.name === '/cost' || undefined,
+      })),
+    [filteredCommands],
+  )
+
   // —— 展示层适配（值与标签的换算，不改逻辑规则）——
 
   // provider 的展示名（ChatInterface 同款三元；zh messageTypes 键）。
@@ -745,12 +847,22 @@ function WiredSessionChat({
             sendLabel={t('input.send')}
             onSend={() => void handleSubmit(asSubmitEvent())}
             slashCount={String(slashCommandsCount)}
+            // 斜杠菜单（W1-d 真实命令表）：/cost 的语义键（data-cost）走「开对话框 + showCostModal
+            // 执行链」双通道（上方 openCost）；其余命令走既有执行链 handleCommandSelect（旧壳
+            // CommandMenu 同款——skill 命令插输入、其余 executeNonSkillCommand，真实执行语义
+            // 全在逻辑层）。菜单词表 = slashChoices（filteredCommands 映射，上方）。
+            slashCommands={slashChoices}
             onPickCommand={(command) => {
-              // 斜杠菜单的语义键（批 5 纪律）：/cost（data-cost）开 #dlgCost——snack/其余命令
-              // 的产品执行链不在本批判据内，维持菜单缺省词表。
-              if (command.cost) onShowCost()
+              if (command.cost) {
+                openCost()
+                return
+              }
+              const match = filteredCommands.find((entry) => entry.name === command.label)
+              if (match) handleCommandSelect(match, -1, false)
             }}
-            onShowCost={onShowCost}
+            onShowCost={openCost}
+            tokenLabel={tokenLabel}
+            tokenTitle={tokenTitle}
             providerLabel={providerLabel}
             models={models}
             selectedModel={currentProviderModel}

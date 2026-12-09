@@ -26,7 +26,7 @@ import type {
 import { closeAllAnchorMenus, closeAnchorMenu, toggleAnchorMenu } from '@/m3x/chat/composer/anchorToggle'
 import { AttachChip } from '@/m3x/chat/composer/AttachChip'
 import { PermMenu } from '@/m3x/chat/composer/PermMenu'
-import { SlashMenu } from '@/m3x/chat/composer/SlashMenu'
+import { SlashMenu, type SlashCommandChoice } from '@/m3x/chat/composer/SlashMenu'
 import { SplitSend } from '@/m3x/chat/composer/SplitSend'
 import { TokenChip } from '@/m3x/chat/composer/TokenChip'
 import { ModelMenuAnchor, type EffortOption, type ModelOption } from '@/m3x/chat/ModelMenuAnchor'
@@ -72,6 +72,9 @@ type ComposerProps = {
   onPickSchedule?: (sched: string) => void
   // —— 斜杠 ——
   slashCount?: string
+  /** 菜单项词表（W1-d：接线层传真实命令表——useSlashCommands 的 filteredCommands 同源映射；
+      缺省 undefined = SSOT 静态演示 12 项，固定装置不受影响）。 */
+  slashCommands?: ReadonlyArray<SlashCommandChoice>
   onPickCommand?: (command: { label: string; sub: string; cost?: boolean }) => void
   // —— 附件 / Token ——
   onAttachPicker?: () => void
@@ -113,6 +116,7 @@ export const Composer = ({
   onSend,
   onPickSchedule,
   slashCount,
+  slashCommands,
   onPickCommand,
   onAttachPicker,
   tokenLabel,
@@ -162,7 +166,7 @@ export const Composer = ({
             onSend={onSend}
             onPickSchedule={onPickSchedule}
           />
-          <SlashMenu count={slashCount} onPickCommand={onPickCommand} />
+          <SlashMenu count={slashCount} commands={slashCommands} onPickCommand={onPickCommand} />
           <AttachChip onAttachPicker={onAttachPicker} />
           <TokenChip label={tokenLabel} title={tokenTitle} onShowCost={onShowCost} />
           <ModelMenuAnchor

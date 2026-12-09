@@ -534,3 +534,113 @@ test('C11 附件拖入 chip（W1-c2）：DataTransfer 拖到 #ta → 逻辑层 u
   await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c24-transcript', { timeout: 15_000 });
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
+
+// ---------------- W1-d 一批（Chat 产品接线批 2026-12-10）：用量胶囊 / /cost 真实数据 / 斜杠菜单真实命令表 ----------------
+// 议程⑰ 预裁①的产品可达性半边（jsdom 半边在 chatCostWiring.test.tsx）：真实回合后 tokenBudget
+// 帧落真值 → 胶囊 K/M 格式化（TokenUsageSummary 同语义）；/cost 执行链（服务端按 context
+// tokenUsage 换算）→ CostDialog 三行真值，缓存命中与费用合计恒「—」（扩服务端归第 9 期）；
+// 斜杠菜单数据源 = api.commands.list 的真实表（SSOT 演示 12 项只在固定装置缺省）。
+
+test('C12 /cost 真实数据（W1-d）：真实回合后 tokenChip 真实读数（非「—」）→ 点开 #dlgCost 输入/输出行真值、缓存命中/费用合计「—」→ Esc 关', async ({ page }) => {
+  test.setTimeout(180_000); // 等真实回合收束（供应商节奏），只放宽墙钟不改断言——C09 同款
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, 'cost 真值');
+  await openSessionPane(page, sessionId);
+
+  // 真值回合必须由产品发出（确定性）：initialMessage 的回合是 HTTP 自建的——服务端 runtime
+  // 手里没有可投递的浏览器 ws，token_budget 帧全部丢弃（2026-12-10 两轮 C12 取证实测：复用
+  // ensureBusyTurn 的忙碌窗口时 chip 恒「—」；探针自发自收的回合帧实时可达）。先让
+  // initialMessage 回合收束（若在飞），再从产品发自己的回合并等收束——token_budget 帧经本页
+  // 的 ws 订阅实时送达。
+  const indicator = page.locator('#pane-chat #indicator');
+  if (await indicator.evaluate((el) => el.classList.contains('show'))) {
+    await expect(indicator).not.toHaveClass(/show/, { timeout: 150_000 });
+  }
+  const ta = page.locator('#pane-chat #ta');
+  await ta.fill(`${RUN} cost 真值（请只回复两个字：收到，不要使用任何工具）`);
+  await page.locator('#pane-chat #sendBtn').click();
+  await expect(indicator).toHaveClass(/show/, { timeout: 15_000 });
+  await expect(indicator).not.toHaveClass(/show/, { timeout: 150_000 });
+
+  // 胶囊真实读数（TokenUsageSummary 同语义 K/M 格式化；「—」只属于无数据的会话）。
+  const tokenChip = page.locator('#pane-chat #tokenChip');
+  await expect(tokenChip).toBeVisible();
+  await expect(tokenChip).not.toHaveText('—', { timeout: 30_000 });
+
+  // 点开 → #dlgCost 开（C05 同款开语义）→ 五行 DOM 定长、值换真：输入/输出行非「—」也非
+  // SSOT 演示值 8,214/4,187；缓存命中与费用合计恒「—」（议程⑰：服务端 /cost 不产出这两项）。
+  await tokenChip.click();
+  await expect(page.locator('#dlgCost')).toHaveClass(/dialog-layer open/, { timeout: 5_000 });
+  const rows = page.locator('#dlgCost .dlg-body .set-row');
+  await expect(rows).toHaveCount(5);
+  const rowValue = (label: string) => rows.filter({ hasText: label }).locator('b.mono');
+  await expect(rowValue('输入 tokens')).not.toHaveText('—', { timeout: 5_000 });
+  await expect(rowValue('输入 tokens')).not.toHaveText('8,214');
+  await expect(rowValue('输出 tokens')).not.toHaveText('—');
+  await expect(rowValue('输出 tokens')).not.toHaveText('4,187');
+  await expect(rowValue('缓存命中')).toHaveText('—');
+  await expect(rowValue('费用合计')).toHaveText('—');
+
+  // Esc：DialogLayer 三通道（C05 同款）。
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#dlgCost')).toHaveCount(0);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C13 斜杠菜单真实命令表（W1-d）：#btnSlash 菜单 = 服务端真实表（nbadge 与菜单项一致、/cost 带 data-cost、无演示词表项）→ 菜单点 /cost 开 #dlgCost', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+  const project = await instanceFirstProject(page);
+  test.skip(
+    !project,
+    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
+  );
+
+  const sessionId = await createSession(page, project!.fullPath, '斜杠真实表');
+  await openSessionPane(page, sessionId);
+
+  // 真实命令表到达（useSlashCommands.fetchCommands 异步——nbadge 与菜单同源，等它出非零再
+  // 点开 #btnSlash；菜单项在 DOM 但 .menu 未开时被切片 CSS 隐藏）。
+  const btnSlash = page.locator('#pane-chat #btnSlash');
+  await expect(btnSlash).toBeVisible({ timeout: 15_000 });
+  await expect(btnSlash.locator('.nbadge')).toHaveText(/[1-9]/, { timeout: 15_000 });
+  await btnSlash.click();
+  const menu = page.locator('#pane-chat #slashMenu');
+  await expect(menu).toBeVisible({ timeout: 15_000 });
+  const badgeText = (await btnSlash.locator('.nbadge').textContent())?.trim();
+  const itemCount = await menu.locator('.mi').count();
+  expect(Number(badgeText), 'nbadge = 菜单项数（同一张真实命令表）').toBe(itemCount);
+  expect(itemCount, '真实表非空').toBeGreaterThan(0);
+
+  // 词表是真实的：/cost 项带 data-cost 语义键；SSOT 演示词表的发明项 /pr-comments 不在。
+  // 【申报·归 R3】真实表在本隔离实例 ≈700 项（内置 6 + 本机 skills/customs），SSOT 的
+  // .menu.up（bottom: calc(100%+8px)、无 max-height/overflow——设计只假设 12 项演示词表）
+  // 向上溢出视口（几何探针实测 menu h=19798px、/cost 项 y≈-19000），项级 toBeVisible/click
+  // 对溢出表不成立。接线层 DOM 逐字不改切片 CSS——菜单的溢出策略（max-height/滚动/分页）
+  // 归 R3 SSOT 回写批裁决（与议程⑳㉑「逐字 vs 真实数据」同族）；本钉改用 DOM 断言 + DOM
+  // 点击走真实执行链。
+  const costItem = menu.locator('.mi[data-cost]');
+  await expect(costItem).toHaveCount(1);
+  await expect(costItem).toContainText('/cost');
+  await expect(menu.locator('.mi', { hasText: '/pr-comments' })).toHaveCount(0);
+
+  // 菜单点 /cost（DOM click——真实表溢出视口时 hit-testing 不可达，见上方申报；点击链本身
+  // 走 SlashMenu 的真实 onClick → openCost 双通道）→ 开 #dlgCost + showCostModal 执行链
+  // （C05 的 tokenChip 入口之外的第二开入口）→ Esc 关。
+  await costItem.evaluate((element) => (element as HTMLElement).click());
+  await expect(page.locator('#dlgCost')).toHaveClass(/dialog-layer open/, { timeout: 5_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#dlgCost')).toHaveCount(0);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
