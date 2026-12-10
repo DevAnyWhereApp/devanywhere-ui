@@ -211,6 +211,24 @@ test('Esc 链 ④：.dialog-layer.open → 交给 onDialogClose（状态持有�
   expect(spies.toCanvas.mock.calls.length).toBe(0)
 })
 
+test('Esc 链 ④：.dialog-layer.sup（补稿弹窗壳，W1-e 小批②跟进批）同样交给 onDialogClose——壳常挂无 .open，检测按「壳在场」；关闭动作仍归状态机、键盘不摘类', () => {
+  const spies = makeSpies()
+  installWith(spies)
+  mountChain('0')
+  // 关掉 ①–④ 的既有层（含 #dlgA），只留一枚补稿壳在场——真实产品形态：四类补稿壳只在开态挂载，
+  // 壳在场 ⇔ useDialogs 四类之一开着（单写者），closeTopmost 必认领。
+  closeOnly(CHAIN_BEFORE['⑤'])
+  document.getElementById('canvas')!.insertAdjacentHTML(
+    'beforeend',
+    '<div id="dlgCmdHelp" class="dialog-layer sup"></div>',
+  )
+  pressEsc()
+  expect(spies.onDialogClose.mock.calls.length, '补稿壳在场即命中第④条（不落 toCanvas 踢回画布）').toBe(1)
+  expect(document.querySelector('#dlgCmdHelp')!.className, '键盘不摘类——关闭由 closeTopmost 状态机完成').toBe('dialog-layer sup')
+  expect(spies.toCanvas.mock.calls.length).toBe(0)
+  expect(spies.backToL1.mock.calls.length).toBe(0)
+})
+
 // 与真实壳同形的对话框持有者：状态在持有者组件里（App 里是 useCanvasActions 的 pendingDelete →
 // confirmOpen，位于 M3xWorkspace——对话框的祖先，不随对话框重挂载），ConfirmDialog 只是叶子；
 // dialogKey 变化可以单独重挂载对话框子树。第 7 期任务 1 起对话框由 DialogLayer 承载：Esc 有两条

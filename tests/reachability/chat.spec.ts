@@ -1148,7 +1148,9 @@ test('C23 任务通知行（W1-e 小批①）：CLI 转录注入 task-notificati
 // 目录开关（PUT custom-only）与真实自定义模型（POST /models 造数——C10「REST API 造数」同款
 // 手法，隔离后端 DEVANYWHERE_HOME 内、finally 里经同一 API 复原）驱动。
 // Esc 关闭走 keyboard 链④ → useDialogs closeTopmost（本批追加的四类被认领）——弹窗底栏
-// 「按 Esc 关闭弹窗」契约的产品钉。
+// 「按 Esc 关闭弹窗」契约的产品钉。链④ gate 于小批②跟进批（2026-12-12）扩入 .dialog-layer.sup
+// （补稿壳常挂形态无 .open；此前只查 .open 时壳漏检，Esc 落层级分支 ⑨ toCanvas 把用户踢回
+// 画布——弹窗虽关、路由被破坏，评审 P1）；每条用例 Esc 后补「仍在会话路由」断言钉住机制。
 
 const w1e2RunCommand = async (page: Page, command: string): Promise<void> => {
   const ta = page.locator('#pane-chat #ta');
@@ -1184,6 +1186,9 @@ test('C24 /help 命令结果弹窗（W1-e 小批②）：产品命令链 → #dl
   await page.keyboard.press('Escape');
   await expect(dlg, 'Esc 关闭后弹窗不可见').not.toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#canvas'), '关闭后 data-sup 摘除').not.toHaveAttribute('data-sup', 'c04-help', { timeout: 15_000 });
+  // 仍在会话路由（跟进批补钉：gate 漏检时 Esc 落层级分支 ⑨ toCanvas——弹窗虽关、用户被踢回画布）。
+  await expect(page.locator('#canvas'), 'Esc 后仍在会话路由（data-level 保持 0）').toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #ta'), '会话 pane 保持挂载（closeTopmost 认领，非导航关闭）').toBeVisible();
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
 
@@ -1213,6 +1218,9 @@ test('C25 /status 命令结果弹窗（W1-e 小批②）：服务端真指标 �
 
   await page.keyboard.press('Escape');
   await expect(dlg).not.toBeVisible({ timeout: 15_000 });
+  // 仍在会话路由（跟进批补钉：链④ closeTopmost 认领，不落 toCanvas）。
+  await expect(page.locator('#canvas'), 'Esc 后仍在会话路由（data-level 保持 0）').toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #ta'), '会话 pane 保持挂载').toBeVisible();
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
 
@@ -1259,6 +1267,9 @@ test('C26 /models 命令结果弹窗（W1-e 小批②）：当前模型条 = 目
 
   await page.keyboard.press('Escape');
   await expect(dlg).not.toBeVisible({ timeout: 15_000 });
+  // 仍在会话路由（跟进批补钉：链④ closeTopmost 认领，不落 toCanvas）。
+  await expect(page.locator('#canvas'), 'Esc 后仍在会话路由（data-level 保持 0）').toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #ta'), '会话 pane 保持挂载').toBeVisible();
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
 
@@ -1340,6 +1351,9 @@ test('C27 模型库弹窗（W1-e 小批②）：c03 常规态（添加表单+内
     // Esc 关闭（useDialogs 追加四类被链④认领）。
     await page.keyboard.press('Escape');
     await expect(mlDlg).not.toBeVisible({ timeout: 15_000 });
+    // 仍在会话路由（跟进批补钉：链④ closeTopmost 认领，不落 toCanvas）。
+    await expect(page.locator('#canvas'), 'Esc 后仍在会话路由（data-level 保持 0）').toHaveAttribute('data-level', '0', { timeout: 15_000 });
+    await expect(page.locator('#pane-chat #ta'), '会话 pane 保持挂载').toBeVisible();
     expect(errors, '页面不应有未捕获异常').toEqual([]);
   } finally {
     await restore();
