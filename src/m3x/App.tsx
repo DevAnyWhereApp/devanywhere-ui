@@ -17,7 +17,6 @@ import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { Palette, makePaletteProviders, type PaletteMode, type PaletteSources } from '@/m3x/overlays/Palette'
 import { useDialogs } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
-import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import type { ArchivedSessionListItem, CostCommandData, WizardStep } from '@/shared/types'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
@@ -32,7 +31,7 @@ import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { usePaletteModes } from '@/m3x/shell/usePaletteModes'
-import { useSupState, type ComposerSupTruth, type SupStateId } from '@/m3x/shell/supState'
+import { useSupState, type ComposerSupTruth, type GitSupTruth, type SupStateId } from '@/m3x/shell/supState'
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { THEMES } from '@/m3x/theme'
 import { DELETE_CONFIRM_PROPS, archiveProjectPure, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
@@ -261,6 +260,14 @@ function M3xWorkspace({ size }: { size: Size }) {
     )
   }, [])
 
+  // c20 两态的 Git 面真值（C20 施工批 2026-12-10，控制者跟进批接线）：GitSurface 从自身弹窗开态
+  // 派生并上报（GitSurface.onGitSup → ToolPanes onGitSup → 本状态 → useSupState 第 8 参 git）。
+  // 等值守卫与 reportComposerSup 同款——布尔对不变时保身份，useSupState 的 effect 不空转。
+  const [gitSup, setGitSup] = useState<GitSupTruth>({ confirm: false, newBranch: false })
+  const reportGitSup = useCallback((next: GitSupTruth) => {
+    setGitSup((prev) => (prev.confirm === next.confirm && prev.newBranch === next.newBranch ? prev : next))
+  }, [])
+
   // /cost 的真实数据（W1-d，议程⑰ 预裁①）：SessionChatPane 的 showCostModal 执行链产出
   // （builtin /cost → 服务端按 context tokenUsage 换算 CostCommandData → commandModalPayload）
   // 经 onCostData 上报（interactive 同款单写者通道）；payload 清空/切走与本组件卸载回执 null
@@ -483,6 +490,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     archivedSessionsCount: (projectId) => archivedSessions.filter((s) => s.projectId === projectId).length,
     sessionHasMessages,
     composer: composerSup,
+    git: gitSup,
   })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
@@ -671,7 +679,7 @@ function M3xWorkspace({ size }: { size: Size }) {
       {/* 五个工具表面的挂载总线（第 6 期任务 1，SSOT L2226-2243 openTool 的落点）：经 PanePortal 进
           ImmersiveLayer 的 .l0pane 容器；term/files/git/board/stats 五面已全部接上（CLI 面的挂载随
           第 6 期 8b-4）。 */}
-      <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} />
+      <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} onGitSup={reportGitSup} />
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
       <Dock onDock={onDock} onFabAction={onDockFabAction} />
@@ -737,23 +745,12 @@ function M3xWorkspace({ size }: { size: Size }) {
           void refreshProjectsSilently()
         }}
       />
-      {/* 新建 worktree 对话框（第 7 期任务 3，SSOT L1685–1698）：产品入口 = git 面板的 btnWtNew
-          （SSOT L2688；git 面板属第 6 期——本树未并轨，入口未触发属登记表现状，固定装置可开）。
-          onCreate 注入 git 侧创建流程：与旧 NewWorktreeModal 同一服务端端点（api.worktrees.create，
-          openAfter 时 api.worktrees.open，见 WorktreesView/useWorktreesController）；真项目上下文
-          （branch/base/branches/repositoryRoot 与真 onCreate）随第 6 期并轨替换占位。 */}
-      <WorktreeDialog
-        open={dialogs.isOpen('worktree')}
-        branch=""
-        base={null}
-        branches={[]}
-        repositoryRoot=""
-        onClose={() => dialogs.closeDialog('worktree')}
-        onCreate={async () => false}
-      />
       {/* 统一反馈 snackbar（第 7 期任务 4/7.5，SSOT L1743/L1889）：#snackbar 挂在 #canvas 之内
           （SSOT 同位），呈现模块级 store 的反馈——FileTree toast 替换与各处 showSnackbar /
           requestConfirm 都经它落 DOM。 */}
+      {/* #dlgWorktree 的产品入口 = git 面板 btnWtNew（C20 施工批并轨：GitSurface 直接复用
+          WorktreeDialog 带真项目上下文，本 App 占位实例已删——第 7 期注释「真项目上下文随第 6 期
+          并轨替换占位」收口，9c 登记行的弹窗半边就此完成）。 */}
       <FeedbackHost />
     </CanvasRoot>
   )

@@ -5,8 +5,9 @@
 // 创建的）→ 深链进会话 L0 → dock 开 git 面 → 走到弹窗本体。
 // 可见性断言一律 toBeVisible（SSOT §9.4：可见性类核验必须断言可见——C01 盲区先例；
 // toContainText 对 display:none 也成立）。确认弹窗对账根 = #dlgConfirm .sup-c20-git（Git 变体），
-// 新建分支 = #dlgNewBranch .dlg；data-sup 的 c20 两态本批不断言——产品成立条件已进 supStateFor
-// 第 8 参，但 App 端透传随控制者跟进（supState.ts 头注「c20 两态」段），接前产品 data-sup 不写。
+// 新建分支 = #dlgNewBranch .dlg；data-sup 的 c20 两态随控制者跟进批（2026-12-10，App 端 git
+// 透传接入后）断言：弹窗开 → #canvas[data-sup=c20-*]，收壳 → 属性摘除（useSupState 置 null 即
+// removeAttribute）。
 // 工作树弹窗 = #dlgWorktree（第 7 期 SSOT 直录容器，本批起由 GitSurface 复用）。
 import fs from 'node:fs';
 import os from 'node:os';
@@ -114,10 +115,14 @@ test('T06 git 删除分支确认弹窗（C20）：branches 视图 → 删除钮 
   await expect(variant, 'C20 Git 变体确认弹窗可见').toBeVisible();
   await expect(variant.locator('#confirmTitle')).toBeVisible();
   await expect(variant.locator('#confirmDelete')).toBeVisible();
+  // data-sup 写入（控制者跟进批：App git 透传接入）——tool/git 路由 + GitSurface 上报 confirm。
+  await expect(page.locator('#canvas'), 'data-sup 应写 c20-git-confirm').toHaveAttribute('data-sup', 'c20-git-confirm');
 
-  // 取消（data-dlg-close → DialogLayer onClose → 状态关闭）→ 弹窗壳整体不在（open=false 不渲染）。
+  // 取消（data-dlg-close → DialogLayer onClose → 状态关闭）→ 弹窗壳整体不在（open=false 不渲染），
+  // data-sup 属性摘除（GitSurface 回执假值 → supStateFor null → removeAttribute）。
   await variant.locator('[data-dlg-close]').first().click();
   await expect(page.locator('#dlgConfirm')).toHaveCount(0);
+  await expect(page.locator('#canvas'), '收壳后 data-sup 应摘除').not.toHaveAttribute('data-sup');
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
 
@@ -145,12 +150,15 @@ test('T07 git 新建分支弹窗（C20）+ #dlgWorktree：branchChip 菜单 → 
   await expect(nb, '新建分支弹窗可见').toBeVisible();
   await expect(nb.locator('#nbName')).toBeVisible();
   await expect(nb.locator('#nbCreate')).toBeDisabled();
+  // data-sup 写入（同 T06 注）：GitSurface 上报 newBranch。
+  await expect(page.locator('#canvas'), 'data-sup 应写 c20-git-newbranch').toHaveAttribute('data-sup', 'c20-git-newbranch');
 
   // 填真实分支名 → 创建（createBranch 既有出口）→ 成功关壳 + 行出现在 branches 视图。
   await nb.locator('#nbName').fill(`feat/${RUN}`);
   await expect(nb.locator('#nbCreate')).toBeEnabled();
   await nb.locator('#nbCreate').click();
   await expect(page.locator('#dlgNewBranch')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('#canvas'), '创建成功收壳后 data-sup 应摘除').not.toHaveAttribute('data-sup');
   const newRow = page.locator('#gview-branches .chg').filter({ hasText: `feat/${RUN}` });
   await expect(newRow, '新分支行出现在 branches 视图（真实数据回流）').toBeVisible({ timeout: 20_000 });
 

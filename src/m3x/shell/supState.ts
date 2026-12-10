@@ -132,9 +132,9 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 即「Git 面弹窗开且为对应变体」——路由限定 tool/git 且 pane 为 git（SUPS 表 {level:0,pane:'pane-git'}；
 // keep-alive 下 GitSurface 切走 pane 后仍挂着，弹窗开而面不在前台不算成立）。真值来源 = GitSurface
 // 内派生 + W1-b interactive 同款单写者通道上报（GitSurface.onGitSup → ToolPanes 透传 → App 接入
-// useSupState 第 8 参 git）：发射端（GitSurface/ToolPanes）随施工批落地，App 端透传是 App.tsx 的
-// 接线（本批不动 App.tsx，归控制者跟进，lane6-report-c20 报告事项）；App 未接入前产品里 data-sup
-// 不写 c20 两态——弹窗本体可见性不依赖 data-sup（对话框层壳由 DialogLayer 开态渲染，c03/c04 族
+// useSupState 第 8 参 git）：发射端（GitSurface/ToolPanes）随施工批落地，App 端透传随控制者
+// 跟进批接入（2026-12-10：M3xWorkspace 的 gitSup 状态 + ToolPanes onGitSup + useSupState 第 8 参
+// 三件齐）。弹窗本体可见性不依赖 data-sup（对话框层壳由 DialogLayer 开态渲染，c03/c04 族
 // 同款口径），成立条件先行落位只为 supStateFor 的契约完整（c01-cli 反例：无自然成立条件）。
 export type SupStateId =
   | 'c24-l2'
@@ -223,8 +223,8 @@ export const supStateFor = (
    *  undefined 三态不成立（固定装置 / 既有单测不变）。 */
   composer?: Partial<ComposerSupTruth>,
   /** c20 两态的 Git 面真值（C20 施工批 2026-12-10，追加不重排）：Git 面确认弹窗 / 新建分支
-   *  弹窗的在挂布尔对，GitSurface 派生并经 ToolPanes 透传、App 接入 useSupState（头注「c20
-   *  两态」段——App 端透传随控制者跟进）。缺省 undefined 两态不成立（固定装置 / 既有单测不变）。 */
+   *  弹窗的在挂布尔对，GitSurface 派生并经 ToolPanes 透传、App 已接入 useSupState（头注「c20
+   *  两态」段）。缺省 undefined 两态不成立（固定装置 / 既有单测不变）。 */
   git?: Partial<GitSupTruth>,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
@@ -296,8 +296,7 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   sessionHasMessages?: boolean
   /** supStateFor 的第七参透传（W1-c2：c11/c12 三态的 composer 真值——见 supStateFor 注）。 */
   composer?: Partial<ComposerSupTruth>
-  /** supStateFor 的第八参透传（C20 施工批：c20 两态的 Git 面真值——见 supStateFor 注；
-   *  App 端接线随控制者跟进）。 */
+  /** supStateFor 的第八参透传（C20 施工批：c20 两态的 Git 面真值——见 supStateFor 注）。 */
   git?: Partial<GitSupTruth>
 }): void => {
   useEffect(() => {
