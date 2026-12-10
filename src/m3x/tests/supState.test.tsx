@@ -9,7 +9,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 
-import { supStateFor, useSupState, type SupStateId } from '@/m3x/shell/supState'
+import { supStateFor, useSupState, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
 import type { ConstellationVM, NodeVM } from '@/m3x/viewmodels'
 
 afterEach(cleanup)
@@ -510,4 +510,81 @@ test('useSupState 透传 wsOffline（第 9 参）：c15-offline 成立时如实�
   document.body.innerHTML = '<div id="canvas" data-sup="c15-offline"></div>'
   render(<Probe />)
   expect(document.getElementById('canvas')!.getAttribute('data-sup'), '恢复连接时摘掉').toBeNull()
+})
+
+// —— W1-e 小批①（2026-12-10）：五个转录行态（第 10 参 transcript）——
+// 位置参数：projects / route / pane / interactive / archivedSessionsCount / sessionHasMessages /
+// composer / git / wsOffline / transcript（追加不重排）。
+
+const W1E_ROUTE = { name: 'session', sessionId: 'dui-1' } as const
+
+test('W1-e c05-subagent：转录挂子代理容器行（transcript.subagent）→ data-sup 形态如实成立', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, { subagent: true }),
+  ).toBe('c05-subagent')
+})
+
+test('W1-e c06-reasoning：思考行或伴随推理在场（transcript.reasoning）→ c06-reasoning', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, { reasoning: true }),
+  ).toBe('c06-reasoning')
+})
+
+test('W1-e c07/c08/c09：记忆引用 / 压缩分隔 / 任务通知行各自成立', () => {
+  const base = [[DUI], routeOf(W1E_ROUTE), 'chat'] as const
+  expect(supStateFor(...base, undefined, undefined, undefined, undefined, undefined, undefined, { memoryCitations: true })).toBe('c07-memory-citations')
+  expect(supStateFor(...base, undefined, undefined, undefined, undefined, undefined, undefined, { compaction: true })).toBe('c08-compaction')
+  expect(supStateFor(...base, undefined, undefined, undefined, undefined, undefined, undefined, { taskNotification: true })).toBe('c09-task-notification')
+})
+
+test('W1-e 并存取编号序最前：subagent 与通知行同挂 → c05-subagent（data-sup 单值，行可见性不依赖它）', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, {
+      subagent: true,
+      reasoning: true,
+      memoryCitations: true,
+      compaction: true,
+      taskNotification: true,
+    }),
+  ).toBe('c05-subagent')
+})
+
+test('W1-e 可操作态赢过行态：c10 待答 / c11 定时列表在场时行态让位（更具体可操作态先赢——c10 先例同向）', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', { question: true }, undefined, undefined, undefined, undefined, undefined, { subagent: true }),
+  ).toBe('c10-question')
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, { scheduled: true }, undefined, undefined, { compaction: true }),
+  ).toBe('c11-scheduled')
+})
+
+test('W1-e 真值缺省不成立：transcript 缺省（undefined）五态不出现——既有调用点零变化', () => {
+  expect(supStateFor([DUI], routeOf(W1E_ROUTE), 'chat')).toBeNull()
+  expect(supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, true)).toBeNull()
+})
+
+test('W1-e pane 非 chat：行态不成立（行本体在 #pane-chat）', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'terminal', undefined, undefined, undefined, undefined, undefined, undefined, { subagent: true }),
+  ).toBeNull()
+})
+
+test('W1-e 行态在 c24-transcript/picker 之前：行在场即转录非空，两态互斥由构造保证（行态赢）', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, { picker: true }, undefined, undefined, { reasoning: true }),
+  ).toBe('c06-reasoning')
+})
+
+test('useSupState 透传 transcript（第 10 参）：行态成立时如实设 data-sup、条件消失摘掉', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ transcript }: { transcript?: Partial<TranscriptSupTruth> }) => {
+    useSupState({ projects: [DUI], route: routeOf(W1E_ROUTE), pane: 'chat', transcript })
+    return null
+  }
+  render(<Probe transcript={{ compaction: true }} />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c08-compaction')
+  cleanup()
+  document.body.innerHTML = '<div id="canvas" data-sup="c08-compaction"></div>'
+  render(<Probe />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '行形态消失时摘掉').toBeNull()
 })

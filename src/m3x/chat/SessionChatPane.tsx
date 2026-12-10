@@ -58,6 +58,13 @@
 // → 提交走 chat.edit-send），gate = supportsMessageEditing && !isProcessing（旧壳
 // ChatInterface L476 同款）。取消编辑无设计面（SSOT composer 无编辑态元素，不发明）——重发
 // 或重选消息即换锚（hook 语义）。复制按钮维持缺省（MsgActions 的 copied 链 W1-b 已接）。
+// W1-e 小批①（转录行类补稿进产品 2026-12-10）：五个转录行态（c05/c06/c07/c08/c09）的成立
+// 条件上报——真值从转录消息数组（visibleMessages，历史行 + 活跃流同一数组）派生，经
+// onTranscriptSup 上报 App 透传 supStateFor 第 10 参（interactive/sessionHasMessages 同款
+// 单写者通道，等值守卫防流式 tick 空转）。行本体在 Transcript/MsgAi 行族渲染（C05 卡 /
+// C06 推理卡 / C07 记忆引用 / C08 分隔行 / C09 通知行——数据在场才渲染，可见性不依赖
+// data-sup；c05-open/c08-summary/c06-streaming 是交互/瞬态形态不进真值，supState.ts 头注
+// 「W1-e 小批①」段）。
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { FormEvent, HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -87,6 +94,7 @@ import { AttachRow } from '@/m3x/chat/queue/AttachRow'
 import { QueueCard } from '@/m3x/chat/queue/QueueCard'
 import { SteerCard } from '@/m3x/chat/queue/SteerCard'
 import { ScheduledListSup, type ScheduledCardData } from '@/m3x/chat/supplements/ScheduledListSup'
+import { EMPTY_TRANSCRIPT_SUP, type TranscriptSupTruth } from '@/m3x/shell/supState'
 import { ElicitationPanel, type ElicitationField, type ElicitationPanelDecision } from '@/m3x/chat/perm/ElicitationPanel'
 import { PermCard, type PermDecision } from '@/m3x/chat/perm/PermCard'
 import { QuestionPanel, type QuestionPanelDecision } from '@/m3x/chat/perm/QuestionPanel'
@@ -119,6 +127,11 @@ type SessionChatPaneProps = {
       App 经 supStateFor 第 7 参消费（supState.ts 头注「产品成立条件已随施工补进」段）。条件
       消失与本组件卸载时以假值回执（App 状态复位，防止残留串会话）。 */
   onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean }) => void
+  /** 五个转录行态的会话真值上报（W1-e 小批①）：转录里挂着子代理容器 / 思考-推理 /
+      记忆引用 / 压缩分隔 / 任务通知行形态的在场布尔组——App 经 supStateFor 第 10 参消费
+      （supState.ts 头注「W1-e 小批①」段）。条件消失与本组件卸载时以全假值回执（App 状态
+      复位，防止残留串会话）。 */
+  onTranscriptSup?: (truth: TranscriptSupTruth) => void
   /** /cost 的真实数据上报（W1-d）：showCostModal 执行链的 builtin 结果（CostCommandData，
       src/shared/types.ts:662-673 的 tokenUsage/tokenBreakdown——服务端按 context tokenUsage
       换算）→ App 喂 CostDialog rows 三行真值。payload 清空与本组件卸载时回执 null（对话框
@@ -259,6 +272,7 @@ export function SessionChatPane({
   onInteractivePending,
   onSessionHasMessages,
   onComposerSup,
+  onTranscriptSup,
   onCostData,
   onNavigateSession,
 }: SessionChatPaneProps) {
@@ -285,6 +299,7 @@ export function SessionChatPane({
       onInteractivePending={onInteractivePending}
       onSessionHasMessages={onSessionHasMessages}
       onComposerSup={onComposerSup}
+      onTranscriptSup={onTranscriptSup}
       onCostData={onCostData}
       onNavigateSession={onNavigateSession}
     />
@@ -299,6 +314,7 @@ function WiredSessionChat({
   onInteractivePending,
   onSessionHasMessages,
   onComposerSup,
+  onTranscriptSup,
   onCostData,
   onNavigateSession,
 }: {
@@ -309,6 +325,7 @@ function WiredSessionChat({
   onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
   onSessionHasMessages?: (has: boolean) => void
   onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean; picker?: boolean }) => void
+  onTranscriptSup?: (truth: TranscriptSupTruth) => void
   onCostData?: (data: CostCommandData | null) => void
   onNavigateSession?: (sessionId: string) => void
 }) {
@@ -586,6 +603,33 @@ function WiredSessionChat({
     onSessionHasMessages?.(hasTranscriptMessages)
     return () => onSessionHasMessages?.(false)
   }, [hasTranscriptMessages, onSessionHasMessages])
+
+  // 五个转录行态的成立条件派生（W1-e 小批①，interactive/sessionHasMessages 同款单写者通道）：
+  // 行形态判定 = 消息流既有派生字段（isSubagentContainer / isThinking / reasoning /
+  // memoryCitations / compact / isTaskNotification——useChatMessages 已归一），历史行与活跃流
+  // 同一数组（可见窗口即真值窗，与渲染同源）。c06 的流式位不进真值——现管线思考行以整行
+  // 到达、isStreaming 只在回复流缓冲行上（supState.ts 头注「W1-e 小批①」段）。
+  // 等值守卫在 App 侧（reportTranscriptSup），流式 tick 的对象重建不会空转 useSupState。
+  const transcriptSup = useMemo<TranscriptSupTruth>(() => {
+    let subagent = false
+    let reasoning = false
+    let memoryCitations = false
+    let compaction = false
+    let taskNotification = false
+    for (const message of visibleMessages) {
+      if (message.isSubagentContainer) subagent = true
+      if (message.isThinking) reasoning = true
+      if (typeof message.reasoning === 'string' && message.reasoning.trim().length > 0) reasoning = true
+      if (Array.isArray(message.memoryCitations) && message.memoryCitations.length > 0) memoryCitations = true
+      if (message.compact) compaction = true
+      if (message.isTaskNotification) taskNotification = true
+    }
+    return { subagent, reasoning, memoryCitations, compaction, taskNotification }
+  }, [visibleMessages])
+  useEffect(() => {
+    onTranscriptSup?.(transcriptSup)
+    return () => onTranscriptSup?.(EMPTY_TRANSCRIPT_SUP)
+  }, [onTranscriptSup, transcriptSup])
 
   // C02 选择器的真实谓词（W1-d 二批）：空会话且模型目录已加载（loading 门关掉目录异步到达
   // 前的瞬态窗）而当前 provider 的 OPTIONS 为空——providerModels 有 FALLBACK 默认值、模型字面

@@ -31,7 +31,7 @@ import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { usePaletteModes } from '@/m3x/shell/usePaletteModes'
-import { useSupState, type ComposerSupTruth, type GitSupTruth, type SupStateId } from '@/m3x/shell/supState'
+import { EMPTY_TRANSCRIPT_SUP, useSupState, type ComposerSupTruth, type GitSupTruth, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { THEMES } from '@/m3x/theme'
 import { DELETE_CONFIRM_PROPS, archiveProjectPure, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
@@ -276,6 +276,24 @@ function M3xWorkspace({ size }: { size: Size }) {
     setGitSup((prev) => (prev.confirm === next.confirm && prev.newBranch === next.newBranch ? prev : next))
   }, [])
 
+  // 五个转录行态的会话真值（W1-e 小批① 2026-12-10）：SessionChatPane 从转录消息数组派生并上报
+  // （interactive/sessionHasMessages 同款单写者通道）——转录里挂着子代理容器 / 思考-推理 /
+  // 记忆引用 / 压缩分隔 / 任务通知行形态时对应位为真，useSupState 第 10 参透传 supStateFor
+  // （supState.ts 头注「W1-e 小批①」段）。行族的产品可见性不依赖 data-sup（行渲染不带 .sup
+  // 类），上报只为 supStateFor 的契约完整；卸载/条件消失时组件回执全假值复位。
+  const [transcriptSup, setTranscriptSup] = useState<TranscriptSupTruth>(EMPTY_TRANSCRIPT_SUP)
+  const reportTranscriptSup = useCallback((next: TranscriptSupTruth) => {
+    setTranscriptSup((prev) =>
+      prev.subagent === next.subagent
+        && prev.reasoning === next.reasoning
+        && prev.memoryCitations === next.memoryCitations
+        && prev.compaction === next.compaction
+        && prev.taskNotification === next.taskNotification
+        ? prev
+        : next,
+    )
+  }, [])
+
   // /cost 的真实数据（W1-d，议程⑰ 预裁①）：SessionChatPane 的 showCostModal 执行链产出
   // （builtin /cost → 服务端按 context tokenUsage 换算 CostCommandData → commandModalPayload）
   // 经 onCostData 上报（interactive 同款单写者通道）；payload 清空/切走与本组件卸载回执 null
@@ -500,6 +518,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     composer: composerSup,
     git: gitSup,
     wsOffline,
+    transcript: transcriptSup,
   })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
@@ -681,6 +700,7 @@ function M3xWorkspace({ size }: { size: Size }) {
             onInteractivePending={reportInteractivePending}
             onSessionHasMessages={reportSessionHasMessages}
             onComposerSup={reportComposerSup}
+            onTranscriptSup={reportTranscriptSup}
             onCostData={setCostData}
             onNavigateSession={navigateToForkedSession}
           />

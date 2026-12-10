@@ -18,6 +18,9 @@
 // C05（集成收口批）：/cost 对话框的产品接线钉子——tokenChip → #dlgCost（useDialogs 'cost' 类 +
 // DialogLayer 基座）→ Esc 关；默认视口（C01 同款）。
 import { expect, test, type Page } from '@playwright/test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   createFixtureProject,
   createTrackedSession,
@@ -27,6 +30,7 @@ import {
   THEN_STOP,
   type FixtureProject,
 } from './support/fixtures';
+import { providerSessionIdOf, runningSessionIds } from './support/instance';
 import { recordSession } from './support/ledger';
 
 // 本文件的墙钟预算 120s（默认 30s；C09 自放宽到 180s 等供应商转向链）：gotoWarm 的重试 + 隔离后端查找回路（评审 I2 replay）
@@ -801,5 +805,334 @@ test('C18 WS 断线 chip（W1-d2）：拦截 /ws 断开 → #wsChip 三档可见
   // 放行重连（3s 重连定时器的下一次尝试连上真服务端）→ connected → React 摘 chip。
   pass = true;
   await expect(chip, '恢复连接后 chip 消失').toHaveCount(0, { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+// —— W1-e 小批①（转录行类补稿进产品 2026-12-10；接手续跑 2026-12-11 连续化）：C19–C23 ——
+// 手段 = CLI 格式 JSONL 行注入（「真实数据」的数据源半边）：先经产品发一条 REPLY_ONLY 回合
+// （转录文件与 providerSessionId 就位、回合收束），再把 claude CLI 的真实行形状（assistant
+// content 块 / user tool_result+toolUseResult / system compact_boundary / isCompactSummary 摘要
+// 行 / task-notification XML）追加进本会话**自己的**转录文件（~/.claude/projects/<encoded>/
+// <providerSessionId>.jsonl——真实回合本来就在写的位置），重开 pane → /messages 现读文件 →
+// 服务端 claude-sessions.provider 实解析 → useChatMessages 实转换 → 行族渲染 + data-sup 同窗
+// （C10/C11 的「API 造数 → 产品出形态」同款手法：产品树零 mock，注入的是数据源本体不是替身；
+// 会话挂本 spec 夹具项目、按出生账本收尾，与真实回合同账）。子代理侧车（subagents/agent-*.jsonl
+// + .meta.json）同样落在本会话自己的目录里。
+// 编号（续跑代理 2026-12-11 按派单裁定连续化）：C19=c05-subagent、C20=c06-reasoning、
+// C21=c07-memory-citations、C22=c08-compaction、C23=c09-task-notification——五组件每组件一条，
+// 无空号（C21 不再空缺；dev 上 C 族既有最大号 C18，顺延即 C19 起）。
+// C21（c07-memory-citations）= codex 真实数据钉子（2026-12-11 实跑绿，35.0s）：memoryCitations
+// 只由 codex provider 解析（readCodexMemoryCitations，codex-sessions.provider L390 的
+// <oai-mem-citation> 块；claude provider 无此解析）。前手 12-10 曾按 `codex login status` →
+// 「Not logged in」判 BLOCKED——续跑复核证伪：**CLI 字串不是服务端的判据**，服务端 codex auth
+// 解析读 ~/.codex/auth.json（tokens / OPENAI_API_KEY）与 config.toml 第三方 bearer
+// （codex-auth.provider checkCredentials 回退链），本机在该判据下 authenticated=true，
+// 真实 codex 回合可跑。C21 用例先探产品自身 auth 出口（GET /api/providers/codex/auth/status），
+// authenticated !== true 的机器上条件跳过（跳过不是通过，SSOT §9.4；R-PERM-1「判别探针先探后跑」
+// 同款手法）——探针假阴性的教训（以服务端判据为准、勿信 CLI 字串）记入本批报告。
+
+/** 找本会话自己的转录文件（按 providerSessionId 的文件名搜 ~/.claude/projects——编码目录名
+    不猜，递归只读）。 */
+const w1eTranscriptPath = async (page: Page, sessionId: string): Promise<{ transcriptPath: string; providerSessionId: string }> => {
+  const providerSessionId = await providerSessionIdOf(page.request, sessionId);
+  if (!providerSessionId) throw new Error('providerSessionId 未指派——回合没有跑过？');
+  const stack = [path.join(os.homedir(), '.claude', 'projects')];
+  while (stack.length > 0) {
+    const dir = stack.pop() as string;
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) stack.push(full);
+      else if (entry.name === `${providerSessionId}.jsonl`) return { transcriptPath: full, providerSessionId };
+    }
+  }
+  throw new Error(`转录文件未找到：${providerSessionId}.jsonl（~/.claude/projects 递归只读搜索）`);
+};
+
+const w1eAppendRows = (transcriptPath: string, providerSessionId: string, rows: Array<object>): void => {
+  const lines = rows.map((row) => JSON.stringify({ ...row, sessionId: providerSessionId }));
+  fs.appendFileSync(transcriptPath, `\n${lines.join('\n')}\n`);
+};
+
+/** 找 codex rollout 文件（~/.codex/sessions 递归只读，按 `-<threadId>.jsonl` 后缀——与
+    服务端 findFileWithSuffix(depth 3) 同口径；日期目录段不猜）。仅 C21（codex 分支）使用。 */
+const w1eFindCodexRollout = (threadId: string): string => {
+  const suffix = `-${threadId}.jsonl`;
+  const stack = [path.join(os.homedir(), '.codex', 'sessions')];
+  while (stack.length > 0) {
+    const dir = stack.pop() as string;
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) stack.push(full);
+      else if (entry.name.endsWith(suffix)) return full;
+    }
+  }
+  throw new Error(`codex rollout 未找到：*${suffix}（~/.codex/sessions 递归只读搜索）`);
+};
+
+/** 种子回合：经产品发一条 REPLY_ONLY 回合并等它收束（转录文件 + providerSessionId 就位、
+    CLI 不再并发写——注入行不与真实回合竞争文件尾）。 */
+const w1eSeedTurn = async (page: Page, sessionId: string, label: string): Promise<void> => {
+  await openSessionPane(page, sessionId);
+  turnStarted(sessionId);
+  const ta = page.locator('#pane-chat #ta');
+  await ta.fill(`${RUN} ${label}${REPLY_ONLY}`);
+  await page.locator('#pane-chat #sendBtn').click();
+  await expect(page.locator('#pane-chat #transcript .msg-ai').first()).toBeVisible({ timeout: 120_000 });
+  for (let i = 0; i < 60; i++) {
+    const running = await runningSessionIds(page.request);
+    if (!running.has(sessionId)) return;
+    await page.waitForTimeout(2_000);
+  }
+  throw new Error('种子回合 120s 未收束（/running 仍含本会话）');
+};
+
+test('C19 子代理面板（W1-e 小批①）：CLI 转录注入 Task 工具行 + 子代理侧车 → .tc-subagent 卡可见、data-sup=c05-subagent；展开出时间线（thinking 旁白 + 注册表工具卡 + 旁白）', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '子代理行注入');
+  await w1eSeedTurn(page, sessionId, 'seed');
+  const { transcriptPath, providerSessionId } = await w1eTranscriptPath(page, sessionId);
+  const w1eNow = new Date().toISOString();
+
+  // 主转录：Task 工具行（assistant tool_use）+ 带.toolUseResult.agentId 的工具结果行
+  //（真实 CLI 形状——subagent 元数据由服务端从这两行 + 侧车文件组装，claude-sessions
+  // provider L519-585 的字段语义）。
+  w1eAppendRows(transcriptPath, providerSessionId, [
+    {
+      type: 'assistant', uuid: 'w1e-c05-a1', timestamp: w1eNow, parentUuid: null,
+      message: { role: 'assistant', model: 'claude-sonnet-4-5', content: [{ type: 'tool_use', id: 'toolu_w1e1', name: 'Task', input: { description: '检查 diff 行号映射', prompt: '把 calculateDiff 的行号语义梳理出来' } }] },
+    },
+    {
+      type: 'user', uuid: 'w1e-c05-u1', timestamp: w1eNow, parentUuid: 'w1e-c05-a1',
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_w1e1', content: '梳理完成：calculateDiff 在空新行边界上与行号一致' }] },
+      toolUseResult: { agentId: 'w1e-a1' },
+    },
+  ]);
+  // 子代理侧车（当前布局：<转录目录>/<psid>/subagents/agent-<agentId>.jsonl + .meta.json）：
+  // 时间线三形状（thinking 旁白 / 工具条目 / text 旁白）各一行真实形状。
+  const subagentDir = path.join(path.dirname(transcriptPath), providerSessionId, 'subagents');
+  fs.mkdirSync(subagentDir, { recursive: true });
+  const subagentRows = [
+    { type: 'assistant', uuid: 'w1e-s1', timestamp: w1eNow, sessionId: providerSessionId, message: { role: 'assistant', model: 'claude-sonnet-4-5', content: [{ type: 'thinking', thinking: '先读 calculateDiff 的边界条件。' }, { type: 'tool_use', id: 'sa-t1', name: 'Grep', input: { pattern: 'StreamingMarkdown' } }] } },
+    { type: 'user', uuid: 'w1e-s2', timestamp: w1eNow, sessionId: providerSessionId, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'sa-t1', content: 'StreamingMarkdown.tsx:42' }] } },
+    { type: 'assistant', uuid: 'w1e-s3', timestamp: w1eNow, sessionId: providerSessionId, message: { role: 'assistant', content: [{ type: 'text', text: '确认 settled 段经 memo 锁定。' }] } },
+  ];
+  fs.writeFileSync(path.join(subagentDir, 'agent-w1e-a1.jsonl'), `${subagentRows.map((row) => JSON.stringify(row)).join('\n')}\n`);
+  fs.writeFileSync(path.join(subagentDir, 'agent-w1e-a1.meta.json'), JSON.stringify({ agentType: 'Explore', description: '检查 diff 行号映射' }));
+
+  // 重开 pane：/messages 现读 → 容器行出 C05 产品卡（折叠态：头可见、体闭合——class-即-状态）。
+  await openSessionPane(page, sessionId);
+  const card = page.locator('#pane-chat #transcript .toolcard.tc-subagent');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  // 卡头锚 = 卡内第一个 .tc-head（DOM 序外层在前）：时间线的注册表工具卡（.tc-body 里）自带
+  // 同构 .tc-head/.tc-name/.tc-sub/.tc-badge——裸类名在 DOM 里是双匹配（strict mode 违例；
+  // tc-body 未展开时只是 CSS 隐藏，节点仍在 DOM，后代选择器跨不掉这层）。
+  const head = card.locator('.tc-head').first();
+  await expect(head.locator('.tc-name')).toHaveText('Explore');
+  await expect(head.locator('.tc-sub')).toHaveText(' / 检查 diff 行号映射');
+  await expect(head.locator('.tc-badge'), 'completed 徽标 = 工具次数（1 个工具条目）').toContainText('1 次工具');
+  expect(await card.getAttribute('class'), '折叠态默认闭合').not.toContain('open');
+  // 展开态（补稿 c05-subagent-open 的结构）：点按 → meta/任务/时间线/结果。
+  await head.click();
+  await expect(card.locator('.sa-meta .prov-chip')).toHaveText('claude-sonnet-4-5');
+  await expect(card.locator('.sa-prompt')).toHaveText('把 calculateDiff 的行号语义梳理出来');
+  await expect(card.locator('.sa-timeline .sa-note.thinking')).toHaveText(/先读 calculateDiff 的边界条件/);
+  await expect(card.locator('.sa-timeline .toolcard .tc-name')).toHaveText('Grep');
+  await expect(card.locator('.sa-timeline .sa-note:not(.thinking)')).toHaveText(/确认 settled 段经 memo 锁定/);
+  await expect(card.locator('.sa-box').last()).toContainText('calculateDiff 在空新行边界上与行号一致');
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c05-subagent', { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C20 推理行（W1-e 小批①）：CLI 转录注入思考 content 块 → .tc-reason 卡可见、data-sup=c06-reasoning；展开出 markdown 正文与复制钮', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '思考行注入');
+  await w1eSeedTurn(page, sessionId, 'seed');
+  const { transcriptPath, providerSessionId } = await w1eTranscriptPath(page, sessionId);
+  const w1eNow = new Date().toISOString();
+
+  // 真实 CLI 形状：thinking + text 同在一个 assistant 行的 content 块里（服务端拆成
+  // kind:'thinking' 与 kind:'text' 两行——claude-sessions.provider L1129 的分支）。
+  w1eAppendRows(transcriptPath, providerSessionId, [
+    {
+      type: 'assistant', uuid: 'w1e-c06-a1', timestamp: w1eNow, parentUuid: null,
+      message: { role: 'assistant', model: 'claude-sonnet-4-5', content: [{ type: 'thinking', thinking: '先核对两条路径：Markdown.tsx 在 useEffect 里把 Prism 主题写进 style 标签。' }, { type: 'text', text: `${RUN} 根因是旧版语法主题把色值写死了。` }] },
+    },
+  ]);
+
+  await openSessionPane(page, sessionId);
+  const card = page.locator('#pane-chat #transcript .toolcard.tc-reason');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card.locator('.rs-title'), '秒数未知 → 锚点 duration=undefined 分支的中文呈现').toHaveText('思考了片刻');
+  expect(await card.getAttribute('class'), '稳态折叠').not.toContain('open');
+  await card.locator('.tc-head').click();
+  await expect(card.locator('.rs-body .md'), '正文走 markdown（路径 A）').toContainText('Prism 主题');
+  await expect(card.locator('.rs-actions .icon-btn'), '展开态带复制钮（补稿契约件）').toHaveCount(2);
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c06-reasoning', { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C21 记忆引用脚注（W1-e 小批①）：codex 回复带 <oai-mem-citation> → .mc-wrap 可见、data-sup=c07-memory-citations；点开清单出 source/note', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  // 判别探针 = 产品自身的 auth 出口（GET /api/providers/codex/auth/status，R-PERM-1「先探后跑」
+  // 同款手法）：authenticated !== true 的机器上条件跳过——跳过不是通过（SSOT §9.4），真实数据
+  // 半边 BLOCKED 随本批报告申报（本机 2026-12-11 取证：`codex login status` → Not logged in）。
+  const auth = await page.request.get('/api/providers/codex/auth/status');
+  const authBody = (await auth.json()) as { data?: { authenticated?: boolean } };
+  test.skip(
+    authBody.data?.authenticated !== true,
+    'C21 需要 codex 凭据：判据 = 产品自身 auth 出口（服务端读 ~/.codex/auth.json 与 config.toml '
+    + '第三方 bearer——CLI `codex login status` 字串不是判据，12-11 实证其假阴性）。'
+    + '本机探针 authenticated !== true，真实 codex 回合不可产生。',
+  );
+
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  // codex 会话（POST 只建行、不起回合）：与 claude 四条同账本（recordSession）、同夹具项目、
+  // 同收尾（retireSpec 按账本抹）。
+  const create = await page.request.post('/api/providers/sessions', {
+    data: { provider: 'codex', projectPath: fixture.fullPath, initialMessage: `${RUN} 记忆引用注入` },
+  });
+  expect(create.status(), 'codex 会话建行').toBe(201);
+  const { data: created } = (await create.json()) as { data: { sessionId: string } };
+  recordSession(created.sessionId, `${RUN} 记忆引用注入`, SPEC);
+  const sessionId = created.sessionId;
+
+  await w1eSeedTurn(page, sessionId, 'seed');
+  const providerSessionId = await providerSessionIdOf(page.request, sessionId);
+  if (!providerSessionId) throw new Error('providerSessionId 未指派——codex 回合没有跑过？');
+  const rolloutPath = w1eFindCodexRollout(providerSessionId);
+  const w1eNow = new Date().toISOString();
+
+  // 真实 codex 行形状（与 server 侧 codex-sessions.test「Codex memory citations are lifted out
+  // of the reply they trail」的 rollout fixture 同构）：response_item 的 assistant message 文本
+  // 尾部带 <oai-mem-citation> 块——provider 摘出 memoryCitations、正文剥离引用标记（含
+  // <rollout_ids> 丢弃）。
+  w1eAppendRows(rolloutPath, providerSessionId, [
+    {
+      type: 'response_item',
+      timestamp: w1eNow,
+      payload: {
+        type: 'message',
+        role: 'assistant',
+        id: 'w1e-c21-1',
+        content: [{
+          type: 'output_text',
+          text: `${RUN} 直接复用已签名缓存，跳过旧镜像重建。\n\n<oai-mem-citation>\n<citation_entries>\nMEMORY.md:137-142|note=[used verified container provisioning details]\nnotes/deploy.md:4-9\n</citation_entries>\n<rollout_ids>\n019eda6d-c2f7-70c1-8b42-bf03c44a1f35\n</rollout_ids>\n</oai-mem-citation>`,
+        }],
+      },
+    },
+  ]);
+
+  // 重开 pane：/messages 现读 → .mc-wrap 脚注可见（正文不含引用标记）→ 展开清单出 source/note。
+  await openSessionPane(page, sessionId);
+  const wrap = page.locator('#pane-chat #transcript .mc-wrap');
+  await expect(wrap).toBeVisible({ timeout: 15_000 });
+  await expect(wrap.locator('.mc-trigger')).toContainText('引用了 2 条记忆');
+  await wrap.locator('.mc-trigger').click();
+  await expect(wrap.locator('.mc-item')).toHaveCount(2);
+  await expect(wrap.locator('.mc-item').first()).toContainText('MEMORY.md:137-142');
+  await expect(wrap.locator('.mc-note').first()).toContainText('used verified container provisioning details');
+  await expect(page.locator('#pane-chat #transcript'), '引用标记不入正文（不显示假数据）').not.toContainText('oai-mem-citation');
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c07-memory-citations', { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C22 压缩分隔行（W1-e 小批①）：CLI 转录注入 compact_boundary + isCompactSummary 摘要 → .cmp-block 可见、data-sup=c08-compaction；摘要 details 展开走 Md 管线', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '压缩行注入');
+  await w1eSeedTurn(page, sessionId, 'seed');
+  const { transcriptPath, providerSessionId } = await w1eTranscriptPath(page, sessionId);
+  const w1eNow = new Date().toISOString();
+
+  // 真实 CLI 形状：system compact_boundary（compact_metadata 由服务端格式化成胶囊文案）+
+  // isCompactSummary 摘要行（user 行、服务端转 assistant、客户端折叠进边界行）。
+  w1eAppendRows(transcriptPath, providerSessionId, [
+    {
+      type: 'system', subtype: 'compact_boundary', uuid: 'w1e-c08-sys', timestamp: w1eNow,
+      compact_metadata: { trigger: 'manual', pre_tokens: 335000, post_tokens: 10000, duration_ms: 142000 },
+    },
+    {
+      type: 'user', uuid: 'w1e-c08-sum', timestamp: w1eNow, isCompactSummary: true,
+      message: { role: 'user', content: '已保留当前分支的修改上下文与未完成测试项，折叠早先的原始日志输出。' },
+    },
+  ]);
+
+  await openSessionPane(page, sessionId);
+  const row = page.locator('#pane-chat #transcript .cmp-block');
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await expect(row).toHaveAttribute('role', 'separator');
+  await expect(row).toHaveAttribute('aria-label', '上下文压缩记录');
+  await expect(row.locator('.cmp-txt'), '胶囊文案 = 服务端格式化的真实 compact 元数据（不显示假数据）').toContainText('Compacted · manual');
+  await expect(row.locator('.cmp-txt')).toContainText('tokens');
+  // 原生 details 开合（无 JS 状态）：summary 点开 → 摘要走 Md 真实管线可见。
+  await expect(row.locator('.cmp-details .cmp-summary')).toContainText('完整摘要');
+  await row.locator('.cmp-summary').click();
+  await expect(row.locator('.cmp-summary-body .md')).toBeVisible();
+  await expect(row.locator('.cmp-summary-body .md')).toContainText('已保留当前分支的修改上下文');
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c08-compaction', { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C23 任务通知行（W1-e 小批①）：CLI 转录注入 task-notification XML → .tn-row 绿/琥珀两态 + 伴随结果行、data-sup=c09-task-notification', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '任务通知注入');
+  await w1eSeedTurn(page, sessionId, 'seed');
+  const { transcriptPath, providerSessionId } = await w1eTranscriptPath(page, sessionId);
+  const w1eNow = new Date().toISOString();
+
+  // 真实 CLI 形状：后台任务的收尾通知以 task-notification XML 进用户行（客户端
+  // parseTaskNotification 解析——useChatMessages L47-71 的既有语义；<result> 拆成伴随助手行）。
+  w1eAppendRows(transcriptPath, providerSessionId, [
+    {
+      type: 'user', uuid: 'w1e-c09-u1', timestamp: w1eNow, parentUuid: null,
+      message: { role: 'user', content: `<task-notification><status>completed</status><summary>后台扫描已完成</summary><result>${RUN} 23 项直接通过，仅一处旧夹具需要核对。</result></task-notification>` },
+    },
+    {
+      type: 'user', uuid: 'w1e-c09-u2', timestamp: w1eNow, parentUuid: null,
+      message: { role: 'user', content: '<task-notification><status>stopped</status><summary>基准采集进程已自动终止</summary></task-notification>' },
+    },
+  ]);
+
+  await openSessionPane(page, sessionId);
+  const rows = page.locator('#pane-chat #transcript .tn-row');
+  await expect(rows).toHaveCount(2, { timeout: 15_000 });
+  await expect(rows.nth(0), 'completed → 绿态').toHaveClass(/ok/);
+  await expect(rows.nth(0).locator('.tn-tag')).toHaveText('已完成');
+  await expect(rows.nth(0).locator('.tn-text')).toHaveText('后台扫描已完成');
+  await expect(rows.nth(1), '非 completed → 琥珀态').toHaveClass(/warn/);
+  await expect(rows.nth(1).locator('.tn-tag')).toHaveText('已中止');
+  // <result> 的伴随助手结果行（useChatMessages 的既有追加）在同一管线里照常出行。
+  await expect(page.locator('#pane-chat #transcript .msg-ai .md', { hasText: '23 项直接通过' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c09-task-notification', { timeout: 15_000 });
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
