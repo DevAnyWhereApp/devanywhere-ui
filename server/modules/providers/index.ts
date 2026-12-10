@@ -3,6 +3,10 @@ export { providerSkillsService } from './services/skills.service.js';
 export { providerMcpService } from './services/mcp.service.js';
 export { providerRuntimeService } from './services/provider-runtime.service.js';
 
+// providerRegistry: the project force-delete path walks every provider's
+// disposeSession to stop resident CLI processes (P-2 删除闭环).
+export { providerRegistry } from './provider.registry.js';
+
 // providerModelsService: used by Commands to list models and resolve the active session model.
 export { providerModelsService } from './services/provider-models.service.js';
 

@@ -612,7 +612,10 @@ export const sessionsService = {
    *
    * Soft-delete mirrors the project behavior by toggling `isArchived` so the
    * row disappears from active lists but remains restorable. Force-delete
-   * optionally removes the transcript file before deleting the database row.
+   * disposes the session's resident provider process, tombstones its
+   * transcripts (so the indexer cannot rebuild the deleted session from the
+   * files left on disk), optionally removes the transcript files, then deletes
+   * the database row.
    */
   async deleteOrArchiveSessionById(
     sessionId: string,
@@ -644,16 +647,23 @@ export const sessionsService = {
     }
 
     let removedFromDisk = false;
+    // Every file the conversation has lived in, not just the one the row
+    // points at now: editing a message on a provider that rewinds by
+    // branching moves the session onto a copy and leaves the earlier
+    // transcript behind. Deleting only the current one would leave the
+    // replaced turns on disk, and unreachable through the app.
+    const transcripts = [
+      ...(session.jsonl_path ? [session.jsonl_path] : []),
+      ...sessionsDb.getSupersededTranscriptPaths(sessionId),
+    ];
+    // Tombstone every transcript before the row goes: the indexer rebuilds
+    // sessions from disk, so a transcript left behind (deletedFromDisk false)
+    // would resurrect the deleted session on the next scan — and the
+    // superseded files would come back as unrelated rows of their own.
+    sessionsDb.recordDeletedSessionTombstones(
+      transcripts.map((jsonlPath) => ({ provider: session.provider, jsonlPath }))
+    );
     if (options.deletedFromDisk) {
-      // Every file the conversation has lived in, not just the one the row
-      // points at now: editing a message on a provider that rewinds by
-      // branching moves the session onto a copy and leaves the earlier
-      // transcript behind. Deleting only the current one would leave the
-      // replaced turns on disk, and unreachable through the app.
-      const transcripts = [
-        ...(session.jsonl_path ? [session.jsonl_path] : []),
-        ...sessionsDb.getSupersededTranscriptPaths(sessionId),
-      ];
       for (const transcript of transcripts) {
         removedFromDisk = (await removeFileIfExists(transcript)) || removedFromDisk;
       }

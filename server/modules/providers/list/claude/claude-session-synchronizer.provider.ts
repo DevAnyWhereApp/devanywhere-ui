@@ -43,6 +43,22 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
   }
 
   /**
+   * Returns true when a JSONL file belonged to a session the user force-deleted.
+   *
+   * A force delete leaves the transcript behind unless the caller also asked
+   * for disk removal, and this indexer would otherwise rebuild a row from it:
+   * the next full scan walks every file, and the filesystem watcher re-indexes
+   * a file on each change. The delete paths record the deleted session's
+   * transcripts in `deleted_session_tombstones` (path-keyed — see the schema
+   * note for why the path, not the provider session id, is the key), and both
+   * entry points consult that before upserting. Without it, deleting a
+   * session brings it back on the next scan.
+   */
+  private isDeletedSessionTombstone(filePath: string): boolean {
+    return sessionsDb.isDeletedSessionTombstoned(this.provider, filePath);
+  }
+
+  /**
    * Scans ~/.claude/projects and upserts discovered sessions into DB.
    */
   async synchronize(since?: Date): Promise<number> {
@@ -56,6 +72,9 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
     let processed = 0;
     for (const filePath of files) {
       if (this.isSubagentTranscript(filePath)) {
+        continue;
+      }
+      if (this.isDeletedSessionTombstone(filePath)) {
         continue;
       }
 
@@ -88,6 +107,9 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
       return null;
     }
     if (this.isSubagentTranscript(filePath)) {
+      return null;
+    }
+    if (this.isDeletedSessionTombstone(filePath)) {
       return null;
     }
 

@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 import { projectsDb, sessionsDb } from '@/modules/database/index.js';
+import { providerRegistry } from '@/modules/providers/index.js';
 import { AppError } from '@/shared/utils.js';
 
 function uniqueJsonlPathsFromSessions(
@@ -64,8 +65,10 @@ export async function deleteSessionJsonlFilesForProjectPath(projectPath: string)
 
 /**
  * - **Soft delete** (`force` false): set `isArchived` on the `projects` row (hide from the active list; DB only).
- * - **Force** (`force` true): for each session row for that `project_path`, delete the file at `jsonl_path`
- *   (when set), then remove session rows and the `projects` row.
+ * - **Force** (`force` true): dispose each session's resident provider process
+ *   (stop an in-flight CLI), tombstone the transcripts so the indexer cannot
+ *   rebuild the deleted sessions, delete the files at `jsonl_path` (when set),
+ *   then remove session rows and the `projects` row.
  */
 export async function deleteOrArchiveProject(projectId: string, force: boolean): Promise<void> {
   const row = projectsDb.getProjectById(projectId);
@@ -80,6 +83,32 @@ export async function deleteOrArchiveProject(projectId: string, force: boolean):
     projectsDb.updateProjectIsArchivedById(projectId, true);
     return;
   }
+
+  // Same disposal contract as the per-session delete path
+  // (sessions.service deleteOrArchiveSessionById): a session's resident
+  // provider process — a claude CLI mid-turn, held for background work —
+  // must not outlive its rows and transcripts, appending into files that no
+  // longer exist. Dispose before anything is removed, while the ids are still
+  // known.
+  const sessions = sessionsDb.getSessionsByProjectPathIncludingArchived(row.project_path);
+  for (const session of sessions) {
+    for (const provider of providerRegistry.listProviders()) {
+      provider.runtime.disposeSession?.(session.session_id);
+    }
+  }
+
+  // Tombstone every transcript before the rows go (same contract as the
+  // per-session delete path): a transcript left behind would be rebuilt into
+  // a fresh row by the next scan, resurrecting the deleted project's
+  // sessions one by one.
+  sessionsDb.recordDeletedSessionTombstones(
+    sessions.flatMap((session) => [
+      ...(session.jsonl_path ? [{ provider: session.provider, jsonlPath: session.jsonl_path }] : []),
+      ...sessionsDb
+        .getSupersededTranscriptPaths(session.session_id)
+        .map((jsonlPath) => ({ provider: session.provider, jsonlPath })),
+    ])
+  );
 
   await deleteSessionJsonlFilesForProjectPath(row.project_path);
   sessionsDb.deleteSessionsByProjectPath(row.project_path);

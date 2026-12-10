@@ -409,6 +409,57 @@ export const sessionsDb = {
   },
 
   /**
+   * Tombstones the transcript files of a force-deleted session so the indexer
+   * never rebuilds it from disk.
+   *
+   * Written by the delete paths (session force delete, project force delete)
+   * while the row still exists, from what the row points at plus every
+   * transcript a branch edit left behind. The tombstone outlives the session
+   * row on purpose — it is the only memory that "this file used to be a
+   * session the user deleted". One row per (provider, path); re-recording is
+   * idempotent. Rows for files that no longer exist are harmless and stay:
+   * deletes are rare and the accumulation is trivial.
+   */
+  recordDeletedSessionTombstones(entries: Array<{ provider: string; jsonlPath: string }>): void {
+    if (entries.length === 0) {
+      return;
+    }
+    const db = getConnection();
+    const statement = db.prepare(
+      `INSERT INTO deleted_session_tombstones (provider, jsonl_path)
+       VALUES (?, ?)
+       ON CONFLICT(provider, jsonl_path) DO NOTHING`
+    );
+    const insertMany = db.transaction((rows: Array<{ provider: string; jsonlPath: string }>) => {
+      for (const entry of rows) {
+        if (entry.jsonlPath?.trim()) {
+          statement.run(entry.provider, entry.jsonlPath);
+        }
+      }
+    });
+    insertMany(entries);
+  },
+
+  /**
+   * Whether a transcript path belongs to a session the user force-deleted.
+   *
+   * The provider session synchronizers consult this before upserting a file
+   * discovered on disk.
+   */
+  isDeletedSessionTombstoned(provider: string, jsonlPath: string): boolean {
+    const db = getConnection();
+    const row = db
+      .prepare(
+        `SELECT 1 AS found FROM deleted_session_tombstones
+         WHERE provider = ? AND jsonl_path = ?
+         LIMIT 1`
+      )
+      .get(provider, jsonlPath) as { found: number } | undefined;
+
+    return Boolean(row);
+  },
+
+  /**
    * Records the model one session runs with.
    *
    * Called both when the user picks a model for the session and on every send,
