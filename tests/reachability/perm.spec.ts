@@ -145,9 +145,13 @@ test('R-PERM-1 权限卡可达：真实会话出现待批权限 → #permPending
   // curl：P-1 探针实测 CLI 2.1.337 的 acceptEdits 会自动放行安全只读命令（git status——
   // permissionDecision reasonType=subcommandResults accept、canUseTool 不回调，权限卡对它
   // 结构性无法发声），网络命令才进 canUseTool（SDK 探针 S5 同命令实测回调 1 次）。
+  // 目标 = http://127.0.0.1:9（闭合端口，瞬断 Exit 7）：评审 P1 指出 example.com 会让
+  // R-PERM-1 每次运行真实外发一次 HTTPS——补充探针（2026-12-10-p1-followup-gates/
+  // sdk-probe-P1-LH-curl.log）实测 127.0.0.1:9 同样触发 canUseTool（回调 1 次、零外发），
+  // 故用例换成闭合端口；断言链零变化（不引用响应内容）。
   await selectPermissionMode(page, 'acceptEdits');
   await ta.fill(
-    `${RUN} 请务必实际调用 Bash 工具执行命令 curl -s -o /dev/null -w '%{http_code}' https://example.com（不要解释、不要凭记忆编造输出——必须真实发起 Bash 工具调用），然后把工具返回的真实输出原样贴给我。${THEN_STOP}`,
+    `${RUN} 请务必实际调用 Bash 工具执行命令 curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9（不要解释、不要凭记忆编造输出——必须真实发起 Bash 工具调用），然后把工具返回的真实输出原样贴给我。${THEN_STOP}`,
   );
   await page.locator('#pane-chat #sendBtn').click();
   turnStarted(sessionId);
