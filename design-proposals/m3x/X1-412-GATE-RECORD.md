@@ -1056,3 +1056,61 @@ runtime `disposeSession`、`deleted_session_tombstones` 墓碑表两入口守卫
   三查全空）；备案给测试整理批：评估隔离实例的 zcode 扫描源是否需要约束。
 - `design-proposals/m3x/GATE-RECORD.tmp`（0 字节，mtime 12-10 22:38:59 = 前手台账编辑遗留）已归因
   删除，无内容损失。
+
+## 9b-甲并入与 W1-e 小批①行收口（2026-12-11 深夜，控制者；两评审 + 合并 ×2 + 窗口 + 自扰披露）
+
+车道与日志：9b-甲 = lane/9b `fde533e`（已删），评审 `2026-12-11-9b-a-review.md`、报告
+`lane7-report-9b-a.md`、门禁 `2026-12-11-9b-a-gates/`；W1-e① = lane/w1e `6d7f733` + 控制者跟进
+`cfc3ade`（已删），评审 `2026-12-11-w1e-b1-review.md`、报告 `lane5-report-w1e.md`（§八 = 控制者
+口径更正）、门禁 `2026-12-10-w1e-gates/batch1/` 与 `2026-12-11-w1e-b1-gates/`。
+
+### 一、9b-甲（设计稿整合 + 首步登记）——已并入，行未收口（9b-乙在飞）
+
+- **独立评审 APPROVED（零 P0/P1/P2，P3 四条留档）**：批准核对表真实性（五状态逐个有 p7 任务 9a
+  【12-06 预裁】Q1–Q12 批准原文）、段体逐字（CSS 剥注释 43 条规则行逐字相等）、登记四件套
+  （supState 尾部 +5 = 15 插入 0 删除、supStateFor 零改动 = C20 首步同款经 `2aae6c4` 实核）、
+  parity 修复裁决成立（c22 interact 设计侧解包 = DEV-014 口径、撤 `.open` 双保险三处一致）、
+  sha 三方重算吻合（551e2dd1→9569b956）、既有状态零漂移、冲突面为零。P3-3 = **9b 行窗口点名
+  必须实含 `ov\.settings` 全族**（notif/remote/security/about 24 例归窗补跑）——已记入窗口待办。
+- 合并 `7a54dca`（--no-ff）；合并后立即 typecheck 双 0 错 + extract.test **2/2** + sup-states
+  **57/57**。五新状态车道内 parity 60/60（c17/c22-pl/mcp/skills/c23 各 12/12，c22 三态整画布
+  两层入镜）。
+
+### 二、W1-e 小批①（转录行类五组件）——行收口
+
+- **续跑背景**：前代理 12-10 23:23 中断（killed，npm ci 未完成、零门禁零提交）；按续跑协议重派
+  （简报 `2026-12-11-w1e-b1-resume-brief.md`）。续跑代理核对磁盘产物后**证伪了前代理的 c07
+  BLOCKED 判定**——`codex login status` 字串不是服务端判据（auth.json/config.toml bearer 回退链，
+  本机 authenticated=true），C21 经产品建 codex 会话、真实种子回合、向本会话**自己的** rollout
+  文件追加真实行（CLI 本职写入位）后全过；评审独立核实判定合格（被测产品行为无一被绕过）。
+  **本批零 BLOCKED**；唯一缺口 = c06-streaming 路径 B（逻辑层 reasoning 字段 + 思考增量流通道，
+  规则五⑥格式申报，fixture override 口径维持——c19-editor-* 三值同款）。
+- **评审 APPROVED_WITH_FOLLOWUPS（零 P0/P1）**；P2-1 = supState.ts 头注同锚插入的冲突预告
+  （应验，见下）。**控制者跟进批 `cfc3ade`**（P3 三条当窗收口）：两处未用 `container` 解构清除
+  （lint 168→166 基线）、第 10 参 JSDoc 六→五、spec 头注「同款手法」改「同哲学机制不同」；
+  断言零改动，supState+chatRealSession 74/74 复跑过。
+- **合并 `56169d0`**：supState.ts 头注一处文本冲突按**两边全保**解决（9b-甲 段 + W1-e 段依次
+  保留）；合并后 typecheck 双 0 错、点名 vitest **76/76**（supState+chatRealSession+extract）、
+  lint 166/0 基线持平。
+- **窗口**：点名 parity 并集 = **125 过 / 5 败**（c01-cli ×5，全部「browser has been closed」
+  基础设施错误，19.6 分钟）→ 定向复跑 `--grep c01-cli` = **13 过**（1.9 分钟）。全量 reachability
+  44 例（首含 C19–C23）= **42 过 / 1 跳（N02）/ 1 败（C17）**（15.9 分钟）——C17 败因
+  `clock.pauseAt: Cannot fast-forward to the past`（200ms 裕量的负载竞态；与 W1-d 时代
+  「隔离复跑 8–10s 过」**同签名**）→ 定向复跑 = **12.9s 过**。**C19–C23 首次全量实跑全过**。
+  跑后三查全空 ×2（复跑后再查仍空）。
+- **自扰披露（诚实记录）**：窗口运行期间控制者并发执行了旧车道 worktree 删除（node_modules
+  海量文件 IO）——parity 的 5×browser-closed 与 C17 时钟竞态的疑似放大因子（复跑在静止机器上
+  全过）。**教训：precheck 只守 Playwright runner；控制者自己的重 IO 作业（删树等）同样必须
+  避开窗口时段。**
+- **编号表**：C19=c05-subagent / C20=c06-reasoning / C21=c07-memory-citations / C22=c08-compaction
+  / C23=c09-task-notification，连续无空缺。lane/perm2、lane/w1e、lane/9b 三车道 worktree 与
+  分支已删净（全部并入）。
+- **本行推送与 CI**：见下节回填。
+
+### 三、CI 归因与回填
+
+- bdd61f8（docs-only 台账回填提交）run 48611118616：gate 4m21s 绿，**geometry 15m0s 平台容量
+  取消**（零步骤，同款注解）——裁定 24 场景（本日第二次，不同提交，`macos-15-intel` 升级条件
+  「同一提交第二次被取消」未触发）；其 geometry 输入面与前一提交 607102b（双绿）完全相同，
+  证据实质已覆盖，随下次推送自然补跑。
+- 本节对应推送（9b-甲并入 + W1-e① 行 + 本台账）后的 CI 结果由控制者回填上节末尾。
