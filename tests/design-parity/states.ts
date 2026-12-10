@@ -910,4 +910,60 @@ export const STATES: ParityState[] = [
     interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('wsChip').classList.remove('sup');",
     exempt: ['DEV-012'],
   },
+  // ---------------- 设置面补稿五状态（9b-甲首步整合 2026-12-11；批准草案 c17-c23 段，
+  // GATE-RECORD p7 任务 9a 行【12-06 预裁】Q1–Q12 批准，逐项 = 草案画法） ----------------
+  // 五状态都叠在设置对话框上（草案 intro 的 SUPS 登记口径：均 level 0 + pane-chat 衬底——pane 只
+  // 驱动草案页衬底与 dock 高亮，level/pane 不进 W1/W3）。designSetup 只需 openSup：整合后的 sup-01
+  // openSup 编码「开设置对话框 + 切分区/子页签 + 放内层」整套动作（草案 data-note「对账通道预注」
+  // 的原样上移；开层完全由放出规则承担——设计侧不加 .open 类（W1 骨架比 class，两侧同类 = 两侧
+  // 都裸壳，sup-01 脚本段裁定；首跑 parity 抓出的 .open 单侧在场即此实证））。visibleOnly 同族现行
+  // 写法（补稿状态全带）。root 按 12-06 预裁 Q11 批准原文「root 取 '#dlgSettingsLayer .dlg'（两层
+  // 都要入镜的状态才用 '#canvas'，在 states.ts 里写明）」：C17/C23 单层取 .dlg（同 ov.settings.*
+  // 八态口径——scrim 半透明，背后是画布内容），C22 三态两层入镜（设置对话框 + 内嵌 .dlg.wide）
+  // 取 '#canvas'——背景 = sup-01 静态 L0 会话面（与 c24-chat 同一静态底），归一 interact 与
+  // c24-chat 四件同款 + 一件（DEV-012 文案 / #l0 transform-origin / .comp-tools 基线 /
+  // .c14-input-anchor 解包 / ⑤ #transcriptDefault 解包——sup-01 静态 L0 的默认转录带批 10b 迁移
+  // 的 #transcriptDefault.tx-default 包裹而产品 ChatPane 没有（c15 注释同源），整画布 W1 首差即此
+  // （scratch 探针实证：两侧序列偏移恰一位、其余逐元素 1:1）；两侧 #transcript 同类 .chat-inner、
+  // 同一份切片 CSS，设计侧解包后两侧收敛到同一布局——c14-input-anchor ④ 同款口径（DEV-014 基线
+  // 漂移经 interact 归一回基线，不改补稿件、不改切片；App 侧无该元素 guard no-op）。
+  // 设计侧特征段（外观追加段 / 远程设备段）在首屏折叠线
+  // 之下，整合的 openSup 不做草案的 scrollIntoView——两侧定格 scrollTop 0（states.ts 无滚动归一、
+  // freeze 不碰滚动）。App 侧固定装置 = SettingsSupState（设置对话框壳 + C17/C22/C23 sup 增量段
+  // sup-01 逐字；产品接线归 9b-乙——10a 补稿先例：组件先行只进固定装置，产品通道随施工迁移），
+  // data-sup 由 DesignFixturePage 的 useSupState override 按 URL 状态名如实写（c19-editor-* 同款）。
+  {
+    // C17 外观·快速设置三行（Q1 独立 set-sec 段 / Q2 描述全文保留 / Q3 无图标；QuickSettings 三键
+    // showRawParameters/showThinking/sendByCtrlEnter 迁移，值落 writeUserPreference）。
+    id: 'c17-appearance', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c17-appearance');", visibleOnly: true,
+  },
+  {
+    // C22-a Provider 登录（Q4 标题中文化 / Q5 草案画静态行、产品接真交互终端）：底层停在智能体→
+    // 账户，内层 .dlg.wide（内嵌终端 .tmbody/.tl 词汇）叠上。
+    id: 'c22-provider-login', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c22-provider-login');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);} var td=document.getElementById('transcriptDefault'); if(td&&td.parentNode){while(td.firstChild)td.parentNode.insertBefore(td.firstChild,td); td.parentNode.removeChild(td);}",
+    exempt: ['DEV-012'],
+  },
+  {
+    // C22-b MCP 服务器表单（Q6 单状态画「添加 + 表单 + 用户全局 + stdio」主线）。
+    id: 'c22-mcp-form', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c22-mcp-form');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);} var td=document.getElementById('transcriptDefault'); if(td&&td.parentNode){while(td.firstChild)td.parentNode.insertBefore(td.firstChild,td); td.parentNode.removeChild(td);}",
+    exempt: ['DEV-012'],
+  },
+  {
+    // C22-c Skills 添加（Q7 取 A：底层 Skills 子页签维持 sup-01 既有段，内层画「添加技能」模态）。
+    id: 'c22-skills', sizes: ['expanded', 'medium', 'compact'], root: '#canvas',
+    designUrl: SUP01_URL, designSetup: "openSup('c22-skills');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('l0').style.transformOrigin='50% 50%'; const st=document.createElement('style'); st.textContent='.comp-tools{overflow-x:visible;scrollbar-width:auto}'; document.head.appendChild(st); var a=document.querySelector('.c14-input-anchor'); if(a&&a.parentNode){var pa=a.parentNode; while(a.firstChild)pa.insertBefore(a.firstChild,a); pa.removeChild(a);} var td=document.getElementById('transcriptDefault'); if(td&&td.parentNode){while(td.firstChild)td.parentNode.insertBefore(td.firstChild,td); td.parentNode.removeChild(td);}",
+    exempt: ['DEV-012'],
+  },
+  {
+    // C23 Remote 设备两步确认（Q9 通知徽标附本状态——徽标在通知分区，快照停在远程分区、随隐藏
+    // pane 不参与比对 / Q10「重启引擎」两步确认不画）：设备段在远程 pane 内、单层 → root 取 .dlg。
+    id: 'c23-remote-confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
+    designUrl: SUP01_URL, designSetup: "openSup('c23-remote-confirm');", visibleOnly: true,
+  },
 ];

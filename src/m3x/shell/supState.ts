@@ -161,6 +161,16 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 产品侧 chip 不带 .sup 类（c01-cli ③ 同款类名归一）：`[data-sup] .sup` 基线在会话态持有
 // data-sup 时会把带 .sup 的 chip 藏掉，违背 (2)——DOM 契约（id/role/status 文案/title）与
 // sup-01 逐字一致，仅少一个对账侧经 interact 摘除的 .sup token（states.ts c15 注释⑤）。
+//
+// c17-appearance / c22-provider-login / c22-mcp-form / c22-skills / c23-remote-confirm（设置面
+// 五状态，9b-甲首步登记 2026-12-11；批准草案 design-X1-412-sup-01-draft-c17-c23.html，
+// GATE-RECORD p7 任务 9a 行【12-06 预裁】Q1–Q12 批准）：设置对话框上的五个对账态（C17 外观
+// 快速设置 / C22 Provider 登录、MCP 表单、Skills 添加 / C23 远程设备两步确认）。本批与 C20
+// 首步（2026-12-07）同款口径：只登记联合类型作固定装置 override 的对账把手，supStateFor 不加
+// 参数、不加分支——产品的成立条件 = 设置对话框开着并落到对应分区/子页签（C22 再加内层对话框
+// 开），依赖设置面接线与设置缺口（agents 动作钮等）的施工，全部归后继批 9b-乙，届时补进本文件
+// （c01-cli 同款「只在固定装置经 override 生效」的中间形态）。SUPS 表口径：均 level 0 +
+// pane-chat 衬底（sec/sub 由 sup-01 openSup 驱动落点分区/子页签）。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -210,6 +220,11 @@ export type SupStateId =
   | 'c20-git-confirm'
   | 'c20-git-newbranch'
   | 'c15-offline'
+  | 'c17-appearance'
+  | 'c22-provider-login'
+  | 'c22-mcp-form'
+  | 'c22-skills'
+  | 'c23-remote-confirm'
 
 /** c10 两值的会话运行时真值（W1-a）：SessionChatPane 从逻辑层 pendingPermissionRequests 派生的
  * 「会话里挂着待答请求」布尔对，经 App 的 useSupState 透传给 supStateFor（supStateFor 的

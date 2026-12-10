@@ -351,6 +351,287 @@ export const SettingsState = ({ section, theme }: { section: SettingsSectionId; 
   <SettingsDialog open demo={{ section, theme }} onClose={() => {}} />
 )
 
+// ---------------- 设置面补稿五状态（9b-甲首步登记 2026-12-11；批准草案 c17-c23 段，12-06 预裁 Q1–Q12） ----------------
+
+// c17-appearance / c22-provider-login / c22-mcp-form / c22-skills / c23-remote-confirm 的 App 侧载体
+// （C20 首步 GitConfirmC20State 先例：10a 补稿口径——组件先行只进固定装置，产品通道随 9b-乙施工
+// 迁移换真组件）。设置对话框壳 = sup-01 L3738-3845 逐字（批 2 已对账的八个分区，ov.settings.* 的
+// 设计侧同源），C17/C23 的 sup 增量段（.sup-c17-qs / 通知行徽标 / .sup-c23-devices）在 sup-01 迁入
+// 段同位；C22 三个内嵌对话框 = sup-01 画布尾段逐字（#canvas 直接子级、紧随各补稿对话框之后——
+// 设计侧同位）。层的显隐不手写 class：设置层与内层都由 data-sup（DesignFixturePage 的 override）
+// 的切片放出规则承担——设计侧 openSup 同样不加 .open（W1 骨架比 class，两侧同类 = 两侧都裸壳，
+// sup-01 脚本段裁定），同一份切片 CSS（s22-sup.css）两侧同机制，CSS 一字不改。分区/子页签的落点
+// （sec/sub）= SUPS 表逐字：活动
+// data-pane / data-subpane 写内联 display、nav / provSub 点 .on、#setTitle 落 SEC_T 文案——设计侧
+// openSup 的无条件重写（SSOT L2734 语义）之后的稳定态，两侧同构。主题卡的 .on 定格 spring（sup-01
+// 静态字面；sup-01 驱动脚本没有 setTheme，harness 的主题只改 html[data-theme]，两侧卡片点亮同源）。
+// 产品接线归 9b-乙：设置缺口的真值与动作（QuickSettings 三键 / Provider 登录终端 / MCP 表单 /
+// Skills 安装 / 设备两步确认）届时进产品 pane，固定装置的手抄镜像随之退役（C20 施工批同款）。
+type SettingsSupVariant = 'c17-appearance' | 'c22-provider-login' | 'c22-mcp-form' | 'c22-skills' | 'c23-remote-confirm'
+
+const SET_SUP_SEC: Record<SettingsSupVariant, { sec: 'appear' | 'agents' | 'remote'; sub: 'account' | 'perm' | 'mcp' | 'skills' | undefined; title: string }> = {
+  'c17-appearance': { sec: 'appear', sub: undefined, title: '外观' },
+  'c22-provider-login': { sec: 'agents', sub: 'account', title: '智能体' },
+  'c22-mcp-form': { sec: 'agents', sub: 'mcp', title: '智能体' },
+  'c22-skills': { sec: 'agents', sub: 'skills', title: '智能体' },
+  'c23-remote-confirm': { sec: 'remote', sub: undefined, title: '远程访问' },
+}
+
+export const SettingsSupState = ({ variant }: { variant: SettingsSupVariant }) => {
+  const { sec, sub, title } = SET_SUP_SEC[variant]
+  const paneStyle = (id: string) => (id === sec ? { display: 'block' } : { display: 'none' })
+  const subStyle = (id: 'account' | 'perm' | 'mcp' | 'skills') =>
+    id === (sub ?? 'account') ? { display: 'block' } : { display: 'none' }
+  return (
+    <>
+      <div className="dialog-layer" id="dlgSettingsLayer">
+        <div className="dlg-scrim" data-dlg-close=""></div>
+        <div className="dlg wide" role="dialog" aria-modal="true" aria-label="设置">
+          <nav className="set-nav" id="setNav" aria-label="设置分区">
+            <button className={`ni${sec === 'agents' ? ' on' : ''}`} data-sec="agents"><svg className="ic"><use href="#i-person" /></svg>智能体</button>
+            <button className={`ni${sec === 'appear' ? ' on' : ''}`} data-sec="appear"><svg className="ic"><use href="#i-palette" /></svg>外观</button>
+            <button className="ni" data-sec="git"><svg className="ic"><use href="#i-branch" /></svg>Git</button>
+            <button className="ni" data-sec="api"><svg className="ic"><use href="#i-key" /></svg>GitHub 令牌</button>
+            <button className="ni" data-sec="notif"><svg className="ic"><use href="#i-bell" /></svg>通知</button>
+            <button className={`ni${sec === 'remote' ? ' on' : ''}`} data-sec="remote"><svg className="ic"><use href="#i-network" /></svg>远程访问</button>
+            <button className="ni" data-sec="security"><svg className="ic"><use href="#i-shield" /></svg>安全</button>
+            <button className="ni" data-sec="about"><svg className="ic"><use href="#i-info" /></svg>关于</button>
+          </nav>
+          <div className="set-main">
+            <div className="set-head"><h2 id="setTitle">{title}</h2><span className="saves" id="setSaves">设置已自动保存</span><button className="icon-btn" data-dlg-close="" aria-label="关闭设置"><svg className="ic"><use href="#i-close" /></svg></button></div>
+            <div className="set-body" id="setBody">
+              <div data-pane="agents" style={paneStyle('agents')}>
+                <div className="pillbar" id="provPills">
+                  <button className="ppill on" data-prov="claude"><svg className="ic s16"><use href="#i-claude" /></svg>Claude<span className="dot-ok" title="已认证"></span></button>
+                  <button className="ppill" data-prov="codex">Codex</button>
+                  <button className="ppill" data-prov="cursor">Cursor</button>
+                  <button className="ppill" data-prov="opencode">OpenCode</button>
+                  <button className="ppill" data-prov="zcode"><svg className="ic s16"><use href="#i-zcode" /></svg>ZCode</button>
+                  <button className="ppill" data-prov="kimi">Kimi</button>
+                </div>
+                <div className="subtabs" id="provSub">
+                  <button className={sub === undefined || sub === 'account' ? 'on' : ''} data-sub="account">账户</button>
+                  <button className={sub === 'perm' ? 'on' : ''} data-sub="perm">权限</button>
+                  <button className={sub === 'mcp' ? 'on' : ''} data-sub="mcp">MCP</button>
+                  <button className={sub === 'skills' ? 'on' : ''} data-sub="skills">Skills</button>
+                </div>
+                <div data-subpane="account" style={subStyle('account')}>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span><span className="rt"><span className="rn">Claude</span><span className="rs">登录为 user@example.dev · 订阅 Pro</span></span><span className="statuschip ok">已认证</span><button className="btn btn-text sm" data-demo="">管理</button></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-terminal" /></svg></span><span className="rt"><span className="rn">登录 / 重新登录</span><span className="rs">打开内嵌终端运行 claude /login（ProviderLoginModal）</span></span><button className="btn btn-tonal sm" data-demo="">登录</button></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-bolt" /></svg></span><span className="rt"><span className="rn">来源注入可用</span><span className="rs">检测到宿主注入的凭据，可免登录使用</span></span><span className="statuschip ok">可用</span></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-shield-alert" /></svg></span><span className="rt"><span className="rn">订阅被 API key 覆盖</span><span className="rs">检测到 ANTHROPIC_API_KEY，订阅额度将被绕过</span></span><span className="statuschip warn">注意</span></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-token" /></svg></span><span className="rt"><span className="rn">模型来源（Model Sources）</span><span className="rs">Anthropic / OpenAI 兼容端点 · 自定义模型管理</span></span><button className="btn btn-text sm" data-demo="">管理</button></div>
+                </div>
+                <div data-subpane="perm" style={subStyle('perm')}>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-shield" /></svg></span><span className="rt"><span className="rn">默认权限模式</span><span className="rs">按 Provider 能力下发：Claude 5 项 · Kimi 含 yolo</span></span>
+                    <select className="m3-select" name="defPermMode" aria-label="默认权限模式"><option>default</option><option>auto</option><option>acceptEdits</option><option>plan</option><option>bypassPermissions</option></select></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-checklist" /></svg></span><span className="rt"><span className="rn">允许规则</span><span className="rs">Bash(npm run *) · Edit(src/**) 等；会话内「允许并记住」会写入此处</span></span><button className="btn btn-text sm" data-demo="">查看</button></div>
+                </div>
+                <div data-subpane="mcp" style={subStyle('mcp')}>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-github" /></svg></span><span className="rt"><span className="rn">github-mcp</span><span className="rs">已连接 · 12 个工具 · scope: user</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="启用 github-mcp"><span className="thumb"></span></button></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-folder" /></svg></span><span className="rt"><span className="rn">filesystem-mcp</span><span className="rs">未启用 · scope: project</span></span><button className="switch" role="switch" aria-checked="false" aria-label="启用 filesystem-mcp"><span className="thumb"></span></button></div>
+                  <button className="btn btn-tonal sm" style={{ marginTop: 6 }} data-demo=""><svg className="ic s16"><use href="#i-add" /></svg>添加 MCP 服务器</button>
+                  <div className="t-body-s" style={{ color: 'var(--on-surface-var)', marginTop: 6 }}>表单 / JSON 导入 · user / local / project 多 scope</div>
+                </div>
+                <div data-subpane="skills" style={subStyle('skills')}>
+                  <div className="set-row" style={{ border: '1.5px dashed var(--outline)', background: 'transparent', justifyContent: 'center', padding: 22 }}><span className="rt" style={{ textAlign: 'center' }}><span className="rn">拖入 SKILL.md 或文件夹安装</span><span className="rs">≤ 30MB · 安装位置可选 · scope 徽标</span></span></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-bolt" /></svg></span><span className="rt"><span className="rn">commit-message-generator</span><span className="rs">按 diff 生成 Conventional Commits</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="启用 commit-message-generator"><span className="thumb"></span></button></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-bolt" /></svg></span><span className="rt"><span className="rn">pr-reviewer</span><span className="rs">PR 评审清单</span></span><button className="switch" role="switch" aria-checked="false" aria-label="启用 pr-reviewer"><span className="thumb"></span></button></div>
+                </div>
+              </div>
+              <div data-pane="appear" style={paneStyle('appear')}>
+                <div className="set-sec">主题 · 四套浅色（无暗色）</div>
+                <div className="theme-cards">
+                  <button className="theme-card on" data-theme-pick="spring"><span className="tc-prev prev-spring"><span className="b b1"></span><span className="b b2"></span></span><span className="tc-name"><span className="tb-dot" style={{ background: '#a7e79c' }}></span>春绿 Spring</span></button>
+                  <button className="theme-card" data-theme-pick="sky"><span className="tc-prev prev-sky"><span className="b b1"></span><span className="b b2"></span></span><span className="tc-name"><span className="tb-dot" style={{ background: '#8fd0f5' }}></span>天蓝 Sky</span></button>
+                  <button className="theme-card" data-theme-pick="lime"><span className="tc-prev prev-lime"><span className="b b1"></span><span className="b b2"></span></span><span className="tc-name"><span className="tb-dot" style={{ background: '#5ce668' }}></span>青柠 Lime</span></button>
+                  <button className="theme-card" data-theme-pick="lilac"><span className="tc-prev prev-lilac"><span className="b b1"></span><span className="b b2"></span></span><span className="tc-name"><span className="tb-dot" style={{ background: '#a9b4f5' }}></span>紫丁香 Lilac</span></button>
+                </div>
+                <div className="set-sec">语言 · 项目实际支持 2 种</div>
+                <div className="seg2" data-seg=""><button className="on">简体中文</button><button>English</button></div>
+                <div className="set-sec">项目排序</div>
+                <div className="seg2" data-seg=""><button className="on">按字母</button><button>最近活动</button></div>
+                <div className="set-sec">编辑器</div>
+                <div className="set-row"><span className="rt"><span className="rn">自动换行</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="自动换行"><span className="thumb"></span></button></div>
+                <div className="set-row"><span className="rt"><span className="rn">缩略图（minimap）</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="minimap"><span className="thumb"></span></button></div>
+                <div className="set-row"><span className="rt"><span className="rn">显示行号</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="行号"><span className="thumb"></span></button></div>
+                <div className="set-row"><span className="rt"><span className="rn">字号</span></span><select className="m3-select" name="edFontSize" aria-label="编辑器字号" defaultValue="14px"><option>12px</option><option>14px</option><option>16px</option><option>18px</option></select></div>
+                {variant === 'c17-appearance' && (
+                  <div className="sup sup-c17-qs">
+                    <div className="set-sec">快速设置 · 会话内面板同款（C17）</div>
+                    <div className="set-row"><span className="rt"><span className="rn">显示原始参数</span></span><button className="switch on sup-qs" role="switch" aria-checked="true" aria-label="显示原始参数" data-pref="showRawParameters"><span className="thumb"></span></button></div>
+                    <div className="set-row"><span className="rt"><span className="rn">显示思考过程</span></span><button className="switch sup-qs" role="switch" aria-checked="false" aria-label="显示思考过程" data-pref="showThinking"><span className="thumb"></span></button></div>
+                    <div className="set-row"><span className="rt"><span className="rn">使用 Ctrl+Enter 发送</span><span className="rs">启用后，按 Ctrl+Enter 发送消息，而不是仅按 Enter。这对于使用输入法的用户可以避免意外发送。</span></span><button className="switch sup-qs" role="switch" aria-checked="false" aria-label="使用 Ctrl+Enter 发送" data-pref="sendByCtrlEnter"><span className="thumb"></span></button></div>
+                  </div>
+                )}
+              </div>
+              <div data-pane="git" style={paneStyle('git')}>
+                <div className="set-row"><span className="rt"><span className="rn">user.name</span></span><input className="tfield" style={{ maxWidth: 240 }} defaultValue="DevAnyWhere" name="gitUserName" aria-label="git user.name" /></div>
+                <div className="set-row"><span className="rt"><span className="rn">user.email</span></span><input className="tfield" style={{ maxWidth: 240 }} defaultValue="dev@devanywhere.cn" name="gitUserEmail" aria-label="git user.email" /></div>
+                <div className="t-body-s" style={{ color: 'var(--on-surface-var)', marginTop: 6 }}>改动即自动保存（应用级 git 配置）</div>
+              </div>
+              <div data-pane="api" style={paneStyle('api')}>
+                <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-key" /></svg></span><span className="rt"><span className="rn">PAT ·••• 6f2a</span><span className="rs">repo · workflow · 2027-01-01 到期</span></span><button className="icon-btn small" data-demo="" title="删除令牌" aria-label="删除令牌"><svg className="ic s16"><use href="#i-delete" /></svg></button></div>
+                <button className="btn btn-tonal sm" style={{ marginTop: 6 }} data-demo=""><svg className="ic s16"><use href="#i-add" /></svg>添加 GitHub 令牌</button>
+                <div className="t-body-s" style={{ color: 'var(--on-surface-var)', marginTop: 6 }}>令牌仅存服务端（auth.db），永不进入浏览器</div>
+              </div>
+              <div data-pane="notif" style={paneStyle('notif')}>
+                <div className="set-row"><span className="rt"><span className="rn">桌面应用通知</span><span className="rs">经 socket 通道推送</span></span>{variant === 'c23-remote-confirm' && <span className="statuschip ok sup sup-c23-net" title="useDesktopNotifications connected">已连接</span>}<button className="switch on" role="switch" aria-checked="true" aria-label="桌面通知"><span className="thumb"></span></button></div>
+                <div className="set-row"><span className="rt"><span className="rn">Web Push</span></span><span className="statuschip ok">已订阅</span><button className="btn btn-text sm" data-demo="">退订</button></div>
+                <div className="set-row"><span className="rt"><span className="rn">完成提示音</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="提示音"><span className="thumb"></span></button><button className="btn btn-text sm" data-demo="">测试</button></div>
+                <div className="set-sec">事件类型</div>
+                <div className="set-row"><span className="rt"><span className="rn">需要我处理</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="需要我处理"><span className="thumb"></span></button></div>
+                <div className="set-row"><span className="rt"><span className="rn">运行已停止</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="运行已停止"><span className="thumb"></span></button></div>
+                <div className="set-row"><span className="rt"><span className="rn">运行失败</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="运行失败"><span className="thumb"></span></button></div>
+              </div>
+              <div data-pane="remote" style={paneStyle('remote')}>
+                <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span><span className="rt"><span className="rn">账号</span><span className="rs">已登录 · 档位 Pro</span></span><button className="btn btn-text sm" data-demo="">退出</button></div>
+                <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-qr" /></svg></span><span className="rt"><span className="rn">配对手机</span><span className="rs">扫码配对 · 当前已配对 2 台设备</span></span><button className="btn btn-tonal sm" data-demo=""><svg className="ic s16"><use href="#i-qr" /></svg>显示二维码</button></div>
+                <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-network" /></svg></span><span className="rt"><span className="rn">网络面板</span><span className="rs">引擎 v2.4.1 · 信令 relay 正常 · 数据面 P2P</span></span><button className="btn btn-text sm" data-demo="">重启引擎</button></div>
+                {variant === 'c23-remote-confirm' && (
+                  <div className="sup sup-c23-devices">
+                    <div className="set-sec">设备 · 行内两步确认（C23）</div>
+                    <div className="set-row sup-c23-row" data-dev="macbook">
+                      <span className="ic-l"><svg className="ic"><use href="#i-desktop" /></svg></span>
+                      <span className="rt"><span className="rn"><span className="sup-c23-dot"></span>sevb-dev-macbook<span className="statuschip off" style={{ marginLeft: 8 }}>本机</span></span><span className="rs">电脑 · 在线</span></span>
+                      <button className="icon-btn small sup-c23-del" title="本机不能在这里解绑" aria-label="解绑 sevb-dev-macbook" disabled><svg className="ic s16"><use href="#i-delete" /></svg></button>
+                      <span className="sup-c23-acts"><button className="btn btn-err sm sup-c23-ok">确认解绑</button><button className="btn btn-text sm sup-c23-no">取消</button></span>
+                    </div>
+                    <div className="set-row sup-c23-row confirming" data-dev="iphone">
+                      <span className="ic-l"><svg className="ic"><use href="#i-phone" /></svg></span>
+                      <span className="rt"><span className="rn"><span className="sup-c23-dot"></span>iPhone 15 Pro</span><span className="rs">手机 · 在线</span></span>
+                      <button className="icon-btn small sup-c23-del" title="解绑设备" aria-label="解绑 iPhone 15 Pro"><svg className="ic s16"><use href="#i-delete" /></svg></button>
+                      <span className="sup-c23-acts"><button className="btn btn-err sm sup-c23-ok">确认解绑</button><button className="btn btn-text sm sup-c23-no">取消</button></span>
+                    </div>
+                    <div className="set-row sup-c23-row" data-dev="workstation">
+                      <span className="ic-l"><svg className="ic"><use href="#i-desktop" /></svg></span>
+                      <span className="rt"><span className="rn"><span className="sup-c23-dot off"></span>win-dev-workstation</span><span className="rs">电脑 · 离线</span></span>
+                      <button className="icon-btn small sup-c23-del" title="解绑设备" aria-label="解绑 win-dev-workstation"><svg className="ic s16"><use href="#i-delete" /></svg></button>
+                      <span className="sup-c23-acts"><button className="btn btn-err sm sup-c23-ok">确认解绑</button><button className="btn btn-text sm sup-c23-no">取消</button></span>
+                    </div>
+                    <div className="t-body-s" style={{ color: 'var(--on-surface-var)', marginTop: 6 }}>解绑 = 行内两步确认：垃圾桶 → 确认解绑 / 取消（取消即回退）；本机不可解绑（isSelf 禁用 + selfHint）。网络面板「重启引擎」在锚点里也有同款两步确认，本草案未展开（Q10）。</div>
+                  </div>
+                )}
+              </div>
+              <div data-pane="security" style={paneStyle('security')}>
+                <div className="set-row"><span className="rt"><span className="rn">需要登录（auth_required）</span><span className="rs">开启后显示登录屏；默认关闭 = 免登录信任模型（仅本机回环）</span></span><button className="switch" id="authSwitch" role="switch" aria-checked="false" aria-label="需要登录"><span className="thumb"></span></button></div>
+              </div>
+              <div data-pane="about" style={paneStyle('about')}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 0 16px' }}><div className="cv-logo" style={{ width: 52, height: 52, borderRadius: 18 }}><svg className="ic" style={{ width: 26, height: 26 }}><use href="#i-logo" /></svg></div><div><div className="t-title">DevAnyWhere</div><div className="t-body-s" style={{ color: 'var(--on-surface-var)' }}>v3.49.0 · 编码智能体桌面与 Web 工作台</div></div></div>
+                <div className="set-row"><span className="rt"><span className="rn">License</span><span className="rs">UNLICENSED · 私有发布（GitHub Packages）</span></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {/* C22 三个内嵌对话框（sup-01 画布尾段逐字；当前状态的内层由 data-sup 放出规则放出，
+          另两层由 [data-sup] .sup 基线压住——两侧同机制，CSS 一字不改）。 */}
+      {variant === 'c22-provider-login' && (
+        <div className="dialog-layer sup" id="dlgProviderLogin">
+          <div className="dlg-scrim" data-supx-close="dlgProviderLogin"></div>
+          <div className="dlg wide" role="dialog" aria-modal="true" aria-label="Claude CLI 登录">
+            <div className="set-head"><h2>Claude CLI 登录</h2><span className="statuschip ok">已连接</span><button className="icon-btn" data-supx-close="dlgProviderLogin" aria-label="关闭登录窗口"><svg className="ic"><use href="#i-close" /></svg></button></div>
+            <div className="set-body">
+              <div className="t-body-s" style={{ color: 'var(--on-surface-var)' }}>内嵌终端运行登录命令（命令随 Provider 变化：claude / codex / cursor / opencode / kimi / zcode，见锚点 getProviderCommand）：</div>
+              <div className="tmbody plg-term" aria-label="登录终端输出">
+                <div className="tl"><span className="prompt">❯</span> claude --dangerously-skip-permissions /login</div>
+                <div className="tl dim">正在启动 Claude CLI…</div>
+                <div className="tl"> </div>
+                <div className="tl"> Claude CLI · 登录方式</div>
+                <div className="tl"> <span className="sel">❯ 1. Claude 订阅账户</span></div>
+                <div className="tl">   2. Anthropic Console 账户（API 计费）</div>
+                <div className="tl"> </div>
+                <div className="tl dim">按回车确认选择；完成后本窗口保持打开，便于查看输出（锚点 onComplete 行为）。</div>
+                <div className="tl"><span className="prompt">❯</span> <span className="tcursor"></span></div>
+              </div>
+            </div>
+            <div className="xdlg-foot"><span className="t-body-s" style={{ color: 'var(--on-surface-var)' }}>登录状态回到「智能体 → 账户」的认证行（providerAuthStatus）</span><span className="cv-spacer"></span><button className="btn btn-text sm" data-supx-close="dlgProviderLogin">关闭</button></div>
+          </div>
+        </div>
+      )}
+      {variant === 'c22-mcp-form' && (
+        <div className="dialog-layer sup" id="dlgMcpForm">
+          <div className="dlg-scrim" data-supx-close="dlgMcpForm"></div>
+          <div className="dlg wide" role="dialog" aria-modal="true" aria-label="添加 MCP 服务器">
+            <div className="set-head"><h2>添加 MCP 服务器</h2><span className="statuschip">Claude · 表单输入</span><button className="icon-btn" data-supx-close="dlgMcpForm" aria-label="关闭表单"><svg className="ic"><use href="#i-close" /></svg></button></div>
+            <div className="set-body">
+              <div className="mcpf-form">
+                <div className="mcpf-field">
+                  <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>导入方式</label>
+                  <div className="seg2" data-seg=""><button className="on">表单输入</button><button>JSON 导入</button></div>
+                  <div className="t-body-s" style={{ color: 'var(--on-surface-var)' }}>JSON 导入粘贴 stdio / http 配置并做格式校验（锚点 importMode 双模式；本草案画表单主线，见 Q6）。</div>
+                </div>
+                <div className="mcpf-field">
+                  <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>范围 *</label>
+                  <div className="seg2" data-seg=""><button className="on">用户（全局）</button><button>Claude 本地</button><button>项目</button></div>
+                  <div className="t-body-s" style={{ color: 'var(--on-surface-var)' }}>在您机器上的所有项目中可用。选「Claude 本地 / 项目」时追加「选择项目」下拉（锚点 showProjectSelector）。</div>
+                </div>
+                <div className="mcpf-duo">
+                  <div className="mcpf-field">
+                    <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>服务器名称 *</label>
+                    <input className="tfield" defaultValue="" placeholder="我的服务" aria-label="服务器名称" />
+                  </div>
+                  <div className="mcpf-field">
+                    <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>传输类型 *</label>
+                    <select className="m3-select" style={{ width: '100%' }} aria-label="传输类型"><option>STDIO</option><option>HTTP</option><option>SSE</option></select>
+                  </div>
+                </div>
+                <div className="mcpf-field">
+                  <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>命令 *</label>
+                  <input className="tfield" defaultValue="npx -y @modelcontextprotocol/server-github" placeholder="npx @my-org/mcp-server" aria-label="命令" />
+                </div>
+                <div className="mcpf-field">
+                  <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>参数（每行一个）</label>
+                  <textarea className="tfield" rows={2} placeholder={'--port\n3000'} aria-label="参数"></textarea>
+                </div>
+                <div className="mcpf-field">
+                  <label className="t-label-s" style={{ color: 'var(--on-surface-var)' }}>环境变量（KEY=值，每行一个）</label>
+                  <textarea className="tfield" rows={2} placeholder={'API_KEY=your-key\nDEBUG=true'} aria-label="环境变量"></textarea>
+                </div>
+              </div>
+            </div>
+            <div className="xdlg-foot"><span className="t-body-s" style={{ color: 'var(--on-surface-var)' }}>传输 = HTTP / SSE 时改画 URL 与请求头字段（锚点 supportsHttpHeaders）</span><span className="cv-spacer"></span><button className="btn btn-text sm" data-supx-close="dlgMcpForm">取消</button><button className="btn btn-filled sm">添加服务器到 Claude</button></div>
+          </div>
+        </div>
+      )}
+      {variant === 'c22-skills' && (
+        <div className="dialog-layer sup" id="dlgSkills">
+          <div className="dlg-scrim" data-supx-close="dlgSkills"></div>
+          <div className="dlg wide" role="dialog" aria-modal="true" aria-label="添加 Claude 技能">
+            <div className="set-head"><h2>添加 Claude 技能</h2><button className="icon-btn" data-supx-close="dlgSkills" aria-label="关闭添加技能对话框"><svg className="ic"><use href="#i-close" /></svg></button></div>
+            <div className="set-body">
+              <div className="skd-body">
+                <div className="t-body-s" style={{ color: 'var(--on-surface-var)' }}>上传 SKILL.md 文件或完整的技能文件夹。从本地文件与完整文件夹管理 Claude 技能。</div>
+                <div className="skd-drop">
+                  <svg className="ic" style={{ width: 26, height: 26, color: 'var(--on-surface-var)' }}><use href="#i-upload" /></svg>
+                  <div>
+                    <div className="skd-dt">拖入技能文件夹或 SKILL.md</div>
+                    <div className="skd-dd">文件夹可以包含脚本、参考资料和资源文件 · ≤ 30MB · 最多 500 个文件</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <button className="btn btn-outlined sm"><svg className="ic s16"><use href="#i-file" /></svg>选择文件</button>
+                    <button className="btn btn-outlined sm"><svg className="ic s16"><use href="#i-folder-open" /></svg>选择文件夹</button>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="t-label">准备安装</div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-file" /></svg></span><span className="rt"><span className="rn">commit-message-generator.md</span><span className="rs">Markdown 文件 · 4.2 KB</span></span><button className="icon-btn small" title="移除" aria-label="移除 commit-message-generator.md"><svg className="ic s16"><use href="#i-close" /></svg></button></div>
+                  <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-folder" /></svg></span><span className="rt"><span className="rn">pr-reviewer</span><span className="rs">文件夹 · 3 个文件 · 12.8 KB</span></span><button className="icon-btn small" title="移除" aria-label="移除 pr-reviewer"><svg className="ic s16"><use href="#i-close" /></svg></button></div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+                  <button className="btn btn-text sm" style={{ padding: 0 }}><svg className="ic s16"><use href="#i-info" /></svg>将安装到哪里？</button>
+                  <div className="skd-path">~/.claude/skills/&lt;skill-name&gt;/SKILL.md</div>
+                </div>
+              </div>
+            </div>
+            <div className="xdlg-foot"><span className="t-body-s" style={{ color: 'var(--on-surface-var)' }}>上传文件夹会保留所选文件夹的名称；独立文件使用 SKILL.md 中的 name</span><span className="cv-spacer"></span><button className="btn btn-text sm" data-supx-close="dlgSkills">取消</button><button className="btn btn-filled sm"><svg className="ic s16"><use href="#i-upload" /></svg>安装 2 个技能</button></div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 // ---------------- 补稿件 C24 四空态（任务 8，补充说明 §1.2/§1.3） ----------------
 
 // sup-01 L1677-1757 的 composer 静态标记逐字移植（只存在于固定装置）：c24-chat / c24-transcript
