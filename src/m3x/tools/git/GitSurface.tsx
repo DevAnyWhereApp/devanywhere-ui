@@ -19,18 +19,17 @@
 //   样例），不发网络请求；demo.view 驱动初始视图（l0.git.history 等对账变体）。
 // - 产品模式：接既有模块叶子（useGitPanelController 的 status/stage/unstage/commit/branches +
 //   generateCommitMessage 首次接 UI；useWorktreesController 的 open/merge/remove/create）；确认类
-//   动作（删分支/合并/移除/新建）复用既有 modals（DEC-13：保留现有确认行为，外观按 C20 随任务 8）。
+//   动作（删分支/合并/移除/新建）已换 .dlg 外观（C20 施工批 2026-12-10：tools/git/dialogs.tsx 四
+//   组件 + WorktreeDialog 复用；DEC-13 确认行为保留，props 同签名，见 dialogs.tsx 头注）。
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useGitPanelController } from '@/modules/git-panel/hooks/useGitPanelController'
 import { useWorktreesController } from '@/modules/git-panel/hooks/useWorktreesController'
-import ConfirmActionModal from '@/modules/git-panel/modals/ConfirmActionModal'
-import MergeWorktreeModal from '@/modules/git-panel/modals/MergeWorktreeModal'
-import NewBranchModal from '@/modules/git-panel/modals/NewBranchModal'
-import NewWorktreeModal from '@/modules/git-panel/modals/NewWorktreeModal'
-import RemoveWorktreeModal from '@/modules/git-panel/modals/RemoveWorktreeModal'
 import { getAllChangedFiles } from '@/modules/git-panel/utils/gitPanelUtils'
+import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
+import type { GitSupTruth } from '@/m3x/shell/supState'
+import { GitConfirmDialog, GitMergeWorktreeDialog, GitNewBranchDialog, GitRemoveWorktreeDialog } from '@/m3x/tools/git/dialogs'
 import { STATUS_BADGE_CLASS } from '@/m3x/tools/git/statusBadge'
 import { FILE_STATUS_GROUPS } from '@/shared/constants'
 import type {
@@ -103,6 +102,10 @@ export type GitSurfaceProps = {
   demo?: DemoGit
   /** snack 回调（预留：snackbar 本体随第 7 期 7.5 并轨；缺省仅 console.info，演示模式消费）。 */
   onSnack?: (msg: string) => void
+  /** c20 两态真值上报（C20 施工批，interactive/sessionHasMessages 同款单写者通道的发射端）：
+   *  Git 面确认弹窗 / 新建分支弹窗开即回执真值、关与卸载回执假值（supState.ts 头注「c20 两态」
+   *  段）。ToolPanes 透传；App 端接入 useSupState 第 8 参随控制者跟进。 */
+  onGitSup?: (truth: GitSupTruth) => void
 }
 
 /** data-gop 动作的行上下文：changes/分支行带 branch，worktree 行带 path（产品模式定位键）。 */
@@ -145,7 +148,7 @@ export function GitSurface(props: GitSurfaceProps): JSX.Element {
   }
   // 产品模式本批不接 snack 行（SSOT 的 snack 文案是演示样例；产品动作反馈走 controller 通道，
   // 预留接线随第 7 期 7.5 / C20 任务 8 并轨——files P3-1 同款口径）。
-  return <GitProductSurface project={props.project ?? null} />
+  return <GitProductSurface project={props.project ?? null} onGitSup={props.onGitSup} />
 }
 
 // ---------------- 共享渲染壳：.gitwrap 整段（SSOT L1399-1466，两模式同一 DOM） ----------------
@@ -517,7 +520,7 @@ const rowStatusOf = (path: string, status: GitStatusResponse | null): FileStatus
 const aheadBehindOf = (remoteStatus: GitRemoteStatus | null): string =>
   remoteStatus?.hasUpstream ? `↑${remoteStatus.ahead ?? 0}↓${remoteStatus.behind ?? 0}` : ''
 
-function GitProductSurface({ project }: { project: Project | null }): JSX.Element {
+function GitProductSurface({ project, onGitSup }: { project: Project | null; onGitSup?: (truth: GitSupTruth) => void }): JSX.Element {
   const { t } = useTranslation()
   const [view, setView] = useState<GitView>('changes')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -536,6 +539,16 @@ function GitProductSurface({ project }: { project: Project | null }): JSX.Elemen
   const worktrees = useWorktreesController({ selectedProject: project })
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   useMenuOutsideClose(closeMenu)
+
+  // c20 两态真值上报（C20 施工批，W1-c2 的 onComposerSup 同款单写者纪律）：Git 面确认弹窗 /
+  // 新建分支弹窗开即回执真值，关闭沿与卸载回执假值；真值在 GitSurface 内派生（弹窗开态是本组件
+  // 的 state），经 ToolPanes 的 onGitSup 透传到 App 的 useSupState 第 8 参（supState.ts 头注
+  // 「c20 两态」段；App 端接线随控制者跟进——本批不动 App.tsx）。合并/移除/新建 worktree 三
+  // 弹窗无对账状态（Q7 一稿代表制不另立），不上报。
+  useEffect(() => {
+    onGitSup?.({ confirm: confirmReq !== null, newBranch: newBranchOpen })
+    return () => onGitSup?.({ confirm: false, newBranch: false })
+  }, [confirmReq, newBranchOpen, onGitSup])
 
   const branch = branchOverride !== '' ? branchOverride : controller.currentBranch
 
@@ -664,8 +677,14 @@ function GitProductSurface({ project }: { project: Project | null }): JSX.Elemen
   return (
     <>
       <GitShell model={model} actions={actions} menuOpen={menuOpen} selChg={selChg} />
-      {/* 既有 modals 原样复用（DEC-13 确认行为保留；.dlg 外观随 C20 任务 8 统一并轨）。 */}
-      <ConfirmActionModal
+      {/* C20 施工批（2026-12-10）：五弹窗换 .dlg 外观（DEC-13 确认行为保留，props 同签名）——
+          GitConfirmDialog/GitNewBranchDialog/GitMergeWorktreeDialog/GitRemoveWorktreeDialog 见
+          tools/git/dialogs.tsx；新建 worktree 复用第 7 期的 WorktreeDialog（#dlgWorktree 的 SSOT
+          直录外观，ov.worktree 对账过，不是手写第二份），上下文与旧 NewWorktreeModal 同源传值
+          （branch传真值 = WorktreeDialog 头注的产品入口约定；isCreating prop 无对应——创建中按钮
+          文案随 dialogs 组件族口径省略，禁用语义由 onCreate 失败不关承载）。弹窗经组件内的
+          CanvasHost 落 #canvas 层（与设计稿/固定装置 dialog-layer 同位）。 */}
+      <GitConfirmDialog
         action={confirmReq}
         onCancel={() => setConfirmReq(null)}
         onConfirm={(useAlternate) => {
@@ -674,32 +693,32 @@ function GitProductSurface({ project }: { project: Project | null }): JSX.Elemen
           if (!useAlternate) void request?.onConfirm()
         }}
       />
-      <MergeWorktreeModal
+      <GitMergeWorktreeDialog
         worktree={mergeTarget}
         baseBranch={worktrees.worktreeData?.baseBranch ?? null}
         isMerging={mergeTarget !== null && worktrees.busyWorktreePath === mergeTarget.path}
         onClose={() => setMergeTarget(null)}
         onMerge={(path, options) => worktrees.mergeWorktree(path, options)}
       />
-      <RemoveWorktreeModal
+      <GitRemoveWorktreeDialog
         worktree={removeTarget}
         isRemoving={removeTarget !== null && worktrees.busyWorktreePath === removeTarget.path}
         onClose={() => setRemoveTarget(null)}
         onRemove={(path, options) => worktrees.removeWorktree(path, options)}
       />
-      <NewBranchModal
+      <GitNewBranchDialog
         isOpen={newBranchOpen}
         currentBranch={branch}
         isCreatingBranch={controller.isCreatingBranch}
         onClose={() => setNewBranchOpen(false)}
         onCreateBranch={(name) => controller.createBranch(name)}
       />
-      <NewWorktreeModal
-        isOpen={newWtOpen}
-        baseBranch={worktrees.worktreeData?.baseBranch ?? null}
-        localBranches={controller.localBranches}
+      <WorktreeDialog
+        open={newWtOpen}
+        branch={branch}
+        base={worktrees.worktreeData?.baseBranch ?? null}
+        branches={controller.localBranches}
         repositoryRoot={worktrees.worktreeData?.repositoryRoot ?? ''}
-        isCreating={worktrees.isCreatingWorktree}
         onClose={() => setNewWtOpen(false)}
         onCreate={(name, baseBranch, openAfterCreate) => worktrees.createWorktree(name, baseBranch, openAfterCreate)}
       />

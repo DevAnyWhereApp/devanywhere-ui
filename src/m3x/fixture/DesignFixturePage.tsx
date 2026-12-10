@@ -567,10 +567,11 @@ export default function DesignFixturePage() {
           #pane-files。只进 geometry 的 W5 审计（stress.spec.ts），没有 SSOT 一侧、不进 parity。 */}
       {state.startsWith('l0.stress-git') && <ToolStressState tool="git" kind={gitStressKind} />}
       {state.startsWith('l0.stress-files') && <ToolStressState tool="files" kind={filesStressKind} />}
-      {/* C20 Git 确认弹窗两态（8b-2 登记批，2026-12-07）：GitState(branches) + sup-01 弹窗 DOM 逐字
-          （GitConfirmC20State 的 #dlgConfirm 外壳同位复用含底版 + Git 变体，整合规则按 data-sup 切换；
-          GitNewBranchC20State 直出 #dlgNewBranch）。data-sup 走上面的 override，显隐由切片放出规则
-          承担（两侧同机制）；对账根 = .sup-c20-git / #dlgNewBranch .dlg，真组件随 C20 施工迁移。 */}
+      {/* C20 Git 确认弹窗两态（8b-2 登记批 2026-12-07 → 施工批 2026-12-10 换真组件）：GitState(branches)
+          + 产品真组件（tools/git/dialogs.tsx 的 GitConfirmDialog / GitNewBranchDialog——sup-01 手抄
+          镜像退役，对账走真组件；组件经 CanvasHost 落 #canvas 层与设计稿 dialog-layer 同位）。
+          data-sup 走上面的 override，显隐由切片放出规则承担（两侧同机制）；对账根 = .sup-c20-git /
+          #dlgNewBranch .dlg（P2-1 真摘后 #dlgConfirm 底版无 id 职责、不入对账根）。 */}
       {(state === 'c20-git-confirm' || state === 'c20-git-newbranch') && (
         state === 'c20-git-confirm' ? <GitConfirmC20State /> : <GitNewBranchC20State />
       )}

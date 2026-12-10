@@ -36,7 +36,7 @@ const DUI: ConstellationVM = {
   sessions: [vm({ id: 'dui-1', title: '修复 Chat 流式 Markdown 抖动', provider: 'claude', st: 'run', msgs: 42 })],
 }
 
-const routeOf = (r: { name: string; projectId?: string; sessionId?: string }) => r as never
+const routeOf = (r: { name: string; projectId?: string; sessionId?: string; tool?: string }) => r as never
 
 test('c24-l2：画布层且 0 个项目', () => {
   expect(supStateFor([], routeOf({ name: 'canvas' }), 'chat')).toBe('c24-l2')
@@ -374,4 +374,74 @@ test('useSupState：成立时在 #canvas 上设 data-sup，不成立时摘掉', 
   const missing: [never, never, never] = [[DUI], routeOf({ name: 'session', sessionId: 'nope' }), 'chat'] as never
   render(<Probe args={missing} override="c24-chat" />)
   expect(document.getElementById('canvas')!.getAttribute('data-sup'), 'override 优先（固定装置的 URL 声明状态）').toBe('c24-chat')
+})
+
+// —— c20 两态（C20 施工批 2026-12-10）：git 参数（第 8 参，GitSurface 上报的弹窗开态布尔对——
+//    真值在 GitSurface 内派生、经 ToolPanes onGitSup 透传、App 接入 useSupState 第 8 参；
+//    App 端接线随控制者跟进，见 supState.ts 头注「c20 两态」段）。追加不重排：前 7 参既有
+//    用例零变化。 ——
+
+test('c20-git-confirm：Git 面确认弹窗开（tool/git 路由 + pane git + confirm=true）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), 'git', undefined, undefined, undefined, undefined, {
+      confirm: true,
+    }),
+  ).toBe('c20-git-confirm')
+})
+
+test('c20-git-newbranch：新建分支弹窗开（newBranch=true）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), 'git', undefined, undefined, undefined, undefined, {
+      newBranch: true,
+    }),
+  ).toBe('c20-git-newbranch')
+})
+
+test('c20 防御性排序：confirm 与 newBranch 同挂时 confirm 赢（GitSurface 弹窗互斥——遮罩挡住另一入口——排序与 c10/c11「更具体赢」同向）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), 'git', undefined, undefined, undefined, undefined, {
+      confirm: true,
+      newBranch: true,
+    }),
+  ).toBe('c20-git-confirm')
+})
+
+test('c20 不成立：pane 不是 git（keep-alive 下 GitSurface 切走 pane 仍挂着，弹窗开而面不在前台不算成立——SUPS 表 {level:0,pane:pane-git}）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), 'term', undefined, undefined, undefined, undefined, {
+      confirm: true,
+      newBranch: true,
+    }),
+  ).toBeNull()
+})
+
+test('c20 不成立：路由不是 tool/git（session 画布等路由下 Git 面真值不参与计算）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, undefined, {
+      confirm: true,
+    }),
+  ).toBeNull()
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'terminal' }), 'term', undefined, undefined, undefined, undefined, {
+      confirm: true,
+    }),
+  ).toBeNull()
+})
+
+test('c20 缺省：undefined 维持既有形态（tool 路由仍无补稿件空态——固定装置 / 既有单测不变）', () => {
+  expect(supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), 'git')).toBeNull()
+})
+
+test('useSupState 透传 git（第 8 参）：c20-git-confirm 成立时如实设 data-sup、条件消失摘掉', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ git }: { git?: { confirm?: boolean; newBranch?: boolean } }) => {
+    useSupState({ projects: [DUI], route: routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), pane: 'git', git })
+    return null
+  }
+  render(<Probe git={{ confirm: true }} />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c20-git-confirm')
+  cleanup()
+  document.body.innerHTML = '<div id="canvas" data-sup="c20-git-confirm"></div>'
+  render(<Probe />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '条件消失时摘掉').toBeNull()
 })

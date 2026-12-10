@@ -53,6 +53,9 @@ export type DialogLayerProps = {
   open: boolean
   /** .dlg | .dlg.wide（设置/向导用 wide；compact 变体类由切片按 #canvas[data-size] 自管）。 */
   variant?: 'default' | 'wide'
+  /** .dlg 上的追加类（C20 施工批追加，缺省不传 = 既有调用点 DOM 零变化）：Git 确认弹窗的
+   *  Git 变体 "sup sup-c20-git"（sup-01 C20 段的对账根/整合规则锚点）。 */
+  dlgClassName?: string
   /** 缺省 dialog；删除确认用 alertdialog（SSOT 同款）。 */
   role?: 'dialog' | 'alertdialog'
   ariaLabel: string
@@ -63,7 +66,7 @@ export type DialogLayerProps = {
   children: ReactNode
 }
 
-export function DialogLayer({ id, open, variant, role = 'dialog', ariaLabel, onClose, style, children }: DialogLayerProps) {
+export function DialogLayer({ id, open, variant, dlgClassName, role = 'dialog', ariaLabel, onClose, style, children }: DialogLayerProps) {
   const contentRef = useRef<HTMLDivElement | null>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   // 本实例在 openStack 里的身份凭据（实例生命周期内稳定；open 反复翻转按同一 token 进出栈）。
@@ -151,7 +154,7 @@ export function DialogLayer({ id, open, variant, role = 'dialog', ariaLabel, onC
       <div className="dlg-scrim" data-dlg-close="" />
       <div
         ref={contentRef}
-        className={cx('dlg', variant === 'wide' && 'wide')}
+        className={cx('dlg', variant === 'wide' && 'wide', dlgClassName)}
         role={role}
         aria-modal="true"
         aria-label={ariaLabel}

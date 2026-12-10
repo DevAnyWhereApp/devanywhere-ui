@@ -224,9 +224,14 @@ const LEGACY_PROJECT: Project = { projectId: 'dui', displayName: 'devanywhere-ui
 const renderProduct = (): void => {
   fake.install()
   ctrlMode.current = 'fake'
+  // 外层 #canvas：C20 施工批起 Git 面弹窗经组件内 CanvasHost（PanePortal）落 #canvas 层
+  // （dialogs.tsx 头注「容器与落位」——与设计稿/固定装置的 dialog-layer 同位），测试挂载树
+  // 同形提供宿主。
   render(
-    <div id="paneGitHost">
-      <GitSurface project={LEGACY_PROJECT} />
+    <div id="canvas">
+      <div id="paneGitHost">
+        <GitSurface project={LEGACY_PROJECT} />
+      </div>
     </div>,
   )
 }
@@ -235,9 +240,12 @@ const renderProduct = (): void => {
 const renderProductReal = (): void => {
   fake.install()
   ctrlMode.current = 'real'
+  // 外层 #canvas：同 renderProduct（C20 弹窗的 CanvasHost 宿主）。
   render(
-    <div id="paneGitHost">
-      <GitSurface project={LEGACY_PROJECT} />
+    <div id="canvas">
+      <div id="paneGitHost">
+        <GitSurface project={LEGACY_PROJECT} />
+      </div>
     </div>,
   )
 }
@@ -593,14 +601,18 @@ test('data-gop checkout / branchdel：切换直接调 switchBranch；删除走�
   const mainRow = chgRow('main')
   fireEvent.click(mainRow.querySelector('[data-gop="checkout"]')! as HTMLElement)
   expect(c.switchBranch).toHaveBeenCalledWith('main')
-  // branchdel：icon-btn → ConfirmActionModal（既有确认行为，外观随 C20/任务 8）→ 确认 → deleteBranch
+  // branchdel：icon-btn → GitConfirmDialog（C20 .dlg 外观，sup-01 Git 变体契约）→ 确认 → deleteBranch
   const delBtn = document.querySelector('[data-gop="branchdel"]')! as HTMLElement
   fireEvent.click(delBtn)
   const confirmBtn = await waitFor(() => {
-    const btn = [...document.querySelectorAll('button')].find((b) =>
-      /git:confirm\.action\.deleteBranch|删除分支/.test(b.textContent ?? ''))
-    expect(btn, '确认弹窗出现（ConfirmActionModal）').toBeTruthy()
-    return btn! as HTMLElement
+    // DOM 契约锚点：#dlgConfirm .sup-c20-git 内的 h3#confirmTitle 与 btn-err#confirmDelete
+    // （sup-01 L3845-3849 逐字）。
+    const variant = document.querySelector('#dlgConfirm .sup-c20-git')
+    expect(variant, '确认弹窗出现（.dlg.sup.sup-c20-git 变体）').toBeTruthy()
+    expect(variant!.querySelector('#confirmTitle'), 'h3#confirmTitle 在 Git 变体内').toBeTruthy()
+    const btn = variant!.querySelector('#confirmDelete') as HTMLButtonElement | null
+    expect(btn, 'btn-err#confirmDelete 在 Git 变体内').toBeTruthy()
+    return btn!
   })
   fireEvent.click(confirmBtn)
   await waitFor(() => expect(c.deleteBranch).toHaveBeenCalled())
@@ -657,7 +669,7 @@ test('data-gop merge / wtdel / wtopen：合并与移除走既有 modals 后调�
 
 // ---------------- 产品模式：data-branch / data-act（假 controller） ----------------
 
-test('data-branch（产品模式）：switchBranch 派发 + #branchTxt 更新；newbranch/#btnWtNew 走既有 modals', async () => {
+test('data-branch（产品模式）：switchBranch 派发 + #branchTxt 更新；newbranch/#btnWtNew 走 C20 .dlg 弹窗', async () => {
   renderProduct()
   const c = fake.controller!
   const wt = fake.worktrees!
@@ -666,30 +678,33 @@ test('data-branch（产品模式）：switchBranch 派发 + #branchTxt 更新；
   fireEvent.click(document.querySelector('#branchMenu [data-branch="main"]')! as HTMLElement)
   expect(c.switchBranch).toHaveBeenCalledWith('main')
   expect(document.getElementById('branchTxt')!.textContent, '分支名乐观更新（SSOT L2673 语义）').toBe('main')
-  // data-act=newbranch（产品）：NewBranchModal → 填分支名 → 创建 → createBranch
+  // data-act=newbranch（产品）：GitNewBranchDialog（C20 .dlg 外观，sup-01 #dlgNewBranch 契约）
+  // → 填分支名 → 创建 → createBranch
   fireEvent.click(chip)
   fireEvent.click(document.querySelector('#branchMenu [data-act="newbranch"]')! as HTMLElement)
   const nameInput = await waitFor(() => {
-    const input = document.getElementById('git-new-branch-name') as HTMLInputElement | null
-    expect(input, '新建分支弹窗出现（NewBranchModal）').toBeTruthy()
+    // DOM 契约锚点：#dlgNewBranch 内的 .tfield#nbName 与 btn-filled#nbCreate（sup-01 L3852-3864）。
+    const layer = document.querySelector('#dlgNewBranch')
+    expect(layer, '新建分支弹窗出现（#dlgNewBranch）').toBeTruthy()
+    const input = layer!.querySelector('#nbName') as HTMLInputElement | null
+    expect(input, '.tfield#nbName 在 #dlgNewBranch 内').toBeTruthy()
     return input!
   })
   fireEvent.change(nameInput, { target: { value: 'feat/next' } })
-  const createBtn = [...document.querySelectorAll('button')].find((b) =>
-    /git:newBranch\.create|创建分支/.test(b.textContent ?? ''))! as HTMLElement
+  const createBtn = document.querySelector('#dlgNewBranch #nbCreate')! as HTMLElement
   fireEvent.click(createBtn)
   await waitFor(() => expect(c.createBranch).toHaveBeenCalled())
   expect(c.createBranch).toHaveBeenCalledWith('feat/next')
-  // #btnWtNew：NewWorktreeModal（既有 modals，C20 外观随任务 8）→ 填分支名 → 创建 → createWorktree
+  // #btnWtNew：WorktreeDialog（第 7 期 #dlgWorktree 的 SSOT 直录外观，C20 施工批起由 GitSurface
+  // 复用——NewWorktreeModal 退役）→ 填分支名 → 创建 → createWorktree
   fireEvent.click(document.getElementById('btnWtNew')!)
   const wtInput = await waitFor(() => {
-    const input = document.getElementById('worktree-branch-name') as HTMLInputElement | null
-    expect(input, '新建 worktree 弹窗出现（NewWorktreeModal）').toBeTruthy()
+    const input = document.querySelector('#dlgWorktree input[name="wtBranch"]') as HTMLInputElement | null
+    expect(input, '新建 worktree 弹窗出现（#dlgWorktree）').toBeTruthy()
     return input!
   })
   fireEvent.change(wtInput, { target: { value: 'feat/wt-next' } })
-  const wtBtn = [...document.querySelectorAll('button')].find((b) =>
-    /git:newWorktree\.create|创建工作树/.test(b.textContent ?? ''))! as HTMLElement
+  const wtBtn = document.querySelector('#dlgWorktree .dlg-actions .btn-filled')! as HTMLElement
   fireEvent.click(wtBtn)
   await waitFor(() => expect(wt.createWorktree).toHaveBeenCalled())
 })

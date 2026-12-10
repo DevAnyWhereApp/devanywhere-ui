@@ -125,10 +125,17 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // override（DesignFixturePage，c18-l1 同款）。
 //
 // c20-git-confirm / c20-git-newbranch（工具面 8b-2，批准草案 C20 段 12-06 预裁 Q7/Q8；首步登记
-// 2026-12-07）：Git 面确认弹窗与新建分支的两个对账态。本阶段没有产品侧成立条件——Git 面的
-// .dlg 外观迁移（ConfirmActionModal / NewBranchModal → .dlg 同构迁移）是 C20 施工批的范围，
-// 届时 supStateFor 补自然成立条件（c01-cli 同款口径）；当前只作固定装置 override 的对账把手，
-// data-sup 由 DesignFixturePage 按 URL 状态名如实写。
+// 2026-12-07）：Git 面确认弹窗与新建分支的两个对账态。产品成立条件随 C20 施工批补进（2026-12-10）：
+//   c20-git-confirm  ⟺ Git 面确认弹窗开（一稿代表全部确认弹窗；现产品通道只有 branchdel 请求，
+//                      其余确认类型走同一外壳）；
+//   c20-git-newbranch ⟺ Git 面新建分支弹窗开。
+// 即「Git 面弹窗开且为对应变体」——路由限定 tool/git 且 pane 为 git（SUPS 表 {level:0,pane:'pane-git'}；
+// keep-alive 下 GitSurface 切走 pane 后仍挂着，弹窗开而面不在前台不算成立）。真值来源 = GitSurface
+// 内派生 + W1-b interactive 同款单写者通道上报（GitSurface.onGitSup → ToolPanes 透传 → App 接入
+// useSupState 第 8 参 git）：发射端（GitSurface/ToolPanes）随施工批落地，App 端透传是 App.tsx 的
+// 接线（本批不动 App.tsx，归控制者跟进，lane6-report-c20 报告事项）；App 未接入前产品里 data-sup
+// 不写 c20 两态——弹窗本体可见性不依赖 data-sup（对话框层壳由 DialogLayer 开态渲染，c03/c04 族
+// 同款口径），成立条件先行落位只为 supStateFor 的契约完整（c01-cli 反例：无自然成立条件）。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -193,6 +200,12 @@ export type InteractivePending = { question: boolean; elicitation: boolean }
  * 不成立（固定装置 / 既有单测零变化）。 */
 export type ComposerSupTruth = { scheduled: boolean; queued: boolean; attachments: boolean; picker?: boolean }
 
+/** c20 两态的 Git 面运行时真值（C20 施工批 2026-12-10）：GitSurface 从自身弹窗开态派生的
+ * 「确认弹窗在挂 / 新建分支弹窗在挂」布尔对，经 ToolPanes 的 onGitSup 透传、App 的 useSupState
+ * 第 8 参喂给 supStateFor（interactive/sessionHasMessages/composer 同款单写者通道——hook 内状态
+ * 签名取不到）。缺省 undefined 两态不成立（固定装置 / 既有单测零变化）。 */
+export type GitSupTruth = { confirm: boolean; newBranch: boolean }
+
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
   route: M3xRoute,
@@ -209,6 +222,10 @@ export const supStateFor = (
    *  布尔对，SessionChatPane 上报、App 透传（头注「产品成立条件已随施工补进」段）。缺省
    *  undefined 三态不成立（固定装置 / 既有单测不变）。 */
   composer?: Partial<ComposerSupTruth>,
+  /** c20 两态的 Git 面真值（C20 施工批 2026-12-10，追加不重排）：Git 面确认弹窗 / 新建分支
+   *  弹窗的在挂布尔对，GitSurface 派生并经 ToolPanes 透传、App 接入 useSupState（头注「c20
+   *  两态」段——App 端透传随控制者跟进）。缺省 undefined 两态不成立（固定装置 / 既有单测不变）。 */
+  git?: Partial<GitSupTruth>,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
@@ -250,7 +267,15 @@ export const supStateFor = (
     }
     return null
   }
-  return null // tool 路由：没有补稿件空态
+  // c20 两态（C20 施工批 2026-12-10）：Git 面弹窗开且为对应变体——tool/git 路由 + pane 在前台
+  // （SUPS 表 {level:0,pane:'pane-git'}；keep-alive 下 GitSurface 切走 pane 仍挂着，弹窗开而面
+  // 不在前台不算成立）。同挂时 confirm 先成立（GitSurface 的弹窗互斥——遮罩层挡住另一入口——
+  // 防御性排序，与「更具体可操作态赢」的 c10/c11 先例同向）。
+  if (route.name === 'tool' && route.tool === 'git' && pane === 'git') {
+    if (git?.confirm) return 'c20-git-confirm'
+    if (git?.newBranch) return 'c20-git-newbranch'
+  }
+  return null // tool 路由其余情形：没有补稿件空态
 }
 
 /**
@@ -258,7 +283,7 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
@@ -271,12 +296,15 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   sessionHasMessages?: boolean
   /** supStateFor 的第七参透传（W1-c2：c11/c12 三态的 composer 真值——见 supStateFor 注）。 */
   composer?: Partial<ComposerSupTruth>
+  /** supStateFor 的第八参透传（C20 施工批：c20 两态的 Git 面真值——见 supStateFor 注；
+   *  App 端接线随控制者跟进）。 */
+  git?: Partial<GitSupTruth>
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git])
 }

@@ -7,6 +7,7 @@
 // CLI 面的产品挂载随 8b-4）。
 import { useState } from 'react'
 
+import type { GitSupTruth } from '@/m3x/shell/supState'
 import type { M3xRoute } from '@/m3x/shell/useM3xNav'
 import type { Project } from '@/shared/types'
 import type { ConstellationVM } from '@/m3x/viewmodels'
@@ -34,6 +35,10 @@ export type ToolPanesProps = {
   demoBoard?: DemoBoard
   /** Stats 表面的演示模式 props（不传 = 产品模式；任务 6 追加）。 */
   demoStats?: DemoStats
+  /** c20 两态真值的上报透传（C20 施工批 2026-12-10）：GitSurface 弹窗开态 → App 的 useSupState
+   *  第 8 参（interactive/composer 同款单写者通道；App 端接线随控制者跟进——本批不动 App.tsx，
+   *  supState.ts 头注「c20 两态」段）。演示模式不消费。 */
+  onGitSup?: (truth: GitSupTruth) => void
 }
 
 export function ToolPanes(props: ToolPanesProps): JSX.Element {
@@ -114,6 +119,7 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
             key={props.demoGit !== undefined ? 'demo' : project?.projectId ?? 'none'}
             project={project}
             demo={props.demoGit}
+            onGitSup={props.onGitSup}
           />
         </PanePortal>
       )}
