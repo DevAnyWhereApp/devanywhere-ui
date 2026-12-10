@@ -788,7 +788,7 @@ test('C18 WS 断线 chip（W1-d2）：拦截 /ws 断开 → #wsChip 三档可见
         o !== null && cr.left < o.r && cr.right > o.l && cr.top < o.b && cr.bottom > o.t;
       const top = chip.closest('.cv-top');
       const overlaps = ['.trail', '#bubbleDemoBtn', '.gearBtn']
-        .map((s) => box(top?.querySelector(s)))
+        .map((s) => box(top?.querySelector(s) ?? null))
         .filter((o) => hits(o));
       // 顶栏裁剪检查：chip 必须完整落在顶栏条内（不被行高挤出）
       const topBox = top?.getBoundingClientRect();
