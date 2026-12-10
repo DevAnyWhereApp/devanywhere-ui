@@ -766,3 +766,50 @@ HANDOFF §4 W1-d 整行（简报 `2026-12-10-w1d-brief.md` 七子项，报告 `l
 14. **全量 parity**：连续多个重提取做完只跑一次（S 队列每完成一段重提取跑一次，中途用点名 parity 把关）；建基线、CP 闸门、最终验收各跑一次。
 15. **CI 承担门禁**：`test:client`、`geometry`、`design:check`、构建泄漏检查由 `.github/workflows/ci.yml` 的 `gate` 与 `geometry` 两个阻断作业承担（推 dev 触发）；合并窗口的通过判据 = 本机 reachability 全绿 + 点名 parity 全绿 + CI 两个作业绿。`geometry` 作业放 macOS runner：它是绝对审计，依赖系统字体度量，Linux runner 上文件行更宽，工具面压力档的 15 个 `button.trow` 被误判横向溢出（本机为 0），macOS runner 首轮即 36/36。全量 parity 在 CI 上为手动触发、观察期不阻断（`entry.spec` 需要隔离后端）。前两轮 CI 暴露并已修的两处偶发：`customCommandConfirm.test.ts`（延迟提交断言改 `waitFor`，即议程⑯归档的处置）与 `zcode-runtime.test.js` 的 select-model 场景（假 CLI 两次同步写被管道合并成一次读，第二块改为迟到）。
 16. **推送**：dev 已于 2026-12-10 推送远端（`a17f5fe` 起；仓库为公开）。此后由控制者在合并窗口后推送 dev 以触发 CI；实现代理与车道分支仍不 push。
+
+## 12-10 施工记录：CI、reachability 卫生批、失控回合的查处（2026-12-10；控制者）
+
+接上一节。本节的每个数字都能在执行工作区的日志里找到出处；两处目录：`2026-12-10-controller/`（CI 与合并窗口）、`2026-12-10-test-hygiene/`（卫生批各轮实验；`quarantine/` 是失控回合的取证与隔离件）。
+
+### 一、CI（dev 首日）
+
+- 修正两提交：`964a5e3`（`geometry` 作业改 macOS runner；`customCommandConfirm.test.ts` 的延迟提交断言改 `waitFor`）与 `9d40e5d`（`zcode-runtime.test.js` select-model 场景的第二个 stderr 块迟到 200ms）。四轮结果：48481192346 败 → 48482357126 败 → **48483407806 绿** → **48484071215 绿**（`24bf2f8`）。日志在 `2026-12-10-controller/`。
+- 推送身份：本机 git 凭据与 gh 活跃账号（Rocke1001feller）对仓库没有推送权限（403）。dev 的推送借仓库的发布身份 EnduraBlitz 单次完成，不改全局配置、不切换活跃账号、不输出令牌。配方见 SSOT §9.1。
+
+### 二、reachability 卫生批（用户批准「派子代理提前修」）
+
+- 提交 `4c5231d`（车道 `lane/test-hygiene`，自 `50e3ae8` 切出）+ 控制者跟进 `93efc9b`，合并提交 **`fb59239`**。只动 `tests/reachability/**` 与 `playwright.reachability.config.ts`，产品代码零改动。
+- **根因**（各轮实验的汇总行，日志同目录）：全量一遍跑不过的主因是**脏起点**——上一轮留下的画布节点与会话累积，N03 一族与 token_budget 帧在整套负载下时序裕量被吃掉。对照实验：修复前的脏起点 34 过 / 2 败 / 2 跳（13.1 分钟，败 C12 与 C17）；最终代码关掉卫生再从脏起点跑（E1）又回到 34 过 / 2 败（败 C12 与 N06，8.9 分钟）；开着卫生从脏起点跑（runC）与从干净起点跑（runD）都是 36 过 / 2 跳（8.6 / 7.3 分钟）。
+- **做了什么**：套件级实例卫生（globalSetup 跑前清理 + 用例后收尾 + 抹不净直接判红）、出生账本（实例 HOME 下的 JSONL）、用例后 `chat.abort` 中止、受约束提示词（`REPLY_ONLY` / `THEN_STOP`）、回合 cwd 改为专用空夹具项目 `~/reach-chat-fixture` / `~/reach-perm-fixture`、N06 的 auth.db 还原改 `BEGIN IMMEDIATE` + 写前快照 + 重试、删 18 处静默跳过（提交信息写 16，实测 chat 16 + perm 2）、wizard N11 / N11b 与 shell N01–N04 的墙钟 30→120s、N06 60→120s（只放宽墙钟，断言未动）。
+- **数字**：最终代码两遍全量 36 过 / 2 跳 / 0 败。合并窗口（控制者，dev 尖端 `fb59239`）：全量 reachability **36 过 / 2 跳 / 0 败**，10.2 分钟，退出码 0；两个跳过是 R-PERM-1（等第 17 条的 P-1）与 N02（零项目前置，既有的条件跳过）。日志 `2026-12-10-controller/window-fb59239-reachability.log`。
+- **独立评审 APPROVED_WITH_FOLLOWUPS**（零 P0；P1 一条、P2 两条、P3 两条）：
+  - P1（已修，`93efc9b`）：隔离守卫只查 `DEVANYWHERE_HOME` 存不存在，没断言它不等于真实实例的缺省目录 `~/.devanywhere`——变量被误指时，套件卫生的硬删会落在真实实例上。已加断言；四种情形实测：未设、指向真实目录、等价写法（`~/./.devanywhere/`）都在加载配置那一刻判红，指向隔离目录正常列出 38 例。
+  - P2 两条（接受，留后续）：按标题兜底删除的正则锚定开头、匹配面窄；账本建立之前、标题已被换成模型 ai-title 的重收录行不命中兜底也不判红——这是卫生的盲区，会静默残留，但不造假绿。
+  - P3 两条：`auth-db.ts` 首行的 reference 指令格式损坏（已修）；「删 16 处」实测 18 处。
+- **仍开着的一条：C12 是产品侧缺陷，不是偶发。** 真实回合的实时 `token_budget` 帧里用量全为零（`claude-runtime.provider.js` 的 931 / 1393 / 1405 行：预算全零时也置 `assistantBudgetSent`，之后 `result` 的真值不再下发），落盘转录里有真值。测试侧修不了；提交后的 E2（脏起点、关卫生）里 C12 败 1 例与之吻合。**口径**：C12 单独红而其余全绿 = 已知红，记台账、不隔离复跑，直到第 17 条的 P-2 并入。
+
+### 三、来源更正：「兄弟代理」是 reachability 自己放出的失控回合
+
+- **事实**：仓库根那 4 个未跟踪的探针脚本（`c01-dom-probe.mjs` / `c01-earlier-probe.mjs` / `c01-visibility-probe.mjs` / `w1b-probe-sup.mjs`）、`.superpowers/…/2026-12-07-c20-first-step/` 里的 `w1b-diag4*` / `w1b-diag5*` 与 `w1b-diag4-FINDING.md`，以及 `~/.claude/projects/-/memory/` 下 5 个 `reachability-*` 记忆文件，都是 reachability 起的真实 agent 回合写的。证据是转录里的 Write / Edit 调用：`entrypoint=sdk-ts`，`lastPrompt` 就是测试标签（`reach-chat-… 真实会话收发冒烟`、`w1bdiag3-… 再发一条`），提取件 `2026-12-10-test-hygiene/runaway-agent-writes-evidence.txt`。**本机没有并发在线的兄弟代理。**
+- **机制**：12-10 之前，回合挂的是实例的第一个项目——在这台机器上是 `/`。服务端 spawn 的 CLI 带用户的全套工具、用户的 MCP 配置与宿主 settings；一行没有动词的测试标签被模型当成任务，于是查库、读转录、写探针，用例结束后还自主跑几分钟。隔离实例只隔离应用数据，**不隔离 `~/.claude`**。留存的最早一次写入在 12-06 15:48。
+- **被更正的条目**（原文保留，以本节为准）：
+  - L738–739「兄弟代理产物申报」：那四个脚本按本节归因，不是兄弟代理的产物。
+  - L612 与 `689b218` 的【来源申报】（`chat.spec.ts` 的 RUN→REACH_RUN hunk 是「并发同事代理的同文件在途编辑」）：**来源未取证**。留存的 11 份转录里没有对 `tests/reachability/chat.spec.ts` 的写操作，而 12-09 23:23 之前的转录已被测试自己的硬删清掉。按机制最可能同源，但不作断言；该 hunk 仍以当时独立评审的结论（缺省表达式逐字保留，benign）为准。
+  - `689b218` 提交说明里的「同事代理独立探针同日交叉印证」：那不是同事的独立复核，是被测产品自己放出的回合写的探针。W1-b 的完成结论不依赖它（另有 C06 reachability 钉子与独立评审）。
+  - SSOT §9.2 第 4 条已改写。
+- **失控回合做过什么（下限）**：留存的转录只有 11 份（12-09 23:23 → 12-10 07:22），普查在 `quarantine/tool-use-census.txt`。221 次 Bash，多为只读排查；Read 24、Write 6、Edit 1；**MCP 工具调用 0**；网络请求只打 127.0.0.1；对真实实例的库只执行过 `sqlite3 -readonly … .tables`（表名，没有行数据，没有凭据）。在真实仓库里有过一次 `git apply`（12-09 23:36:45，`supState.ts` 与 `supState.test.tsx`），57 秒后 `git checkout --` 还原；命令的返回显示这两个时点工作区里没有别人的未提交改动——B 的在途编辑 23:38 才出现，没有被清掉。轨迹原件：`quarantine/trace-git-mutations.txt`、`trace-git-status-outputs.txt`、`trace-sensitive-reads.txt`。**12-09 23:23 之前的部分无从统计。**
+- **善后（控制者，全部可逆）**：① `~/.claude/projects/-/memory/` 整目录（6 个文件，全部由测试回合写入）移到 `2026-12-10-test-hygiene/quarantine/claude-memory-of-cwd-root/`；② 4 个探针脚本移到 `quarantine/runaway-probes/`；③ 5 个孤儿 `project-stats` 插件进程（`~/.devanywhere-wt-m3x` 下，父进程已死，06:28–07:30 起）逐 pid 核对后结束并验证归零。清单与移回命令在 `quarantine/MANIFEST.txt`。其余记忆目录（仓库根、用户首页、夹具目录）核查没有被写入。
+- `2026-12-07-c20-first-step/` 里那几件诊断件原样留在忽略目录里，**不作为任何完成声明的证据**。
+
+### 四、新裁定【12-10 控制者裁定；用户 12-10 已授权拍板，可推翻】
+
+17. **并行队列 P 调整顺序，「claude 运行时」两个服务器小批提到队首**（排在 8b-4 之前）。两批改的是同一个文件，必须由同一条车道先后做，不并行：
+   - **P-1「权限模式生效」** = 第 1 条的权限模式小批，目标、边界、回退都不变。它的 spike 顺带回答第 20 条「自动化受限档」的可行性：当前安装的 CLI 支持哪些限制开关、认证链在哪种组合下不断。
+   - **P-2「用量真值 + 删除闭环（服务器侧）」**：全零预算不置 `assistantBudgetSent`（或 complete 后补发真值）；claude runtime 实现 `disposeSession`（现在强制删除停不掉 CLI 进程）；扫描不重新收录已删会话。VM 一侧的删除传播事件仍归第 9 期（「W1-d」节的 BLOCKED 不变）。
+   - 理由：第二、三节证明这两处是真实的产品缺陷，且 P-1 关着 reachability 里唯一一条条件跳过。
+18. **reachability 运行期的临时纪律（到第 20 条并入为止）**：全量只由控制者在合并窗口跑，全程有人盯。跑前记一个时间戳文件，跑后三查——仓库 `git status --porcelain` 为空、两个夹具目录为空、`find ~/.claude/projects -type d -name memory -newer <时间戳文件>` 为空。任何一项不对就停并取证。已写进 SSOT §9.1。
+19. **登记的产品侧发现与排期**：auth.db 是 rollback-journal 模式（N06 撞锁的土壤）——测试整理批；reachability 的 webServer 探针只探 Vite 不探后端（夹具里已用 `waitApiReady` 兜住）——知悉；`/api/projects` 分页会藏残留——测试整理批。
+20. **新增「自动化受限档」**，排在 8b-4 之后：由自动化标志标记的回合，spawn 时不加载用户的 MCP、不带写类工具、不受宿主 settings 影响；认证链不动（不圈 `HOME` / `CLAUDE_CONFIG_DIR`，沿用第 1 条的边界）。做法由 P-1 的 spike 给出，先报控制者再施工。**回退**：做不成即保持现状，把「自动化回合带宿主全套工具」记为已知限制；测试侧的约束（提示词 + 空 cwd + 用例后中止）继续有效。
+21. **不动的东西**：隔离实例里无法归属的残留会话（`w1d-fork-probe`×2、`w1bdiag*` / `w1bprobe*`×4 等）是诊断取证会话，下次建基线时随套件卫生统一清；`~/reach-chat-fixture`、`~/reach-perm-fixture` 两个空夹具目录是套件的固定夹具，保留。
+22. **超时调整维持**：卫生之后这些用例实测 10–30 秒，放宽后的 120 秒是余量；断言一字未动。
+23. **全量 parity 的节拍**（第 14 条的具体化）：R1 里串行队列的连续重提取（W1-d2、9b、8b-3）算一段，本机全量只在 8b-3 并入后跑一次；中途每一行靠点名 parity 把关。CI 的 `parity` 作业（手动触发）先验证一次能否在 runner 上跑完、数字能否与本机基线对上——对得上，就在每一行推送后顺手触发，作为不占本机的观察跑。

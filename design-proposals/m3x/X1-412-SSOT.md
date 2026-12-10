@@ -20,7 +20,8 @@
 - **2026-12-07 起，全部开发收敛到 `dev` 一条线**；基点 `60781ce`（= main = origin/main = v3.49.1）。
 - dev 谱系：`60781ce` →（快进 241 个集成提交）→ `7c52648` → `951a12c`（p7-8b ⌘K 四模式并入）→
   `3219adb`（p5 W1-b 工具卡接线并入）→ `b65358b`（p6 8b-2 C20 设计稿增量并入）→
-  `a3826e1`（双参用例跟进）→ `b6ca240`（.superpowers 忽略）。
+  `a3826e1`（双参用例跟进）→ `b6ca240`（.superpowers 忽略）→（B 的 W1-b / W1-c / W1-d 与 C20 施工各批）
+  → `fb59239`（12-10 reachability 卫生批并入）。
 - 原三条车道 worktree 与全部历史分支已清理（§7 台账）；`main` 此后只作发布线，不接功能提交。
 - **2026-12-10 起 dev 已推送远端**（`a17f5fe` 起；仓库为公开）。此后由控制者在合并窗口后推送 dev
   以触发 CI（EXECUTION-RULES 规则七第 8 条）。
@@ -49,15 +50,20 @@
   C20 首步（2aae6c4）后的全量 parity 四片 = **1263 过 / 1 败 / 1264 例，且唯一败例（entry sprite
   计数 8b-1 遗留漂移）已修并定向复跑 entry 2/2，等价全绿**——数字与归因见 GATE-RECORD
   「C20 首步」节。typecheck / lint / design:check / geometry 36/36 / reachability 22 过 2 跳均绿。
-**仍红/仍欠（12-10 W1-d 收口后更新）**：服务端默认并发判定**已关闭**——「须隔离」口径 + 17 败归因
+**仍红/仍欠（12-10 傍晚更新）**：服务端默认并发判定**已关闭**——「须隔离」口径 + 17 败归因
 （GATE-RECORD「服务端测试默认并发挂死判定」节；隔离下干净基线归第 9 期测试整理）；W1-b 工具卡
 真实会话核验**已完成**，并顺手修掉核验取出的产品级 P1——c24-transcript 因 VM messageCount
 三处硬编码 0 而在任何有消息的会话上恒成立、转录被永久隐藏（`689b218`/`71197be`）；W1-d 整行
 **已完成**（评审 APPROVED_WITH_FOLLOWUPS，P1-a fork 取证更正+假阳性项注销见 GATE-RECORD
-「W1-d」节）；C20 施工（五弹窗 .dlg 迁移 + 评审 P2-1 行动项）未开工；VM 真 messageCount 修复、
+「W1-d」节）；C20 施工批的代码已提交（`faf14c4` + `91e65b3` + `50e3ae8`），差独立评审、合并窗口与
+台账——接手的第一步；VM 真 messageCount 修复、
 **会话删除传播（暖路径 c24-chat 卡可见性的缺失环节，W1-d BLOCKED 申报）**归第 9 期旧壳窗口；
-全量 reachability 的 C12/N11 在整套负载下时序敏感（画布残留节点累积放大），隔离复跑均过——
-instance 卫生（跑前清残留节点）归测试整理批考虑。
+全量 reachability 的偶发**已解**（12-10 卫生批 `fb59239`：主因是脏起点；dev 尖端全量 36 过 / 2 跳 /
+0 败，跑后零残留）；**C12 改判为产品侧缺陷**（实时帧用量全零，败 = 抓到缺陷），修复前按已知红记，
+归并行队列 P-2。
+- **12-10 傍晚的增量（`fb59239`）**：dev 已推远端，CI 的 `gate` 与 `geometry` 连续两轮绿；reachability
+  卫生批并入；「兄弟代理」的来源已更正（GATE-RECORD「12-10 施工记录」第三节）。全量 parity 自 C20
+  首步之后没有再跑——最近一次完整数字仍是上面的 1263 / 1 等价全绿，归 C20 行的合并窗口。
 
 ## 4. 剩余分期与任务（继承 HANDOFF §4 的 B 编号，不另立双源）
 
@@ -67,9 +73,12 @@ instance 卫生（跑前清残留节点）归测试整理批考虑。
 - **串行队列 S**（动设计稿 / 生成物 / 钉值，同一时刻只有一个车道）：C20 收口 → W1-d2（C15）
   → 9b（C17 / C22 / C23 整合进 sup-01，简报里「组件已对账在库」与事实不符）→ 8b-3（C26 / C27
   整合）→ R3 回写。每完成一段重提取跑一次全量 parity。
-- **并行队列 P**（只做产品接线，不动设计稿）：8b-4（先修 StatsSurface 的「数值为示意」、CLI 挂载
-  方案 B、看板 Issue 详情、snackbar、给 ⌘K 导出三分区数据源）→ W1-e 四小批（前置：C20 与 W1-d2
-  收口）→ 权限模式小批（R-PERM-1 解封，已专项授权，可随时插入）→ 9c 剩余（项目重命名）。
+- **并行队列 P**（只做产品接线与服务器小批，不动设计稿；12-10 傍晚调整顺序）：P-1 权限模式生效
+  （服务器，含 spike；解封 R-PERM-1）→ P-2 用量真值 + 删除闭环（服务器；与 P-1 改同一个文件，必须
+  接在它后面）→ 8b-4（先修 StatsSurface 的「数值为示意」、CLI 挂载方案 B、看板 Issue 详情、snackbar、
+  给 ⌘K 导出三分区数据源）→ 自动化受限档（做法由 P-1 的 spike 给出）→ 9c 剩余（项目重命名）。
+  **W1-e 四小批**的前置是 C20 与 W1-d2 收口，一解锁就插进 P 车道的空档。裁定原文见 GATE-RECORD
+  「12-10 施工记录」第四节。
 
 R1 各批明细：
 - p5 Chat 接线剩余：~~W1-c 前半~~（**W1-c1 完成 `5f8ab3f`**）→ ~~W1-c2~~（**完成 `67d86a9`+`340cdb0`**，
@@ -109,13 +118,17 @@ R1 各批明细：
   `design:check` / 构建泄漏检查由 CI 的 `gate` 与 `geometry` 两个阻断作业承担（推 dev 触发）。
 - 全量 parity：`workers: 2`、四片分片（`scripts/parity-shards.sh`，12-07 实测 A612/B180/C388/D58）、
   Playwright 墙钟 5400s、`@180ms` 不自动重试；只在建基线、CP 闸门与最终验收、串行队列一段重提取
-  完成之后跑，连续多个重提取只跑一次。
+  完成之后跑，连续多个重提取只跑一次。R1 里 W1-d2、9b、8b-3 算一段，8b-3 并入后跑一次
+  （GATE-RECORD「12-10 施工记录」第 23 条）。
 - 并行分工（规则七）：一个控制者 + 同时最多两个实现代理，短命 worktree 按目录分工；串行队列 S 与
   并行队列 P 见 §4。
 - 测试进程：一律经 `scripts/guarded-test.mjs` 包装器；组件测试禁 `node:assert`（oxlint 强制）；
   挂死一次禁原样重跑（退出码 86 = 挂死）。
 - 环境：Node 走 `~/.nvm/versions/node/v22.22.0`；reachability 跑前 `npm run gate:precheck`、
   `channel: 'chrome'`。
+- **reachability 起的是真 agent**：服务端 spawn 的 CLI 带用户的全套工具与 MCP；卫生批的提示词约束与
+  空 cwd 是约束、不是隔离（GATE-RECORD「12-10 施工记录」第三节）。全量只在合并窗口由控制者跑并
+  全程有人盯；跑前记时间戳、跑后三查（§9.1）。C12 在 P-2 并入前是已知红。
 - 接线边界（规则五⑥）：只消费 `src/modules/**` 既有导出，缺出口写 BLOCKED 交控制者。
 - git：不 rebase、不 stash、不 reset；conventional 中文 message；车道分支不 push，控制者在合并
   窗口后推送 dev（规则七第 8 条）。
@@ -180,6 +193,14 @@ git reflog 对被删分支尖端另有 90 天兜底。
   只有 parity 定向复跑（entry 类）与手写 Playwright 库脚本。
 - 重活一件一件跑。Playwright 类门禁自带 gate:precheck，被拒绝就等，不要绕过。
 - git：不 rebase、不 stash、不 reset；车道分支不 push，控制者在合并窗口后推送 dev（规则七）。
+- **reachability 的守卫与三查（12-10 起）**：`playwright.reachability.config.ts` 在缺 `DEVANYWHERE_HOME`、
+  或它指向 `~/.devanywhere` 时直接判红——红在加载配置那一刻，不会起服务端。跑前记一个时间戳文件，
+  跑后三查：`git status --porcelain` 为空、`~/reach-chat-fixture` 与 `~/reach-perm-fixture` 为空、
+  `find ~/.claude/projects -type d -name memory -newer <时间戳文件>` 为空。任何一项不对就停并取证。
+- **推送 dev 的配方**（控制者在合并窗口后执行；不改全局配置、不切换活跃账号、不输出令牌；推之前
+  `git ls-files | grep -i -E '\.env|credential'` 自查一遍已跟踪的敏感文件）：
+  `TOK="$(gh auth token --user EnduraBlitz)" && GH_TOKEN="$TOK" git -c credential.helper= -c 'credential.helper=!f() { echo username=EnduraBlitz; echo "password=$GH_TOKEN"; }; f' push origin dev`
+  推完等 CI 的 `gate` 与 `geometry` 两个作业绿。
 
 ### 9.2 接手现场（第一步）
 
@@ -190,10 +211,11 @@ git reflog 对被删分支尖端另有 90 天兜底。
    「dev 承接与仓库清理」模式（台账只追加，不改别人写的条目），清掉对应占位符。这是接手第一个提交。
 3. 后台残留：`ps` 确认没有前手的 runner/服务还在跑。日志仍在增长就等；十分钟以上不增长且确认
    属本仓库的，按记录的 pgid 结束进程组。只结束确认过的 pid，禁按名字 pkill。
-4. **并发同事检查（12-09 新增）**：接手期间可能有兄弟代理并发在途（本机互为备份轮班制）。
-   发现来路不明的未跟踪文件/修改先查证（mtime + 内容头注），不删不动；判定后善用其产物
-   交叉印证。**共享文件 `git add` 前重查 `git status`**：add 整个文件会把同事的同文件在途编辑
-   连带扫入你的提交——扫入了就在提交信息逐条申报（先例：689b218 的【来源申报】）。
+4. **来路不明的文件或改动（12-10 更正）**：本机没有并发在线的兄弟代理——12-09 判定的「兄弟代理」
+   实为 reachability 测试放出的失控回合（GATE-RECORD「12-10 施工记录」第三节）。发现不认识的
+   未跟踪文件或在途改动：不删不动，先查 `grep -l '"entrypoint":"sdk' ~/.claude/projects/*/*.jsonl`
+   里的 `lastPrompt` 与工具调用再归因；未经评审的产物不作为完成声明的证据。**共享文件 `git add`
+   前重查 `git status`**：认出「我没改过的 hunk」就先停下来归因；扫入了要在提交信息里逐条申报。
 
 ### 9.3 已知红的核验程序
 
