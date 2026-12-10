@@ -1044,7 +1044,9 @@ runtime `disposeSession`、`deleted_session_tombstones` 墓碑表两入口守卫
 - 799e539（P-1 行收口 docs 提交）run 48570590557：gate 绿（2m53s），**geometry 15m1s 平台取消**
   （零步骤，「The job was not acquired … capacity constraints」注解）——**裁定 24 第一条款场景**
   （该提交对 geometry 输入面为零：docs-only），不算回归、不本机补跑，随下次推送自然重跑补证据。
-- 本行推送（`870c664` + `5eeb132` + 台账提交）后的 CI 结果由控制者回填本节末尾。
+- 本行推送（`870c664` + `5eeb132` + 台账提交 `607102b`）后的 CI：run **48608083466 双绿**——gate
+  3m43s ✓、geometry **4m25s ✓**（runner 正常获取，反证 799e539 的取消纯属平台容量）；parity 仍为
+  手动触发不阻断。**窗口判据三条全过，P-2 行闭合。**
 
 ### 五、观察项（备案，不行动）
 
