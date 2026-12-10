@@ -677,3 +677,63 @@ HANDOFF §4 W1-c 行后半（W1-c 至此整行关闭）。简报 `2026-12-10-w1c
   落地：点名 parity c11 族 **26/26** 证「对账与 DOM 契约零变化」；连带评审 P3-b（chip key 下标
   合成）、P3-c（C10 标题措辞）。**P3-d（options 形状断言加强）归后续测试整理批**；
   申报①（「自定义时间…」无拾时器不派帧）归后续批（旧壳 ScheduleMessagePopover 是 tailwind 件）。
+
+## W1-d 瞬态、空态与小项进产品树（2026-12-10，实现代理施工 + 独立评审 + 跟进批；`f9e120e` + `2363a8d` + `4422715` + 跟进 `6a7366a`）
+
+HANDOFF §4 W1-d 整行（简报 `2026-12-10-w1d-brief.md` 七子项，报告 `lane5-report-w1d.md`，评审
+`2026-12-10-review-w1d.md`）。**接手续跑**：前手代理 12-10 02:16 留下 SessionChatPane 的 W1-d 数据
+通道半成品（JSX 未接、零测试），按规则四续跑协议补完，拆三批提交（每 2-3 子项一批）。BLOCKED 空
+（fork/编辑/选择器/用量/命令表/空态卡/snackbar 全走既有出口；唯一不可达项见下 BLOCKED 条）。
+
+- **接线概要**：①用量胶囊真实值（TokenUsageSummary 同语义换算；顺手修产品假 0——服务端 messages
+  页对无用量会话回全 0 非空 tokenUsage，helper 改无可读读数→「—」）+/cost 三行真值
+  （costRows.ts：CostContent 同语义 toLocaleString + total>used 窗口守卫；缓存命中/费用合计恒「—」
+  =议程⑰②）；②fork（旧壳 handleForkFromMessage 同款组装面，gate=supportsAnchoredForking）/
+  编辑重发（beginEditMessage 既有出口，gate=supportsMessageEditing && !isProcessing）；③C02
+  选择器（真实谓词=空会话且目录已加载而 OPTIONS 空——FALLBACK_DEFAULT_MODEL 兜底使模型字面为空
+  不可达，头注 c02 段重写；真值经 onComposerSup 追加位 picker 上报；选择链=旧壳
+  handleModelSelect 分支语义）；④EmptyTranscript 卡进产品（ChatPane emptyTranscript 槽，建议
+  钮接 setInput）+⑤冷深链 404 snackbar（sessionMissing 上升沿，文案=议程⑧原文）+⑥工具失败卡
+  真实会话钉；⑦斜杠菜单真实命令表（filteredCommands 映射，/cost 走 openCost 双通道）。
+- **完成声明两栏**：
+  - **对账数字**（日志 `2026-12-10-w1d-gates/`）：lint 166/0、typecheck 0 错（三批各复验）；任务级
+    vitest——chatCostWiring 5/5（新）+ chatForkPickerWiring 7/7（新）+ supState 31→36（c02 五例）
+    + chatTranscript +2 例 + 点名回归 121/123/121（P2-a：分数未逐批 tee 留档，评审复跑四关键
+    文件 57/57 补证）；点名 grep parity **87/87** 两轮（5.2m/5.8m，exit=0）。合并窗口（控制者
+    串行）：design:check 过；全量 test:client **175 文件 / 1496 全过**；geometry **36/36**；
+    reachability 全量 **32 过 / 2 败 / 2 跳**——2 败（C12/N11）隔离复跑双过（C12 23.0s、
+    N11 18.1s），按「单败=隔离复跑判定」记**环境性**并留档：全量跑时画布积 20 个今日测试残留
+    节点（N03「节点越多越远」家族的负载敏感）+ token_budget 帧在整套负载下的时序裕量，非代码
+    回归（两例单跑今日 4×/2× 全过）。
+  - **产品可达性证据**：C12 真实回合后胶囊真实读数 → #dlgCost 三行真值（缓存/费用恒「—」）；
+    C13 斜杠菜单真实表（无演示词表项）→ 菜单点 /cost 开 dlg；C14 产品行 fork → 导航到 forked
+    会话 → resend 改写上屏；C15 目录拦截 → .sup-picker 可见+data-sup=c02-picker → 恢复后撤、
+    回落 c24-transcript + sup-empty-transcript 卡可见；C16 必败 Bash → .toolcard.tc-bad；C17 冷
+    深链 404 → 回画布 + 「找不到这个会话」snackbar + 「知道了」关。
+- **独立评审 APPROVED_WITH_FOLLOWUPS（零 P0；P1 一条、P2 一条、P3 六条）**：
+  - **P1-a（fork BLOCKED 取证不实，已更正）**：二批曾申报「服务端 fork 不发 session_upserted
+    广播 → forked 节点不进画布数据 → 长效机制归第 9 期」——独立复核推翻：`sessions.service.ts:344`
+    自初始发布（01f20c6）即 `await broadcastSessionUpserted(forkSessionId)`；实现代理自家
+    fork-probe.log 留反证（t+1s URL 即落 forked id，轮询串读错字段致误读）；C14 六轮六败全是
+    断言设计（waitForURL 对当前页立即满足、Node 上下文读 window）。处置：跟进 `6a7366a` 更正
+    App 注释（重试环=广播-VM-导航竞态的无害幂等兜底，评审核认保留）；**原申报的「第 9 期 fork
+    广播长效机制」项注销（假阳性）**；产品行为与 C14 真实性不受影响。
+  - **P2-a（vitest 分数未逐批 tee 留档）**：接受；后续批次任务级 vitest 输出落 `-gates/`；本批以
+    评审复跑 57/57 为档。
+  - **P3 六条**：lint 中间态 167（HEAD 终态 166/0 实测成立）；「六轮四败」计数更正为六轮六败；
+    mw- 日志命名例外记录；supState 删除行 6→5 更正；fork 重试 interval 不随卸载清理（≤10s 有界
+    无害，知悉）；c02 选后聚焦——跟进 `6a7366a` 已补（setTimeout focus 100ms，旧壳同款）。
+- **BLOCKED（暖路径可见性半边，议程⑧②的核实结论；与 fork 假阳性无关，独立成立）**：「会话消失后
+  卡片可见」在既有出口内不可达——会话删除在数据层无传播：服务端 delete 路由不发任何事件（grep
+  实证）、VM 只消费 session_upserted/重连/进度（useProjectsState L764-820）不消费删除、无周期
+  重取；产品删除 UI 在画布节点菜单（useCanvasActions L1962），删当前会话必先回画布，L0 可见格
+  凑不出。机制半边已有（任务 5.9/C03）。缺失环节=删除传播（服务端 session_deleted 或 VM 消费/
+  重取）——**归第 9 期旧壳窗口（与 VM messageCount 三处硬编码同族同窗口）**，届时补「暖路径卡片
+  可见」reachability。按规则五⑥不改逻辑层/服务端。
+- **申报（归 R3 SSOT 回写批）**：SSOT `.menu.up` 对真实大表（本隔离实例 ≈707 项）向上溢出视口
+  （几何探针 menu h=19798px）——菜单溢出策略待裁（议程⑳㉑「逐字 vs 真实数据」同族）；C13 按 DOM
+  逐字纪律用 DOM 断言 + DOM 点击。「添加自定义模型」钮无产品目标（c03-modellib 未接，同族）。
+  c02 选择器 listbox 的 aria-label 维持 SSOT 静态「Claude 的模型」（动态 provider 标签属 R3 词汇
+  表问题）。
+- **兄弟代理产物申报**：`c01-earlier-probe.mjs`（07:54 新现，C01 分页只读探针，内容头注与本批无
+  关）与既有三件（c01-dom/visibility、w1b-probe-sup）均保持未跟踪、未扫入提交（§9.2.4）。
