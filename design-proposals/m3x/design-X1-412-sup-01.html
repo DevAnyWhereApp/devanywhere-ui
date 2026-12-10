@@ -3835,13 +3835,16 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div class="dialog-layer" id="dlgConfirm">
       <div class="dlg-scrim" data-dlg-close=""></div>
       <div class="dlg" role="alertdialog" aria-modal="true" aria-label="删除确认">
-        <h3 id="confirmTitle">永久删除此会话节点？</h3>
+        <h3>永久删除此会话节点？</h3>
         <div class="dlg-body">会话及其历史将从画布移除，此操作不可撤销。</div>
-        <div class="dlg-actions"><button class="btn btn-text" data-dlg-close="">取消</button><button class="btn btn-err" id="confirmDelete">永久删除</button></div>
+        <div class="dlg-actions"><button class="btn btn-text" data-dlg-close="">取消</button><button class="btn btn-err">永久删除</button></div>
       </div>
       <!-- C20 · 删除分支确认（一稿代表全部确认弹窗；内容 = GitSurface branchdel 请求真实形状，
            草案 L789-796 逐字；#confirmTitle/#confirmDelete 随本壳归 Git 变体所有——底版两行的
-           id 让位（改行申报见 8b-2 报告），否则整合的 C20 脚本 $('#confirmDelete') 会绑到底版。 -->
+           id 让位（P2-1 行动项，C20 施工批 2026-12-10 真摘落地、改行申报见 lane6-report-c20；
+           8b-2 报告曾申报让位但 DOM 未跟上，评审 P2-1 记录在案），否则整合的 C20 脚本
+           $('#confirmDelete') 会按文档序绑到被 display:none 的底版。主 SSOT 的同名 id 不动
+           （ov.confirm 对账侧不变）。 -->
       <div class="dlg sup sup-c20-git" role="alertdialog" aria-modal="true" aria-label="删除分支">
         <h3 id="confirmTitle">删除分支</h3>
         <div class="dlg-body">删除分支「feat/terminal-v2」？普通删除仅在分支已完全合并时才会成功。此操作无法撤销。</div>
@@ -4711,7 +4714,7 @@ input,textarea,select{font-family:inherit;color:inherit}
 <div data-note="c20-git-confirm"><h4>C20 · 删除分支确认（<code>c20-git-confirm</code>，第二批补稿 · 工具面 8b-2）</h4>
   <ul>
     <li><b>逻辑锚点</b>：<code>GitSurface.tsx</code> 的 branchdel 请求（DEC-13：删分支走 <code>ConfirmActionModal</code>，BranchesView 同款请求形状——本稿正文即该请求的真实形状）。Q7 一稿代表制：merge/remove 表单体与 ConfirmActionModal 的附加确认行不另立对账状态，构建时同构迁移。</li>
-    <li><b>整合增量</b>：#dlgConfirm 外壳同位复用——底版（会话删除确认，SSOT L1671-1678 直录）原样保留，Git 变体以第二 <code>.dlg</code>（<code>.sup</code> 作用域）并入同一外壳；放出规则按 <code>data-sup</code> 切换两壳显隐，产品侧迁移后只有一个确认外壳。</li>
+    <li><b>整合增量</b>：#dlgConfirm 外壳同位复用——底版（会话删除确认，SSOT L1671-1678 直录）原样保留（P2-1：底版两行 id 让位 Git 变体，C20 施工批真摘；本稿其余与 SSOT 直录一字不差），Git 变体以第二 <code>.dlg</code>（<code>.sup</code> 作用域）并入同一外壳；放出规则按 <code>data-sup</code> 切换两壳显隐，产品侧迁移后只有一个确认外壳。</li>
     <li><b>对账通道</b>：<code>openSup('c20-git-confirm')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgConfirm .sup-c20-git'</code>（三档；对账根取 Git 变体本体，背后 branches 视图为动作来源上下文——由放出规则切换，无需交互）。</li>
   </ul>
 </div>
