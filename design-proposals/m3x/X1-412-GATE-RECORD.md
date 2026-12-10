@@ -886,3 +886,57 @@ pending 断言不动（仍精确等于 `['DEV-040']`）。
   手动触发、不阻断，作为平台分叉观察窗（败例签名固定 = 无信号；签名变化才是信号）；本机全量
   parity 仍是 SSOT 口径的基线来源。若日后要可比观察，路径 = 迁 macOS runner（与 geometry 同款，
   自担容量风险），届时再裁。
+
+## W1-d2 行收口（2026-12-10，控制者；独立评审 + 跟进批 + 合并 + 窗口）
+
+W1-d2 = C15 WS 断线 chip 完整小批（S 队列 C20 之后的下一行）。车道 lane/w1d2（基点 14b9d1e）：
+`abe6cf1`（sup-01 c15-offline 段 + 重提取重钉 `6c0fa0f0→551e2dd1` + 对账登记四件套 + 产品接线）
+→ `f0fdb36`（C18 reachability 钉子）→ 控制者跟进 `8210f7b`。日志：`2026-12-10-w1d2-gates/`（实现
+01–15 + 窗口 16–18）、报告 lane5-report-w1d2.md、评审报告 2026-12-10-w1d2-review.md。
+
+### 一、施工要点
+
+- **登记四件套**：states.ts c15-offline（root `.cv-top.l0-top`——l2.topbar 同族先例；**不取草案的
+  整画布口径**：sup-01 静态 L0 带批 10b 迁移的 `#transcriptDefault` 包裹而固定装置没有，整画布会
+  卷入无关转录结构，首轮实跑 12 败实证后改 root 全绿）+ sup-states 特征 + SupStateId/supStateFor
+  第 9 参 wsOffline（追加不重排）+ 固定装置载体。
+- **c15 优先链裁决**（supState.ts 头注）：断线可与任意会话态并存而 data-sup 单值——data-sup 归
+  会话态、c15 链末让位（占住会遮死 c10/c24 的 .sup 放出）；chip 产品可见性不依赖 data-sup，由
+  App 层 connectionStatus 消费通道（本批建立，此前 m3x 产品侧零消费）经 ImmersiveLayer/L0TrailTop
+  prop 门控 React 挂载；产品 chip 不带 .sup（c01-cli ③ 同款类名归一）。
+- **C18**（编号 = 当日最大 C17+1；W1-e 从 C19 顺延）：routeWebSocket 拦真实产品页 /ws（无产品
+  mock），三档（1280/1024/390）toBeVisible + 包围盒与 trail/气泡钮/设置钮不相交 + 完整落顶栏条内，
+  放行重连 chip 消失；隔离实例 3013/5175、跑前 gate:precheck、跑后三查全空（实现批 1/1）。
+
+### 二、独立评审（代理，CHANGES_REQUESTED→收口后过）
+
+九重点八项过（sup-01 逐字、生成物独立证实 design:check 实质通过、口径改动正当、裁决成立、接线
+属实、C18 质量、删除行申报吻合、数字对上）。发现：
+- **P1（唯一阻断，已修 `8210f7b`）**：车道 tip typecheck 红——typecheck（21:18）跑在 C18 spec
+  定稿（21:20）之前、commit 前未复跑；chat.spec.ts(791,25) TS2345。修复 = `?? null` 一行（运行时
+  语义不变），复跑 exit 0（gates/14）。**教训**：批内最后一件产物定稿后必须复跑 lint/typecheck
+  再 commit——CI 不含 typecheck，此红只会在合并窗口爆。
+- **en 键待裁（控制者裁路径 A，`8210f7b`）**：phase-5 计划 L33 要求两份 chat.json 成对追加键——
+  评审核得：旧壳 en 文案走 common.json 的 status 键（非 chat.json）；m3x 有 4 组件消费
+  useTranslation（「新壳零消费」申报不实，壳/补稿静态文案按第 3 期裁定①缓回填）；若现在改 t()，
+  i18n 缺省 en 会让全新浏览器的 chip 渲染英文、打破 states.ts c15 文本比对与 C18 断言。路径 A =
+  按 L33 字面把 wsChip.offline / wsChip.offlineTitle 成对追加进两份 chat.json（键追加、组件保持
+  静态中文、零测试影响），t() 接线归第 9 期 i18n 回填（panes.tsx「键位第 9 期回填」同款先例）。
+- P3 四条留档：非包装器门禁命令（design:check/extract/precheck）日志 0 字节无 exit 行（design:check
+  实质由评审 sha 重算 + 生成物逐字节 diff 独立证实通过）；两轮首轮失败日志被复跑覆盖；sup-01
+  data-note 仍写 `root: '#canvas'` 与最终登记不一致（随 SSOT 回写批更正）；routeWebSocket(/\/ws$/)
+  在 token 模式不匹配、现靠 auth-bypass 成立（备案——token 模式启用时须改路由匹配）。
+
+### 三、合并与窗口（dev 尖端 `924cbf7` = --no-ff 合并提交）
+
+- 合并后立即：typecheck 双 tsconfig 0 错；点名测试 supState 50 + nav/cliPane/keyboard 70 =
+  **120/120**（gates/16）。
+- **点名 parity 并集** `--grep 'c15-offline|c24-chat|c01-cli|c20-git'`（c15 族 39 + c20 两态 26——
+  sup-01 再次重提取的交叉保险）= **65 过 / 0 败**（7.5 分钟；gates/17）。
+- **全量 reachability**（39 例含 C18）= **37 过 / 2 跳 / 0 败**（10.6 分钟，exit 0；gates/18）——
+  C12 本轮通过（其缺陷是时序依赖的，归 P-2 的修复不变）；两跳 = R-PERM-1（P-1 并入后解封）与
+  N02（既有条件跳过）。
+- **跑后三查全空**：① porcelain 与跑前基线一致；② 两夹具目录 0 条目；③ memory 目录 0 条
+  （lane-perm 探针的专用目录残留未命中时间戳查询——残留清单与处置归 P-1 行窗口）。
+- C20 行的 CI 判据已在前一行闭合（48551973679 gate/geometry 双绿）；本行推送后 CI 结果见下节
+  回填。
