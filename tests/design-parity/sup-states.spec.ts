@@ -72,6 +72,14 @@ const EXPECTED: Array<[string, string, string | null]> = [
   // C15 WS 断线 chip（W1-d2 整合批 2026-12-10）：放出规则 #canvas[data-sup="c15-offline"]
   // #wsChip{display:inline-flex}（评审 4(a) 定稿的单条规则），特征 = chip 本体。
   ['c15-offline', SUP01_URL, '#wsChip'],
+  // 设置面补稿五状态（9b-甲首步整合 2026-12-11，批准草案 c17-c23 段、12-06 预裁 Q1–Q12）：
+  // 特征 = 各状态的 sup 增量本体（外观追加段 / 三个内嵌对话框 / 远程设备段）。特征段在首屏
+  // 折叠线之下也判可见——本 spec 的可见性判据是 display/visibility/rect 尺寸，不含视口相交。
+  ['c17-appearance', SUP01_URL, '.sup-c17-qs'],
+  ['c22-provider-login', SUP01_URL, '#dlgProviderLogin .dlg'],
+  ['c22-mcp-form', SUP01_URL, '#dlgMcpForm .dlg'],
+  ['c22-skills', SUP01_URL, '#dlgSkills .dlg'],
+  ['c23-remote-confirm', SUP01_URL, '.sup-c23-devices'],
   // 第二批（CP4）：sup-02 的 C30 会话重命名。零新增 CSS，特征 = 对话框本体（全由 SSOT 基元合成）。
   ['c30-rename', SUP02_URL, '#dlgRename .dlg'],
 ];

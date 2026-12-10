@@ -14,7 +14,7 @@ import { useSupState, type SupStateId } from '@/m3x/shell/supState'
 import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitConfirmC20State, GitNewBranchC20State, GitState, IssueState, LoginState, ModelMenuState, PaletteSearchState, PaletteState, RenameState, SettingsState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitConfirmC20State, GitNewBranchC20State, GitState, IssueState, LoginState, ModelMenuState, PaletteSearchState, PaletteState, RenameState, SettingsState, SettingsSupState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
 import { ImageLightboxSup } from '@/m3x/chat/supplements/MessageMediaSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
@@ -69,6 +69,8 @@ export default function DesignFixturePage() {
   // c18-l1 → level 1、c18-node-menu → level 2 缺省（C18 两态，第 7 期任务 8a；不进前两个分支即落 2）
   // c19-editor-* → level 0 pane-files（C19 三态，8b-1 登记）
   // c20-git-confirm / c20-git-newbranch → level 0 pane-git（C20 两态，8b-2 登记 2026-12-07）
+  // c17-/c22-/c23- → level 0 pane-chat（设置面五状态，9b-甲 2026-12-11；SUPS 表 pane-chat 衬底——
+  // pane 只驱动草案页衬底与 dock 高亮，parity 只比 #dlgSettingsLayer .dlg / 整画布）
   const level: ZoomLevel =
     state.startsWith('l1.') || state === 'c24-l1' || state === 'c18-l1' ? 1
     : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c02-picker'
@@ -77,7 +79,8 @@ export default function DesignFixturePage() {
       || state.startsWith('c05-') || state.startsWith('c06-')
       || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
       || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-')
-      || state.startsWith('c19-editor-') || state.startsWith('c20-git-') || state === 'c15-offline' ? 0
+      || state.startsWith('c19-editor-') || state.startsWith('c20-git-') || state === 'c15-offline'
+      || state.startsWith('c17-') || state.startsWith('c22-') || state.startsWith('c23-') ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
   // 任务 5.9 的转录压力档（l0.chat-stress）用独立白名单（几何 stress.spec 全档迭代 world 档，
@@ -92,15 +95,17 @@ export default function DesignFixturePage() {
   const demoConstellations = useFixtureConstellations()
   // C24 状态的构造星座列表（补充说明 §1.3：固定装置里用构造好的星座列表实现，不手写 class 冒充）：
   //   c24-l2 → 0 个项目；c24-l1 → 第一个项目摘掉全部会话；c24-chat / c24-transcript / c01-cli /
-  //   c15-offline → 只留第一个项目与它的第一个会话（会话必须在列表里：L0 的 trail 三个名字与设计侧
-  //   一致），transcript 版把消息数归零让 c24-transcript 的成立条件为真；c24-chat / c01-cli /
-  //   c15-offline 的会话保留演示消息数，成立条件算不出「会话不存在」，data-sup 由 URL 声明的状态名
-  //   override（supState.ts / 报告「裁定」一节；c01-cli 本就没有产品侧成立条件，同为 override；
+  //   c15-offline / c22-*（设置面三态的整画布背景，9b-甲 2026-12-11）→ 只留第一个项目与它的第一个
+  //   会话（会话必须在列表里：L0 的 trail 三个名字与设计侧一致），transcript 版把消息数归零让
+  //   c24-transcript 的成立条件为真；c24-chat / c01-cli / c15-offline 的会话保留演示消息数，成立
+  //   条件算不出「会话不存在」，data-sup 由 URL 声明的状态名 override（supState.ts / 报告「裁定」
+  //   一节；c01-cli 本就没有产品侧成立条件，同为 override；
   //   c15-offline 的产品成立条件是连接真值、对账演示同样走 override——W1-d2 2026-12-10）。
   const c24Constellations = useMemo(() => {
     if (state === 'c24-l2') return []
     if (state === 'c24-l1') return demoConstellations.length > 0 ? [{ ...demoConstellations[0], sessions: [] }] : []
-    if (state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c15-offline') {
+    if (state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c15-offline'
+      || state.startsWith('c22-')) {
       const proj = demoConstellations[0]
       const node = proj?.sessions[0]
       if (!proj || !node) return null
@@ -268,6 +273,17 @@ export default function DesignFixturePage() {
       drivenRef.current = state
       nav.openNode(node.id, { instant: true })
     }
+    // C22（设置面三态，9b-甲 2026-12-11）：SUPS 表 level 0——同 c24-chat 走 openNode 稳定态（整画布
+    // 背景还原 sup-01 静态 L0 会话面，trail 三个名字与设计一致，归一 interact 见 states.ts C22 段）；
+    // 差异只在 data-sup（override）与设置面对话框载体（SettingsSupState，#canvas 层与设计稿
+    // dialog-layer 同位）。c17-appearance / c23-remote-confirm 不在此驱动：比对根是设置对话框本体，
+    // 背后衬底不入对账（ov.settings.* 同款口径）。
+    if (state.startsWith('c22-')) {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+    }
     // c02-picker（任务 5.2）：SUPS 表 level 0——openNode 走到 L0 稳定态，C02 选择器入口由
     // ChatState 渲染（data-sup 由 useSupState 的 override 按 URL 声明的状态名设置）。
     if (state === 'c02-picker') {
@@ -332,6 +348,9 @@ export default function DesignFixturePage() {
     // 透传（C28 的 WizardDialog 固定装置自身也直写同值——子组件 effect 先于父 useSupState，同值覆盖无冲突）。
     // c19-editor-*（8b-1）同口径：能力常驻、产品不依赖 data-sup（supState.ts 头注），三值只作
     // 固定装置 override 的对账把手。
+    // c17-/c22-/c23-（设置面五状态，9b-甲 2026-12-11）同口径：产品成立条件 = 设置对话框开着并落到
+    // 对应分区/子页签（C22 再加内层对话框开）——依赖设置面接线，归 9b-乙（supState.ts 头注），
+    // 本批只作固定装置 override 的对账把手（C20 首步同款）。
     override: state === 'c24-chat' ? 'c24-chat'
       : state === 'c01-cli' ? 'c01-cli'
       : state === 'c15-offline' ? 'c15-offline'
@@ -350,6 +369,8 @@ export default function DesignFixturePage() {
       : state === 'c28-wizard1' || state === 'c28-wizard2' || state === 'c18-l1' || state === 'c18-node-menu' || state === 'c18-consthead'
         || state === 'c19-editor-views' || state === 'c19-editor-search' || state === 'c19-editor-menu'
         || state === 'c20-git-confirm' || state === 'c20-git-newbranch' ? state
+      : state === 'c17-appearance' || state === 'c22-provider-login' || state === 'c22-mcp-form'
+        || state === 'c22-skills' || state === 'c23-remote-confirm' ? state
       : state.startsWith('c18-search-') ? state as SupStateId
       : undefined,
   })
@@ -403,7 +424,7 @@ export default function DesignFixturePage() {
             （任务 5.2）与 l0.* 同款：L0 的引擎动作（openNode 的 zfocus / origin 基准）指向 #world，
             没有它导航引擎整体不动作。 */}
         {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
-          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') || state.startsWith('c19-editor-') || state === 'c15-offline' ? <WorldState /> : null}
+          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') || state.startsWith('c19-editor-') || state === 'c15-offline' || state.startsWith('c22-') ? <WorldState /> : null}
         {/* c18-consthead（R1 修订批）：WorldState 同款世界 + 首个项目已星标（states.tsx 的
             ConstHeadState）——星座头正向对账的 App 侧载体 */}
         {state === 'c18-consthead' ? <ConstHeadState /> : null}
@@ -475,6 +496,10 @@ export default function DesignFixturePage() {
           || state === 'l0.chat.menu-slash' || state === 'l0.chat.menu-perm' || state === 'l0.chat.menu-sched') && (
           <ChatState />
         )}
+        {/* C22 设置面三态（9b-甲 2026-12-11）：整画布对账（root '#canvas'）的背景 = sup-01 静态 L0
+            会话面——真实 ChatPane + chatDemo（l0.chat 同款，任务 2 已对齐的同一 DOM），openNode 走出
+            稳定态后设置对话框载体叠上（#canvas 层，见下方 SettingsSupState 块）。 */}
+        {state.startsWith('c22-') && <ChatState />}
         {/* 任务 5.9 的登记接线点（zoom-frames W4 L0 两条序列转正）：l2.world 的固定装置全程挂
             ChatState——zoom-frames 经 window.__m3xNav 走 openProject/openNode/trail，L0 帧里
             #pane-chat 两侧 = SSOT 演示转录 vs chatDemo（任务 2 已对齐的同一 DOM）。常挂不随路由
@@ -632,6 +657,23 @@ export default function DesignFixturePage() {
           （ov.settings.agents → section 'agents'），theme 用 URL 的（设计侧 setTheme 同源）。 */}
       {state.startsWith('ov.settings.') && (
         <SettingsState section={state.slice('ov.settings.'.length) as SettingsSectionId} theme={theme} />
+      )}
+      {/* 设置面补稿五状态（9b-甲首步 2026-12-11）：c17-appearance / c22-* / c23-remote-confirm 的
+          载体 = SettingsSupState（设置对话框壳 sup-01 逐字 + C17/C23 sup 增量段同位 + C22 三个内嵌
+          对话框画布尾段逐字；产品接线归 9b-乙，10a 补稿先例）。层壳常挂、显隐由 data-sup（上面的
+          override）的切片放出规则承担（设计侧 openSup 同样不加 .open——W1 骨架比 class，两侧同类
+          = 两侧都裸壳，sup-01 脚本段裁定），#canvas 直接子级与设计稿 dialog-layer 同位
+          （c03/c04 块同款注释），比对根 = '#dlgSettingsLayer .dlg'（c17/c23 单层）/'#canvas'
+          （c22 两层入镜，states.ts C22 段）。 */}
+      {(state === 'c17-appearance' || state === 'c22-provider-login' || state === 'c22-mcp-form'
+        || state === 'c22-skills' || state === 'c23-remote-confirm') && (
+        <SettingsSupState
+          variant={state === 'c17-appearance' ? 'c17-appearance'
+            : state === 'c22-provider-login' ? 'c22-provider-login'
+            : state === 'c22-mcp-form' ? 'c22-mcp-form'
+            : state === 'c22-skills' ? 'c22-skills'
+            : 'c23-remote-confirm'}
+        />
       )}
       {/* 登录屏与 C21 首账户初始化（第 7 期任务 5）：SSOT L1731–1741 / sup-01 L2210–2220。 */}
       {state === 'ov.login' && <LoginState />}

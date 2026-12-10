@@ -960,6 +960,84 @@
 #canvas[data-sup="c15-offline"] #wsChip{display:inline-flex}
 
 /* ============================================================
+   设置面补稿（9b-甲首步整合 2026-12-11）：C17 C22 C23（3 项，5 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c17-c23.html 的段体逐字迁移
+   （GATE-RECORD「控制者合并窗口」p7 任务 9a 行 +【12-06 预裁】Q1–Q12 批准，
+   逐项 = 草案画法）。规则不变：补稿元素一律带 .sup，默认不显示，由
+   #canvas[data-sup="…"] 按状态放出；令牌与组件族全部复用 SSOT 既有基元
+   （.set-row/.switch/.dlg/.dialog-layer/.set-head/.set-body/.set-sec/.seg2/
+   .tfield/.m3-select/.tmbody/.statuschip/.btn/.icon-btn/.ic-l/.rt/.rn/.rs），
+   不发明新样式族；.plg-/.mcpf-/.skd-/.sup-c17-/.sup-c23-/.xdlg- 只是本批状态
+   的命名空间前缀。草案里与本页既有规则同文的一行——[data-sup] .sup{display:none}
+   （本段首规则）——不再重复（批 10c 同款口径）。
+   ============================================================ */
+
+/* ---------- 基线：补稿元素默认隐身（本页首规则已带，不重复） ---------- */
+
+/* ---------- 底层设置对话框：五个状态都开着（草案 demo 的 .shut 关闭演示通道与 .open 开层
+   机制都不迁移——本放出规则的特异性压过 .dialog-layer 基线，开层不需要任何类；W1 骨架比
+   class，两侧同类 = 两侧都不带 .open，openSup 也不加，见脚本段裁定） ---------- */
+#canvas[data-sup="c17-appearance"] #dlgSettingsLayer,
+#canvas[data-sup="c22-provider-login"] #dlgSettingsLayer,
+#canvas[data-sup="c22-mcp-form"] #dlgSettingsLayer,
+#canvas[data-sup="c22-skills"] #dlgSettingsLayer,
+#canvas[data-sup="c23-remote-confirm"] #dlgSettingsLayer{display:flex}
+#canvas[data-sup] #dlgSettingsLayer.shut{display:none}
+
+/* ---------- C17 · 外观分区追加的「快速设置」三行（QuickSettings 迁移） ---------- */
+#canvas[data-sup="c17-appearance"] .sup-c17-qs{display:block}
+
+/* ---------- C22 · 内嵌对话框显隐（预期层序：Esc 先关内层——产品侧现状相反，
+   见批 4 评审 P2-2 / CP5 议程⑩；行为修复不在补稿范围，草案只画两层与预期层序） ---------- */
+#canvas[data-sup="c22-provider-login"] #dlgProviderLogin,
+#canvas[data-sup="c22-mcp-form"] #dlgMcpForm,
+#canvas[data-sup="c22-skills"] #dlgSkills{display:flex}
+/* .shut 需与状态放行规则同特异性（两个 id）并在其后，才能盖过 display:flex */
+#canvas[data-sup] #dlgProviderLogin.shut,
+#canvas[data-sup] #dlgMcpForm.shut,
+#canvas[data-sup] #dlgSkills.shut{display:none}
+/* SSOT 的 .dlg.wide 是横向 flex（set-nav + set-main）；内层对话框无 nav，改纵向 */
+#canvas[data-sup="c22-provider-login"] #dlgProviderLogin .dlg,
+#canvas[data-sup="c22-mcp-form"] #dlgMcpForm .dlg,
+#canvas[data-sup="c22-skills"] #dlgSkills .dlg{flex-direction:column}
+/* 三个内层对话框共用的底栏（沿用 .set-head 的描边语汇） */
+#canvas[data-sup="c22-provider-login"] .xdlg-foot,
+#canvas[data-sup="c22-mcp-form"] .xdlg-foot,
+#canvas[data-sup="c22-skills"] .xdlg-foot{flex:none;display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--outline-var);background:var(--surf-cont)}
+#canvas[data-sup="c22-provider-login"][data-size="compact"] .xdlg-foot,
+#canvas[data-sup="c22-mcp-form"][data-size="compact"] .xdlg-foot,
+#canvas[data-sup="c22-skills"][data-size="compact"] .xdlg-foot{flex-wrap:wrap}
+
+/* ---------- C22-a · Provider 登录（内嵌终端复用 .tmbody/.tl 词汇） ---------- */
+#canvas[data-sup="c22-provider-login"] .plg-term{flex:none;height:320px;margin-top:12px;padding-bottom:14px}
+#canvas[data-sup="c22-provider-login"] .plg-term .tl .sel{background:var(--inverse);color:var(--on-inverse);border-radius:6px;padding:1px 6px;font-weight:700}
+#canvas[data-sup="c22-provider-login"][data-size="compact"] .plg-term{height:240px}
+
+/* ---------- C22-b · MCP 服务器表单 ---------- */
+#canvas[data-sup="c22-mcp-form"] .mcpf-form{display:flex;flex-direction:column;gap:16px}
+#canvas[data-sup="c22-mcp-form"] .mcpf-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#canvas[data-sup="c22-mcp-form"]:not([data-size="compact"]) .mcpf-duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#canvas[data-sup="c22-mcp-form"] textarea.tfield{height:auto;min-height:64px;padding:8px 12px;resize:vertical;font-family:var(--font-mono);font-size:12.5px;line-height:1.6}
+#canvas[data-sup="c22-mcp-form"] .tfield::placeholder{color:var(--on-surface-var);opacity:1}
+
+/* ---------- C22-c · Skills 添加对话框 ---------- */
+#canvas[data-sup="c22-skills"] .skd-body{display:flex;flex-direction:column;gap:16px}
+#canvas[data-sup="c22-skills"] .skd-drop{border:1.5px dashed var(--outline);border-radius:var(--sh-l);display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 18px;text-align:center}
+#canvas[data-sup="c22-skills"] .skd-drop .skd-dt{font-size:13.5px;font-weight:600}
+#canvas[data-sup="c22-skills"] .skd-drop .skd-dd{font-size:12px;line-height:1.55;color:var(--on-surface-var);max-width:420px}
+#canvas[data-sup="c22-skills"] .skd-path{align-self:flex-start;font-family:var(--font-mono);font-size:12px;line-height:1.6;background:var(--surf-high);border-radius:var(--sh-xs);padding:8px 10px;overflow-wrap:anywhere}
+#canvas[data-sup="c22-skills"][data-size="compact"] .skd-drop{padding:20px 12px}
+
+/* ---------- C23 · Remote 设备两步确认行（行词汇仍走 .set-row） ---------- */
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-devices{display:block}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-dot{display:inline-block;width:8px;height:8px;border-radius:99px;background:var(--tertiary);margin-right:8px;vertical-align:1px}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-dot.off{background:var(--outline)}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-acts{display:none;flex:none;gap:6px}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-row.confirming .sup-c23-acts{display:flex}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-row.confirming .sup-c23-del{display:none}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-net{display:inline-flex}
+
+/* ============================================================
    三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）
    ============================================================ */
 #canvas[data-size="compact"] .c12-user-turn{max-width:94%}

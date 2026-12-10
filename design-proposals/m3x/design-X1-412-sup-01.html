@@ -1974,6 +1974,84 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-sup="c15-offline"] #wsChip{display:inline-flex}
 
 /* ============================================================
+   设置面补稿（9b-甲首步整合 2026-12-11）：C17 C22 C23（3 项，5 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c17-c23.html 的段体逐字迁移
+   （GATE-RECORD「控制者合并窗口」p7 任务 9a 行 +【12-06 预裁】Q1–Q12 批准，
+   逐项 = 草案画法）。规则不变：补稿元素一律带 .sup，默认不显示，由
+   #canvas[data-sup="…"] 按状态放出；令牌与组件族全部复用 SSOT 既有基元
+   （.set-row/.switch/.dlg/.dialog-layer/.set-head/.set-body/.set-sec/.seg2/
+   .tfield/.m3-select/.tmbody/.statuschip/.btn/.icon-btn/.ic-l/.rt/.rn/.rs），
+   不发明新样式族；.plg-/.mcpf-/.skd-/.sup-c17-/.sup-c23-/.xdlg- 只是本批状态
+   的命名空间前缀。草案里与本页既有规则同文的一行——[data-sup] .sup{display:none}
+   （本段首规则）——不再重复（批 10c 同款口径）。
+   ============================================================ */
+
+/* ---------- 基线：补稿元素默认隐身（本页首规则已带，不重复） ---------- */
+
+/* ---------- 底层设置对话框：五个状态都开着（草案 demo 的 .shut 关闭演示通道与 .open 开层
+   机制都不迁移——本放出规则的特异性压过 .dialog-layer 基线，开层不需要任何类；W1 骨架比
+   class，两侧同类 = 两侧都不带 .open，openSup 也不加，见脚本段裁定） ---------- */
+#canvas[data-sup="c17-appearance"] #dlgSettingsLayer,
+#canvas[data-sup="c22-provider-login"] #dlgSettingsLayer,
+#canvas[data-sup="c22-mcp-form"] #dlgSettingsLayer,
+#canvas[data-sup="c22-skills"] #dlgSettingsLayer,
+#canvas[data-sup="c23-remote-confirm"] #dlgSettingsLayer{display:flex}
+#canvas[data-sup] #dlgSettingsLayer.shut{display:none}
+
+/* ---------- C17 · 外观分区追加的「快速设置」三行（QuickSettings 迁移） ---------- */
+#canvas[data-sup="c17-appearance"] .sup-c17-qs{display:block}
+
+/* ---------- C22 · 内嵌对话框显隐（预期层序：Esc 先关内层——产品侧现状相反，
+   见批 4 评审 P2-2 / CP5 议程⑩；行为修复不在补稿范围，草案只画两层与预期层序） ---------- */
+#canvas[data-sup="c22-provider-login"] #dlgProviderLogin,
+#canvas[data-sup="c22-mcp-form"] #dlgMcpForm,
+#canvas[data-sup="c22-skills"] #dlgSkills{display:flex}
+/* .shut 需与状态放行规则同特异性（两个 id）并在其后，才能盖过 display:flex */
+#canvas[data-sup] #dlgProviderLogin.shut,
+#canvas[data-sup] #dlgMcpForm.shut,
+#canvas[data-sup] #dlgSkills.shut{display:none}
+/* SSOT 的 .dlg.wide 是横向 flex（set-nav + set-main）；内层对话框无 nav，改纵向 */
+#canvas[data-sup="c22-provider-login"] #dlgProviderLogin .dlg,
+#canvas[data-sup="c22-mcp-form"] #dlgMcpForm .dlg,
+#canvas[data-sup="c22-skills"] #dlgSkills .dlg{flex-direction:column}
+/* 三个内层对话框共用的底栏（沿用 .set-head 的描边语汇） */
+#canvas[data-sup="c22-provider-login"] .xdlg-foot,
+#canvas[data-sup="c22-mcp-form"] .xdlg-foot,
+#canvas[data-sup="c22-skills"] .xdlg-foot{flex:none;display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--outline-var);background:var(--surf-cont)}
+#canvas[data-sup="c22-provider-login"][data-size="compact"] .xdlg-foot,
+#canvas[data-sup="c22-mcp-form"][data-size="compact"] .xdlg-foot,
+#canvas[data-sup="c22-skills"][data-size="compact"] .xdlg-foot{flex-wrap:wrap}
+
+/* ---------- C22-a · Provider 登录（内嵌终端复用 .tmbody/.tl 词汇） ---------- */
+#canvas[data-sup="c22-provider-login"] .plg-term{flex:none;height:320px;margin-top:12px;padding-bottom:14px}
+#canvas[data-sup="c22-provider-login"] .plg-term .tl .sel{background:var(--inverse);color:var(--on-inverse);border-radius:6px;padding:1px 6px;font-weight:700}
+#canvas[data-sup="c22-provider-login"][data-size="compact"] .plg-term{height:240px}
+
+/* ---------- C22-b · MCP 服务器表单 ---------- */
+#canvas[data-sup="c22-mcp-form"] .mcpf-form{display:flex;flex-direction:column;gap:16px}
+#canvas[data-sup="c22-mcp-form"] .mcpf-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#canvas[data-sup="c22-mcp-form"]:not([data-size="compact"]) .mcpf-duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#canvas[data-sup="c22-mcp-form"] textarea.tfield{height:auto;min-height:64px;padding:8px 12px;resize:vertical;font-family:var(--font-mono);font-size:12.5px;line-height:1.6}
+#canvas[data-sup="c22-mcp-form"] .tfield::placeholder{color:var(--on-surface-var);opacity:1}
+
+/* ---------- C22-c · Skills 添加对话框 ---------- */
+#canvas[data-sup="c22-skills"] .skd-body{display:flex;flex-direction:column;gap:16px}
+#canvas[data-sup="c22-skills"] .skd-drop{border:1.5px dashed var(--outline);border-radius:var(--sh-l);display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 18px;text-align:center}
+#canvas[data-sup="c22-skills"] .skd-drop .skd-dt{font-size:13.5px;font-weight:600}
+#canvas[data-sup="c22-skills"] .skd-drop .skd-dd{font-size:12px;line-height:1.55;color:var(--on-surface-var);max-width:420px}
+#canvas[data-sup="c22-skills"] .skd-path{align-self:flex-start;font-family:var(--font-mono);font-size:12px;line-height:1.6;background:var(--surf-high);border-radius:var(--sh-xs);padding:8px 10px;overflow-wrap:anywhere}
+#canvas[data-sup="c22-skills"][data-size="compact"] .skd-drop{padding:20px 12px}
+
+/* ---------- C23 · Remote 设备两步确认行（行词汇仍走 .set-row） ---------- */
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-devices{display:block}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-dot{display:inline-block;width:8px;height:8px;border-radius:99px;background:var(--tertiary);margin-right:8px;vertical-align:1px}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-dot.off{background:var(--outline)}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-acts{display:none;flex:none;gap:6px}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-row.confirming .sup-c23-acts{display:flex}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-row.confirming .sup-c23-del{display:none}
+#canvas[data-sup="c23-remote-confirm"] .sup-c23-net{display:inline-flex}
+
+/* ============================================================
    三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）
    ============================================================ */
 #canvas[data-size="compact"] .c12-user-turn{max-width:94%}
@@ -2010,7 +2088,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-consthead">星座头</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C15</span><button class="tb-btn" data-sup="c15-offline">WS 断线</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button><span class="tb-grp">C19</span><button class="tb-btn" data-sup="c19-editor-views">视图模式三态</button><button class="tb-btn" data-sup="c19-editor-search">树搜索</button><button class="tb-btn" data-sup="c19-editor-menu">右键菜单</button><span class="tb-grp">C20</span><button class="tb-btn" data-sup="c20-git-confirm">Git 确认弹窗</button><button class="tb-btn" data-sup="c20-git-newbranch">新建分支</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-consthead">星座头</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C15</span><button class="tb-btn" data-sup="c15-offline">WS 断线</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button><span class="tb-grp">C19</span><button class="tb-btn" data-sup="c19-editor-views">视图模式三态</button><button class="tb-btn" data-sup="c19-editor-search">树搜索</button><button class="tb-btn" data-sup="c19-editor-menu">右键菜单</button><span class="tb-grp">C20</span><button class="tb-btn" data-sup="c20-git-confirm">Git 确认弹窗</button><button class="tb-btn" data-sup="c20-git-newbranch">新建分支</button><span class="tb-grp">C17</span><button class="tb-btn" data-sup="c17-appearance">外观·快速设置</button><span class="tb-grp">C22</span><button class="tb-btn" data-sup="c22-provider-login">Provider 登录</button><button class="tb-btn" data-sup="c22-mcp-form">MCP 表单</button><button class="tb-btn" data-sup="c22-skills">Skills 添加</button><span class="tb-grp">C23</span><button class="tb-btn" data-sup="c23-remote-confirm">远程·两步确认</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -3807,6 +3885,15 @@ input,textarea,select{font-family:inherit;color:inherit}
               <div class="set-row"><span class="rt"><span class="rn">缩略图（minimap）</span></span><button class="switch on" role="switch" aria-checked="true" aria-label="minimap"><span class="thumb"></span></button></div>
               <div class="set-row"><span class="rt"><span class="rn">显示行号</span></span><button class="switch on" role="switch" aria-checked="true" aria-label="行号"><span class="thumb"></span></button></div>
               <div class="set-row"><span class="rt"><span class="rn">字号</span></span><select class="m3-select" name="edFontSize" aria-label="编辑器字号"><option>12px</option><option selected="">14px</option><option>16px</option><option>18px</option></select></div>
+
+              <!-- ===== C17 · 外观分区追加的「快速设置」三行（批准草案 c17-c23 段逐字，9b-甲 2026-12-11；
+                   键 = QuickSettings 旧键，值落 writeUserPreference；Q1 独立 set-sec 段 / Q2 描述全文 / Q3 无图标） ===== -->
+              <div class="sup sup-c17-qs">
+                <div class="set-sec">快速设置 · 会话内面板同款（C17）</div>
+                <div class="set-row"><span class="rt"><span class="rn">显示原始参数</span></span><button class="switch on sup-qs" role="switch" aria-checked="true" aria-label="显示原始参数" data-pref="showRawParameters"><span class="thumb"></span></button></div>
+                <div class="set-row"><span class="rt"><span class="rn">显示思考过程</span></span><button class="switch sup-qs" role="switch" aria-checked="false" aria-label="显示思考过程" data-pref="showThinking"><span class="thumb"></span></button></div>
+                <div class="set-row"><span class="rt"><span class="rn">使用 Ctrl+Enter 发送</span><span class="rs">启用后，按 Ctrl+Enter 发送消息，而不是仅按 Enter。这对于使用输入法的用户可以避免意外发送。</span></span><button class="switch sup-qs" role="switch" aria-checked="false" aria-label="使用 Ctrl+Enter 发送" data-pref="sendByCtrlEnter"><span class="thumb"></span></button></div>
+              </div>
             </div>
             <div data-pane="git" style="display:none">
               <div class="set-row"><span class="rt"><span class="rn">user.name</span></span><input class="tfield" style="max-width:240px" value="DevAnyWhere" name="gitUserName" aria-label="git user.name"></div>
@@ -3819,7 +3906,7 @@ input,textarea,select{font-family:inherit;color:inherit}
               <div class="t-body-s" style="color:var(--on-surface-var);margin-top:6px">令牌仅存服务端（auth.db），永不进入浏览器</div>
             </div>
             <div data-pane="notif" style="display:none">
-              <div class="set-row"><span class="rt"><span class="rn">桌面应用通知</span><span class="rs">经 socket 通道推送</span></span><button class="switch on" role="switch" aria-checked="true" aria-label="桌面通知"><span class="thumb"></span></button></div>
+              <div class="set-row"><span class="rt"><span class="rn">桌面应用通知</span><span class="rs">经 socket 通道推送</span></span><span class="statuschip ok sup sup-c23-net" title="useDesktopNotifications connected">已连接</span><button class="switch on" role="switch" aria-checked="true" aria-label="桌面通知"><span class="thumb"></span></button></div>
               <div class="set-row"><span class="rt"><span class="rn">Web Push</span></span><span class="statuschip ok">已订阅</span><button class="btn btn-text sm" data-demo="">退订</button></div>
               <div class="set-row"><span class="rt"><span class="rn">完成提示音</span></span><button class="switch on" role="switch" aria-checked="true" aria-label="提示音"><span class="thumb"></span></button><button class="btn btn-text sm" data-demo="">测试</button></div>
               <div class="set-sec">事件类型</div>
@@ -3831,6 +3918,31 @@ input,textarea,select{font-family:inherit;color:inherit}
               <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-person"></use></svg></span><span class="rt"><span class="rn">账号</span><span class="rs">已登录 · 档位 Pro</span></span><button class="btn btn-text sm" data-demo="">退出</button></div>
               <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-qr"></use></svg></span><span class="rt"><span class="rn">配对手机</span><span class="rs">扫码配对 · 当前已配对 2 台设备</span></span><button class="btn btn-tonal sm" data-demo=""><svg class="ic s16"><use href="#i-qr"></use></svg>显示二维码</button></div>
               <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-network"></use></svg></span><span class="rt"><span class="rn">网络面板</span><span class="rs">引擎 v2.4.1 · 信令 relay 正常 · 数据面 P2P</span></span><button class="btn btn-text sm" data-demo="">重启引擎</button></div>
+
+              <!-- ===== C23 · 设备两步确认（批准草案 c17-c23 段逐字，9b-甲 2026-12-11；RemoteAccessTab
+                   DevicesCard 语义；行词汇 .set-row；iPhone 行画在确认中态，本机行垃圾桶禁用） ===== -->
+              <div class="sup sup-c23-devices">
+                <div class="set-sec">设备 · 行内两步确认（C23）</div>
+                <div class="set-row sup-c23-row" data-dev="macbook">
+                  <span class="ic-l"><svg class="ic"><use href="#i-desktop"></use></svg></span>
+                  <span class="rt"><span class="rn"><span class="sup-c23-dot"></span>sevb-dev-macbook<span class="statuschip off" style="margin-left:8px">本机</span></span><span class="rs">电脑 · 在线</span></span>
+                  <button class="icon-btn small sup-c23-del" title="本机不能在这里解绑" aria-label="解绑 sevb-dev-macbook" disabled><svg class="ic s16"><use href="#i-delete"></use></svg></button>
+                  <span class="sup-c23-acts"><button class="btn btn-err sm sup-c23-ok">确认解绑</button><button class="btn btn-text sm sup-c23-no">取消</button></span>
+                </div>
+                <div class="set-row sup-c23-row confirming" data-dev="iphone">
+                  <span class="ic-l"><svg class="ic"><use href="#i-phone"></use></svg></span>
+                  <span class="rt"><span class="rn"><span class="sup-c23-dot"></span>iPhone 15 Pro</span><span class="rs">手机 · 在线</span></span>
+                  <button class="icon-btn small sup-c23-del" title="解绑设备" aria-label="解绑 iPhone 15 Pro"><svg class="ic s16"><use href="#i-delete"></use></svg></button>
+                  <span class="sup-c23-acts"><button class="btn btn-err sm sup-c23-ok">确认解绑</button><button class="btn btn-text sm sup-c23-no">取消</button></span>
+                </div>
+                <div class="set-row sup-c23-row" data-dev="workstation">
+                  <span class="ic-l"><svg class="ic"><use href="#i-desktop"></use></svg></span>
+                  <span class="rt"><span class="rn"><span class="sup-c23-dot off"></span>win-dev-workstation</span><span class="rs">电脑 · 离线</span></span>
+                  <button class="icon-btn small sup-c23-del" title="解绑设备" aria-label="解绑 win-dev-workstation"><svg class="ic s16"><use href="#i-delete"></use></svg></button>
+                  <span class="sup-c23-acts"><button class="btn btn-err sm sup-c23-ok">确认解绑</button><button class="btn btn-text sm sup-c23-no">取消</button></span>
+                </div>
+                <div class="t-body-s" style="color:var(--on-surface-var);margin-top:6px">解绑 = 行内两步确认：垃圾桶 → 确认解绑 / 取消（取消即回退）；本机不可解绑（isSelf 禁用 + selfHint）。网络面板「重启引擎」在锚点里也有同款两步确认，本草案未展开（Q10）。</div>
+              </div>
             </div>
             <div data-pane="security" style="display:none">
               <div class="set-row"><span class="rt"><span class="rn">需要登录（auth_required）</span><span class="rs">开启后显示登录屏；默认关闭 = 免登录信任模型（仅本机回环）</span></span><button class="switch" id="authSwitch" role="switch" aria-checked="false" aria-label="需要登录"><span class="thumb"></span></button></div>
@@ -4357,7 +4469,112 @@ input,textarea,select{font-family:inherit;color:inherit}
     </div>
   </div>
 
-  
+  <!-- ===== C22 · 三个内嵌对话框（批准草案 c17-c23 段逐字，9b-甲 2026-12-11；预期层序 = 内层先关，
+       产品现状见批 4 评审 P2-2 / CP5 ⑩，行为修复不在补稿范围） ===== -->
+  <!-- ===== C22-a：c22-provider-login（ProviderLoginModal → .dlg.wide 内嵌对话框） ===== -->
+  <div class="dialog-layer sup" id="dlgProviderLogin">
+    <div class="dlg-scrim" data-supx-close="dlgProviderLogin"></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="Claude CLI 登录">
+      <div class="set-head"><h2>Claude CLI 登录</h2><span class="statuschip ok">已连接</span><button class="icon-btn" data-supx-close="dlgProviderLogin" aria-label="关闭登录窗口"><svg class="ic"><use href="#i-close"></use></svg></button></div>
+      <div class="set-body">
+        <div class="t-body-s" style="color:var(--on-surface-var)">内嵌终端运行登录命令（命令随 Provider 变化：claude / codex / cursor / opencode / kimi / zcode，见锚点 getProviderCommand）：</div>
+        <div class="tmbody plg-term" aria-label="登录终端输出">
+          <div class="tl"><span class="prompt">❯</span> claude --dangerously-skip-permissions /login</div>
+          <div class="tl dim">正在启动 Claude CLI…</div>
+          <div class="tl"> </div>
+          <div class="tl"> Claude CLI · 登录方式</div>
+          <div class="tl"> <span class="sel">❯ 1. Claude 订阅账户</span></div>
+          <div class="tl">   2. Anthropic Console 账户（API 计费）</div>
+          <div class="tl"> </div>
+          <div class="tl dim">按回车确认选择；完成后本窗口保持打开，便于查看输出（锚点 onComplete 行为）。</div>
+          <div class="tl"><span class="prompt">❯</span> <span class="tcursor"></span></div>
+        </div>
+      </div>
+      <div class="xdlg-foot"><span class="t-body-s" style="color:var(--on-surface-var)">登录状态回到「智能体 → 账户」的认证行（providerAuthStatus）</span><span class="cv-spacer"></span><button class="btn btn-text sm" data-supx-close="dlgProviderLogin">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- ===== C22-b：c22-mcp-form（McpServerFormModal → .dlg.wide 内嵌对话框；
+       Q6 单状态画「添加 + 表单 + 用户全局 + stdio」主线） ===== -->
+  <div class="dialog-layer sup" id="dlgMcpForm">
+    <div class="dlg-scrim" data-supx-close="dlgMcpForm"></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="添加 MCP 服务器">
+      <div class="set-head"><h2>添加 MCP 服务器</h2><span class="statuschip">Claude · 表单输入</span><button class="icon-btn" data-supx-close="dlgMcpForm" aria-label="关闭表单"><svg class="ic"><use href="#i-close"></use></svg></button></div>
+      <div class="set-body">
+        <div class="mcpf-form">
+          <div class="mcpf-field">
+            <label class="t-label-s" style="color:var(--on-surface-var)">导入方式</label>
+            <div class="seg2" data-seg=""><button class="on">表单输入</button><button>JSON 导入</button></div>
+            <div class="t-body-s" style="color:var(--on-surface-var)">JSON 导入粘贴 stdio / http 配置并做格式校验（锚点 importMode 双模式；本草案画表单主线，见 Q6）。</div>
+          </div>
+          <div class="mcpf-field">
+            <label class="t-label-s" style="color:var(--on-surface-var)">范围 *</label>
+            <div class="seg2" data-seg=""><button class="on">用户（全局）</button><button>Claude 本地</button><button>项目</button></div>
+            <div class="t-body-s" style="color:var(--on-surface-var)">在您机器上的所有项目中可用。选「Claude 本地 / 项目」时追加「选择项目」下拉（锚点 showProjectSelector）。</div>
+          </div>
+          <div class="mcpf-duo">
+            <div class="mcpf-field">
+              <label class="t-label-s" style="color:var(--on-surface-var)">服务器名称 *</label>
+              <input class="tfield" value="" placeholder="我的服务" aria-label="服务器名称">
+            </div>
+            <div class="mcpf-field">
+              <label class="t-label-s" style="color:var(--on-surface-var)">传输类型 *</label>
+              <select class="m3-select" style="width:100%" aria-label="传输类型"><option>STDIO</option><option>HTTP</option><option>SSE</option></select>
+            </div>
+          </div>
+          <div class="mcpf-field">
+            <label class="t-label-s" style="color:var(--on-surface-var)">命令 *</label>
+            <input class="tfield" value="npx -y @modelcontextprotocol/server-github" placeholder="npx @my-org/mcp-server" aria-label="命令">
+          </div>
+          <div class="mcpf-field">
+            <label class="t-label-s" style="color:var(--on-surface-var)">参数（每行一个）</label>
+            <textarea class="tfield" rows="2" placeholder="--port&#10;3000" aria-label="参数"></textarea>
+          </div>
+          <div class="mcpf-field">
+            <label class="t-label-s" style="color:var(--on-surface-var)">环境变量（KEY=值，每行一个）</label>
+            <textarea class="tfield" rows="2" placeholder="API_KEY=your-key&#10;DEBUG=true" aria-label="环境变量"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="xdlg-foot"><span class="t-body-s" style="color:var(--on-surface-var)">传输 = HTTP / SSE 时改画 URL 与请求头字段（锚点 supportsHttpHeaders）</span><span class="cv-spacer"></span><button class="btn btn-text sm" data-supx-close="dlgMcpForm">取消</button><button class="btn btn-filled sm">添加服务器到 Claude</button></div>
+    </div>
+  </div>
+
+  <!-- ===== C22-c：c22-skills（ProviderSkills 添加技能 Dialog → .dialog-layer 叠在底层 .dlg.wide 之上；
+       Q7 取 A：底层 Skills 子页签维持 sup-01 既有段，内层画「添加技能」模态） ===== -->
+  <div class="dialog-layer sup" id="dlgSkills">
+    <div class="dlg-scrim" data-supx-close="dlgSkills"></div>
+    <div class="dlg wide" role="dialog" aria-modal="true" aria-label="添加 Claude 技能">
+      <div class="set-head"><h2>添加 Claude 技能</h2><button class="icon-btn" data-supx-close="dlgSkills" aria-label="关闭添加技能对话框"><svg class="ic"><use href="#i-close"></use></svg></button></div>
+      <div class="set-body">
+        <div class="skd-body">
+          <div class="t-body-s" style="color:var(--on-surface-var)">上传 SKILL.md 文件或完整的技能文件夹。从本地文件与完整文件夹管理 Claude 技能。</div>
+          <div class="skd-drop">
+            <svg class="ic" style="width:26px;height:26px;color:var(--on-surface-var)"><use href="#i-upload"></use></svg>
+            <div>
+              <div class="skd-dt">拖入技能文件夹或 SKILL.md</div>
+              <div class="skd-dd">文件夹可以包含脚本、参考资料和资源文件 · ≤ 30MB · 最多 500 个文件</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+              <button class="btn btn-outlined sm"><svg class="ic s16"><use href="#i-file"></use></svg>选择文件</button>
+              <button class="btn btn-outlined sm"><svg class="ic s16"><use href="#i-folder-open"></use></svg>选择文件夹</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="t-label">准备安装</div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-file"></use></svg></span><span class="rt"><span class="rn">commit-message-generator.md</span><span class="rs">Markdown 文件 · 4.2 KB</span></span><button class="icon-btn small" title="移除" aria-label="移除 commit-message-generator.md"><svg class="ic s16"><use href="#i-close"></use></svg></button></div>
+            <div class="set-row"><span class="ic-l"><svg class="ic"><use href="#i-folder"></use></svg></span><span class="rt"><span class="rn">pr-reviewer</span><span class="rs">文件夹 · 3 个文件 · 12.8 KB</span></span><button class="icon-btn small" title="移除" aria-label="移除 pr-reviewer"><svg class="ic s16"><use href="#i-close"></use></svg></button></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+            <button class="btn btn-text sm" style="padding:0"><svg class="ic s16"><use href="#i-info"></use></svg>将安装到哪里？</button>
+            <div class="skd-path">~/.claude/skills/&lt;skill-name&gt;/SKILL.md</div>
+          </div>
+        </div>
+      </div>
+      <div class="xdlg-foot"><span class="t-body-s" style="color:var(--on-surface-var)">上传文件夹会保留所选文件夹的名称；独立文件使用 SKILL.md 中的 name</span><span class="cv-spacer"></span><button class="btn btn-text sm" data-supx-close="dlgSkills">取消</button><button class="btn btn-filled sm"><svg class="ic s16"><use href="#i-upload"></use></svg>安装 2 个技能</button></div>
+    </div>
+  </div>
+
 </div>
 </div>
 </div>
@@ -4746,6 +4963,57 @@ input,textarea,select{font-family:inherit;color:inherit}
     <li><b>对账通道</b>：<code>openSup('c15-offline')</code> + <code>visibleOnly: true</code>，<code>root: '#canvas'</code>（三档；整画布 + DEV-012 归一集同 c24-chat 既有口径，另加设计侧 #wsChip 摘 .sup 的类名归一——c01-cli ③ 同款，显示中性）。</li>
   </ul>
 </div>
+
+<div data-note="c17-appearance"><h4>C17 · 外观分区含快速设置三行（<code>c17-appearance</code>，设置面补稿 · 9b-甲首步整合 2026-12-11）</h4>
+  <ul>
+    <li><b>画了什么</b>：外观分区在编辑器四行之后追加「快速设置」段——<b>显示原始参数 / 显示思考过程 / 使用 Ctrl+Enter 发送</b>三个 .switch 行；第三行带锚点原文描述（sendByCtrlEnterDescription 全文）。</li>
+    <li><b>逻辑锚点</b>：<code>src/modules/quick-settings-panel/QuickSettingsContent.tsx:25-44,53-101</code>（只读）。</li>
+    <li><b>数据形状对照</b>：三键 = <code>PreferenceToggleKey</code>（<code>showRawParameters / showThinking / sendByCtrlEnter</code>，<code>QuickSettingsPreferences</code>），产品路径经 <code>onPreferenceChange → writeUserPreference</code> 落盘且沿用旧 QuickSettings 键；行文案逐字取 <code>zh-CN/settings.json quickSettings.*</code>。演示初值 showRawParameters=开、其余关（真实值来自用户偏好，不代表默认值）。</li>
+    <li><b>取舍（12-06 预裁 Q1–Q3 = 草案画法）</b>：Q1 三行画成独立 set-sec 段 / Q2 描述长文案全文保留 / Q3 按外观分区既有行的无图标画法。</li>
+    <li><b>对账通道</b>：<code>openSup('c17-appearance')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgSettingsLayer .dlg'</code>（三档；Q11 预裁——单层状态同 ov.settings.* 八态口径；设计侧特征段在首屏折叠线之下不做 scrollIntoView，两侧定格 scrollTop 0）。</li>
+  </ul>
+</div>
+
+<div data-note="c22-provider-login"><h4>C22 · Provider 登录内嵌对话框（<code>c22-provider-login</code>）</h4>
+  <ul>
+    <li><b>画了什么</b>：底层设置对话框停在「智能体 → 账户」（登录按钮所在行可见），其上叠 <code>.dlg.wide</code>：标题 + 内嵌终端（.tmbody/.tl 词汇呈现登录命令与选择输出）+ 底栏（关闭；说明登录状态回到认证行）。</li>
+    <li><b>逻辑锚点</b>：<code>src/modules/provider-auth/ProviderLoginModal.tsx</code>（只读）。</li>
+    <li><b>数据形状对照</b>：标题 = <code>getProviderTitle(provider)</code>（六 Provider 各一条）；命令 = <code>getProviderCommand</code>（claude → <code>claude --dangerously-skip-permissions /login</code>；codex 平台分支 <code>--device-auth</code>；customCommand 优先）——画 Claude 主线，命令原文照抄；<code>onComplete(exitCode)</code> 后窗口<b>保持打开</b>（底栏注记）。</li>
+    <li><b>取舍（12-06 预裁 Q4–Q5 = 草案画法）</b>：Q4 标题中文化 / Q5 草案画静态行、产品接真交互终端（同 <code>ProviderLoginModal</code> 的 StandaloneShell）。</li>
+    <li><b>层序说明</b>：<b>预期层序：Esc 先关内层、再关设置对话框</b>（Q8 取 a 按预期画；对应行为修复已随 CP5 议程⑩落地）；行为修复不在补稿范围。</li>
+    <li><b>对账通道</b>：<code>openSup('c22-provider-login')</code> + <code>visibleOnly: true</code>，<code>root: '#canvas'</code>（三档；Q11 预裁——两层都要入镜的状态用 <code>#canvas</code>，在 states.ts 里写明；背景 = sup-01 静态 L0 会话面，归一 interact 与 c24-chat 四件同款）。</li>
+  </ul>
+</div>
+
+<div data-note="c22-mcp-form"><h4>C22 · MCP 服务器表单内嵌对话框（<code>c22-mcp-form</code>）</h4>
+  <ul>
+    <li><b>画了什么</b>：底层设置对话框停在「智能体 → MCP」（添加按钮所在行可见），其上叠 <code>.dlg.wide</code>：导入方式 seg2（表单 / JSON）+ 范围 seg2（用户全局 / Claude 本地 / 项目）+ 名称与传输双列 + 命令 / 参数 / 环境变量（等宽字体多行）+ 底栏（取消 / 添加服务器到 Claude）。</li>
+    <li><b>逻辑锚点</b>：<code>src/modules/mcp/McpServerFormModal.tsx</code> + <code>useMcpServerForm</code>（只读）。</li>
+    <li><b>数据形状对照</b>：字段集 = <code>McpFormState</code>（importMode/scope/transport/name/command/args/url/env/headers/cwd…）；文案逐字取 <code>zh-CN/settings.json mcpForm.*</code>；「选择项目」下拉仅 scope≠user 时出现（showProjectSelector）；HTTP/SSE 换 URL + 请求头（supportsHttpHeaders）；codex 专有字段（envVarNames/bearerTokenEnvVar）与编辑态（scope 只读）不画。</li>
+    <li><b>取舍（12-06 预裁 Q6 = 草案画法）</b>：单状态画「添加 + 表单 + 用户全局 + stdio」主线（最高信号）；JSON 校验错误态 / 项目选择器 / codex 字段按同一套基元施工。</li>
+    <li><b>对账通道</b>：<code>openSup('c22-mcp-form')</code> + <code>visibleOnly: true</code>，<code>root: '#canvas'</code>（三档；Q11 同 c22-provider-login——两层入镜）。</li>
+  </ul>
+</div>
+
+<div data-note="c22-skills"><h4>C22 · Skills 添加对话框（<code>c22-skills</code>）</h4>
+  <ul>
+    <li><b>画了什么</b>：底层设置对话框停在「智能体 → Skills」（拖入安装行可见），其上叠 <code>.dialog-layer</code>（<code>.dlg.wide</code>）：拖放区（虚线）+ 准备安装队列（.set-row 词汇：Markdown 文件 / 文件夹两样例）+「将安装到哪里？」展开的安装路径 + 底栏（取消 / 安装 2 个技能）。</li>
+    <li><b>逻辑锚点</b>：<code>src/modules/skills/ProviderSkills.tsx</code>（只读）。</li>
+    <li><b>数据形状对照</b>：队列项 = <code>QueuedSkillFile</code>（name/kind: markdown|folder/files 数/size，≤20 项、≤30MB、≤500 文件）；安装路径按 Provider（<code>PROVIDER_SKILL_PATHS</code>，opencode 无提示路径）——画 Claude（<code>~/.claude/skills/&lt;skill-name&gt;/SKILL.md</code>）；底栏按钮文案 <code>installWithCount/installPlain</code>；提交成功回 <code>savedSuccessfully</code> 徽标（不画）。</li>
+    <li><b>宿主口径（12-06 预裁 Q7 取 A）</b>：底层 Skills 子页签维持 sup-01 既有段（已对账），内层画锚点真实的「添加技能」模态。</li>
+    <li><b>对账通道</b>：<code>openSup('c22-skills')</code> + <code>visibleOnly: true</code>，<code>root: '#canvas'</code>（三档；Q11 同上——两层入镜）。</li>
+  </ul>
+</div>
+
+<div data-note="c23-remote-confirm"><h4>C23 · Remote 设备两步确认 + 通知行真实偏好（<code>c23-remote-confirm</code>）</h4>
+  <ul>
+    <li><b>画了什么</b>：Remote 分区在既有三行（账号 / 配对手机 / 网络面板）之下追加「设备」段：三台设备行（.set-row 词汇 + 在线状态点 + 本机徽标）——<b>iPhone 行画在确认中态</b>（确认解绑 / 取消替换垃圾桶）；本机行垃圾桶禁用（selfHint）。通知分区「桌面应用通知」行追加真实偏好徽标（已连接，.sup 类，须经对话框 nav 切到「通知」查看——本状态的快照停在远程分区，徽标随隐藏 pane 不参与比对）。</li>
+    <li><b>逻辑锚点</b>：<code>src/modules/p2pnet-settings/RemoteAccessTab.tsx:215-288</code>（DevicesCard 两步确认）+ <code>src/modules/settings/hooks/useDesktopNotifications.ts</code>（只读）。</li>
+    <li><b>数据形状对照</b>：设备行 = <code>{deviceId, hostname||deviceId.slice(0,8), role: 'desktop'|'phone', online, isSelf}</code>；确认中态 = 行内 <code>confirmingId === deviceId</code>（确认解绑 destructive + 取消 ghost 替换垃圾桶）；文案逐字取 <code>remoteAccess.devices.*</code>（确认解绑/取消/本机/电脑/手机/在线/离线）。通知行徽标 = <code>useDesktopNotifications(enabled)</code> 的 <code>{isDesktop, supported, connected}</code> 形状（已连接 = connected；桌面端不可用/未连接变体未画，见 Q9）。</li>
+    <li><b>取舍（12-06 预裁 Q9–Q10 = 草案画法）</b>：Q9 通知徽标附在本状态（切 nav 可见）/ Q10「重启引擎」两步确认不画，施工用既有确认原语。</li>
+    <li><b>对账通道</b>：<code>openSup('c23-remote-confirm')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgSettingsLayer .dlg'</code>（三档；Q11——单层状态；设备段在首屏折叠线之下不做 scrollIntoView，两侧定格 scrollTop 0）。</li>
+  </ul>
+</div>
   </div>
 </aside>
 <script>
@@ -4815,11 +5083,22 @@ var SUPS={
   'c20-git-newbranch':{level:0,pane:'pane-git'},
   /* C15 WS 断线 chip（批准草案批 6 §八，W1-d2 整合 2026-12-10）：L0 顶栏位——面板上下文
      取 pane-chat（chip 在 .cv-top，不随 pane 切换；演示态挂在默认会话上） */
-  'c15-offline':{level:0,pane:'pane-chat'}
+  'c15-offline':{level:0,pane:'pane-chat'},
+  /* 设置面补稿（9b-甲首步整合 2026-12-11，批准草案 c17-c23 的 SUPS 表逐字——level 0 + pane-chat
+     衬底 + sec/sub 落点；12-06 预裁 Q1–Q12 批准）：草案 intro 预注——设置对话框从 L0 顶栏齿轮
+     打开，衬底即 L0 会话面；pane 只驱动草案页衬底与 dock 高亮，parity 只比 #dlgSettingsLayer .dlg
+     （C22 三态两层入镜取 #canvas），level/pane 不进 W1/W3。sec/sub 由 openSup 驱动落点分区/子页签。 */
+  'c17-appearance':{level:0,pane:'pane-chat',sec:'appear'},
+  'c22-provider-login':{level:0,pane:'pane-chat',sec:'agents',sub:'account'},
+  'c22-mcp-form':{level:0,pane:'pane-chat',sec:'agents',sub:'mcp'},
+  'c22-skills':{level:0,pane:'pane-chat',sec:'agents',sub:'skills'},
+  'c23-remote-confirm':{level:0,pane:'pane-chat',sec:'remote'}
 };
 /* C19（8b-1 整合补遗，2026-12-06 续跑）：closeFtMenu 草案逐字（草案 L991）——openSup / 菜单动作 /
    点外关闭三处调用，整合时漏抄致 openSup 抛 ReferenceError（parity c19 35 例全灭的根因）。 */
 function closeFtMenu(){var m=$('#ftMenu');if(m)m.setAttribute('data-closed','1');}
+/* 设置面分区标题（9b-甲 2026-12-11：草案 c17-c23 的 SEC_T 逐字——SSOT L2730 同源）。 */
+var SEC_T={agents:'智能体',appear:'外观',git:'Git',api:'GitHub 令牌',notif:'通知',remote:'远程访问',security:'安全',about:'关于'};
 function openSup(id){
   var s=SUPS[id]||{level:2};
   canvas.setAttribute('data-sup',id);
@@ -4838,6 +5117,27 @@ function openSup(id){
   if(isC19){ if(!canvas.getAttribute('data-files-view'))canvas.setAttribute('data-files-view','detailed'); }
   else canvas.removeAttribute('data-files-view');
   if(id==='c19-editor-menu')openFtMenuDefault(); else closeFtMenu();
+  /* C17/C22/C23（9b-甲首步整合 2026-12-11）：设置面五状态——草案 openSup 编码的「开设置对话框 +
+     切分区/子页签 + 放内层」整套动作原样上移（草案 data-note「对账通道预注」：9b 整合时可原样上移）。
+     adapted 三处（其余逐字）：① 开层完全由放出规则承担（草案 demo 的 classList.remove('shut') 与
+     .open 机制都不迁移——CSS 放出规则 #canvas[data-sup=…] #dlgSettingsLayer{display:flex} 的特异性
+     压过 .dialog-layer 基线，开层不需要类；W1 骨架比 class，两侧同类要求 App 侧固定装置不写
+     .open，设计侧也就不加——首跑 parity 抓出 .open 类单侧在场，即此裁定的实证）；② 非设置面状态
+     无需收层（同①——没有类可摘，data-sup 一变放出规则自然失效）；③ 内层对话框不做 .shut 切换：
+     当前状态的内层由放出规则放出，另两层由 [data-sup] .sup 基线压住（CSS 足矣，草案的 INNER .shut
+     演示通道不迁移）。特征段也不做草案的 scrollIntoView——parity 两侧定格在 scrollTop 0，滚动会
+     引入与状态无关的 W3 帧差（对账根裁剪不变、可视行随滚动漂移）。 */
+  var ssec=SUPS[id].sec;
+  if(ssec){
+    $$('#setNav .ni').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-sec')===ssec);});
+    $('#setTitle').textContent=SEC_T[ssec];
+    $$('#setBody [data-pane]').forEach(function(p){p.style.display=p.getAttribute('data-pane')===ssec?'block':'none';});
+    var ssub=SUPS[id].sub;
+    if(ssub){
+      $$('#provSub button').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-sub')===ssub);});
+      $$('#setBody [data-subpane]').forEach(function(p){p.style.display=p.getAttribute('data-subpane')===ssub?'block':'none';});
+    }
+  }
 }
 $$('#tbNav .tb-btn').forEach(function(b){b.addEventListener('click',function(){openSup(b.getAttribute('data-sup'));});});
 window.openSup=openSup;   /* 对账驱动入口（designSetup 经 (0,eval) 调用全局函数） */
