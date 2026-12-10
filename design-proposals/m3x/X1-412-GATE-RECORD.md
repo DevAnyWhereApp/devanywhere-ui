@@ -940,3 +940,53 @@ W1-d2 = C15 WS 断线 chip 完整小批（S 队列 C20 之后的下一行）。�
   （lane-perm 探针的专用目录残留未命中时间戳查询——残留清单与处置归 P-1 行窗口）。
 - C20 行的 CI 判据已在前一行闭合（48551973679 gate/geometry 双绿）；本行推送后 CI 结果见下节
   回填。
+
+## P-1 行收口（2026-12-10，控制者；独立评审 + 跟进批 + 合并 + 窗口 + R-PERM-1 解封首跑）
+
+P-1「权限模式生效」= 并行队列 P 队首（裁定 17）。车道 lane/perm（基点 14b9d1e）：`9c570b7`
+（四态显式下发 permissionMode + `--settings` 旗标设置层 + 服务端单测 9 例 + perm.spec 解封）→
+控制者跟进 `9c041f4`。日志：`2026-12-10-p1-gates/`（实现 + 探针矩阵）与
+`2026-12-10-p1-followup-gates/`（评审跟进）、报告 lane-perm-report-p1.md、评审报告
+2026-12-10-p1-review.md。
+
+### 一、施工与评审要点
+
+- **双层修法**（(b) 最小改动）：① 会话四态显式下发 `permissionMode`（不再让宿主 settings 的
+  `defaultMode=bypassPermissions` 顶掉）；② 注入 `--settings` 旗标设置层压过宿主 defaultMode。
+  `settingSources` 三层与 `HOME`/`CLAUDE_CONFIG_DIR` 红线未动（(b)）；bypass 行为不变（(c)）；
+  单提交可单独 revert（(e)）。
+- **探针推翻旧跳过理由前提**（关键取证，(a)）：CLI 2.1.337 对「安全」只读 Bash 直接
+  `permissionDecision: accept / reasonType: subcommandResults`、canUseTool 结构性不回调——git
+  status 权限卡无法发声；网络命令才进 canUseTool（C1/S1/S3 三格 + 转录）。解封判别命令据此
+  git status→curl，逐字申报（报告 §五 + commit message），评审判定扩展**正当**。
+- **独立评审 APPROVED_WITH_FOLLOWUPS（零 P0）**：(a)–(e) 五条全满足、不触发回退；复跑点名
+  9/9×3、lint 166/0、typecheck 0 与日志持平。发现：
+  - **P1（出网卫生，已修 `9c041f4`）**：解封后的 R-PERM-1 每次运行在 Allow once 后真实外发一次
+    HTTPS 到 example.com（Playwright route 拦不到 CLI 子进程流量）。控制者补充探针
+    `sdk-probe-P1-LH-curl.log`（经包装器）实测 **curl http://127.0.0.1:9 同样触发 canUseTool**
+    （回调 1 次、tool_result = Exit 7 / 000 瞬断零外发）——评审建议的闭合端口变体成立，判别命令
+    一行替换，断言链零变化。
+  - P2 两条（申报修正，接受）：perm.spec 新增行构成实为「判别命令 1 + waitForSelector 1 + 注释
+    11」非「1+12」；探针 SDK 实跑 0.3.332（lockfile/node_modules mtime）非申报的 0.3.165。
+  - P3 三条（留档）：zcode 版本清单不精确（材料事实不变）；新测试 node:test + node:assert/strict
+    **判定不违规**（服务端 runner 物理上是 tsx --test，规则四④的 vitest 强制范围是 src/m3x 组件
+    测试；统一迁移归测试整理批）；假 CLI 与 zcode 先例的迟到差异建议补注（可不改）。
+- **spike 三问（自动化受限档的做法依据，未实现）**：① 开关 = `strictMcpConfig`（MCP 零加载）+
+  SDK `tools` 只读白名单（存在层限制）+ 旗标层（含 `disableAllHooks:true`，S13 A/B 实测 hooks
+  2→0）；② 认证链在保留 settingSources 三层 + HOME/CLAUDE_CONFIG_DIR 不动时不断（S11 实证
+  `settingSources:[]` 直接 Not logged in）；③ 最小组合已写入报告，独立成批排 8b-4 之后。
+
+### 二、合并与窗口（dev 尖端 `c691419`）
+
+- 合并后 typecheck 双 tsconfig 0 错。本行纯服务端改动、无 parity 面——点名 parity 免（规则五④
+  影响面枚举为零）。
+- **全量 reachability（R-PERM-1 解封首跑）**：**37 过 / 1 跳 / 1 败**（11.0 分钟；
+  `05-window-reachability-full.log`）——**R-PERM-1 通过**（59.4s：真实会话权限卡 → Allow once →
+  卡撤、回合继续；判别命令 = 闭合端口 curl，零外发）；唯一败例 = **C12 已知红**（tokenChip
+  not.toHaveText('—') 超时——实时帧用量全零的产品缺陷，归 P-2；「单独红而其余全绿 = 已知红」
+  形态成立，不隔离复跑）；唯一跳过 = N02（零项目前置，既有条件跳过）。**条件跳过自此只剩 N02
+  一条**。
+- **跑后三查全空**：① porcelain 与基线一致；② 两夹具目录 0 条目；③ memory 目录 0 条。
+- **探针残留（已申报，保留）**：`~/.devanywhere-p1-perm-probe/`（实现批 27 转录 + 空 memory 目录 +
+  1 plan 文件 + 11 标记文件；控制者跟进探针 2 会话：P1-LH-acceptEdits 误走 git promptKind 1 次 +
+  P1-LH-curl 1 次）——专用目录、不入实例库，随下次建基线统一清（裁定 21 口径）。
