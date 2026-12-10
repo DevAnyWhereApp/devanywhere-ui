@@ -19,6 +19,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
+import { retireSpec } from './support/fixtures';
+import { recordProject, recordSession } from './support/ledger';
 
 // 本文件 5 例的墙钟预算 120s（chat.spec 同款）：gotoWarm 重试 + files 树要过多轮 dev
 // StrictMode 挂载循环（前几轮 in-flight 请求被自己 abort，最后一轮 200）需要富余。
@@ -27,6 +29,7 @@ test.setTimeout(120_000);
 const COMPACT = { width: 390, height: 844 }; // 手机档：浮动 dock 仅 compact 可见（切片 s12/s21）
 
 const RUN = `reach-tools-${Date.now()}`;
+const SPEC = 'tools.spec.ts';
 const FIXTURE_FILE = 'math.ts';
 // 夹具目录：唯一名字；WORKSPACES_ROOT 与服务端同一缺省（env 变量优先，缺省 home）。
 const workspaceRoot = process.env.WORKSPACES_ROOT || os.homedir();
@@ -53,6 +56,7 @@ test.beforeAll(async ({ request }: { request: import('@playwright/test').APIRequ
     projectId = projects.find((p) => p.displayName === RUN && p.fullPath === fixtureDir)?.projectId ?? null;
   }
   expect(projectId, 'create-project 应产出 diag 项目（200 新建或 409 复用残留）').toBeTruthy();
+  recordProject(projectId!, RUN, SPEC);
 
   const create = await request.post('/api/providers/sessions', {
     data: { provider: 'claude', projectPath: fixtureDir, initialMessage: `${RUN} 工具面可达性` },
@@ -61,17 +65,14 @@ test.beforeAll(async ({ request }: { request: import('@playwright/test').APIRequ
   const body = (await create.json()) as { data?: { sessionId?: string } };
   sessionId = body.data?.sessionId ?? null;
   expect(sessionId, '会话创建应返回 sessionId').toBeTruthy();
+  recordSession(sessionId!, `${RUN} 工具面可达性`, SPEC);
 });
 
 test.afterAll(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
-  // 只删自己创建的（补充说明 §1.5）：会话硬删、项目硬删（连带会话行）、夹具目录移除。
-  if (sessionId) {
-    await request.delete(`/api/providers/sessions/${sessionId}?force=true`, { failOnStatusCode: false });
-  }
-  if (projectId) {
-    await request.delete(`/api/projects/${projectId}?force=true`, { failOnStatusCode: false });
-  }
-  fs.rmSync(fixtureDir, { recursive: true, force: true });
+  // 只删自己创建的（补充说明 §1.5）：按出生账本对账——项目名下的会话硬删、项目硬删、夹具目录移除，
+  // 每一步删后回查（原写法 failOnStatusCode:false，删失败了没人知道；2026-12-10 reachability 卫生批）。
+  test.setTimeout(120_000);
+  await retireSpec(request, SPEC);
 });
 
 /** 深链进会话的 L0（chat.spec C01 同款门序：gotoWarm + data-level=0）。 */

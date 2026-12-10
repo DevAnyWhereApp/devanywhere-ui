@@ -3,96 +3,20 @@
 // 设置 → 安全 → 需要登录 + 登录屏 + C21 首账户初始化的真实后端可达性测试（隔离实例 3015）。
 //
 // 自建自清原则（补充说明 §1.5）：
-// - 开跑前通过 DEVANYWHERE_HOME/auth.db 对 users 与 app_config(auth_required) 拍快照；
+// - 开跑前通过 DEVANYWHERE_HOME/auth.db 对 users 与 app_config(auth_required) 拍快照，并先落盘（写在前）；
 // - 流程跑完（或任何步骤异常退出）在 finally 还原快照，保证隔离后端始终回到跑前原状，
-//   既不残留测试账户、也不把 auth_required 留在开启态，可任意次幂等重跑。
-import fs from 'node:fs';
-import path from 'node:path';
-
-import Database from 'better-sqlite3';
+//   既不残留测试账户、也不把 auth_required 留在开启态，可任意次幂等重跑；
+// - 还原是一个绕过服务端、直写 auth.db 的事务：怎么拿写锁、撞锁怎么办、还原不了如何让下一轮自愈，
+//   都在 support/auth-db.ts（2026-12-10 reachability 卫生批：对照实验 E1 实测原写法撞
+//   `database is locked` 后把系统用户行留在了被认领后的形态）。
 import { expect, test, type Page } from '@playwright/test';
-
-type UserSnapshotRow = {
-  id: number;
-  username: string;
-  password_hash: string;
-  is_active: number;
-  is_system: number;
-};
-
-type AuthDbSnapshot = {
-  dbPath: string;
-  users: UserSnapshotRow[];
-  authRequiredValue: string | null;
-};
-
-const readAuthDbSnapshot = (): AuthDbSnapshot | null => {
-  const home = process.env.DEVANYWHERE_HOME;
-  if (!home) return null;
-  const dbPath = path.join(home, 'auth.db');
-  if (!fs.existsSync(dbPath)) return null;
-  const db = new Database(dbPath, { readonly: true });
-  try {
-    const users = db
-      .prepare('SELECT id, username, password_hash, is_active, is_system FROM users')
-      .all() as UserSnapshotRow[];
-    const cfg = db
-      .prepare("SELECT value FROM app_config WHERE key = 'auth_required'")
-      .get() as { value: string } | undefined;
-    return {
-      dbPath,
-      users,
-      authRequiredValue: cfg ? cfg.value : null,
-    };
-  } finally {
-    db.close();
-  }
-};
-
-const restoreAuthDbSnapshot = (snap: AuthDbSnapshot | null): void => {
-  if (!snap || !fs.existsSync(snap.dbPath)) return;
-  // busy timeout 15s（B0 集成侧清障）：链 13c 实测首启负载下服务端写窗口锁库，还原连接的
-  // better-sqlite3 默认 5s 不够，UPDATE 撞 SqliteError 后整个事务 ROLLBACK，泄漏当轮创建的
-  // 测试用户并把 auth_required 留在 true，毒化后续轮次。
-  const db = new Database(snap.dbPath, { timeout: 15_000 });
-  try {
-    db.exec('BEGIN');
-    const keepIds = new Set(snap.users.map((u) => u.id));
-    const currentRows = db.prepare('SELECT id FROM users').all() as Array<{ id: number }>;
-    for (const row of currentRows) {
-      if (!keepIds.has(row.id)) {
-        db.prepare('DELETE FROM users WHERE id = ?').run(row.id);
-      }
-    }
-    const updateStmt = db.prepare(
-      'UPDATE users SET username = ?, password_hash = ?, is_active = ?, is_system = ? WHERE id = ?',
-    );
-    const insertStmt = db.prepare(
-      'INSERT INTO users (id, username, password_hash, is_active, is_system) VALUES (?, ?, ?, ?, ?)',
-    );
-    const currentIdSet = new Set(currentRows.map((r) => r.id));
-    for (const u of snap.users) {
-      if (currentIdSet.has(u.id)) {
-        updateStmt.run(u.username, u.password_hash, u.is_active, u.is_system, u.id);
-      } else {
-        insertStmt.run(u.id, u.username, u.password_hash, u.is_active, u.is_system);
-      }
-    }
-    if (snap.authRequiredValue === null) {
-      db.prepare("DELETE FROM app_config WHERE key = 'auth_required'").run();
-    } else {
-      db.prepare(
-        "INSERT INTO app_config (key, value) VALUES ('auth_required', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-      ).run(snap.authRequiredValue);
-    }
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  } finally {
-    db.close();
-  }
-};
+import {
+  authDbPath,
+  clearAuthDbSnapshotStash,
+  readAuthDbSnapshot,
+  restoreAuthDbSnapshot,
+  stashAuthDbSnapshot,
+} from './support/auth-db';
 
 type AuthStatus = {
   authRequired?: boolean;
@@ -108,12 +32,18 @@ const fetchAuthStatus = async (page: Page): Promise<AuthStatus> =>
   });
 
 test('N06 需要登录流程可达：开「需要登录」→ C21 首账户初始化 → 登录屏与失败反馈 → 登录进工作区 → 关回免登录恢复', async ({ page }) => {
-  // 多轮真实页面重载 + bcrypt 哈希/校验，放宽单测超时避免 30s 临界截断
-  test.setTimeout(60_000);
+  // 多轮真实页面重载 + bcrypt 哈希/校验，放宽单测超时避免 30s 临界截断。60s → 120s（2026-12-10
+  // reachability 卫生批）：W1-d 全量跑整机负载高时本用例走到 50.8s（60s 的 85%），与其它 spec 对齐
+  // 留出余量——只放宽墙钟，断言不动。
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
 
-  const snapshot = readAuthDbSnapshot();
+  // 跑前快照：读出来先落盘（写在前）——收尾还原不了、或进程被硬杀，下一轮套件起跑时的卫生按它还原。
+  // 落不了盘就抛，不动实例。
+  const authDb = authDbPath();
+  const snapshot = authDb ? readAuthDbSnapshot(authDb) : null;
+  if (snapshot) stashAuthDbSnapshot(snapshot);
   // 隔离实例 auth.db 的预期状态：只有系统用户、auth_required 不为 true。快照非空但与预期不符 =
   // 上一轮失败的残留（链 14 实测：restore 撞锁泄漏的 m3x_reach_* 用户令 needsSetup=false，走
   // 到下面的兜底分支静默 skip、伪装成绿）——硬失败让残留发声，先清残留再跑（GATE-RECORD 链 14）。
@@ -267,7 +197,9 @@ test('N06 需要登录流程可达：开「需要登录」→ C21 首账户初�
 
     expect(errors, '整个鉴权流程不应有未捕获异常').toEqual([]);
   } finally {
-    // 自清：无论通过与否，把 auth.db 还原回测试前快照（系统用户 + auth_required 原值）
-    restoreAuthDbSnapshot(snapshot);
+    // 自清：无论通过与否，把 auth.db 还原回测试前快照（系统用户 + auth_required 原值）。写回去走
+    // BEGIN IMMEDIATE + 回查（support/auth-db.ts）；真还原不了就抛错，盘上的跑前快照留给下一轮套件卫生。
+    await restoreAuthDbSnapshot(snapshot, { label: 'N06 收尾' });
+    if (snapshot) clearAuthDbSnapshotStash(snapshot.dbPath);
   }
 });

@@ -15,10 +15,13 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 import { expect, test, type Page } from '@playwright/test';
+import { retireSpec } from './support/fixtures';
+import { recordProject, recordSession } from './support/ledger';
 
 test.setTimeout(120_000);
 
 const RUN = `reach-gitdlg-${Date.now()}`;
+const SPEC = 'git-dialogs.spec.ts';
 const workspaceRoot = process.env.WORKSPACES_ROOT || os.homedir();
 const fixtureDir = path.join(workspaceRoot, `${RUN}-fixture`);
 
@@ -48,6 +51,7 @@ test.beforeAll(async ({ request }: { request: import('@playwright/test').APIRequ
     projectId = projects.find((p) => p.displayName === RUN && p.fullPath === fixtureDir)?.projectId ?? null;
   }
   expect(projectId, 'create-project 应产出项目（200 新建或 409 复用残留）').toBeTruthy();
+  recordProject(projectId!, RUN, SPEC);
 
   const create = await request.post('/api/providers/sessions', {
     data: { provider: 'claude', projectPath: fixtureDir, initialMessage: `${RUN} C20 弹窗可达性` },
@@ -56,16 +60,14 @@ test.beforeAll(async ({ request }: { request: import('@playwright/test').APIRequ
   const body = (await create.json()) as { data?: { sessionId?: string } };
   sessionId = body.data?.sessionId ?? null;
   expect(sessionId, '会话创建应返回 sessionId').toBeTruthy();
+  recordSession(sessionId!, `${RUN} C20 弹窗可达性`, SPEC);
 });
 
 test.afterAll(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
-  if (sessionId) {
-    await request.delete(`/api/providers/sessions/${sessionId}?force=true`, { failOnStatusCode: false });
-  }
-  if (projectId) {
-    await request.delete(`/api/projects/${projectId}?force=true`, { failOnStatusCode: false });
-  }
-  fs.rmSync(fixtureDir, { recursive: true, force: true });
+  // 只删自己创建的（补充说明 §1.5）：按出生账本对账——项目名下的会话硬删、项目硬删、夹具目录移除，
+  // 每一步删后回查（tools.spec 同款，2026-12-10 reachability 卫生批）。
+  test.setTimeout(120_000);
+  await retireSpec(request, SPEC);
 });
 
 const COMPACT = { width: 390, height: 844 };

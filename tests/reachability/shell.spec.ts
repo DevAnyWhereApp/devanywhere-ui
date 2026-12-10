@@ -8,6 +8,11 @@
 // 的断言只在实例确实没有别的项目时运行，否则 test.skip 并把当时的实例状态写进跳过原因。
 import { expect, test, type Page } from '@playwright/test';
 
+// 墙钟预算与本套件其它 spec 对齐（chat / tools / git-dialogs 同为 120s）。Playwright 默认 30s 太贴身：
+// 2026-12-10 W1-d 全量跑整机负载高、整套慢约一倍，N04 走到 21.0s（默认墙钟的 70%）、同批 wizard.spec
+// 的 N11 直接撞穿。只放宽用例墙钟——断言与断言级超时一字不动（2026-12-10 reachability 卫生批）。
+test.setTimeout(120_000);
+
 // 实例当前的项目清单（页内 fetch：与产品同一 origin、同一鉴权态；隔离实例 authRequired=false）
 const instanceProjects = async (page: Page): Promise<Array<{ projectId: string; displayName: string }>> =>
   page.evaluate(async () => {

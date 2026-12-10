@@ -4,6 +4,12 @@
 // 以及步骤 1 → 步骤 2 → 返回 → Esc 关闭与 data-sup 切换。
 import { expect, test, type Page } from '@playwright/test';
 
+// 墙钟预算与本套件其它 spec 对齐（chat / tools / git-dialogs 同为 120s）。Playwright 默认 30s 对本文件的
+// 十来步真实 UI 操作太贴身：2026-12-10 W1-d 全量跑整机负载高、整套慢约一倍，N11 走到 34.7s 撞默认墙钟
+// 判败（同日隔离复跑 18.1s、基线全量 11.7s）。只放宽用例墙钟——断言与断言级超时一字不动
+// （2026-12-10 reachability 卫生批，实测依据见该批报告）。
+test.setTimeout(120_000);
+
 const instanceProjects = async (page: Page): Promise<Array<{ projectId: string }>> =>
   page.evaluate(async () => {
     const res = await fetch('/api/projects');
