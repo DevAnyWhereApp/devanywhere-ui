@@ -1967,6 +1967,12 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-size="compact"] #dlgConfirm .dlg,
 #canvas[data-size="compact"] #dlgNewBranch .dlg{width:calc(100% - 28px)}
 
+/* ---------- C15 · WS 断线 chip（批准草案批 6 §八，W1-d2 整合 2026-12-10） ----------
+   评审 4(a) 定稿：s22 现行约定——元素带 .sup 类（默认隐藏走 [data-sup] .sup 基线），
+   单条状态放出规则，不放草案的 id 双规则。.statuschip.warn 的外观零新增（家族样式
+   L695-698 既有）。挤出的是 .cv-top 行内位置（flex 弹性让位），不覆盖任何元素。 */
+#canvas[data-sup="c15-offline"] #wsChip{display:inline-flex}
+
 /* ============================================================
    三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）
    ============================================================ */
@@ -2004,7 +2010,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-consthead">星座头</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button><span class="tb-grp">C19</span><button class="tb-btn" data-sup="c19-editor-views">视图模式三态</button><button class="tb-btn" data-sup="c19-editor-search">树搜索</button><button class="tb-btn" data-sup="c19-editor-menu">右键菜单</button><span class="tb-grp">C20</span><button class="tb-btn" data-sup="c20-git-confirm">Git 确认弹窗</button><button class="tb-btn" data-sup="c20-git-newbranch">新建分支</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-consthead">星座头</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C15</span><button class="tb-btn" data-sup="c15-offline">WS 断线</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button><span class="tb-grp">C19</span><button class="tb-btn" data-sup="c19-editor-views">视图模式三态</button><button class="tb-btn" data-sup="c19-editor-search">树搜索</button><button class="tb-btn" data-sup="c19-editor-menu">右键菜单</button><span class="tb-grp">C20</span><button class="tb-btn" data-sup="c20-git-confirm">Git 确认弹窗</button><button class="tb-btn" data-sup="c20-git-newbranch">新建分支</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -2219,6 +2225,12 @@ input,textarea,select{font-family:inherit;color:inherit}
           <span class="trail-cur" id="trailNode" title="修复 Chat 流式 Markdown 抖动">修复 Chat 流式 Markdown 抖动</span><span class="sup trail-cur" id="trailNodeCli" title="CLI">CLI</span>
         </div>
         <span class="cv-spacer"></span>
+        <!-- C15 · WS 断线 chip（草案批 6 §八，评审 4(a) 定稿：元素带 .sup 类 + 单条放出规则——
+              默认隐藏走 [data-sup] .sup 基线，不放 id 双规则）。位置 = .cv-spacer 之后、
+              #bubbleDemoBtn 之前（右侧按钮组左缘）；成立条件 = 连接断开（connectionStatus
+              disconnected），产品侧由 React 按 connectionStatus 挂载（c01 trailNodeCli 同款
+              「React 侧一并门控」）。 -->
+        <span class="statuschip warn sup" id="wsChip" role="status" title="连接已断开，正在尝试重连">已断线</span>
         <button class="trail-chip" id="bubbleDemoBtn" title="把当前会话缩成可拖动气泡（Bubbles 多任务）" aria-label="Bubble 演示：把当前会话缩成可拖动气泡"><svg class="ic"><use href="#i-bubble"></use></svg>Bubble 演示</button>
         <button class="icon-btn gearBtn" title="设置" aria-label="设置"><svg class="ic s20"><use href="#i-gear"></use></svg></button>
       </div>
@@ -4725,6 +4737,15 @@ input,textarea,select{font-family:inherit;color:inherit}
     <li><b>对账通道</b>：<code>openSup('c20-git-newbranch')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgNewBranch .dlg'</code>（三档）。</li>
   </ul>
 </div>
+<div data-note="c15-offline"><h4>C15 · WS 断线提示（<code>c15-offline</code>，批 6 §八草案批准，W1-d2 整合 2026-12-10）</h4>
+  <ul>
+    <li><b>逻辑锚点</b>：<code>useWebSocket().connectionStatus === 'disconnected'</code>（<code>@/shared/context/WebSocketContext</code> 既有导出；旧壳语义先例 <code>src/modules/project-workspace/WorkspaceConnectionStatus.tsx</code>——只读消费，逻辑层禁改）。断线 = 打出去的消息到不了服务端，shell 级事实（与 C01 状态条的 CLI 连接不同源，不合并）。</li>
+    <li><b>画了什么</b>：L0 顶栏右侧按钮组左缘一枚 <code>statuschip.warn</code>「已断线」（title 带细节「连接已断开，正在尝试重连」）。三个档位都成立（chip 是行内元素，靠 cv-spacer 弹性让位，compact 档 trail 折叠后仍有余量）；只做 L0（工具面各有连接状态条，不扩散）。</li>
+    <li><b>放出规则（评审 4(a) 定稿）</b>：元素带 <code>.sup</code> 类 + 单条放出规则 <code>#canvas[data-sup="c15-offline"] #wsChip{display:inline-flex}</code>——默认隐藏走 <code>[data-sup] .sup</code> 基线，不用草案的 id 双规则。外观零新增（<code>.statuschip.warn</code> 家族 L695-698 既有）。</li>
+    <li><b>data-sup 单值冲突的裁决</b>：断线可与会话态（c10 待答 / c24-transcript / c02-picker 等）同时成立，data-sup 单值归会话态（c15 在 supStateFor 优先链末位让位）；chip 的产品可见性不依赖 data-sup——产品侧由 React 按 connectionStatus 挂载（c03/c04 族「壳常挂、可见性不依赖 data-sup」口径；空转录恰是断线反馈最需要的场景，让位不可接受）。对账侧 data-sup = c15-offline 时放出规则照常成立，两侧同机制。</li>
+    <li><b>对账通道</b>：<code>openSup('c15-offline')</code> + <code>visibleOnly: true</code>，<code>root: '#canvas'</code>（三档；整画布 + DEV-012 归一集同 c24-chat 既有口径，另加设计侧 #wsChip 摘 .sup 的类名归一——c01-cli ③ 同款，显示中性）。</li>
+  </ul>
+</div>
   </div>
 </aside>
 <script>
@@ -4791,7 +4812,10 @@ var SUPS={
   /* 第二批补稿（五）续：C20 Git 确认弹窗（批准草案 c19-c27 的 C20 段，8b-2 2026-12-07 落 CSS+DOM；
      稿架三件（tbNav/SUPS/data-note）与对账登记由整合批首步补齐——12-07 接手核账） */
   'c20-git-confirm':{level:0,pane:'pane-git'},
-  'c20-git-newbranch':{level:0,pane:'pane-git'}
+  'c20-git-newbranch':{level:0,pane:'pane-git'},
+  /* C15 WS 断线 chip（批准草案批 6 §八，W1-d2 整合 2026-12-10）：L0 顶栏位——面板上下文
+     取 pane-chat（chip 在 .cv-top，不随 pane 切换；演示态挂在默认会话上） */
+  'c15-offline':{level:0,pane:'pane-chat'}
 };
 /* C19（8b-1 整合补遗，2026-12-06 续跑）：closeFtMenu 草案逐字（草案 L991）——openSup / 菜单动作 /
    点外关闭三处调用，整合时漏抄致 openSup 抛 ReferenceError（parity c19 35 例全灭的根因）。 */

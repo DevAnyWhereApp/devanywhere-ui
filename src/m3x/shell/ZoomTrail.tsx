@@ -26,7 +26,7 @@ export function L1TrailTop({ name }: { name: string }) {
   )
 }
 
-export function L0TrailTop({ projName, nodeName, supCli }: { projName: string; nodeName: string; supCli?: boolean }) {
+export function L0TrailTop({ projName, nodeName, supCli, wsOffline }: { projName: string; nodeName: string; supCli?: boolean; wsOffline?: boolean }) {
   return (
     <div className="cv-top l0-top" data-full-bleed="">
       <div className="trail">
@@ -43,6 +43,21 @@ export function L0TrailTop({ projName, nodeName, supCli }: { projName: string; n
         {supCli && <span className="sup trail-cur" id="trailNodeCli" title="CLI">CLI</span>}
       </div>
       <span className="cv-spacer" />
+      {/* C15 补稿（sup-01，W1-d2 2026-12-10）：WS 断线 chip，位置 = .cv-spacer 之后、
+          #bubbleDemoBtn 之前（右侧按钮组左缘）。id/role/status 文案/title 逐字符 = sup-01 原文。
+          消费通道（本批建立——此前 m3x 产品侧对 useWebSocket 零消费、仅测试 mock）：App 层
+          （M3xWorkspace，WebSocketProvider 树内）消费 useWebSocket().connectionStatus 折成
+          wsOffline 布尔，经 ImmersiveLayer 的 prop 下传到这里。不走 ZoomTrail 层直取 hook：
+          固定装置页在 Provider 树外（M3xApp 的 DesignFixture 包在 Provider 外层），hook 会在
+          对账固定装置上抛错——prop 通道让固定装置按 URL 状态名折算同一 prop（c01-cli supCli
+          同款宿主传入）。产品可见性由本条件挂载承载、不依赖 data-sup（supState.ts 头注
+          「c15 优先链裁决」段：断线可与任意会话态并存，data-sup 单值归会话态、c15 链末让位；
+          空转录恰是断线反馈最需要的场景）。类串比 sup-01 少一个 .sup token（产品 DOM 不吃
+          [data-sup] .sup 基线——会话态持有 data-sup 时它会把 chip 藏掉；对账侧经 interact
+          摘设计侧 .sup 归一，c01-cli ③ 先例，显示中性）。 */}
+      {wsOffline && (
+        <span className="statuschip warn" id="wsChip" role="status" title="连接已断开，正在尝试重连">已断线</span>
+      )}
       <button className="trail-chip" id="bubbleDemoBtn" title="把当前会话缩成可拖动气泡（Bubbles 多任务）">
         <Icon id="i-bubble" />缩为气泡
       </button>

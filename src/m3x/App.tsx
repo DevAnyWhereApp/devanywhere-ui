@@ -134,7 +134,15 @@ function M3xWorkspace({ size }: { size: Size }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { isMobile } = useDeviceSettings({ trackPWA: false })
-  const { subscribe } = useWebSocket()
+  // C15（W1-d2 2026-12-10）：connectionStatus 的产品侧消费通道在此建立（此前 m3x 产品树对
+  // useWebSocket 只消费 subscribe——事件流；connectionStatus 零消费、仅测试 mock）。断线读语义
+  // = 旧壳 WorkspaceConnectionStatus（connecting 的首帧握手与主动重连不显示断线，只认
+  // disconnected）。真值两个去向：useSupState 第 9 参（data-sup 的 c15 链末登记）与
+  // ImmersiveLayer/L0TrailTop 的 wsOffline prop（chip 的 React 挂载——可见性与 data-sup 解耦，
+  // supState.ts 头注「c15 优先链裁决」段）。通道位置在此层（Provider 树内）而非 ZoomTrail：
+  // 固定装置页在 Provider 树外，hook 下沉会在对账固定装置上抛错。
+  const { subscribe, connectionStatus } = useWebSocket()
+  const wsOffline = connectionStatus === 'disconnected'
   const { isSessionProcessing } = useSessionProtectionActions()
 
   // 深链的 sessionId（/session/:id）交给旧数据层做「不在分页项目里」的后端查找
@@ -491,6 +499,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     sessionHasMessages,
     composer: composerSup,
     git: gitSup,
+    wsOffline,
   })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
@@ -644,8 +653,9 @@ function M3xWorkspace({ size }: { size: Size }) {
         )}
       </div>
       {/* L0 沉浸层的壳（SSOT L1159-1174）：顶栏 trail + .l0-panes 六个面板容器（chat/term/files/git/board/stats）。
-          chat 的内容由第 5 期（composer / 转录）填进 #pane-chat；.on 由导航引擎的 setPane 驱动（L2261-2265）。 */}
-      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode}>
+          chat 的内容由第 5 期（composer / 转录）填进 #pane-chat；.on 由导航引擎的 setPane 驱动（L2261-2265）。
+          wsOffline（C15，W1-d2）：L0 顶栏断线 chip 的真值——消费通道与裁决见上方 connectionStatus 注。 */}
+      <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode} wsOffline={wsOffline}>
         {/* 任务 5.2 的登记接线点：会话路由的 L0 chat 面挂真实 ChatPane（转录 + composer 插槽）。
             真实会话消息的数据接线已随批 7 接线（批 6 评审 P2-1 的裁定补批）：SessionChatPane 消费
             既有逻辑链（useChatSessionState 的滚动/分页所有权在 #chatScroll、发送走

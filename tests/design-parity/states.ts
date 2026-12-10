@@ -888,4 +888,26 @@ export const STATES: ParityState[] = [
     id: 'c20-git-newbranch', sizes: ['expanded', 'medium', 'compact'], root: '#dlgNewBranch .dlg',
     designUrl: SUP01_URL, designSetup: "openSup('c20-git-newbranch');", visibleOnly: true,
   },
+  // ---------------- C15 WS 断线 chip（W1-d2 整合批 2026-12-10；批准草案 = 批 6 报告 §八，
+  // GATE-RECORD「议程外补登记」C15 行 12-04 批准） ----------------
+  // L0 顶栏 .cv-spacer 之后、#bubbleDemoBtn 之前的 statuschip.warn（SUPS 表 level 0 + pane-chat）。
+  // root 取 '.cv-top.l0-top'（顶栏条本体——l2.topbar 的 root '#l2 .cv-top' 同族先例）：状态本体
+  // （chip + 它在顶栏行内的位置契约）全在 .cv-top 内，草案建议的整画布口径不取——sup-01 静态 L0
+  // 的默认转录带批 10b 迁移的 #transcriptDefault 包裹（App 固定装置没有这层），整画布会把与状态
+  // 无关的转录结构卷进对账（C14 的 #composer 备选不取：稿架 chrome 不进根，同款论证）。
+  // visibleOnly 同族现行写法（补稿状态全带）；DEV-012 豁免 = bubbleDemoBtn 文案（c24-chat 同款）。
+  // App 侧固定装置 = c24-chat 同款星座（第一个项目 + 第一个会话，trail 名字与设计一致），data-sup 走
+  // URL 声明的状态名 override；wsChip DOM 由 L0TrailTop 按 wsOffline prop 渲染（App 消费
+  // useWebSocket().connectionStatus 的同一通道——固定装置按 URL 状态名折算 prop）。
+  // interact 归两处（两侧同段执行，App 侧同值/同目标为 no-op 或终值）：① bubbleDemoBtn 文案
+  // （DEV-012，c24-chat 同款）；② 设计侧 #wsChip 摘 .sup——sup-01 静态标记带 .sup（[data-sup] .sup
+  // 基线隐藏用，评审 4(a)），App 的 wsChip 按 c01-cli ③ 同款不带该类（产品可见性由 React 挂载承载、
+  // 不依赖 data-sup——supState.ts 头注 c15 段的裁决；chip 无 .sup 时基线不作用，摘除是显示中性的
+  // 类名归一，App 侧无该类为 no-op）。
+  {
+    id: 'c15-offline', sizes: ['expanded', 'medium', 'compact'], root: '.cv-top.l0-top',
+    designUrl: SUP01_URL, designSetup: "openSup('c15-offline');", visibleOnly: true,
+    interact: "const b=document.querySelector('#bubbleDemoBtn'); const t=[...b.childNodes].find((n)=>n.nodeType===3); if(t)t.textContent='缩为气泡'; document.getElementById('wsChip').classList.remove('sup');",
+    exempt: ['DEV-012'],
+  },
 ];
