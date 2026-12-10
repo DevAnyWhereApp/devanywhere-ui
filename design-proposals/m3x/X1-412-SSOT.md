@@ -200,7 +200,9 @@ git reflog 对被删分支尖端另有 90 天兜底。
 - **推送 dev 的配方**（控制者在合并窗口后执行；不改全局配置、不切换活跃账号、不输出令牌；推之前
   `git ls-files | grep -i -E '\.env|credential'` 自查一遍已跟踪的敏感文件）：
   `TOK="$(gh auth token --user EnduraBlitz)" && GH_TOKEN="$TOK" git -c credential.helper= -c 'credential.helper=!f() { echo username=EnduraBlitz; echo "password=$GH_TOKEN"; }; f' push origin dev`
-  推完等 CI 的 `gate` 与 `geometry` 两个作业绿。
+  推完等 CI 的 `gate` 与 `geometry` 两个作业绿。手动触发 CI 同样要借发布身份；它与推送触发共用
+  一个并发组，推完立刻手动触发会取消推送那一轮。`geometry` 可能因 macOS arm64 runner 容量不足被
+  平台取消（排队 15 分钟、零步骤）——这不是回归，处置见 GATE-RECORD「12-10 施工记录」第 24、25 条。
 
 ### 9.2 接手现场（第一步）
 
