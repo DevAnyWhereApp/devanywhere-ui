@@ -1137,3 +1137,225 @@ test('C23 任务通知行（W1-e 小批①）：CLI 转录注入 task-notificati
   await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c09-task-notification', { timeout: 15_000 });
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
+
+// —— W1-e 小批②（对话框类补稿进产品 2026-12-11）：C24–C27 ——
+// 手段 = 产品自身命令执行链（submitMessage 的斜杠拦截 → api.commands.execute 服务端真结果 →
+// commandModalPayload → App 开补稿弹窗 + SessionChatPane 真值上报 → data-sup 同窗）：/help
+// /status /models 都是客户端拦截的 builtin 命令（不起回合、无 REPLY_ONLY 需要），弹窗数据全部
+// 来自服务端真结果与既有模型目录出口——产品树零 mock。
+// 编号：C24=c04-help、C25=c04-status、C26=c04-models、C27=c03-modellib（常规态 + custom-only
+// 分支真值）——五态每态可见性级断言（toBeVisible；SSOT §9.4），c03 的 custom-only 分支用真实
+// 目录开关（PUT custom-only）与真实自定义模型（POST /models 造数——C10「REST API 造数」同款
+// 手法，隔离后端 DEVANYWHERE_HOME 内、finally 里经同一 API 复原）驱动。
+// Esc 关闭走 keyboard 链④ → useDialogs closeTopmost（本批追加的四类被认领）——弹窗底栏
+// 「按 Esc 关闭弹窗」契约的产品钉。链④ gate 于小批②跟进批（2026-12-12）扩入 .dialog-layer.sup
+// （补稿壳常挂形态无 .open；此前只查 .open 时壳漏检，Esc 落层级分支 ⑨ toCanvas 把用户踢回
+// 画布——弹窗虽关、路由被破坏，评审 P1）；每条用例 Esc 后补「仍在会话路由」断言钉住机制。
+
+const w1e2RunCommand = async (page: Page, command: string): Promise<void> => {
+  const ta = page.locator('#pane-chat #ta');
+  await ta.fill(command);
+  await page.locator('#pane-chat #sendBtn').click();
+};
+
+test('C24 /help 命令结果弹窗（W1-e 小批②）：产品命令链 → #dlgCmdHelp .dlg 可见（6 张真实命令卡）、data-sup=c04-help；Esc 经 useDialogs 关闭', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, 'help 弹窗');
+  await openSessionPane(page, sessionId);
+
+  await w1e2RunCommand(page, '/help');
+  const dlg = page.locator('#dlgCmdHelp .dlg');
+  await expect(dlg, '命令结果弹窗按命令结果真值打开').toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c04-help', { timeout: 15_000 });
+
+  // 服务端真结果的 6 张 builtin 命令卡（commands.routes.ts builtInCommands——真实命令表，非演示词表）。
+  const cards = page.locator('#dlgCmdHelp #helpCards .cmd-card');
+  await expect(cards).toHaveCount(6);
+  const statusCard = cards.filter({ hasText: '/status' });
+  await expect(statusCard).toBeVisible();
+  await expect(statusCard.locator('.cmd-name')).toHaveText('/status');
+  await expect(statusCard.locator('.statuschip'), 'namespace 徽标 = 服务端真 namespace').toHaveText('builtin');
+  await expect(statusCard.locator('.cmd-desc')).toHaveText('Show system status and version information');
+  await expect(dlg.locator('#helpSearch'), '命令搜索框（真实 UI 元素）').toBeVisible();
+
+  // Esc 关闭：keyboard 链④ → useDialogs closeTopmost（追加四类被认领）→ data-sup 摘除。
+  await page.keyboard.press('Escape');
+  await expect(dlg, 'Esc 关闭后弹窗不可见').not.toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas'), '关闭后 data-sup 摘除').not.toHaveAttribute('data-sup', 'c04-help', { timeout: 15_000 });
+  // 仍在会话路由（跟进批补钉：gate 漏检时 Esc 落层级分支 ⑨ toCanvas——弹窗虽关、用户被踢回画布）。
+  await expect(page.locator('#canvas'), 'Esc 后仍在会话路由（data-level 保持 0）').toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #ta'), '会话 pane 保持挂载（closeTopmost 认领，非导航关闭）').toBeVisible();
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C25 /status 命令结果弹窗（W1-e 小批②）：服务端真指标 → #dlgCmdStatus .dlg 可见（健康横幅 + 8 行指标）、data-sup=c04-status', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, 'status 弹窗');
+  await openSessionPane(page, sessionId);
+
+  await w1e2RunCommand(page, '/status');
+  const dlg = page.locator('#dlgCmdStatus .dlg');
+  await expect(dlg).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c04-status', { timeout: 15_000 });
+
+  // 运行时健康横幅：进程 pid 是服务端 process.pid 的真值（动态 → 形状断言）。
+  await expect(dlg.locator('.cmd-health-t')).toHaveText('运行时在线');
+  await expect(dlg.locator('.cmd-health-s'), '进程号 = 服务端真 pid 的形状').toHaveText(/进程 #\d+ 响应正常/);
+  // 8 行指标（STATUS_ROWS 契约）；提供者行的 chip = 会话真实 provider 的展示标签。
+  const rows = dlg.locator('.cmd-metrics .set-row');
+  await expect(rows).toHaveCount(8);
+  await expect(rows.filter({ hasText: '提供者' }).locator('.statuschip')).toHaveText('Claude');
+  await expect(rows.filter({ hasText: 'Node.js' }).locator('.mono'), 'Node 版本 = 服务端真值形状').toHaveText(/^v\d+\./);
+  await expect(rows.filter({ hasText: '内存' }).locator('.mono'), '内存 = 服务端 rss 真值形状').toHaveText(/^\d+ MB RSS$/);
+
+  await page.keyboard.press('Escape');
+  await expect(dlg).not.toBeVisible({ timeout: 15_000 });
+  // 仍在会话路由（跟进批补钉：链④ closeTopmost 认领，不落 toCanvas）。
+  await expect(page.locator('#canvas'), 'Esc 后仍在会话路由（data-level 保持 0）').toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #ta'), '会话 pane 保持挂载').toBeVisible();
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C26 /models 命令结果弹窗（W1-e 小批②）：当前模型条 = 目录 DEFAULT 真值、选卡 = 真实目录、管理模型就地切模型库再切回', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, 'models 弹窗');
+  await openSessionPane(page, sessionId);
+
+  // 交叉核对基准 = 服务端目录（GET /api/providers/claude/models 的 DEFAULT 与 OPTIONS——
+  // 与产品 useChatProviderState 的同一出口同源）。
+  const catalog = await page.request.get('/api/providers/claude/models');
+  expect(catalog.status(), '目录接口应 200').toBe(200);
+  const catalogBody = (await catalog.json()) as { data?: { models?: { OPTIONS?: Array<{ value: string }>; DEFAULT?: string } } };
+  const options = catalogBody.data?.models?.OPTIONS ?? [];
+  const defaultModel = catalogBody.data?.models?.DEFAULT ?? '';
+
+  await w1e2RunCommand(page, '/models');
+  const dlg = page.locator('#dlgCmdModels .dlg');
+  await expect(dlg).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c04-models', { timeout: 15_000 });
+
+  // 当前模型条 = 目录 DEFAULT 真值（新会话无会话级选择 → 目录默认）；选卡 = 真实目录逐项。
+  await expect(dlg.locator('#cmdActiveModel'), '当前模型 = 目录 DEFAULT（服务端交叉核对）').toHaveText(defaultModel);
+  const cards = dlg.locator('#cmdModelGrid .cmd-mopt');
+  await expect(cards, '选卡数 = 目录 OPTIONS 数').toHaveCount(options.length);
+  await expect(dlg.locator('#cmdModelGrid .cmd-mopt.sel')).toHaveCount(1);
+
+  // 管理模型 → 就地切模型库（锚点 ModelsContent managingModels 同语义）：c03 常规态成立。
+  await dlg.locator('#cmdManageModelsBtn').click();
+  const mlDlg = page.locator('#dlgModelLib .dlg');
+  await expect(mlDlg).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c03-modellib', { timeout: 15_000 });
+  await expect(mlDlg, '产品弹窗不显示草案演示样例（规则五②）').not.toContainText('Gateway Sonnet');
+  await expect(mlDlg.locator('.ppill'), '胶囊 = 真实目录键（至少 claude）').not.toHaveCount(0);
+
+  // 返回模型列表（ModelLibraryPanel onDone 同语义）→ 就地切回命令结果屏。
+  await mlDlg.locator('#mlBackBtn').click();
+  await expect(dlg).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c04-models', { timeout: 15_000 });
+
+  await page.keyboard.press('Escape');
+  await expect(dlg).not.toBeVisible({ timeout: 15_000 });
+  // 仍在会话路由（跟进批补钉：链④ closeTopmost 认领，不落 toCanvas）。
+  await expect(page.locator('#canvas'), 'Esc 后仍在会话路由（data-level 保持 0）').toHaveAttribute('data-level', '0', { timeout: 15_000 });
+  await expect(page.locator('#pane-chat #ta'), '会话 pane 保持挂载').toBeVisible();
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C27 模型库弹窗（W1-e 小批②）：c03 常规态（添加表单+内置列表）→ 真实开关切 custom-only 分支（编辑态+内置隐藏）→ 行内删确认；API 造的自定义模型经开关回执进目录', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '模型库弹窗');
+  await openSessionPane(page, sessionId);
+
+  // 种子自定义模型（真实端点 POST /api/providers/claude/models——隔离后端 DEVANYWHERE_HOME 内；
+  // C10「REST API 造数」同款手法）。recordId 留给 finally 复原。
+  const seedName = `C27 Reach ${Date.now()}`;
+  const seed = await page.request.post('/api/providers/claude/models', {
+    data: { model: seedName, id: `reach-c27-${Date.now()}` },
+  });
+  expect(seed.status(), '种子自定义模型应 201').toBe(201);
+  const seedBody = (await seed.json()) as { data?: { model?: { recordId?: number } } };
+  const seedRecordId = seedBody.data?.model?.recordId ?? null;
+  expect(seedRecordId, '创建应回 recordId').toBeTruthy();
+
+  // 复原（真实端点同一路径）：开关拨回 + 删种子模型——断言失败也要走（try/finally）。
+  const restore = async (): Promise<void> => {
+    await page.request.put('/api/providers/claude/models/custom-only', { data: { enabled: false } });
+    if (seedRecordId !== null) {
+      await page.request.delete(`/api/providers/claude/models/${seedRecordId}`);
+    }
+  };
+
+  try {
+    await w1e2RunCommand(page, '/models');
+    await expect(page.locator('#dlgCmdModels .dlg')).toBeVisible({ timeout: 15_000 });
+    await page.locator('#dlgCmdModels #cmdManageModelsBtn').click();
+    const mlDlg = page.locator('#dlgModelLib .dlg');
+    await expect(mlDlg).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c03-modellib', { timeout: 15_000 });
+
+    // 常规态（c03-modellib 分支）：添加表单 + 「仅我的模型」关位 + 内置只读列表（真实目录行）。
+    await expect(mlDlg.locator('.ml-mode-add'), '常规态放出添加表单').toBeVisible();
+    await expect(mlDlg.locator('.ml-mode-add .tfield').first(), '表单输入无演示 value').toHaveValue('');
+    await expect(mlDlg.locator('.ml-only-off [role="switch"]'), '开关在关位').toHaveAttribute('aria-checked', 'false');
+    const builtinRows = mlDlg.locator('.ml-builtins-list .set-row');
+    await expect(builtinRows, '内置模型 = 真实目录（claude 目录非空）').not.toHaveCount(0);
+    await expect(mlDlg.locator('.ml-builtins-hidden'), '常规态不显示内置隐藏提示').not.toBeVisible();
+
+    // 产品开关（data-ml-toggle-only=on）→ 既有 setCustomModelsOnly 出口 → 服务端回执合并目录
+    // （含 API 种子模型）→ 前端目录真值翻转 → custom-only 分支成立。
+    await mlDlg.locator('[data-ml-toggle-only="on"]').click();
+    await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c03-modellib-custom-only', { timeout: 15_000 });
+
+    // custom-only 分支（c03-modellib-custom-only）：编辑表单（无演示编辑目标 → 空 inputs）+
+    // 开关 on 位 + 内置隐藏提示 + 种子自定义模型行（API 造数经开关回执进目录的真值）。
+    // 行定位按 .ml-custom（产品 confirmDeleteRecordId 缺省 null → 行是裸单行，无 .sup 分支类——
+    // confirm/plain 对只在删除确认目标行上渲染，fixture 的 ml-custom-row-plain 形态绑定演示值）。
+    await expect(mlDlg.locator('.ml-mode-edit')).toBeVisible();
+    await expect(mlDlg.locator('.ml-only-on [role="switch"]'), '开关回执在开位').toHaveAttribute('aria-checked', 'true');
+    await expect(mlDlg.locator('.ml-builtins-hidden')).toBeVisible();
+    await expect(mlDlg.locator('.ml-readonly-group'), '内置列表整组隐藏（ml-builtins-list 双匹配：徽标+组，组按唯一类取）').not.toBeVisible();
+    const customRow = mlDlg.locator('.ml-custom', { hasText: seedName });
+    await expect(customRow, '种子自定义模型行可见（真实目录回执）').toBeVisible();
+    await expect(mlDlg.locator('.ml-mode-add')).not.toBeVisible();
+
+    // 产品开关拨回（data-ml-toggle-only=off）→ 常规态；行内删除确认（c03-modellib 的 confirm 行）。
+    // 注意：常规态下非确认目标的行是裸 .set-row.ml-custom（无 .sup 分支类——plain 类只在
+    // custom-only 态的确认对里），删除钮定位按裸行取。
+    await mlDlg.locator('[data-ml-toggle-only="off"]').click();
+    await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c03-modellib', { timeout: 15_000 });
+    await expect(mlDlg.locator('.ml-only-off [role="switch"]')).toHaveAttribute('aria-checked', 'false');
+    const plainRow = mlDlg.locator('.ml-custom', { hasText: seedName });
+    await expect(plainRow).toBeVisible();
+    await plainRow.locator(`[aria-label="删除 ${seedName}"]`).click();
+    await expect(mlDlg.locator('.ml-custom-row-confirm .ml-confirm'), '行内二次确认分支可见').toBeVisible();
+    await expect(mlDlg.locator('.ml-custom-row-confirm')).toContainText('从所有模型选择器中删除此模型？');
+    await mlDlg.locator('.ml-custom-row-confirm .ml-confirm .btn-text', { hasText: '取消' }).click();
+    await expect(mlDlg.locator('.ml-custom-row-confirm .ml-confirm')).not.toBeVisible();
+
+    // Esc 关闭（useDialogs 追加四类被链④认领）。
+    await page.keyboard.press('Escape');
+    await expect(mlDlg).not.toBeVisible({ timeout: 15_000 });
+    // 仍在会话路由（跟进批补钉：链④ closeTopmost 认领，不落 toCanvas）。
+    await expect(page.locator('#canvas'), 'Esc 后仍在会话路由（data-level 保持 0）').toHaveAttribute('data-level', '0', { timeout: 15_000 });
+    await expect(page.locator('#pane-chat #ta'), '会话 pane 保持挂载').toBeVisible();
+    expect(errors, '页面不应有未捕获异常').toEqual([]);
+  } finally {
+    await restore();
+  }
+});

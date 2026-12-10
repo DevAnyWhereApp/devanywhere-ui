@@ -7,17 +7,19 @@ import { AuthProvider } from '@/modules/auth'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { restoreSessionPure, toggleStarProjectPure } from '@/modules/sidebar/hooks/useSidebarController'
 import { api } from '@/shared/api'
-import { SessionChatPane } from '@/m3x/chat/SessionChatPane'
+import { SessionChatPane, type ModelLibraryTruth } from '@/m3x/chat/SessionChatPane'
 import { costRowsFromData } from '@/m3x/chat/costRows'
 import { CostDialog } from '@/m3x/chat/CostDialog'
+import { CommandResultSup, PROVIDER_LABELS, type HelpCommand, type ProviderModelOptionSup, type StatusDatum } from '@/m3x/chat/supplements/CommandResultSup'
+import { ModelLibrarySup, type ModelLibraryCustomModel, type ModelLibraryPredefinedModel, type ModelLibraryProvider } from '@/m3x/chat/supplements/ModelLibrarySup'
 import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { RenameDialog } from '@/m3x/overlays/RenameDialog'
 import { AuthGate } from '@/m3x/overlays/AuthGate'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
 import { Palette, makePaletteProviders, type PaletteMode, type PaletteSources } from '@/m3x/overlays/Palette'
-import { useDialogs } from '@/m3x/overlays/useDialogs'
+import { useDialogs, type DialogKind } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
-import type { ArchivedSessionListItem, CostCommandData, WizardStep } from '@/shared/types'
+import type { ArchivedSessionListItem, CommandModalPayload, CostCommandData, HelpCommandData, LLMProvider, ModelCommandData, StatusCommandData, WizardStep } from '@/shared/types'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
@@ -31,7 +33,7 @@ import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { usePaletteModes } from '@/m3x/shell/usePaletteModes'
-import { EMPTY_TRANSCRIPT_SUP, useSupState, type ComposerSupTruth, type GitSupTruth, type SettingsSupTruth, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
+import { EMPTY_TRANSCRIPT_SUP, useSupState, type ComposerSupTruth, type DialogSupTruth, type GitSupTruth, type SettingsSupTruth, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { THEMES } from '@/m3x/theme'
 import { DELETE_CONFIRM_PROPS, archiveProjectPure, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
@@ -52,6 +54,28 @@ import { composeConstellations } from '@/m3x/shell/composeConstellations'
  * 中间件改写回 /m3x.html；第 10 期入口互换时把这条改成空串，五个 §4.3 路径的定义一个字不用动。
  */
 const M3X_BASENAME = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/m3x.html`
+
+// —— W1-e 小批②：补稿弹窗层（c03 模型库 + c04 命令结果三屏）的模块级换算 ——
+// useDialogs 追加的四类（Esc ④ 认领序 = 数组序，挂载于 App 对话框家族末位）：命令结果三屏互斥、
+// 模型库由「管理模型」就地切换——同一时刻只开一类（下方 openSup effect 保证）。
+const SUP_DIALOG_KINDS = ['cmdhelp', 'cmdstatus', 'cmdmodels', 'modellib'] as const
+
+// c03 胶囊的真实 provider 词表（useChatProviderState 的 PROVIDERS 同一集合；次序照批准草案迁入段
+// 的胶囊序）。icon = 产品 sprite 里实际存在的两个 Provider 图标（i-claude / i-zcode，与
+// ProviderPicker 的回退词表同一集合）；其余 provider 按批准草案的 .mg 静态标记传（'Cx'/'Cu'/
+// 'OC'/'K'——补稿迁入段与 ProviderPicker L18-21 的同一回退词表，非本批新画）。P3-4（12-10
+// 预裁⑧）的落点在 C04 命令结果屏的活动模型条——该图标引用由补稿组件硬编码（use #i-<provider>），
+// 无 sprite 符号的 provider 由 <use> 解析为空、图标不渲染，布局由 .ic-l 底座撑住不塌、也不新画
+// 首字母方块（裁定原文三要件逐一满足）。
+const ML_PROVIDERS: ReadonlyArray<LLMProvider> = ['claude', 'codex', 'cursor', 'opencode', 'zcode', 'kimi']
+const ML_PROVIDER_ICONS: ReadonlyArray<{ id: LLMProvider; icon?: string; mg?: string }> = [
+  { id: 'claude', icon: 'i-claude' },
+  { id: 'codex', mg: 'Cx' },
+  { id: 'cursor', mg: 'Cu' },
+  { id: 'opencode', mg: 'OC' },
+  { id: 'zcode', icon: 'i-zcode' },
+  { id: 'kimi', mg: 'K' },
+]
 
 // 新建会话流程第一步的适配（任务 5）：与旧壳 composer 同一端点（POST /api/providers/sessions，
 // initialMessage 缺省不传——画布上的新会话节点不带首条消息），返回值收窄成 useCanvasActions 的形状。
@@ -322,6 +346,195 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 第 9 期），五行 DOM 不变只换文本。
   const [costData, setCostData] = useState<CostCommandData | null>(null)
 
+  // —— W1-e 小批②：补稿弹窗层（c03 模型库 + c04 命令结果三屏）的产品接线 ——
+  // 入口真值与数据源 = SessionChatPane 上报的既有出口（onCommandModal = useChatComposerState 的
+  // commandModalPayload 非 cost 类——/help /status /models 命令执行链的服务端真结果
+  // api.commands.execute，三形态按命令结果真值分支；onModelLibrary = ModelLibraryTruth，
+  // useChatProviderState 的 providerModelCatalog + providerModelActions + selectProviderModel +
+  // 会话当前 provider/模型/会话 id）。开态归 useDialogs 追加的四类（Esc ④ closeTopmost 认领——
+  // 弹窗底栏「按 Esc 关闭弹窗」契约；四类互斥由下方 openSup effect 保证）；data-sup 的 c03/c04
+  // 五态经 useSupState 第 11 参透传（dialogs——supState.ts 头注「W1-e 小批②」段）。挂载点照
+  // 固定装置 DOM 层级 = #canvas 直接子级（App 对话框家族末位、后挂在上）；组件 props 全显式传
+  // 真实数据（演示缺省不进产品——规则五②），拿不到的显示「—」/空，不显示假数。
+  const [commandModal, setCommandModal] = useState<CommandModalPayload | null>(null)
+  const [modelLib, setModelLib] = useState<ModelLibraryTruth | null>(null)
+  // c03 的展示态（App 层持有——组件零开合状态）：当前胶囊 provider / 行内删确认目标 / 编辑目标。
+  // 「管理模型」进入时以会话当前 provider 归位并清两个行内态（锚点 ModelsContent 的 managingModels
+  // 切换语义 + ModelLibraryPanel selectProvider/startEditing 的复位同款）。
+  const [mlProvider, setMlProvider] = useState<LLMProvider>('claude')
+  const [mlConfirmDeleteId, setMlConfirmDeleteId] = useState<number | null>(null)
+  const [mlEditing, setMlEditing] = useState<ModelLibraryCustomModel | null>(null)
+
+  // 补稿弹窗开态派生（useDialogs 四类 → supStateFor 的 open 枚举；四类互斥由构造保证）。
+  const supDialogKind: DialogSupTruth['open'] | null = dialogs.isOpen('cmdhelp')
+    ? 'help'
+    : dialogs.isOpen('cmdstatus')
+      ? 'status'
+      : dialogs.isOpen('cmdmodels')
+        ? 'models'
+        : dialogs.isOpen('modellib')
+          ? 'modellib'
+          : null
+
+  // 开合出口取局部（hook 返回的稳定 useCallback——依赖数组按局部名登记，弹窗开态本身不进 deps）：
+  // 命令结果 effect 的语义 = commandModal 引用变化时开对应屏/全关；用户关闭弹窗后该 effect 不重跑
+  // （commandModal 引用未变），关了的弹窗不会被再弹开（/cost 先例的开合分工——开态在 App、数据在链）。
+  const { closeDialog: closeSupDialog, openDialog: openSupDialog } = dialogs
+
+  // 命令结果真值 → 开关（App 端 effect）：非 cost 类到达即开对应屏（关其它三类）、cost/清空即全关
+  // （会话卸载的回执 null 同路径）。
+  useEffect(() => {
+    const kind = commandModal?.kind
+    if (kind === 'help' || kind === 'status' || kind === 'models') {
+      const target: DialogKind = `cmd${kind}`
+      for (const k of SUP_DIALOG_KINDS) {
+        if (k !== target) closeSupDialog(k)
+      }
+      openSupDialog(target)
+    } else {
+      for (const k of SUP_DIALOG_KINDS) closeSupDialog(k)
+    }
+  }, [commandModal, closeSupDialog, openSupDialog])
+
+  // 模型库真值消失（会话卸载回执 null）→ 关模型库弹窗：真值 null 时弹窗无数据可显——弹窗挂载
+  // 与真值同窗（c11 先例「产品只在数据在场时挂载」的弹窗变体）；commandModal effect 在同一路径
+  // 上已关四类，这里是模型库侧的兜底（catalog 换真值不会经过它——真值 identity 变化但非 null）。
+  useEffect(() => {
+    if (!modelLib) closeSupDialog('modellib')
+  }, [closeSupDialog, modelLib])
+
+  // c03 模型库的目录切片（当前胶囊 provider 的真实目录）：custom / predefined 分列（锚点
+  // ModelLibraryPanel 的 useMemo 同一过滤语义——custom 行带 recordId，行内二次确认以 recordId
+  // 对齐；无 recordId 的行不可变更，如实不入列）；「仅我的模型」分支真值 = CUSTOM_MODELS_ONLY
+  // 开且有自定义模型（锚点 builtInModelsHidden 同一谓词——内置隐藏提示与开关 on 位同一分支）。
+  const mlDefinition = modelLib?.catalog[mlProvider]
+  const mlCustomModels = useMemo<ModelLibraryCustomModel[]>(
+    () => (mlDefinition?.OPTIONS ?? []).flatMap((option) => (
+      option.isCustom && typeof option.recordId === 'number'
+        ? [{ recordId: option.recordId, name: option.label, modelId: option.value }]
+        : []
+    )),
+    [mlDefinition],
+  )
+  const mlPredefinedModels = useMemo<ModelLibraryPredefinedModel[]>(
+    () => (mlDefinition?.OPTIONS ?? []).filter((option) => !option.isCustom).map((option) => ({ label: option.label, modelId: option.value })),
+    [mlDefinition],
+  )
+  const mlCustomOnly = mlDefinition?.CUSTOM_MODELS_ONLY === true && mlCustomModels.length > 0
+
+  // c03 胶囊词表（目录已到的 provider 如实入列——真实目录键；次序与标记见 ML_PROVIDER_ICONS 注）。
+  const mlProviders = useMemo<ModelLibraryProvider[]>(
+    () => ML_PROVIDERS.filter((id) => modelLib?.catalog[id] !== undefined).map((id) => {
+      const mark = ML_PROVIDER_ICONS.find((entry) => entry.id === id)
+      return { id, label: PROVIDER_LABELS[id], icon: mark?.icon, mg: mark?.mg }
+    }),
+    [modelLib],
+  )
+
+  // c04-help 的命令卡词表（命令结果真值 → 组件形状）：name/namespace/description 直传（namespace
+  // 缺省 builtin——锚点 HelpContent 的 `command.namespace || 'builtin'` 同款）；keywords = 展示
+  // 文案同文（锚点检索 haystack = name + description + namespace，data-cmd 三段拼接后同集——
+  // 描述缺失时 keywords 如实空，description 显示「—」不显示假文案）。
+  const helpCommands = useMemo<HelpCommand[]>(() => {
+    if (commandModal?.kind !== 'help') return []
+    const data = commandModal.data as HelpCommandData
+    return (Array.isArray(data.commands) ? data.commands : []).map((command) => ({
+      name: command.name,
+      namespace: command.namespace ?? 'builtin',
+      description: command.description ?? '—',
+      keywords: command.description ?? '',
+    }))
+  }, [commandModal])
+
+  // c04-status 的指标真值（StatusCommandData → 组件扁平形状——memoryUsage.rssMb 展平同锚点）。
+  // 服务端 /status 恒带全部字段（process.* 直读）；缺省兜底按规则五②显示「—」（pid/rssMb 两个
+  // number 形位以 0 兜——组件以模板串直渲染，服务端不存在缺字段的形状，兜底只为类型完整）。
+  const statusDatum = useMemo<StatusDatum | null>(() => {
+    if (commandModal?.kind !== 'status') return null
+    const data = commandModal.data as StatusCommandData
+    return {
+      pid: typeof data.pid === 'number' ? data.pid : 0,
+      packageName: data.packageName ?? '—',
+      version: data.version ?? '—',
+      uptime: data.uptime ?? '—',
+      provider: modelLib?.provider ?? 'claude',
+      model: data.model ?? '—',
+      nodeVersion: data.nodeVersion ?? '—',
+      platform: data.platform ?? '—',
+      rssMb: typeof data.memoryUsage?.rssMb === 'number' ? data.memoryUsage.rssMb : 0,
+    }
+  }, [commandModal, modelLib])
+
+  // c04-models 的选卡词表（锚点 ModelsContent availableOptions 同一优先序）：目录在场取目录
+  // （变更后更新鲜——管理模型回来能看到新模型），否则命令结果真值回落（availableOptions →
+  // availableModels 逐级，锚点同序）。keywords = data-mkey 可检索键（锚点检索 haystack 同文：
+  // value + label + description）。
+  const modelOptions = useMemo<ProviderModelOptionSup[]>(() => {
+    if (modelLib && modelLib.catalog[modelLib.provider]?.OPTIONS.length) {
+      return modelLib.catalog[modelLib.provider]!.OPTIONS.map((option) => ({
+        value: option.value,
+        title: option.label,
+        description: option.description ?? '',
+        keywords: `${option.value} ${option.label} ${option.description ?? ''}`,
+        custom: option.isCustom,
+      }))
+    }
+    if (commandModal?.kind === 'models') {
+      const data = commandModal.data as ModelCommandData
+      if (Array.isArray(data.availableOptions) && data.availableOptions.length > 0) {
+        return data.availableOptions.map((option) => ({
+          value: option.value,
+          title: option.label || option.value,
+          description: option.description ?? '',
+          keywords: `${option.value} ${option.label || ''} ${option.description ?? ''}`,
+          custom: option.isCustom,
+        }))
+      }
+      const availableModels = Array.isArray(data.availableModels) ? data.availableModels : []
+      return availableModels.map((value) => ({ value, title: value, description: '', keywords: value }))
+    }
+    return []
+  }, [commandModal, modelLib])
+
+  // data-sup 第 11 参的弹窗真值（useMemo 钉 identity——值不变则 useSupState 的 effect 不空转）。
+  const dialogsSup = useMemo<DialogSupTruth | undefined>(
+    () => (supDialogKind ? { open: supDialogKind, customOnly: mlCustomOnly } : undefined),
+    [mlCustomOnly, supDialogKind],
+  )
+
+  // 补稿弹窗动作（锚点同语义的接线层换算）：
+  // - 管理模型（ModelsContent managingModels 切换语义）：就地换挂模型库——胶囊以会话当前
+  //   provider 归位、行内态清零。
+  // - 返回模型列表（ModelLibraryPanel onDone 同语义）：就地切回命令结果屏。
+  // - onConfirmDelete / onToggleOnly：既有变更出口（ProviderModelActions）按 recordId 对齐目录
+  //   选项后派发（锚点 handleDelete / handleCustomModelsOnlyChange 同一出口）；失败静默保留
+  //   行内态（确认行不关，可重试/取消——锚点的行内 error 无补稿呈现位，不发明）。
+  const openModellib = useCallback(() => {
+    setMlProvider(modelLib?.provider ?? 'claude')
+    setMlConfirmDeleteId(null)
+    setMlEditing(null)
+    closeSupDialog('cmdmodels')
+    openSupDialog('modellib')
+  }, [closeSupDialog, modelLib, openSupDialog])
+  const backToCmdModels = useCallback(() => {
+    closeSupDialog('modellib')
+    openSupDialog('cmdmodels')
+  }, [closeSupDialog, openSupDialog])
+  const onMlConfirmDelete = useCallback((model: ModelLibraryCustomModel) => {
+    if (!modelLib) return
+    const option = modelLib.catalog[mlProvider]?.OPTIONS.find((entry) => entry.recordId === model.recordId)
+    if (!option) return
+    void modelLib.actions.remove(mlProvider, option).then(() => setMlConfirmDeleteId(null)).catch((error: unknown) => {
+      console.error('Error removing the custom model:', error)
+    })
+  }, [mlProvider, modelLib])
+  const onMlToggleOnly = useCallback((next: boolean) => {
+    if (!modelLib) return
+    void modelLib.actions.setCustomModelsOnly(mlProvider, next).catch((error: unknown) => {
+      console.error('Error changing the custom-models-only setting:', error)
+    })
+  }, [mlProvider, modelLib])
+
   // fork 成功后的导航（W1-d）：旧壳 onNavigateToSession 同位——引擎 openNode 切到 fork 出的
   // 新会话。服务端 fork 自带 session_upserted 广播（sessions.service.ts:344，
   // broadcastSessionUpserted——2026-12-10 评审 P1-a 更正：二批注释曾误判「不发广播」），广播
@@ -540,6 +753,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     wsOffline,
     transcript: transcriptSup,
     settings: settingsSup ?? undefined,
+    dialogs: dialogsSup,
   })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
@@ -723,6 +937,8 @@ function M3xWorkspace({ size }: { size: Size }) {
             onComposerSup={reportComposerSup}
             onTranscriptSup={reportTranscriptSup}
             onCostData={setCostData}
+            onCommandModal={setCommandModal}
+            onModelLibrary={setModelLib}
             onNavigateSession={navigateToForkedSession}
           />
         )}
@@ -800,6 +1016,69 @@ function M3xWorkspace({ size }: { size: Size }) {
           void refreshProjectsSilently()
         }}
       />
+      {/* 补稿弹窗层（W1-e 小批②）：c04 命令结果三屏（CommandResultSup）与 c03 模型库
+          （ModelLibrarySup），挂载点照固定装置 DOM 层级 = #canvas 直接子级、App 对话框家族
+          末位（后挂在上——useDialogs KIND_ORDER 的追加序同序）。层壳常挂形态 = 固定装置同款
+          （组件零开合状态、三/两状态分支同挂、可见性由 #canvas[data-sup] 切片规则放出——
+          开态 data-sup 经 useSupState 第 11 参 dialogs），产品只在对应开态挂载（c11 先例
+          「数据在场才挂载」的弹窗变体），无数据不挂壳。props 全显式传真实数据（演示缺省
+          不进产品——规则五②）：非当前屏的兄弟层壳以「—」占位（不可见，DOM 不带演示样例）。
+          管理模型 → 就地切模型库（锚点 ModelsContent managingModels 同语义）、返回模型列表
+          → 就地切回；开态四类互斥，Esc ④ 经 useDialogs closeTopmost 认领。 */}
+      {(supDialogKind === 'help' || supDialogKind === 'status' || supDialogKind === 'models') && (
+        <CommandResultSup
+          commands={helpCommands}
+          status={statusDatum ?? {
+            pid: 0,
+            packageName: '—',
+            version: '—',
+            uptime: '—',
+            provider: modelLib?.provider ?? 'claude',
+            model: '—',
+            nodeVersion: '—',
+            platform: '—',
+            rssMb: 0,
+          }}
+          activeProvider={modelLib?.provider ?? 'claude'}
+          activeModel={modelLib?.model ?? '—'}
+          models={modelOptions}
+          onClose={() => dialogs.closeDialog(`cmd${supDialogKind}`)}
+          onSelectModel={(value) => {
+            if (!modelLib) return
+            void modelLib.selectModel(modelLib.provider, value, modelLib.sessionId).catch((error: unknown) => {
+              console.error('Error selecting the model:', error)
+            })
+          }}
+          onManageModels={openModellib}
+        />
+      )}
+      {supDialogKind === 'modellib' && modelLib && (
+        <ModelLibrarySup
+          providers={mlProviders}
+          selectedProvider={mlProvider}
+          customModels={mlCustomModels}
+          predefinedModels={mlPredefinedModels}
+          confirmDeleteRecordId={mlConfirmDeleteId}
+          editing={mlEditing}
+          editNotice={null}
+          onBack={backToCmdModels}
+          onClose={() => dialogs.closeDialog('modellib')}
+          onCancelEdit={() => setMlEditing(null)}
+          onProviderSelect={(id) => {
+            setMlProvider(id)
+            setMlConfirmDeleteId(null)
+            setMlEditing(null)
+          }}
+          onToggleOnly={onMlToggleOnly}
+          onEdit={(model) => {
+            setMlEditing(model)
+            setMlConfirmDeleteId(null)
+          }}
+          onDeleteRequest={(model) => setMlConfirmDeleteId(model.recordId)}
+          onConfirmDelete={onMlConfirmDelete}
+          onCancelDelete={() => setMlConfirmDeleteId(null)}
+        />
+      )}
       {/* 统一反馈 snackbar（第 7 期任务 4/7.5，SSOT L1743/L1889）：#snackbar 挂在 #canvas 之内
           （SSOT 同位），呈现模块级 store 的反馈——FileTree toast 替换与各处 showSnackbar /
           requestConfirm 都经它落 DOM。 */}

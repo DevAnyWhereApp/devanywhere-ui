@@ -31,7 +31,8 @@ export type KeyboardHandlers = {
    *  第 7 期起 = App 的 togglePalette(false)——⌘K 面板的 open 状态由 React 持有，键盘链不摘类
    *  （同第④条的教训：摘类会让 DOM 与状态失配，重挂载即复活、再次触发时 vdom 不变而不落类）。 */
   onPaletteClose: () => void
-  /** Esc 链第④条：.dialog-layer.open 的关闭动作（语义不变：检测仍 DOM 查询、动作经回调）。
+  /** Esc 链第④条：.dialog-layer.open / .dialog-layer.sup 的关闭动作（语义不变：检测仍 DOM 查询、
+   *  动作经回调；.sup 壳 = W1-e 小批②的补稿弹窗层，常挂形态无 .open，见链④分支注）。
    *  第 7 期起 = 先 useDialogs.closeTopmost()（顶层对话框状态机按 SSOT DOM 顺序关最上层），
    *  全关落空再回退 #dlgConfirm 的状态关闭（canvas.cancelDelete）。已由 React 状态持有的对话框
    *  必须经状态关闭——摘类会让 DOM 与状态失配（重挂载即复活、再次触发时 vdom 不变而不落类）。
@@ -86,10 +87,14 @@ export function installKeyboard(handlers: KeyboardHandlers): () => void {
       handlers.onPaletteClose()
       return
     }
-    // ④ .dialog-layer.open（对话框层）：检测仍用 DOM 查询（SSOT 的做法），动作委托给 onDialogClose——
-    // 第 7 期对话框体系（DialogLayer + useDialogs）已接同一回调：先关顶层对话框状态机里最上层的，
-    // 全关落空再关 #dlgConfirm（React 状态持有，修复轮 1 I1，摘类会让 DOM 与状态失配）。
-    const dl = document.querySelector('.dialog-layer.open')
+    // ④ .dialog-layer.open / .dialog-layer.sup（对话框层）：检测仍用 DOM 查询（SSOT 的做法），
+    // 动作委托给 onDialogClose——第 7 期对话框体系（DialogLayer + useDialogs）已接同一回调：
+    // 先关顶层对话框状态机里最上层的，全关落空再关 #dlgConfirm（React 状态持有，修复轮 1 I1，
+    // 摘类会让 DOM 与状态失配）。W1-e 小批②跟进批（2026-12-12）扩入 .sup 壳：补稿弹窗层壳是
+    // 常挂形态（无 .open、可见性走 data-sup 放出规则），产品只在开态挂载（数据在场才挂载），
+    // 检测按「壳在场」语义成立；关闭动作仍归 closeTopmost 状态机（KIND_ORDER 链末四类），
+    // 键盘不摘类。此前只查 .open 时补稿壳漏检，Esc 落到层级分支把用户踢回画布（评审 P1）。
+    const dl = document.querySelector('.dialog-layer.open, .dialog-layer.sup')
     if (dl) {
       handlers.onDialogClose()
       return

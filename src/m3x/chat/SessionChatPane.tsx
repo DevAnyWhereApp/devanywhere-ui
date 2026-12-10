@@ -65,6 +65,16 @@
 // C06 推理卡 / C07 记忆引用 / C08 分隔行 / C09 通知行——数据在场才渲染，可见性不依赖
 // data-sup；c05-open/c08-summary/c06-streaming 是交互/瞬态形态不进真值，supState.ts 头注
 // 「W1-e 小批①」段）。
+// W1-e 小批②（对话框类补稿进产品 2026-12-11）接线：c04 命令结果三屏与 c03 模型库的真实
+// 数据源经两条既有形态的上报通道送 App（弹窗本体由 App 挂载在 #canvas 直接子级，App 端
+// 持开态与 data-sup）——onCommandModal = useChatComposerState 的 commandModalPayload 非
+// cost 类（/help /status /models 命令执行链的服务端真结果，api.commands.execute；三形态按
+// 命令结果真值分支）；onModelLibrary = ModelLibraryTruth（useChatProviderState 的
+// providerModelCatalog 分 provider 真实目录 + providerModelActions 既有变更出口 +
+// selectProviderModel 既有选择出口 + 会话当前 provider/模型/会话 id——c03 的目录胶囊与
+// custom-only 分支真值、c04-models 的当前模型条同源）。两条通道都是
+// interactive/sessionHasMessages/cost 同款单写者形态：变化即上报、卸载/清空回执 null。
+// 本组件不渲染弹窗（层壳在 #canvas 层），只供真值。
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { FormEvent, HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -85,7 +95,17 @@ import { useWebSocket } from '@/shared/context/WebSocketContext'
 import { MCP_ELICITATION_TOOL_NAME } from '@/shared/constants'
 import { api } from '@/shared/api'
 import { writeSelectedProvider } from '@/shared/selectedProvider'
-import type { CostCommandData, LLMProvider, PermissionMode, Project, ProjectSession, Question } from '@/shared/types'
+import type {
+  CommandModalPayload,
+  CostCommandData,
+  LLMProvider,
+  PermissionMode,
+  Project,
+  ProjectSession,
+  ProviderModelActions,
+  ProviderModelsDefinition,
+  Question,
+} from '@/shared/types'
 import { ChatPane } from '@/m3x/chat/ChatPane'
 import { Composer } from '@/m3x/chat/composer/Composer'
 import { Indicator } from '@/m3x/chat/Indicator'
@@ -100,6 +120,25 @@ import { PermCard, type PermDecision } from '@/m3x/chat/perm/PermCard'
 import { QuestionPanel, type QuestionPanelDecision } from '@/m3x/chat/perm/QuestionPanel'
 import type { TranscriptMessage } from '@/m3x/chat/Transcript'
 import type { EffortOption, ModelOption } from '@/m3x/chat/ModelMenuAnchor'
+
+/** 模型库弹窗的真值（W1-e 小批②）：分 provider 真实目录 + 既有变更/选择出口 + 会话当前
+ * provider/模型/会话 id——App 挂载 ModelLibrarySup（c03 的胶囊、custom-only 分支真值、变更
+ * 动作）与 CommandResultSup 的 /models 屏（当前模型条、选卡、onSelectModel）的数据源。
+ * 全部来自 useChatProviderState 的既有出口（src/modules/** 只读消费）。 */
+export type ModelLibraryTruth = {
+  /** 分 provider 真实模型目录（loadProviderModels 加载、变更出口的 applyProviderCatalog 同一 state）。 */
+  catalog: Partial<Record<LLMProvider, ProviderModelsDefinition>>
+  /** 自定义模型的既有变更出口（create/update/remove/setCustomModelsOnly——锚点 ModelLibraryPanel actions 同源）。 */
+  actions: ProviderModelActions
+  /** 模型选择的既有出口（锚点 CommandResultModal onSelectProviderModel 同源——/models 选卡提交）。 */
+  selectModel: (provider: LLMProvider, model: string, sessionId?: string | null) => Promise<{ scope: 'default' | 'session'; model: string }>
+  /** 会话当前 provider（c03 选中胶囊缺省 / c04-models 当前模型条的提供者）。 */
+  provider: LLMProvider
+  /** 会话当前模型（锚点 activeProviderModel 同源）。 */
+  model: string
+  /** 当前会话 id（模型选择按会话写活动模型——锚点 currentSessionId 同源；null = 默认档）。 */
+  sessionId: string | null
+}
 
 type SessionChatPaneProps = {
   /** L0 chat 面在场（App：nav.pane === 'chat'）——历史加载与滚动的可见性门（与旧壳 isActive 同义）。 */
@@ -137,6 +176,16 @@ type SessionChatPaneProps = {
       换算）→ App 喂 CostDialog rows 三行真值。payload 清空与本组件卸载时回执 null（对话框
       由 useDialogs 持有，rows 回落「—」不残留上一会话的数据）。 */
   onCostData?: (data: CostCommandData | null) => void
+  /** c04 命令结果三屏的入口真值上报（W1-e 小批②）：commandModalPayload 的非 cost 类
+      （/help /status /models 的命令执行链服务端真结果）如实上报——App 据此开对应补稿弹窗
+      （三形态按命令结果真值分支）并喂真实数据；cost 走 onCostData 既有通道、其余类不上报。
+      清空与本组件卸载时回执 null（App 关闭补稿弹窗——useDialogs 追加四类的开态归零）。 */
+  onCommandModal?: (payload: CommandModalPayload | null) => void
+  /** c03 模型库 / c04-models 的数据真值上报（W1-e 小批②）：分 provider 真实目录 + 既有
+      变更/选择出口 + 会话当前 provider/模型/会话 id（ModelLibraryTruth）——App 挂载
+      ModelLibrarySup / CommandResultSup 的 props 数据源。identity 经 useMemo 钉稳（目录/
+      出口/当前值不变则不上报）；卸载时回执 null（App 关闭模型库弹窗）。 */
+  onModelLibrary?: (truth: ModelLibraryTruth | null) => void
   /** fork 成功后的导航回调（W1-d）：旧壳 handleForkFromMessage 的 onNavigateToSession 同位——
       App 接 nav.openNode(forkedSessionId)（画布数据经 session upsert 广播自会跟上）。 */
   onNavigateSession?: (sessionId: string) => void
@@ -274,6 +323,8 @@ export function SessionChatPane({
   onComposerSup,
   onTranscriptSup,
   onCostData,
+  onCommandModal,
+  onModelLibrary,
   onNavigateSession,
 }: SessionChatPaneProps) {
   // 链的挂载门（hook 不可条件调用，故拆内外两层）：项目/会话在场且非 404 才挂既有链；
@@ -301,6 +352,8 @@ export function SessionChatPane({
       onComposerSup={onComposerSup}
       onTranscriptSup={onTranscriptSup}
       onCostData={onCostData}
+      onCommandModal={onCommandModal}
+      onModelLibrary={onModelLibrary}
       onNavigateSession={onNavigateSession}
     />
   )
@@ -316,6 +369,8 @@ function WiredSessionChat({
   onComposerSup,
   onTranscriptSup,
   onCostData,
+  onCommandModal,
+  onModelLibrary,
   onNavigateSession,
 }: {
   isActive: boolean
@@ -327,6 +382,8 @@ function WiredSessionChat({
   onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean; picker?: boolean }) => void
   onTranscriptSup?: (truth: TranscriptSupTruth) => void
   onCostData?: (data: CostCommandData | null) => void
+  onCommandModal?: (payload: CommandModalPayload | null) => void
+  onModelLibrary?: (truth: ModelLibraryTruth | null) => void
   onNavigateSession?: (sessionId: string) => void
 }) {
   const { t } = useTranslation('chat')
@@ -366,6 +423,7 @@ function WiredSessionChat({
     currentProviderEffortOptions,
     providerModelCatalog,
     providerModelsLoading,
+    providerModelActions,
     selectProviderModel,
     selectProviderEffort,
     supportsSteering,
@@ -739,6 +797,35 @@ function WiredSessionChat({
     onCostData?.(commandModalPayload?.kind === 'cost' ? (commandModalPayload.data as CostCommandData) : null)
     return () => onCostData?.(null)
   }, [commandModalPayload, onCostData])
+
+  // —— W1-e 小批② 接线：c04 命令结果三屏入口真值 / c03 模型库数据真值 ——
+
+  // c04 三屏的入口真值上报：commandModalPayload 的非 cost 类如实上报（/help /status /models
+  // 命令执行链的服务端真结果，api.commands.execute）——App 据此开对应补稿弹窗（三形态按命令
+  // 结果真值分支）；cost 走上方 onCostData 既有通道、其余类不上报（null）。清空/卸载回执 null。
+  useEffect(() => {
+    const kind = commandModalPayload?.kind
+    onCommandModal?.(kind === 'help' || kind === 'status' || kind === 'models' ? commandModalPayload : null)
+    return () => onCommandModal?.(null)
+  }, [commandModalPayload, onCommandModal])
+
+  // c03/c04-models 的数据真值上报：分 provider 目录 + 既有变更/选择出口 + 会话当前
+  // provider/模型/会话 id（ModelLibraryTruth，src/modules/** 既有出口的原样再包装——
+  // 值换算不改规则）。identity 经 useMemo 钉稳（目录/出口/当前值不变则对象引用不变，
+  // 上报 effect 不空转——transcriptSup 的等值守卫同款手法）；卸载回执 null（App 关闭
+  // 模型库弹窗，防止残留串会话）。
+  const modelLibraryTruth = useMemo<ModelLibraryTruth>(() => ({
+    catalog: providerModelCatalog,
+    actions: providerModelActions,
+    selectModel: selectProviderModel,
+    provider,
+    model: currentProviderModel,
+    sessionId: currentSessionId || selectedSession.id,
+  }), [currentProviderModel, currentSessionId, provider, providerModelActions, providerModelCatalog, selectProviderModel, selectedSession.id])
+  useEffect(() => {
+    onModelLibrary?.(modelLibraryTruth)
+    return () => onModelLibrary?.(null)
+  }, [modelLibraryTruth, onModelLibrary])
 
   // 斜杠菜单的真实命令表（W1-d）：filteredCommands = useSlashCommands 的现过滤输出（无输入
   // 查询 = 全表；按输入前缀过滤时与旧壳 CommandMenu 同一数据源）。SlashCommand → SlashMenu

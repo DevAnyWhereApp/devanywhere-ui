@@ -209,6 +209,27 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 可见性由「数据在场才渲染」承载（c11 先例的行族变体），属性与可见性各走各的通道（c15 裁决(3)
 // 的同款解耦）——data-sup 是单值属性，而多种行形态可在同一转录里并存，若行带 .sup 类，任一
 // 状态持有 data-sup 都会把其余形态整层藏掉（[data-sup] .sup 基线）。
+//
+// c03-modellib / c03-modellib-custom-only / c04-help / c04-status / c04-models（W1-e 小批②
+// 2026-12-11，对话框类补稿进产品）的产品成立条件是「补稿弹窗开着且为对应屏」——真值由 App 从
+// 命令结果弹窗链派生并经 dialogs 参透传（原第 11 位；9b-乙 settings 并入后按规则七⑥逐成员
+// 并集顺延为第 12 参，2026-12-12）（interactive/sessionHasMessages/composer/git/
+// wsOffline/transcript 同款单写者通道；App 端在弹窗层常挂 ModelLibrarySup / CommandResultSup
+// 的开态即本真值，挂载点照固定装置 DOM 层级 = #canvas 直接子级）：
+//   c04-help / c04-status / c04-models ⟺ 命令结果弹窗开着且为对应屏（help/status/models）——
+//                     入口 = 会话里 /help /status /models 命令执行链（useChatComposerState 的
+//                     commandModalPayload，服务端 api.commands.execute 真结果），三形态按命令
+//                     结果真值分支（SessionChatPane 上报、App 折成 open 枚举）；
+//   c03-modellib      ⟺ 模型库弹窗开着且当前 provider 的目录不是「仅我的模型」形态；
+//   c03-modellib-custom-only ⟺ 模型库弹窗开着且目录 CUSTOM_MODELS_ONLY 开且有自定义模型
+//                     （锚点 builtInModelsHidden 同一谓词——内置隐藏提示放出，「仅我的模型」
+//                     分支真值来自真实模型目录，多 provider 各自成立）。
+// 优先链位次：弹窗态在会话路由链**最前**（c24-chat 的 404 检查之后）——弹窗是模态层（.dialog-layer
+// 遮罩盖过转录与 composer），开着时其余会话态全部让位（「更具体的可操作态赢」的 c10 先例同向，
+// 模态可操作态是最具体的一级）；不 gate pane——弹窗层壳在 #canvas 层、盖住全部 pane（c20 的
+// pane-git 限定不适用：c20 的载体在 pane 内，弹窗的载体在 pane 上）。
+// 与 c24-chat 的先后：404 检查在前——会话不存在时弹窗数据链已断（App 在真值回执 null 时关闭
+// 弹窗），c24-chat 照常成立。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -331,6 +352,22 @@ export type SettingsSupTruth = {
   deviceConfirming?: boolean
 }
 
+/** c03/c04 五态的弹窗真值（W1-e 小批② 2026-12-11；经 useSupState 第 12 参透传——9b-乙
+ * settings 并入后按规则七⑥逐成员并集顺延，2026-12-12）：App 从命令结果弹窗链派生的「哪个补稿
+ * 弹窗开着」枚举 + 模型库的 custom-only 分支真值（interactive/sessionHasMessages/composer/git/
+ * wsOffline/transcript/settings 同款单写者通道——弹窗开态在 App 的 useDialogs 里，supStateFor
+ * 的签名取不到）。open 四值互斥由构造保证（弹窗层一次只开一屏：命令结果三屏互斥、模型库由
+ * 「管理模型」就地切换——App 的命令结果 effect 同款）。缺省 undefined 五态不成立（固定装置 /
+ * 既有单测零变化）。 */
+export type DialogSupTruth = {
+  /** 开着的补稿弹窗（单值互斥）：help/status/models = 命令结果三屏；modellib = 模型库。 */
+  open?: 'help' | 'status' | 'models' | 'modellib'
+  /** c03 的 custom-only 分支真值（仅 open='modellib' 时消费）：当前 provider 的目录
+   *  CUSTOM_MODELS_ONLY 开且有自定义模型（锚点 builtInModelsHidden 同一谓词）→
+   *  c03-modellib-custom-only；否则 c03-modellib。 */
+  customOnly?: boolean
+}
+
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
   route: M3xRoute,
@@ -371,6 +408,12 @@ export const supStateFor = (
    * 优先链位次：设置分支在最前——对话框层在最上，App 级对话框开时压过底层路由态（c28 向导
    * override 同语义）；设置开而无对应组合时如实落到后续分支（底层路由态照常成立）。 */
   settings?: Partial<SettingsSupTruth>,
+  /** c03/c04 五态的弹窗真值（W1-e 小批② 2026-12-11；原第 11 参——9b-乙 settings 并入后按
+   * 规则七⑥逐成员并集顺延为第 12 参 2026-12-12）：开着的补稿弹窗枚举 + 模型库 custom-only
+   * 分支真值，App 从 useDialogs 的补稿类与命令结果链派生并透传（头注「W1-e 小批②」段）。
+   * 缺省 undefined 五态不成立（固定装置 / 既有单测零变化）。优先链位次：会话路由链最前
+   * （c24-chat 的 404 检查之后）——模态弹窗是最具体的可操作态，开着时其余会话态全部让位。 */
+  dialogs?: Partial<DialogSupTruth>,
 ): SupStateId | null => {
   // 设置面五状态（9b-乙）：分支在最前（头注优先链位次段）。内层对话框开 = 所在子页签之上的
   // 更上层（先判）；c17 只认 appear 分区、c23 只认 remote 分区 + 确认态在场（SUPS 表落点逐字）。
@@ -391,6 +434,14 @@ export const supStateFor = (
   if (route.name === 'session') {
     const hit = findNodeVM(projects as ConstellationVM[], route.sessionId)
     if (!hit) return 'c24-chat'
+    // c03/c04 五态（W1-e 小批② 2026-12-11，追加不重排）：补稿弹窗开着时如实落对应状态——
+    // 模态层盖过转录与 composer，其余会话态全部让位（头注「W1-e 小批②」段）。不 gate pane：
+    // 弹窗层壳在 #canvas 层、盖住全部 pane（c20 的 pane 限定不适用——载体位置不同）。c03 的
+    // 两分支按 customOnly 真值取（锚点 builtInModelsHidden 同一谓词）。
+    if (dialogs?.open === 'help') return 'c04-help'
+    if (dialogs?.open === 'status') return 'c04-status'
+    if (dialogs?.open === 'models') return 'c04-models'
+    if (dialogs?.open === 'modellib') return dialogs.customOnly ? 'c03-modellib-custom-only' : 'c03-modellib'
     // c10 两值（W1-a；续跑更正先后）：待答判定在前——待答在场时 c10 必须成立。初稿把
     // c24-transcript 放在前并假设「待答出现时转录必有消息」，实跑证伪：msgs 的服务端源硬编码
     // messageCount=0，产品里 msgs 恒 0，先判 c24-transcript 会把 c10 永久遮死（R-PERM-2 取证，
@@ -454,7 +505,7 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
@@ -475,12 +526,15 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   transcript?: Partial<TranscriptSupTruth>
   /** supStateFor 的第十一参透传（9b-乙：设置面五状态的真值——见 supStateFor 注）。 */
   settings?: Partial<SettingsSupTruth>
+  /** supStateFor 的第十二参透传（W1-e 小批②：c03/c04 五态的弹窗真值——原第 11 位，9b-乙
+   *  settings 并入后按规则七⑥逐成员并集顺延，2026-12-12——见 supStateFor 注）。 */
+  dialogs?: Partial<DialogSupTruth>
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs])
 }

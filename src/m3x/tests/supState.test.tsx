@@ -659,3 +659,92 @@ test('9b useSupState 透传 settings（第 11 参）：成立时如实设 data-s
   render(<Probe settings={{ open: false, sec: 'remote', deviceConfirming: true }} />)
   expect(document.getElementById('canvas')!.getAttribute('data-sup'), '设置关闭时摘掉（data-sup 回到底层路由态口径）').toBeNull()
 })
+
+// —— W1-e 小批②（2026-12-11）：c03/c04 五态的弹窗真值（dialogs 参——原第 11 位，9b-乙 settings 并入后按规则七⑥逐成员并集顺延为第 12 参，2026-12-12）——
+// 位置参数：projects / route / pane / interactive / archivedSessionsCount / sessionHasMessages /
+// composer / git / wsOffline / transcript / settings / dialogs（追加不重排）。open 四值互斥由构造保证
+// （useDialogs 追加四类一次只开一屏）；c03 两分支按 customOnly 真值取（锚点 builtInModelsHidden
+// 同一谓词）；弹窗态在会话路由链最前（c24-chat 的 404 检查之后）——模态层是最具体的可操作态。
+// 注意：pane 非 chat 时弹窗态仍成立——弹窗层壳在 #canvas 层、盖住全部 pane（c20 的 pane 限定
+// 不适用：c20 载体在 pane 内，弹窗载体在 pane 上）。
+
+test('W1-e② c04-help：命令结果弹窗开着且为 help 屏（dialogs.open=help）→ c04-help', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'help' }),
+  ).toBe('c04-help')
+})
+
+test('W1-e② c04-status / c04-models：同理各按 open 枚举成立（三形态按命令结果真值分支）', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'status' }),
+  ).toBe('c04-status')
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'models' }),
+  ).toBe('c04-models')
+})
+
+test('W1-e② c03-modellib：模型库开、目录非「仅我的模型」形态（customOnly 缺省/假）→ 常规态', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'modellib' }),
+  ).toBe('c03-modellib')
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'modellib', customOnly: false }),
+  ).toBe('c03-modellib')
+})
+
+test('W1-e② c03-modellib-custom-only：CUSTOM_MODELS_ONLY 开且有自定义模型（customOnly=true）→ 内置隐藏分支', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'modellib', customOnly: true }),
+  ).toBe('c03-modellib-custom-only')
+})
+
+test('W1-e② dialogs 缺省：undefined 五态不成立——既有调用点零变化（追加不重排）', () => {
+  expect(supStateFor([DUI], routeOf(W1E_ROUTE), 'chat')).toBeNull()
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, { subagent: true }),
+  ).toBe('c05-subagent')
+})
+
+test('W1-e② 弹窗态赢过全部会话态：c10 待答 / c11 定时 / 转录行态同挂时模态弹窗先成立（更具体可操作态赢——模态是链首）', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', { question: true }, undefined, undefined, { scheduled: true }, undefined, undefined, { subagent: true }, undefined, { open: 'help' }),
+  ).toBe('c04-help')
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'chat', { question: true }, undefined, undefined, { scheduled: true }, undefined, undefined, { compaction: true }, undefined, { open: 'modellib', customOnly: true }),
+  ).toBe('c03-modellib-custom-only')
+})
+
+test('W1-e② c24-chat 仍在弹窗态之前：会话 404 时弹窗数据链已断（App 回执 null 关闭弹窗），404 照常成立', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'nope' }), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'help' }),
+  ).toBe('c24-chat')
+})
+
+test('W1-e② pane 非 chat：弹窗态仍成立（弹窗层壳在 #canvas 层盖住全部 pane——不 gate pane）', () => {
+  expect(
+    supStateFor([DUI], routeOf(W1E_ROUTE), 'terminal', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'status' }),
+  ).toBe('c04-status')
+})
+
+test('W1-e② 路由非 session：弹窗真值不参与计算（弹窗入口只在会话路由；canvas/project/tool 各回各态）', () => {
+  expect(
+    supStateFor([], routeOf({ name: 'canvas' }), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'help' }),
+  ).toBe('c24-l2')
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), 'git', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: 'models' }),
+  ).toBeNull()
+})
+
+test('useSupState 透传 dialogs（第 12 参）：弹窗态成立时如实设 data-sup、关闭摘掉', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ dialogs }: { dialogs?: { open?: 'help' | 'status' | 'models' | 'modellib'; customOnly?: boolean } }) => {
+    useSupState({ projects: [DUI], route: routeOf(W1E_ROUTE), pane: 'chat', dialogs })
+    return null
+  }
+  render(<Probe dialogs={{ open: 'modellib', customOnly: true }} />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c03-modellib-custom-only')
+  cleanup()
+  document.body.innerHTML = '<div id="canvas" data-sup="c03-modellib-custom-only"></div>'
+  render(<Probe />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '弹窗关闭时摘掉').toBeNull()
+})
