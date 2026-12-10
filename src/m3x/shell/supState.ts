@@ -171,7 +171,8 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // SettingsDialog 从自身状态派生并经 App 透传（interactive/git/wsOffline 同款单写者通道——
 // activeTab / agentSub / 三个内层对话框开态 / 设备确认态都是设置面组件内状态，签名取不到）：
 //   c17-appearance     ⟺ 设置开 且 活动分区 = appear；
-//   c22-provider-login ⟺ 设置开 且 agents/account 且 Provider 登录内层对话框开；
+//   c22-provider-login ⟺ 设置开 且 agents 分区 且 Provider 登录内层对话框开（sub 不参与——
+//                        登录终端可从任意子页签发起；跟进批措辞更正 = 谓词逐字对齐）；
 //   c22-mcp-form       ⟺ 设置开 且 agents/mcp 且 MCP 表单内层对话框开；
 //   c22-skills         ⟺ 设置开 且 agents/skills 且 Skills 添加内层对话框开；
 //   c23-remote-confirm ⟺ 设置开 且 remote 分区 且有设备行处于确认中态（垃圾桶 → 确认解绑/取消）。

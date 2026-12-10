@@ -403,25 +403,38 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
   // 内层对话框开态与设备确认态如实并入；关闭时上报 null（data-sup 回到底层路由态）。等值守卫在
   // App 侧（reportSettingsSup 逐字段比较保身份）。关闭同时复位三个内层开态与设备确认态：内层
   // 对话框是设置层的兄弟节点（同一 fragment），设置层关闭时不会连带卸载，不复位会在重开时残留。
-  useEffect(() => {
+  // 三个开态的复位在渲染期做（open 沿检测——React「props 变化时调整状态」口径；跟进批
+  // 2026-12-12：effect 内 setState 触发 react(set-state-in-effect)，渲染期同语义且更早落定）。
+  // ctrl 成员先取局部名（exhaustive-deps 的登记手法——W1-e② App 命令 effect 同款），effect 内
+  // 不再触 ctrl 本体。
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (prevOpen !== open) {
+    setPrevOpen(open)
     if (!open) {
       setMcpFormOpen(false)
       setSkillsOpen(false)
       setConfirmingDeviceId(null)
-      ctrl.setShowLoginModal(false)
+    }
+  }
+  const activeTab = ctrl.activeTab
+  const showLoginModal = ctrl.showLoginModal
+  const setShowLoginModal = ctrl.setShowLoginModal
+  useEffect(() => {
+    if (!open) {
+      setShowLoginModal(false)
       onSettingsSup?.(null)
       return
     }
     onSettingsSup?.({
       open: true,
-      sec: MAIN_TAB_TO_SECTION[ctrl.activeTab],
+      sec: MAIN_TAB_TO_SECTION[activeTab],
       sub: agentSub,
-      providerLogin: ctrl.showLoginModal,
+      providerLogin: showLoginModal,
       mcpForm: mcpFormOpen,
       skills: skillsOpen,
       deviceConfirming: confirmingDeviceId !== null,
     })
-  }, [open, ctrl.activeTab, agentSub, ctrl.showLoginModal, mcpFormOpen, skillsOpen, confirmingDeviceId, ctrl.setShowLoginModal, onSettingsSup])
+  }, [open, activeTab, agentSub, showLoginModal, mcpFormOpen, skillsOpen, confirmingDeviceId, setShowLoginModal, onSettingsSup])
 
   const savesShow = useSavesFlash(ctrl.saveStatus)
 
