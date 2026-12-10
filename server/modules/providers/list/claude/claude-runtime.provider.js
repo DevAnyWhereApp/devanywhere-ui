@@ -319,9 +319,18 @@ export function mapCliOptionsToSDK(options = {}) {
     sdkOptions.cwd = cwd;
   }
 
-  if (permissionMode && permissionMode !== 'default') {
-    sdkOptions.permissionMode = permissionMode;
-  }
+  // 权限模式生效（P-1，裁定见 GATE-RECORD「12-10 控制者拍板」第 1 条）：应用内为会话选定的
+  // 权限模式必须就是 CLI 实际执行的模式，不被宿主 settings 的 defaultMode 悄悄顶掉。
+  // 2026-12-10 优先级探针（lane-perm-report-p1.md，CLI 2.1.337 / SDK 0.3.165 实测）：
+  //   - 不下发 --permission-mode 时，会话模式取 settingSources 各层的 permissions.defaultMode
+  //     ——宿主 ~/.claude/settings.json 配 bypassPermissions 时，「default」被顶成 bypass
+  //     （SDK init 帧实证 permissionMode=bypassPermissions），canUseTool 不回调、权限卡发不出；
+  //   - CLI 参数 --permission-mode 与 --settings 旗标设置层都压得过 user 层的 defaultMode
+  //     （探针 S9/S3/W4），旗标层在用户可控设置里优先级最高（SDK 文档与 W2/S10 实测一致）。
+  // 修法两层双保险：① 四态全部显式下发（default 不再缺省省略）；② 注入只带 defaultMode 一个
+  // 键的旗标设置层——user 层的 hooks 与 allow 清单不受影响（'user' 仍在 settingSources 里），
+  // HOME / CLAUDE_CONFIG_DIR 不动（认证链不断，12-06 裁定）。
+  let effectiveMode = permissionMode && permissionMode !== 'default' ? permissionMode : 'default';
 
   const settings = toolsSettings || {
     allowedTools: [],
@@ -329,9 +338,14 @@ export function mapCliOptionsToSDK(options = {}) {
     skipPermissions: false
   };
 
-  if (settings.skipPermissions && permissionMode !== 'plan') {
+  if (settings.skipPermissions && effectiveMode !== 'plan') {
     sdkOptions.permissionMode = 'bypassPermissions';
+    effectiveMode = 'bypassPermissions';
+  } else {
+    sdkOptions.permissionMode = effectiveMode;
   }
+
+  sdkOptions.settings = { permissions: { defaultMode: effectiveMode } };
 
   let allowedTools = (settings.allowedTools || []).filter(
     (entry) => !isScopedBashPermission(entry),

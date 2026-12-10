@@ -11,8 +11,6 @@
 //            点选项 + 提交 → 面板撤、回合继续。
 // MCP elicitation（R-PERM-3 同款）不在本 spec：隔离实例无 MCP 服务器配置，真实触发链不可产生
 // （BLOCKED，简报口径）——「面板渲染成立条件」的组件级替代用例在 src/m3x/tests/chatRealSession.test.tsx ⑧。
-import { appendFileSync } from 'node:fs';
-
 import { expect, test, type Page } from '@playwright/test';
 import {
   createFixtureProject,
@@ -87,37 +85,6 @@ const messagesTotal = async (
   return typeof data?.total === 'number' ? data.total : null;
 };
 
-type ProviderMessage = { role?: string; isToolUse?: boolean; content?: unknown };
-
-const fetchMessages = async (
-  request: import('@playwright/test').APIRequestContext,
-  sessionId: string,
-): Promise<ProviderMessage[]> => {
-  const res = await request.get(`/api/providers/sessions/${sessionId}/messages`);
-  if (!res.ok()) return [];
-  const { data } = (await res.json()) as { data?: { messages?: ProviderMessage[] } };
-  return data?.messages ?? [];
-};
-
-/** 回合是否已收尾：最后一条是非工具的 assistant 文本消息（模型已给出最终回复）。 */
-const turnFinished = (items: ProviderMessage[]): boolean => {
-  const last = items[items.length - 1];
-  return Boolean(
-    last
-      && last.role === 'assistant'
-      && !last.isToolUse
-      && typeof last.content === 'string'
-      && last.content.trim().length > 0,
-  );
-};
-
-const lastAssistantText = (items: ProviderMessage[]): string => {
-  const found = [...items]
-    .reverse()
-    .find((m) => m.role === 'assistant' && typeof m.content === 'string');
-  return found ? String(found.content).slice(0, 240) : '';
-};
-
 /** 自建会话并记账（挂在本 spec 的夹具项目上）。 */
 const createSession = async (page: Page, label: string): Promise<string> =>
   createTrackedSession(page.request, fixture.fullPath, `${RUN} ${label}`, SPEC);
@@ -171,13 +138,16 @@ test('R-PERM-1 权限卡可达：真实会话出现待批权限 → #permPending
 
   // 评审跟进（lane5-report-w1a「评审跟进」节）：发送前把权限模式切到 acceptEdits——产品
   // composer 的 Tab 循环真路径（接 useChatComposerState，chat.send 负载携带
-  // permissionMode='acceptEdits' 经 WS runtimeOptions 进 claude runtime；runtime L322 写
-  // sdkOptions.permissionMode，SDK 以 --permission-mode 显式覆盖宿主 settings 的
-  // defaultMode=bypassPermissions）。acceptEdits 只自动接受文件编辑，Bash 仍走 canUseTool →
-  // permission_request 发声（非交互工具的 bypass 快路径只在 ==='bypassPermissions' 命中）。
+  // permissionMode='acceptEdits' 经 WS runtimeOptions 进 claude runtime）。P-1（裁定
+  // 「12-10 控制者拍板」第 1 条）后 runtime 对四态显式下发 permissionMode 并注入
+  // --settings 旗标设置层，acceptEdits 就是 CLI 实际执行的模式，不再被宿主 settings 的
+  // defaultMode=bypassPermissions 顶掉（探针矩阵见 lane-perm-report-p1.md）。判别命令用
+  // curl：P-1 探针实测 CLI 2.1.337 的 acceptEdits 会自动放行安全只读命令（git status——
+  // permissionDecision reasonType=subcommandResults accept、canUseTool 不回调，权限卡对它
+  // 结构性无法发声），网络命令才进 canUseTool（SDK 探针 S5 同命令实测回调 1 次）。
   await selectPermissionMode(page, 'acceptEdits');
   await ta.fill(
-    `${RUN} 请务必实际调用 Bash 工具执行命令 git status（不要解释、不要凭记忆编造输出——必须真实发起 Bash 工具调用），然后把工具返回的真实输出原样贴给我。${THEN_STOP}`,
+    `${RUN} 请务必实际调用 Bash 工具执行命令 curl -s -o /dev/null -w '%{http_code}' https://example.com（不要解释、不要凭记忆编造输出——必须真实发起 Bash 工具调用），然后把工具返回的真实输出原样贴给我。${THEN_STOP}`,
   );
   await page.locator('#pane-chat #sendBtn').click();
   turnStarted(sessionId);
@@ -185,45 +155,12 @@ test('R-PERM-1 权限卡可达：真实会话出现待批权限 → #permPending
     timeout: 15_000,
   });
 
-  // 待批权限出现：acceptEdits 下 Bash 触发 permission_request 帧 → 权限卡在 comp-top。
-  // 兜底自诊断保留（2026-12-07 取证，lane5-report-w1a BLOCKED 第 2 条）：若发送负载的
-  // permissionMode 链路失效（宿主 defaultMode=bypassPermissions 重新生效、canUseTool 不回调），
-  // 回合会收尾而卡从未挂 => 按旁路跳过并附模型实跑证据（命令确实被执行了——放行的直接证明）。
+  // 待批权限出现：acceptEdits 下 curl（非自动放行命令）触发 permission_request 帧 → 权限卡在
+  // comp-top。R-PERM-1 的条件跳过（环境旁路）已随 P-1 解封删除——权限模式现在由 runtime 保证。
   const card = page.locator('#pane-chat #compTop #permPending');
-  let bypassed = '';
-  {
-    const deadline = Date.now() + 240_000;
-    while (Date.now() < deadline) {
-      if (await card.isVisible().catch(() => false)) break;
-      const items = await fetchMessages(page.request, sessionId);
-      if (turnFinished(items)) {
-        bypassed = lastAssistantText(items);
-        break;
-      }
-      await page.waitForTimeout(2000);
-    }
-  }
-  const cardVisible = await card.isVisible().catch(() => false);
-  if (bypassed !== '' && !cardVisible) {
-    // 证据同步落盘（规则四⑥：console 经 IPC 异步转发可能丢，skip 原因 reporter 不回显——
-    // 这份文件是「模型到底调没调 Bash」的唯一判读材料：有命令输出 = 仍在旁路；纯对话回复 =
-    // 提示词依从问题）。
-    try {
-      appendFileSync(
-        '.superpowers/sdd/w1a-perm-bypass-evidence.log',
-        `${new Date().toISOString()} R-PERM-1 skip（acceptEdits 已切）：turnFinished 而卡未挂；助手最终输出：${bypassed}\n`,
-      );
-    } catch {
-      // 落盘失败不阻塞 skip 本身
-    }
-  }
-  test.skip(
-    bypassed !== '' && !cardVisible,
-    `环境旁路：宿主 claude settings 的 permissions.defaultMode=bypassPermissions 被 SDK 子进程继承，`
-      + `Bash 在 mode 步放行、permission_request 无法产生（服务端 HOME 未圈进隔离实例 home，逻辑层归口，`
-      + `见 lane5-report-w1a BLOCKED）。旁路证据——模型未经权限卡直接给出输出：${bypassed}`,
-  );
-
+  // 模型决策 + 工具链在回合中段才发声，先按 240s 兜 wait 等卡挂上（原旁路轮询的墙钟口径），
+  // 随后的断言逐字保留。
+  await page.waitForSelector('#pane-chat #compTop #permPending', { state: 'visible', timeout: 240_000 });
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(card.locator('.perm-t')).toContainText('Bash');
   await expect(card.getByRole('button', { name: 'Allow once' })).toBeVisible();
