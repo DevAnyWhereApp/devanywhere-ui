@@ -405,7 +405,7 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   git?: Partial<GitSupTruth>
   /** supStateFor 的第九参透传（W1-d2：c15-offline 的连接真值——见 supStateFor 注）。 */
   wsOffline?: boolean
-  /** supStateFor 的第十参透传（W1-e 小批①：六个转录行态的真值——见 supStateFor 注）。 */
+  /** supStateFor 的第十参透传（W1-e 小批①：五个转录行态的真值——见 supStateFor 注）。 */
   transcript?: Partial<TranscriptSupTruth>
 }): void => {
   useEffect(() => {

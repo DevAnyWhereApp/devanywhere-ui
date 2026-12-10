@@ -506,7 +506,7 @@ test('⑩ W1-e C05：子代理容器行 → .toolcard.tc-subagent 产品卡（�
     } as unknown as NormalizedMessage,
   ];
   const onTranscriptSup = vi.fn();
-  const { container } = renderPane({ onTranscriptSup });
+  renderPane({ onTranscriptSup });
 
   const card = (await screen.findByText('Explore')).closest('.toolcard') as HTMLElement;
   expect(card.classList.contains('tc-subagent'), '容器行走 C05 产品卡').toBeTruthy();
@@ -583,7 +583,7 @@ test('⑫ W1-e C07：助手行带 memoryCitations → .mc-wrap 脚注（点按�
     } as NormalizedMessage,
   ];
   const onTranscriptSup = vi.fn();
-  const { container } = renderPane({ onTranscriptSup });
+  renderPane({ onTranscriptSup });
 
   const wrap = (await screen.findByText('引用了 2 条记忆')).closest('.mc-wrap') as HTMLElement;
   expect(wrap.querySelector('.mc-trigger')?.getAttribute('aria-expanded'), '折叠态（锚点 useState(false) 语义）').toBe('false');

@@ -815,7 +815,8 @@ test('C18 WS 断线 chip（W1-d2）：拦截 /ws 断开 → #wsChip 三档可见
 // 行 / task-notification XML）追加进本会话**自己的**转录文件（~/.claude/projects/<encoded>/
 // <providerSessionId>.jsonl——真实回合本来就在写的位置），重开 pane → /messages 现读文件 →
 // 服务端 claude-sessions.provider 实解析 → useChatMessages 实转换 → 行族渲染 + data-sup 同窗
-// （C10/C11 的「API 造数 → 产品出形态」同款手法：产品树零 mock，注入的是数据源本体不是替身；
+// （与 C10/C11 同哲学的「真数据源 → 产品出形态」，机制不同——C10 走 REST API 造数，此处是向本
+// 会话自己的 rollout 文件追加真实行（CLI 本职写入位）：产品树零 mock，注入的是数据源本体不是替身；
 // 会话挂本 spec 夹具项目、按出生账本收尾，与真实回合同账）。子代理侧车（subagents/agent-*.jsonl
 // + .meta.json）同样落在本会话自己的目录里。
 // 编号（续跑代理 2026-12-11 按派单裁定连续化）：C19=c05-subagent、C20=c06-reasoning、
