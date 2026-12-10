@@ -22,7 +22,8 @@
   `3219adb`（p5 W1-b 工具卡接线并入）→ `b65358b`（p6 8b-2 C20 设计稿增量并入）→
   `a3826e1`（双参用例跟进）→ `b6ca240`（.superpowers 忽略）。
 - 原三条车道 worktree 与全部历史分支已清理（§7 台账）；`main` 此后只作发布线，不接功能提交。
-- dev 目前只在本地——是否推送远端做备份，仍在用户手里（§8）。
+- **2026-12-10 起 dev 已推送远端**（`a17f5fe` 起；仓库为公开）。此后由控制者在合并窗口后推送 dev
+  以触发 CI（EXECUTION-RULES 规则七第 8 条）。
 
 ## 3. 成果总账（12-07 核对；「完成」口径见 §1）
 
@@ -30,7 +31,7 @@
 |---|---|---|
 | 第 0–4 期 | 完成，CP1–CP4 通过 | — |
 | 第 5 期 Chat | 对账完成；产品接线：5.1、W1-a（权限卡/问答/elicitation）、**W1-b（工具卡注册表）**、**W1-c 整行（指示器/排队/转向 `5f8ab3f` + 定时/附件 `67d86a9`+`340cdb0`）**、**W1-d 整行（瞬态/空态/小项 `f9e120e`+`2363a8d`+`4422715`+跟进 `6a7366a`：用量胶囊真实值+/cost 三行/斜杠真实命令表/fork/编辑重发/C02 选择器/EmptyTranscript 卡/404 snackbar/工具失败卡）** 已接；W1-e 未接；W1-d2（C15 断线 chip，需 sup-01 重提取与 C20 施工串行）未接 | 12-09/10：W1-b 核验完成并修复 c24-transcript 恒成立 P1（`689b218`/`71197be`）；W1-c1 评审 APPROVED + 合并窗口全绿（1462/36/26过2跳）；W1-c2 评审 APPROVED + supStateFor 第 7 参 composer + 裁决跟进（withQCard opt-out，对账零变化）+ 合并窗口全绿（1477/36/29过1跳）；W1-d 评审 APPROVED_WITH_FOLLOWUPS（P1-a fork 取证更正见台账）+ 合并窗口全绿（1496/36/32过2跳2败均环境性复跑过） |
-| 第 6 期 工具面 | 6.1/6.3/6.4、8b-1（C19 编辑器能力）完成；6.2 CLI 面未挂产品、6.5 Issue 详情未接、**C20 首步（登记）完成、施工未开始** | 8b-2 起步（fc5bdf0 设计稿增量）→ **首步收口（2aae6c4：稿架三件 + c20 两态登记 + 重提取重钉；design:check / extract.test / slices.spec 三红转绿；评审 P2-1「底版 id 让位」归施工批）** |
+| 第 6 期 工具面 | 6.1/6.3/6.4、8b-1（C19 编辑器能力）完成；6.2 CLI 面未挂产品、6.5 Issue 详情未接、C20 首步（登记）完成、**C20 施工批代码已提交（`faf14c4` + `91e65b3` + 控制者跟进 `50e3ae8`），差独立评审、合并窗口与台账** | 8b-2 起步（fc5bdf0 设计稿增量）→ **首步收口（2aae6c4：稿架三件 + c20 两态登记 + 重提取重钉；design:check / extract.test / slices.spec 三红转绿；评审 P2-1「底版 id 让位」归施工批）** |
 | 第 7 期 设置 | 7.1–7.7、**8b（⌘K 四模式）** 完成；7.9 与若干动作占位未做 | 8b 并入（b0cee10：.sv-modes 胶囊三模式接真实数据源，c18-search-* 三态正向对账 DEV-033） |
 | 第 8 期 | 未开工；子计划 `plans/X1-412-phase-8.md` 已备（四批拓扑） | — |
 | 第 9、10 期 | 未开工 | — |
@@ -60,7 +61,17 @@ instance 卫生（跑前清残留节点）归测试整理批考虑。
 
 ## 4. 剩余分期与任务（继承 HANDOFF §4 的 B 编号，不另立双源）
 
-**R1 = B2 收尾 + 遗留回填**（三车道内容已全部并入 dev，此后单线施工、按批提交）：
+**R1 = B2 收尾 + 遗留回填**（三车道内容已全部并入 dev）。
+
+**12-10 起的施工队列**（裁定原文见 GATE-RECORD「12-10 控制者拍板与施工方式调整」节）：
+- **串行队列 S**（动设计稿 / 生成物 / 钉值，同一时刻只有一个车道）：C20 收口 → W1-d2（C15）
+  → 9b（C17 / C22 / C23 整合进 sup-01，简报里「组件已对账在库」与事实不符）→ 8b-3（C26 / C27
+  整合）→ R3 回写。每完成一段重提取跑一次全量 parity。
+- **并行队列 P**（只做产品接线，不动设计稿）：8b-4（先修 StatsSurface 的「数值为示意」、CLI 挂载
+  方案 B、看板 Issue 详情、snackbar、给 ⌘K 导出三分区数据源）→ W1-e 四小批（前置：C20 与 W1-d2
+  收口）→ 权限模式小批（R-PERM-1 解封，已专项授权，可随时插入）→ 9c 剩余（项目重命名）。
+
+R1 各批明细：
 - p5 Chat 接线剩余：~~W1-c 前半~~（**W1-c1 完成 `5f8ab3f`**）→ ~~W1-c2~~（**完成 `67d86a9`+`340cdb0`**，
   W1-c 整行关闭）→ ~~W1-d~~（**整行完成 `f9e120e`+`2363a8d`+`4422715`+跟进 `6a7366a`**，评审
   APPROVED_WITH_FOLLOWUPS；W1-d2 = C15 断线 chip 独立小批未接——需整合进 sup-01 重提取重钉，
@@ -78,8 +89,8 @@ instance 卫生（跑前清残留节点）归测试整理批考虑。
   「W1-b 工具卡核验」节）；**旧壳窗口新增一项：VM session messageCount 三处硬编码 0 的真值修复**
   （`useProjectsState.ts:616` / `projects-with-sessions-fetch.service.ts:125` /
   `session-upsert-broadcast.service.ts:50`——m3x 侧已由第 6 参真值接线绕开，数据层真值归第 9 期）；
-  W1-a 的 **BLOCKED（R-PERM-1）**——实测 CLI 按 config 放行
-  仍不可解封，随 8b-4 或第 9 期旧壳窗口裁决（规则五⑥）。
+  W1-a 的 **BLOCKED（R-PERM-1）**——**12-10 已裁定专项授权**（并行队列 P 的权限模式小批；
+  目标、边界与回退条件见 GATE-RECORD「12-10 控制者拍板」第 1 条）。
 
 **R2 = B3 第 8 期**：四批拓扑照 phase-8 执行（批 1 = 8.1 轨道条 ∥ 8.4 Bubbles ∥ 8.2+8.3 ∥
 8.8 对比度 ∥ 8.6 草案；批 2 = 8.5 触控两档+对话框无障碍；批 3 = 8.6 C25 整合；批 4 = 8.7 + 8.9 串行殿后）。
@@ -93,16 +104,21 @@ instance 卫生（跑前清残留节点）归测试整理批考虑。
 
 ## 5. 硬规则指针（派单与施工前必读 EXECUTION-RULES 全文）
 
-- 门禁分层（规则一）：实现代理批内只跑任务级 vitest/grep parity/lint/typecheck/本批 spec；
-  全量 test:client/parity/geometry/design:check 由控制者合并窗口**串行**跑并回填 GATE-RECORD。
-- parity 口径：`workers: 2`、四片分片（`scripts/parity-shards.sh`，A524/B180/C388/D58）、
-  Playwright 墙钟 5400s、`@180ms` 不自动重试。
+- 门禁分层（规则一 + 规则七）：实现代理批内只跑任务级 vitest/grep parity/lint/typecheck/本批 spec；
+  合并窗口按「行」开，控制者跑点名 parity 的并集 + 全量 reachability；`test:client` / `geometry` /
+  `design:check` / 构建泄漏检查由 CI 的 `gate` 与 `geometry` 两个阻断作业承担（推 dev 触发）。
+- 全量 parity：`workers: 2`、四片分片（`scripts/parity-shards.sh`，12-07 实测 A612/B180/C388/D58）、
+  Playwright 墙钟 5400s、`@180ms` 不自动重试；只在建基线、CP 闸门与最终验收、串行队列一段重提取
+  完成之后跑，连续多个重提取只跑一次。
+- 并行分工（规则七）：一个控制者 + 同时最多两个实现代理，短命 worktree 按目录分工；串行队列 S 与
+  并行队列 P 见 §4。
 - 测试进程：一律经 `scripts/guarded-test.mjs` 包装器；组件测试禁 `node:assert`（oxlint 强制）；
   挂死一次禁原样重跑（退出码 86 = 挂死）。
 - 环境：Node 走 `~/.nvm/versions/node/v22.22.0`；reachability 跑前 `npm run gate:precheck`、
   `channel: 'chrome'`。
 - 接线边界（规则五⑥）：只消费 `src/modules/**` 既有导出，缺出口写 BLOCKED 交控制者。
-- git：不 push、不 rebase、不 stash、不 reset；conventional 中文 message；未经用户要求不 push。
+- git：不 rebase、不 stash、不 reset；conventional 中文 message；车道分支不 push，控制者在合并
+  窗口后推送 dev（规则七第 8 条）。
 
 ## 6. 证据产物路径
 
@@ -140,9 +156,10 @@ git reflog 对被删分支尖端另有 90 天兜底。
 
 ## 8. 仍在用户手里的事
 
-1. **dev 是否推送远端备份**：约 250 个提交（含全部 X1-412 成果）截至 12-07 只存在于本机；
-   遵「未经要求不 push」约定未推。建议尽早 `git push -u origin dev`。
-2. 推翻任何预裁/裁定：GATE-RECORD 对应条目末尾追加「【用户推翻】……」（HANDOFF §7 口径继续有效）。
+1. **推翻任何预裁/裁定**：GATE-RECORD 对应条目末尾追加「【用户推翻】……」（HANDOFF §7 口径继续有效）。
+2. **CP7 的 10.7**：第 10 期做到 10.6（§8 全部勾选、门禁全绿）即停——推送、开 PR、合并到 main 与发布
+   须用户同意（12-10 裁定第 3 条）。CP6 的【控制者暂缓】项在此之前一次性呈用户过目。
+3. （已关闭）dev 推送：2026-12-10 已推送，见 §2。
 
 ## 9. 接手程序（2026-12-09 立；来源 = 首次 dev 接手的指令三段并库，含当日实战修订）
 
@@ -162,7 +179,7 @@ git reflog 对被删分支尖端另有 90 天兜底。
   server:dev 绑定失败 → Vite 被连带杀 → ERR_CONNECTION_REFUSED）；让它自管全套。需要预起后端的
   只有 parity 定向复跑（entry 类）与手写 Playwright 库脚本。
 - 重活一件一件跑。Playwright 类门禁自带 gate:precheck，被拒绝就等，不要绕过。
-- git：不 push、不 rebase、不 stash、不 reset。
+- git：不 rebase、不 stash、不 reset；车道分支不 push，控制者在合并窗口后推送 dev（规则七）。
 
 ### 9.2 接手现场（第一步）
 

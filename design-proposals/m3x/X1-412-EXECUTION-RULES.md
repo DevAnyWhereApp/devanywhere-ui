@@ -1,4 +1,4 @@
-# X1-412 多车道执行纪律（2026-12-02 用户批准版；规则四于 2026-12-05 按二次崩溃取证结论改写；规则五、六于 2026-12-06 按预裁增补）
+# X1-412 多车道执行纪律（2026-12-02 用户批准版；规则四于 2026-12-05 按二次崩溃取证结论改写；规则五、六于 2026-12-06 按预裁增补；规则七于 2026-12-10 按用户批准的施工加速增补）
 
 > 来源：2026-12-02 对 p5 批 6（2h37m/471 轮）的逐轮取证与用户批准的三项整改。本文是**控制者派单与代理执行的硬规则**，所有后续派单简报全文引用本文件；与各期子计划的 Global Constraints 并行生效，不改变子计划锁定的范围/来源/判据。
 
@@ -62,6 +62,17 @@
 2. **reachability 的启动方式**：`playwright.reachability.config.ts` 自带 webServer（`npm run dev`，`reuseExistingServer: true`，端口取 `VITE_PORT`），但 `npm run reachability` 不经 `gate:precheck`——起跑前先 `npm run gate:precheck` 查一遍（有 runner 在跑、浏览器车队泄漏、端口被占、内存不足都会拒绝）。手开浏览器用 `chromium.launch({ channel: 'chrome' })`，与测试同通道。
 3. **取证落持久目录**：门禁日志、评审报告、诊断脚本与快照一律落执行工作区 `.superpowers/sdd/X1-412-REFACTOR-PLAN/`（不入库，已被 `.superpowers/sdd/.gitignore` 忽略）。`/tmp` 在 macOS 重启时清空（2026-12-06 两次重启实测，GATE-RECORD 里 7 处 `/tmp/wizrepro/…` 引用已成死链）。
 4. **实验脚本也走包装器**：可能走到 `util.inspect` / `node:assert` 失败路径、或分配规模不确定的 node 脚本，一律 `GUARDED_TEST_TIMEOUT_S=120 npm run test:guard -- node <脚本>`。机器级看门狗只判定 vitest / Playwright 进程，裸 `node` 没有任何防线（2026-12-06 实测：一次 3.4GB 的失控）。只读写文件、不做序列化的小脚本不受此限。
+
+## 规则七：并行分工与合并窗口（2026-12-10 用户批准；决议原文见 GATE-RECORD「12-10 控制者拍板与施工方式调整」节）
+
+1. **一个控制者，同时最多两个实现代理。** 实现代理各占一个当天从 dev 切出的短命 worktree（`git worktree add .worktrees/lane-<名> -b lane/<名> dev`），按目录分工；评审代理不占实现槽、不跑 Playwright。worktree 里先 `export PATH` 到 v22，再 `HUSKY=0 npm ci`（依赖必须在 v22 下装）。
+2. **两条队列。** 动设计稿 / 生成物 / 钉值的批次（补稿件、`design:extract`、`ssot-pin.json`）排成串行队列 S，同一时刻只有一个车道在做；其余产品接线批次走并行队列 P。队列的内容与顺序以 SSOT §4 为准。
+3. **合并窗口按「行」开。** 小批并进 dev 前：实现代理跑任务级 vitest + 点名 parity + `lint` / `typecheck`，独立评审通过。一「行」全部并入后，控制者开一次窗口：点名 parity 的并集 + 全量 `reachability`（先 `npm run gate:precheck`）+ 推送 dev 等 CI。规则一里的「批次」自本条起读作「行」。
+4. **CI 承担的门禁。** `test:client`、`geometry`、`design:check`、构建泄漏检查由 `.github/workflows/ci.yml` 的 `gate` 与 `geometry` 两个阻断作业承担，推 dev 触发。窗口通过 = 本机 reachability 全绿 + 点名 parity 全绿 + CI 两个作业绿。CI 红先分清是回归还是 CI 布置问题：布置问题当轮修，不把作业改成不阻断来过关。
+5. **全量 parity** 只在三种时点跑：建基线；CP 闸门与最终验收；串行队列里一段重提取全部完成之后。连续多个重提取做完只跑一次，中途用点名 parity 把关。
+6. **共享文件的合并纪律。** `App.tsx`、`supState.ts`、`DesignFixturePage.tsx`、`fixture/states.tsx`、`tests/design-parity/states.ts`、偏差表这些共享文件车道可以改，但每个 hunk 在报告里申报（规则五第 4 条）。控制者一次只合一个车道，合完立刻 `npm run typecheck` + 两侧车道的点名测试，再合下一个——依赖对象里的可选成员、解构参数按成员逐一取并集（12-05 丢 `openTerminal` 的先例）。台账（GATE-RECORD / SSOT）只由控制者在合并时写；车道把要落账的内容放进报告。
+7. **worktree 卫生与并发纪律。** 车道当天并回 dev，并删除 worktree 与分支；车道分支不 push；不在车道里跑全量门禁。实现代理批内不起服务端；确需人工走通产品路径时用 `~/.devanywhere-wt-m3x-p5/env.sh`（3013 / 5175），与控制者的 3012 / 5174 错开，且同一时刻机器上只跑一个重活。不碰别人的未跟踪文件；`git add` 只加自己改的具体路径，add 前重查 `git status`。
+8. **推送。** 合并窗口后由控制者推送 dev（用户 2026-12-10 批准，为的是触发 CI）；其他人、其他分支不 push。
 
 ## 附 B：背景（取证结论摘要）
 
