@@ -1,14 +1,22 @@
 import { defineConfig } from '@playwright/test';
+import os from 'node:os';
+import path from 'node:path';
 
 const VITE_PORT = process.env.VITE_PORT || '5174';
 const BASE = `http://127.0.0.1:${VITE_PORT}`;
 
 // 隔离守卫（2026-12-10 reachability 卫生批）：本套件会起真实回合（服务端 spawn 带全套工具的 claude CLI）、
 // 建删会话与项目——必须打在隔离实例上。没有 DEVANYWHERE_HOME 就等于对着真实实例跑（本机桌面版正在
-// 用那一个）；宁可在这里判红，也不往下走。启动前先 source 计划 §6 的环境脚本。
-if (!process.env.DEVANYWHERE_HOME) {
+// 用那一个）；变量指到真实实例的缺省目录（server/load-env.ts：DEVANYWHERE_HOME 或 ~/.devanywhere）同理——
+// 套件卫生按账本与标题硬删会话，只能落在隔离实例上。宁可在这里判红，也不往下走。
+// 启动前先 source 计划 §6 的环境脚本。
+const REAL_HOME = path.join(os.homedir(), '.devanywhere');
+const isolatedHome = (process.env.DEVANYWHERE_HOME || '').trim();
+if (!isolatedHome || path.resolve(isolatedHome) === path.resolve(REAL_HOME)) {
   throw new Error(
-    'reachability 必须跑在隔离实例上：先 `source ~/.devanywhere-wt-m3x/env.sh`（当前环境缺 DEVANYWHERE_HOME）',
+    `reachability 必须跑在隔离实例上：先 \`source ~/.devanywhere-wt-m3x/env.sh\`（DEVANYWHERE_HOME 当前${
+      isolatedHome ? '指向真实实例目录 ' : '缺省，即 '
+    }${REAL_HOME}）`,
   );
 }
 

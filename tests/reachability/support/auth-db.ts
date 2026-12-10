@@ -1,4 +1,4 @@
-/// <reference types="node" -*-
+/// <reference types="node" />
 // tests/reachability/support/auth-db.ts —— N06 直接读写隔离实例 auth.db 的出口（测试辅助，不是产品代码）。
 //
 // 为什么要有它（2026-12-10 reachability 卫生批对照实验 E1 的实证，日志 07-runE1-dirty-NOhygiene-full）：
