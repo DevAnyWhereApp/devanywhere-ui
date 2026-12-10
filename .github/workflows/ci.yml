@@ -33,10 +33,15 @@ jobs:
 
   # 几何对账 + 设计事实源钉值 + 生产包泄漏检查：阻断作业。
   # 2026-12-10 起本机合并窗口不再跑 test:client 与 geometry，以上面的 gate 与本作业为准（用户 2026-12-10 批准）。
+  #
+  # 为什么放 macOS runner：geometry 是绝对审计（溢出 / 小字 / 触控尺寸），结论依赖系统字体度量。设计稿的
+  # 字体栈（"Google Sans","Roboto",…,system-ui,…,"PingFang SC"）不随包，Linux runner 落到另一套字体，
+  # 文件行比指定机器上更宽——dev 首跑（run 48481192346）工具面压力档 nodes2000 的 15 个 button.trow
+  # 被判横向溢出，而本机为 0。macOS runner 的系统字体与指定机器同族；浏览器同样走系统 Chrome
+  # （不设 CI，playwright.config.ts 在非 CI 下用 channel: 'chrome'；gate-precheck 靠 GITHUB_ACTIONS 跳过）。
   geometry:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     env:
-      CI: '1'
       VITE_PORT: '5174'
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +50,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       # 生成物必须与设计稿一致，且设计稿的 sha256 必须与钉住的一致（计划的 SSOT 修订协议）
       - run: npm run design:check
       - run: npm run geometry

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { FormEvent } from 'react';
 import { afterEach, beforeEach, test, vi } from 'vitest';
 
@@ -133,12 +133,15 @@ test('确认后走原流程：命令文本被提交发送、不插取消消息',
     false,
     '确认 → 不报取消',
   );
-  // typeAndSubmit 的 act 已把 setTimeout(0) 的延迟提交冲过（宏任务 FIFO），提交链完整走通：
-  // 命令文本经新会话流程发出（端到端「原流程照旧」），发送后输入框清空。
-  assert.ok(
-    sent.some((message) => String(message.content ?? '').includes('npm run lint')),
-    '确认 → 命令文本真实提交（skipCommandInterception 的延迟提交）',
-  );
+  // 延迟提交链（skipCommandInterception 的 setTimeout(0) → 新会话分配 → sendMessage）是宏任务，
+  // 负载下不保证被 typeAndSubmit 的 act 冲完——等条件成立，不同步断言（CI 首跑 2026-12-10 的
+  // :159 败、此前取证过的 :138 败同源；GATE-RECORD CP5 议程⑯归档的处置就是改 waitFor）。
+  await waitFor(() => {
+    assert.ok(
+      sent.some((message) => String(message.content ?? '').includes('npm run lint')),
+      '确认 → 命令文本真实提交（skipCommandInterception 的延迟提交）',
+    );
+  });
   assert.equal(view.result.current.input, '', '发送完成后输入框清空（提交链的既定行为）');
 
   await act(async () => { await settle(); });
@@ -156,10 +159,13 @@ test('不带 bash 的命令不确认，直接回填并提交', async () => {
     messages.some((m) => m.content === 'Command execution cancelled'),
     false,
   );
-  assert.ok(
-    sent.some((message) => String(message.content ?? '').includes('展开后的正文文本')),
-    '无 bash → 直接走提交',
-  );
+  // 同上：延迟提交链等条件成立（CI 首跑 2026-12-10 在这一条上败）
+  await waitFor(() => {
+    assert.ok(
+      sent.some((message) => String(message.content ?? '').includes('展开后的正文文本')),
+      '无 bash → 直接走提交',
+    );
+  });
   assert.equal(view.result.current.input, '');
 
   await act(async () => { await settle(); });
