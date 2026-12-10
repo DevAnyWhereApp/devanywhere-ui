@@ -9,7 +9,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 
-import { supStateFor, useSupState, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
+import { supStateFor, useSupState, type SettingsSupTruth, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
 import type { ConstellationVM, NodeVM } from '@/m3x/viewmodels'
 
 afterEach(cleanup)
@@ -587,4 +587,75 @@ test('useSupState 透传 transcript（第 10 参）：行态成立时如实设 d
   document.body.innerHTML = '<div id="canvas" data-sup="c08-compaction"></div>'
   render(<Probe />)
   expect(document.getElementById('canvas')!.getAttribute('data-sup'), '行形态消失时摘掉').toBeNull()
+})
+
+// ---------------- 设置面五状态（9b-乙 2026-12-11，supStateFor 第 11 参 settings，追加不重排） ----------------
+// 成立条件与优先链见 supState.ts 头注「c17-appearance / c22-* / c23-remote-confirm」段：设置对话框
+// 开着并落到对应分区/子页签（C22 再加内层对话框开；C23 再加设备行确认态）；设置分支在最前
+// （对话框层在最上，c28 向导 override 同语义），无对应组合时如实让位底层路由态。
+
+const SETTINGS_ROUTE = { name: 'session', sessionId: 'dui-1' }
+// 空转录星座（DUI 的会话 msgs=42 不出 c24-transcript——让位断言要用 0 消息会话）。
+const DUI_EMPTY: ConstellationVM = { ...DUI, sessions: [vm({ id: 'dui-1', title: '空转录会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+
+test('9b c17-appearance：设置开 + appear 分区（不要求任何内层对话框）', () => {
+  const truth: Partial<SettingsSupTruth> = { open: true, sec: 'appear' }
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, truth)).toBe('c17-appearance')
+})
+
+test('9b c22-provider-login：设置开 + agents + 登录内层对话框开（SUPS 落点 agents/account）', () => {
+  const truth: Partial<SettingsSupTruth> = { open: true, sec: 'agents', sub: 'account', providerLogin: true }
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, truth)).toBe('c22-provider-login')
+})
+
+test('9b c22-mcp-form / c22-skills：内层对话框只认对应子页签（mcp/skills）', () => {
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec: 'agents', sub: 'mcp', mcpForm: true })).toBe('c22-mcp-form')
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec: 'agents', sub: 'mcp' })).toBeNull()
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec: 'agents', sub: 'skills', skills: true })).toBe('c22-skills')
+})
+
+test('9b c23-remote-confirm：设置开 + remote 分区 + 设备行确认态在场', () => {
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec: 'remote', deviceConfirming: true })).toBe('c23-remote-confirm')
+  // 设备段在场但无确认行：不成立（c23 = 两步确认态，不是设备列表态）
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec: 'remote' })).toBeNull()
+})
+
+test('9b 分区错位不成立：mcpForm 只认 agents、deviceConfirming 只认 remote（SUPS 落点逐字）', () => {
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec: 'remote', mcpForm: true })).toBeNull()
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec: 'appear', deviceConfirming: true })).toBe('c17-appearance')
+})
+
+test('9b 设置开而无对应组合：如实让位底层路由态（git/api/notif/security/about 分区与空组合不占 data-sup）', () => {
+  for (const sec of ['git', 'api', 'notif', 'security', 'about'] as const) {
+    expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec }), `${sec} 分区无登记状态`).toBeNull()
+  }
+  // agents/account 无内层 → 让位（会话无消息 → c24-transcript 照常成立）
+  expect(supStateFor([DUI_EMPTY], routeOf(SETTINGS_ROUTE), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, { open: true, sec: 'agents', sub: 'account' })).toBe('c24-transcript')
+})
+
+test('9b 设置分支在最前：压过底层会话态（对话框层在最上——c10 待答 / c24-transcript 让位；c28 向导 override 同语义）', () => {
+  const truth: Partial<SettingsSupTruth> = { open: true, sec: 'appear' }
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', { question: true, elicitation: false }, undefined, undefined, undefined, undefined, undefined, undefined, truth)).toBe('c17-appearance')
+  // 设置关（open=false 或缺省）：c10 照常赢——既有优先链零变化
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat', { question: true, elicitation: false }, undefined, undefined, undefined, undefined, undefined, undefined, { open: false, sec: 'appear' })).toBe('c10-question')
+})
+
+test('9b 缺省不成立：settings 缺省（undefined）五态不出现——既有调用点零变化（追加不重排）', () => {
+  expect(supStateFor([DUI_EMPTY], routeOf(SETTINGS_ROUTE), 'chat')).toBe('c24-transcript')
+  expect(supStateFor([DUI], routeOf(SETTINGS_ROUTE), 'chat'), '有消息会话：无任何补稿态（既有口径不变）').toBeNull()
+  expect(supStateFor([], routeOf({ name: 'canvas' }), 'chat')).toBe('c24-l2')
+})
+
+test('9b useSupState 透传 settings（第 11 参）：成立时如实设 data-sup、设置关闭摘掉', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ settings }: { settings?: Partial<SettingsSupTruth> }) => {
+    useSupState({ projects: [DUI], route: routeOf(SETTINGS_ROUTE), pane: 'chat', settings })
+    return null
+  }
+  render(<Probe settings={{ open: true, sec: 'remote', deviceConfirming: true }} />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c23-remote-confirm')
+  cleanup()
+  document.body.innerHTML = '<div id="canvas" data-sup="c23-remote-confirm"></div>'
+  render(<Probe settings={{ open: false, sec: 'remote', deviceConfirming: true }} />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '设置关闭时摘掉（data-sup 回到底层路由态口径）').toBeNull()
 })

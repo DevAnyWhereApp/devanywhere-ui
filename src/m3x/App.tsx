@@ -31,7 +31,7 @@ import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { usePaletteModes } from '@/m3x/shell/usePaletteModes'
-import { EMPTY_TRANSCRIPT_SUP, useSupState, type ComposerSupTruth, type GitSupTruth, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
+import { EMPTY_TRANSCRIPT_SUP, useSupState, type ComposerSupTruth, type GitSupTruth, type SettingsSupTruth, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { THEMES } from '@/m3x/theme'
 import { DELETE_CONFIRM_PROPS, archiveProjectPure, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
@@ -294,6 +294,26 @@ function M3xWorkspace({ size }: { size: Size }) {
     )
   }, [])
 
+  // 设置面五状态的真值（9b-乙 2026-12-11）：SettingsDialog 从自身状态派生（设置开 + 活动分区/
+  // 子页签 + 三个内层对话框开态 + 设备确认态）并上报（interactive/git/wsOffline/transcript 同款
+  // 单写者通道），useSupState 第 11 参透传 supStateFor（supState.ts 头注设置面段）。等值守卫与
+  // reportGitSup 同款——逐字段比较保身份，useSupState 的 effect 不空转；null（设置关）如实放行。
+  const [settingsSup, setSettingsSup] = useState<SettingsSupTruth | null>(null)
+  const reportSettingsSup = useCallback((next: SettingsSupTruth | null) => {
+    setSettingsSup((prev) =>
+      prev !== null && next !== null
+        && prev.open === next.open
+        && prev.sec === next.sec
+        && prev.sub === next.sub
+        && prev.providerLogin === next.providerLogin
+        && prev.mcpForm === next.mcpForm
+        && prev.skills === next.skills
+        && prev.deviceConfirming === next.deviceConfirming
+        ? prev
+        : next,
+    )
+  }, [])
+
   // /cost 的真实数据（W1-d，议程⑰ 预裁①）：SessionChatPane 的 showCostModal 执行链产出
   // （builtin /cost → 服务端按 context tokenUsage 换算 CostCommandData → commandModalPayload）
   // 经 onCostData 上报（interactive 同款单写者通道）；payload 清空/切走与本组件卸载回执 null
@@ -519,6 +539,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     git: gitSup,
     wsOffline,
     transcript: transcriptSup,
+    settings: settingsSup ?? undefined,
   })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
@@ -757,11 +778,15 @@ function M3xWorkspace({ size }: { size: Size }) {
       />
       {/* 设置对话框（第 7 期任务 2，SSOT L1567-1672）：initialTab = useDialogs 的 settingsTab
           （openDialog('settings', {settingsTab}) 带初值、不带参数重开保持上一分区）；令牌删除确认
-          随任务 5 的 requestConfirm 接线（先留回调 prop）。 */}
+          已随 9b-乙 落 deleteGithubCredential 的既有 requestConfirm 链（不再经回调 prop）。
+          9b-乙：projects 供 MCP/Skills 的项目 scope 选择器（旧数据层 Project[] 同形直通）；
+          onSettingsSup 上报设置面五状态真值（useSupState 第 11 参，见上方 reportSettingsSup）。 */}
       <SettingsDialog
         open={dialogs.isOpen('settings')}
         initialTab={dialogs.settingsTab}
         onClose={() => dialogs.closeDialog('settings')}
+        projects={projects}
+        onSettingsSup={reportSettingsSup}
       />
       {/* 新建项目向导（第 7 期任务 6，sup-01 L2223–2252）：四处入口（画布/FAB/dock/空态）统一经
           openWizard 打开；「添加现有工作区」预选 existing；创建成功后静默刷新项目列表。

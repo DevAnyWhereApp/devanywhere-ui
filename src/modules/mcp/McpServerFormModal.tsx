@@ -21,6 +21,15 @@ type McpServerFormModalProps = {
   supportedTransports?: McpTransport[];
   onClose: () => void;
   onSubmit: (formData: McpFormState, editingServer: ProviderMcpServer | null) => Promise<void>;
+  /**
+   * Mount container for the portal. Defaults to `document.body` (every existing
+   * caller keeps its current DOM). X1-412 9b (2026-12-11, pre-authorized by
+   * GATE-RECORD 12-10 决策 6): the m3x settings shell hosts this modal inside
+   * `#canvas` via its DialogLayer and passes the in-dialog host node here —
+   * `src/modules/**` must not import `src/m3x/**`, so the container travels in
+   * as a prop instead of a reverse import.
+   */
+  container?: HTMLElement | null;
 };
 
 type TranslateFn = (key: string) => string;
@@ -66,6 +75,7 @@ export default function McpServerFormModal({
   supportedTransports,
   onClose,
   onSubmit,
+  container,
 }: McpServerFormModalProps) {
   const { t } = useTranslation('settings');
   const isGlobalMode = mode === 'global';
@@ -106,6 +116,7 @@ export default function McpServerFormModal({
   const showCodexOnlyFields = provider === 'codex' && !isGlobalMode;
 
   return createPortal(
+
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-border bg-background">
         <div className="flex items-center justify-between border-b border-border p-4">
@@ -416,6 +427,6 @@ export default function McpServerFormModal({
         </form>
       </div>
     </div>,
-    document.body,
+    container ?? document.body,
   );
 }

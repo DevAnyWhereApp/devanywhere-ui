@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useRemoteAccess } from '@/modules/p2pnet-settings/useRemoteAccess'
@@ -10,13 +10,17 @@ import { useWebPush } from '@/modules/settings/hooks/useWebPush'
 import { api, readApiJson } from '@/shared/api'
 import { APP_VERSION } from '@/shared/constants'
 import { ThemeProvider } from '@/shared/context/ThemeContext'
+import { UiPreferencesProvider, useSetUiPreference, useUiPreferences } from '@/shared/context/UiPreferencesContext'
 import { playChatCompletionSound } from '@/shared/utils'
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { DialogLayer } from '@/m3x/overlays/DialogLayer'
+import { requestConfirm } from '@/m3x/overlays/feedback'
 import type { M3xTheme } from '@/m3x/theme'
 import { cx } from '@/m3x/ui/cx'
-import type { LLMProvider, SettingsMainTab } from '@/shared/types'
+import type { SettingsSupTruth } from '@/m3x/shell/supState'
+import type { LLMProvider, Project, SettingsMainTab } from '@/shared/types'
 
+import { McpFormDialog, ProviderLoginDialog, SkillsAddDialog } from './innerDialogs'
 import { MAIN_TAB_TO_SECTION, SECTION_TITLES, SECTION_TO_MAIN_TAB, type SettingsSectionId } from './sections'
 import { useSavesFlash } from './savesFlash'
 import { SettingsNav } from './SettingsNav'
@@ -52,6 +56,12 @@ export type SettingsDialogProps = {
   onClose: () => void
   /** 令牌删除的确认走任务 5 的 requestConfirm——服务到位前由 App 暂持此回调（未接线前按钮只派发不动作）。 */
   onRequestDeleteCredential?: (credentialId: string) => void
+  /** 9b-乙：项目列表（旧数据层 useProjectsState 的 Project[]）→ MCP 表单与 Skills 的项目 scope
+   *  选择器（McpProject/SkillsProject 同形映射；AgentCategoryContentSection 的直通口径）。 */
+  projects?: Project[]
+  /** 9b-乙：设置面五状态的真值上报（supStateFor 第 11 参的 App 侧通道；关闭/卸载上报 null）。
+   *  interactive/git/wsOffline 同款单写者通道——等值守卫在 App 侧（对象身份不变不重渲染）。 */
+  onSettingsSup?: (truth: SettingsSupTruth | null) => void
   /** 固定装置（对账）专用演示数据；产品不传。 */
   demo?: SettingsDialogDemoData
 }
@@ -181,11 +191,13 @@ function SettingsDialogDemo({ open, section = 'agents', theme = 'spring', onClos
 
 // ---------------- 产品路径（逻辑绑旧 hooks，展示层同一套） ----------------
 
-function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCredential }: {
+function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCredential, projects, onSettingsSup }: {
   open: boolean
   initialTab?: SettingsMainTab
   onClose: () => void
   onRequestDeleteCredential?: (credentialId: string) => void
+  projects?: Project[]
+  onSettingsSup?: (truth: SettingsSupTruth | null) => void
 }) {
   // 重开保持上一分区（SSOT 的 openSettings 不动 nav 选中态；任务 1 疑虑②口径）：控制器在每次
   // isOpen→true 时会把 activeTab 归一回 initialTab，所以把「上一分区」回喂给它——打开期间持续
@@ -221,6 +233,11 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
   // m3x 由 M3xThemeProvider 持久化到偏好存储）；语言 seg2 绑 i18n.language；排序/编辑器绑控制器。
   const { theme, setTheme } = useM3xTheme()
   const { i18n } = useTranslation()
+  // C17 快速设置三键：UiPreferencesContext 的既有读写链（QuickSettingsPanelView 同款——读
+  // useUiPreferences、写 useSetUiPreference；Provider 在 SettingsDialog 出口的产品分支被动挂载，
+  // ThemeProvider 同款先例：m3x 产品树不挂旧壳的 Provider 树，各表面在产品分支自包）。
+  const uiPreferences = useUiPreferences()
+  const setUiPreference = useSetUiPreference()
 
   // git：useGitSettings 原样；SSOT 行提示「改动即自动保存」→ 输入变化防抖落盘（旧壳是显式保存钮，
   // m3x 无保存钮，按 SSOT 语义自动保存——首载快照之前的值不回写）。
@@ -251,10 +268,11 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
   const credentials = useCredentialsSettings({ confirmDeleteGithubCredentialText: '确定删除该 GitHub 令牌？' })
 
   // notif：偏好绑控制器（auto-save 落盘），Web Push / 桌面通道绑旧 hooks（同旧壳 Settings 的接线；
-  // 退订/订阅真实动作，顺带同步 channels.webPush 与旧壳同款）。
+  // 退订/订阅真实动作，顺带同步 channels.webPush 与旧壳同款）。desktopConnected = 桌面通知
+  // socket 通道的真实连接态（Q9 徽标的数据源，NotifPane 新 prop）。
   const prefs = ctrl.notificationPreferences
   const { isSubscribed: isPushSubscribed, subscribe: pushSubscribe, unsubscribe: pushUnsubscribe } = useWebPush()
-  useDesktopNotifications(prefs.channels.desktop)
+  const { connected: desktopConnected } = useDesktopNotifications(prefs.channels.desktop)
   const toggleWebPush = async () => {
     if (isPushSubscribed) {
       await pushUnsubscribe()
@@ -284,7 +302,11 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
     : remote.state.phase === 'loading' ? '连接引擎中…' : '引擎不可用'
 
   // security：SecuritySettingsTab 的同一 api（读 authRequired + 乐观翻转 + 失败回滚）。开启后的
-  // 登录屏行为（旧壳 reload）留任务 4/5 接线；错误呈现 SSOT 未画，静默回滚（登记任务报告）。
+  // 登录屏行为（P2-2 备案，CP5 议程⑪ 跟进排期原文「由 p7 任务 9b 的实现者落地时验证并钉用例」）：
+  // 与旧壳 SecuritySettingsTab.handleToggle 同款——成功开启（auth_required=true）后整页重探测一次
+  // （window.location.reload），否则本壳 AuthGate 持旧 user 不重探，后续 API 全线 401 = 死路；
+  // 旧壳注释原文「让 needsSetup 把『仅有系统用户』算对（落 SetupForm 建号而非 LoginForm 死路，
+  // 预演实测）」。关闭不 reload（门槛翻转只在开启方向）。错误呈现 SSOT 未画，静默回滚（登记任务报告）。
   const [authRequired, setAuthRequired] = useState<boolean | null>(null)
   const [authSaving, setAuthSaving] = useState(false)
   useEffect(() => {
@@ -310,6 +332,10 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
       const response = await api.settings.updateSecurity(next)
       const payload = await readApiJson<{ success: boolean; authRequired: boolean }>(response)
       setAuthRequired(payload.authRequired)
+      if (payload.authRequired) {
+        window.location.reload()
+        return
+      }
     } catch {
       setAuthRequired(previous ?? false)
     } finally {
@@ -318,16 +344,103 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
   }
 
   // agents：provPills 绑 providerAuthStatus（dot-ok = authenticated）；provSub 四子页签是本层 UI 态
-  // （SSOT L2740–2743 的切换语义）。账户子页签的管理/登录/模型来源与权限/MCP/Skills 子页签的动作属
-  // 任务 9 的 C22 系列（按钮先按 SSOT 字面渲染，data-demo 保留）。
+  // （SSOT L2740–2743 的切换语义）。动作接线（9b-乙，全部消费 src/modules/** 既有出口）：
+  // 登录钮 → ctrl.openLoginForProvider（useSettingsController 既有链，ProviderLoginModal 同参）；
+  // 允许规则「查看」→ 揭示 ctrl.claudePermissions 的真实存储规则；模型来源「管理」→ api.modelSources.list
+  // 既有只读出口的揭示（写路径无出口，登记任务报告）；「管理」（账户行）无逻辑层出口，保持 data-demo
+  // 占位（BLOCKED 申报，规则五⑥不自行改逻辑层）；MCP「添加」/ Skills 拖入行 → 两个内层对话框
+  // （innerDialogs.tsx，裁定 6 经 DialogLayer 承载进 #canvas）。
   const [activeProv, setActiveProv] = useState<LLMProvider>('claude')
   const [agentSub, setAgentSub] = useState<'account' | 'perm' | 'mcp' | 'skills'>('account')
   const claudeStatus = ctrl.providerAuthStatus.claude
+  const [viewRules, setViewRules] = useState(false)
+  const [modelSources, setModelSources] = useState<Array<{ name: string; family: string; endpoint: string }> | undefined>(undefined)
+
+  // 默认权限模式（设置缺口②）：SSOT 的 defPermMode select 落在「按 Provider 能力下发」的既有
+  // 产品键 permissionMode-last-<provider>（useChatProviderState.ts:419 在新建会话时回读同键、按
+  // provider 能力校验后作缺省模式——写进该键 = 真实的「默认权限模式」）。切换 activeProv 时重读
+  // （渲染期受守卫的 setState——React 官方「adjusting state when a prop changes」模式，不经
+  // effect——App.tsx l1Sticky 同款，规避 set-state-in-effect 的 React Compiler 提示）。
+  const [defPermMode, setDefPermMode] = useState(() => localStorage.getItem('permissionMode-last-claude') ?? 'default')
+  const [defPermProv, setDefPermProv] = useState<LLMProvider>('claude')
+  if (activeProv !== defPermProv) {
+    setDefPermProv(activeProv)
+    setDefPermMode(localStorage.getItem(`permissionMode-last-${activeProv}`) ?? 'default')
+  }
+  const changeDefPermMode = (value: string) => {
+    setDefPermMode(value)
+    localStorage.setItem(`permissionMode-last-${activeProv}`, value)
+  }
+
+  // C22 两个内层对话框的开态（open 态在设置面持有；真值经下方 onSettingsSup 上报）。kimi 的 MCP
+  // 写路径（McpServers.supportsServerWrites 同款）与 opencode/kimi 的 skills facet（旧壳
+  // AgentCategoryContentSection 同一谓词）不存在，入口按同一谓词关掉——行词汇维持 SSOT 原样。
+  const [mcpFormOpen, setMcpFormOpen] = useState(false)
+  const [skillsOpen, setSkillsOpen] = useState(false)
+  const mcpProjectsList = useMemo<Array<{ projectId: string; displayName?: string; fullPath?: string; path?: string }>>(
+    () => (projects ?? []).map((p) => ({ projectId: p.projectId, displayName: p.displayName, fullPath: p.fullPath, path: p.path })),
+    [projects],
+  )
+
+  // C23 设备段（DevicesCard 真值）：确认中态在本层持有（RemoteAccessTab DevicesCard 同语义——
+  // 垃圾桶 → 确认解绑/取消；取消即回退）。真值 deviceConfirming = confirmingDeviceId !== null。
+  const [confirmingDeviceId, setConfirmingDeviceId] = useState<string | null>(null)
+  const restartEngineWithConfirm = async () => {
+    // Q10（批准原文）：「重启引擎」两步确认不画新 UI、用既有确认原语——requestConfirm
+    // （统一反馈，useCredentialsSettings.deleteGithubCredential 同一原语）；拒绝则不动引擎。
+    if (!(await requestConfirm({
+      ariaLabel: '确认重启引擎',
+      title: '重启引擎',
+      body: '引擎将退出并由托管器拉回，进行中的连接会短暂中断。确认重启？',
+      confirmLabel: '重启',
+    }))) {
+      return
+    }
+    await remote.restartEngine()
+  }
+
+  // 设置面五状态的真值上报（supStateFor 第 11 参，App 透传 useSupState）：sec/sub 用稿面 id，
+  // 内层对话框开态与设备确认态如实并入；关闭时上报 null（data-sup 回到底层路由态）。等值守卫在
+  // App 侧（reportSettingsSup 逐字段比较保身份）。关闭同时复位三个内层开态与设备确认态：内层
+  // 对话框是设置层的兄弟节点（同一 fragment），设置层关闭时不会连带卸载，不复位会在重开时残留。
+  // 三个开态的复位在渲染期做（open 沿检测——React「props 变化时调整状态」口径；跟进批
+  // 2026-12-12：effect 内 setState 触发 react(set-state-in-effect)，渲染期同语义且更早落定）。
+  // ctrl 成员先取局部名（exhaustive-deps 的登记手法——W1-e② App 命令 effect 同款），effect 内
+  // 不再触 ctrl 本体。
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (prevOpen !== open) {
+    setPrevOpen(open)
+    if (!open) {
+      setMcpFormOpen(false)
+      setSkillsOpen(false)
+      setConfirmingDeviceId(null)
+    }
+  }
+  const activeTab = ctrl.activeTab
+  const showLoginModal = ctrl.showLoginModal
+  const setShowLoginModal = ctrl.setShowLoginModal
+  useEffect(() => {
+    if (!open) {
+      setShowLoginModal(false)
+      onSettingsSup?.(null)
+      return
+    }
+    onSettingsSup?.({
+      open: true,
+      sec: MAIN_TAB_TO_SECTION[activeTab],
+      sub: agentSub,
+      providerLogin: showLoginModal,
+      mcpForm: mcpFormOpen,
+      skills: skillsOpen,
+      deviceConfirming: confirmingDeviceId !== null,
+    })
+  }, [open, activeTab, agentSub, showLoginModal, mcpFormOpen, skillsOpen, confirmingDeviceId, setShowLoginModal, onSettingsSup])
 
   const savesShow = useSavesFlash(ctrl.saveStatus)
 
   return (
-    <DialogLayer id="dlgSettingsLayer" open={open} variant="wide" ariaLabel="设置" onClose={onClose}>
+    <>
+      <DialogLayer id="dlgSettingsLayer" open={open} variant="wide" ariaLabel="设置" onClose={onClose}>
       <SettingsNav activeSec={sec} onChange={onSecChange} />
       <div className="set-main">
         <SetHead sec={sec} savesShow={savesShow} />
@@ -341,6 +454,31 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
               onSubChange={setAgentSub}
               accountLine={claudeStatus?.authenticated ? `登录为 ${claudeStatus.email ?? '…'}` : '未登录'}
               accountAuthed={claudeStatus?.authenticated === true}
+              defPermMode={defPermMode}
+              onDefPermModeChange={changeDefPermMode}
+              onLogin={() => ctrl.openLoginForProvider(activeProv)}
+              onViewRules={() => setViewRules((v) => !v)}
+              permRules={viewRules
+                ? { allowed: ctrl.claudePermissions.allowedTools, disallowed: ctrl.claudePermissions.disallowedTools }
+                : undefined}
+              onManageSources={() => {
+                // 模型来源「管理」：api.modelSources.list 既有只读出口的揭示（真实注册表数据，
+                // apiKey 不出服务端；写路径无既有出口——BLOCKED 申报只读口径）。取失败落空列表。
+                void (async () => {
+                  try {
+                    const envelope = await readApiJson<{ data: { sources: Array<{ id: number; label: string; anthropicBaseUrl: string | null; openaiBaseUrl: string | null }> } }>(await api.modelSources.list())
+                    setModelSources(envelope.data.sources.flatMap((s) => [
+                      ...(s.anthropicBaseUrl ? [{ name: s.label, family: 'anthropic', endpoint: s.anthropicBaseUrl }] : []),
+                      ...(s.openaiBaseUrl ? [{ name: s.label, family: 'openai', endpoint: s.openaiBaseUrl }] : []),
+                    ]))
+                  } catch {
+                    setModelSources([])
+                  }
+                })()
+              }}
+              modelSources={modelSources}
+              onAddMcp={activeProv !== 'kimi' ? () => setMcpFormOpen(true) : undefined}
+              onAddSkill={activeProv !== 'opencode' && activeProv !== 'kimi' ? () => setSkillsOpen(true) : undefined}
             />
           ),
           appear: (
@@ -359,6 +497,13 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
               }}
               onEditorToggle={(key, value) => ctrl.updateCodeEditorSetting(key, value)}
               onFontSizeChange={(label) => ctrl.updateCodeEditorSetting('fontSize', label.replace(/px$/, ''))}
+              // C17 快速设置三键真值（QuickSettings 旧键，UiPreferencesProvider 的既有读写链）。
+              quickSettings={{
+                showRawParameters: uiPreferences.showRawParameters,
+                showThinking: uiPreferences.showThinking,
+                sendByCtrlEnter: uiPreferences.sendByCtrlEnter,
+              }}
+              onQuickSettingToggle={(key, value) => setUiPreference(key, value)}
             />
           ),
           git: (
@@ -372,7 +517,22 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
           api: (
             <ApiPane
               tokens={credentials.githubCredentials.map((c) => ({ id: c.id, title: c.credential_name, sub: c.description || c.created_at }))}
-              onRequestDelete={(id) => onRequestDeleteCredential?.(id)}
+              // 删除走既有确认原语（useCredentialsSettings.deleteGithubCredential 内置 requestConfirm，
+              // 任务 7.5 起）；显式回调 prop 优先（既有测试通道不变），产品（App 不传）落真删除。
+              onRequestDelete={(id) => {
+                if (onRequestDeleteCredential) onRequestDeleteCredential(id)
+                else void credentials.deleteGithubCredential(id)
+              }}
+              onAddClick={() => credentials.setShowNewGithubForm(true)}
+              showAddForm={credentials.showNewGithubForm}
+              newToken={{ name: credentials.newGithubName, token: credentials.newGithubToken, description: credentials.newGithubDescription }}
+              onNewTokenChange={(key, value) => {
+                if (key === 'name') credentials.setNewGithubName(value)
+                else if (key === 'token') credentials.setNewGithubToken(value)
+                else credentials.setNewGithubDescription(value)
+              }}
+              onAddSubmit={() => void credentials.createGithubCredential()}
+              onAddCancel={credentials.cancelNewGithubForm}
             />
           ),
           notif: (
@@ -386,6 +546,8 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
               onSoundTest={() => void playChatCompletionSound({ force: true })}
               events={prefs.events}
               onEventToggle={setEvent}
+              // Q9 通知徽标：桌面通知 socket 通道的真实连接态（useDesktopNotifications connected）。
+              desktopConnected={desktopConnected}
             />
           ),
           remote: (
@@ -395,7 +557,17 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
               netSub={netSub}
               onLogout={() => void remote.logout()}
               onShowQr={() => void remote.issuePairTicket()}
-              onRestartEngine={() => void remote.restartEngine()}
+              onRestartEngine={() => void restartEngineWithConfirm()}
+              // C23 设备段：useRemoteAccess 的设备列表真实数据（DevicesCard 同语义的行内两步确认）。
+              devices={remoteReady ? remote.state.devices : undefined}
+              selfDeviceId={remote.state.selfDeviceId}
+              confirmingDeviceId={confirmingDeviceId}
+              onConfirmPress={(deviceId) => setConfirmingDeviceId(deviceId)}
+              onDeviceUnbind={(deviceId) => {
+                setConfirmingDeviceId(null)
+                void remote.unbindDevice(deviceId)
+              }}
+              onDeviceCancel={() => setConfirmingDeviceId(null)}
             />
           ),
           security: <SecurityPane authRequired={authRequired} isSaving={authSaving} onToggle={(next) => void toggleAuthRequired(next)} />,
@@ -403,10 +575,21 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
         }} />
       </div>
     </DialogLayer>
+    {/* C22 三个内层对话框（裁定 6：经 DialogLayer 承载进 #canvas；叠层 Esc 栈顶先关 = Q8 取 a；
+        开态真值经上方 onSettingsSup 上报，data-sup 的 c22-* 登记只作对账契约）。 */}
+    <ProviderLoginDialog
+      open={ctrl.showLoginModal}
+      provider={ctrl.loginProvider || 'claude'}
+      onComplete={ctrl.handleLoginComplete}
+      onClose={() => ctrl.setShowLoginModal(false)}
+    />
+    <McpFormDialog open={mcpFormOpen} provider={activeProv} projects={mcpProjectsList} onClose={() => setMcpFormOpen(false)} />
+    <SkillsAddDialog open={skillsOpen} provider={activeProv} projects={mcpProjectsList} onClose={() => setSkillsOpen(false)} />
+    </>
   )
 }
 
-export function SettingsDialog({ open, initialTab, onClose, onRequestDeleteCredential, demo }: SettingsDialogProps) {
+export function SettingsDialog({ open, initialTab, onClose, onRequestDeleteCredential, projects, onSettingsSup, demo }: SettingsDialogProps) {
   if (demo) {
     // 对账路径：不跑任何真实 hooks（固定装置不发网络请求）；open 透传（API 语义与产品路径一致
     // ——评审 P3-②：open=false 不渲染，固定装置恒传 true 不受影响）；关闭通道与产品同一容器语义。
@@ -416,9 +599,21 @@ export function SettingsDialog({ open, initialTab, onClose, onRequestDeleteCrede
   // 新壳不挂旧 ThemeProvider——此处包一层被动挂载的 ThemeProvider（只读既有偏好、不写偏好库；它会
   // 按偏好给 <html> 加/摘 .dark 类、改状态栏 / theme-color 两个 meta，可见面为零——理由见 App.tsx 的
   // 供给说明；真正落库的 setThemeMode/toggleDarkMode 在 m3x 无调用方）。
+  // UiPreferencesProvider 同款被动挂载（9b-乙）：C17 三键读 useUiPreferences / 写 useSetUiPreference
+  // （QuickSettingsPanelView 同一链；挂载本身只读既有偏好，写入经 writeUserPreference 落 auth.db——
+  // 与旧壳 QuickSettings 同一持久化通道）。
   return (
     <ThemeProvider>
-      <SettingsDialogProduct open={open} initialTab={initialTab} onClose={onClose} onRequestDeleteCredential={onRequestDeleteCredential} />
+      <UiPreferencesProvider>
+        <SettingsDialogProduct
+          open={open}
+          initialTab={initialTab}
+          onClose={onClose}
+          onRequestDeleteCredential={onRequestDeleteCredential}
+          projects={projects}
+          onSettingsSup={onSettingsSup}
+        />
+      </UiPreferencesProvider>
     </ThemeProvider>
   )
 }
