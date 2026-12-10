@@ -50,8 +50,14 @@ if (capturePath) {
 
 if (process.env.ZCODE_FAKE_SCENARIO === 'select-model') {
   process.stderr.write((process.env.ZCODE_FAKE_MODEL_HINT || 'Select a model before sending a message') + '\\n');
-  process.stderr.write('APICallError [AI_APICallError]: turn failed\\n    at zcode.cjs:2092:23387\\n');
-  process.exit(1);
+  // The raw stack below is meant to be a LATE chunk — the test pins that chunks arriving after the
+  // select-model detection are suppressed. Two back-to-back writes can coalesce into a single pipe
+  // read on a slow runner (CI 2026-12-10: suppressedStderrChunks stayed 0), leaving nothing later to
+  // suppress. Give the parent time to read the first write on its own before writing the rest.
+  setTimeout(() => {
+    process.stderr.write('APICallError [AI_APICallError]: turn failed\\n    at zcode.cjs:2092:23387\\n');
+    process.exit(1);
+  }, 200);
 }
 
 function printDefaultStream() {
