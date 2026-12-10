@@ -270,12 +270,12 @@ function M3xWorkspace({ size }: { size: Size }) {
   const [costData, setCostData] = useState<CostCommandData | null>(null)
 
   // fork 成功后的导航（W1-d）：旧壳 onNavigateToSession 同位——引擎 openNode 切到 fork 出的
-  // 新会话。两个既有事实让直接调用不可达：① fork 路由（server provider.routes.ts L846-852）
-  // 只 201 返回、不发 session_upserted 广播，而 VM「purely by incremental session_upserted」
-  // 维护（useProjectsState L769）——forked 节点不会自己进画布数据；② 引擎 openNode 对未知
-  // 节点静默返回（useM3xNav L404，议程⑯同族）。处置 = B0-4 openTool「挂起-重放」语义的
-  // App 层等价：有界重试（300ms×33 ≈ 10s），每拍先 refreshProjectsSilently（既有出口拉列表
-  // → VM 拿到 forked 节点）再试 openNode（幂等）；URL 落位即停。
+  // 新会话。服务端 fork 自带 session_upserted 广播（sessions.service.ts:344，
+  // broadcastSessionUpserted——2026-12-10 评审 P1-a 更正：二批注释曾误判「不发广播」），广播
+  // 到 VM 更新与 openNode 调用之间存在毫秒级竞态，而引擎 openNode 对未知节点静默返回
+  // （useM3xNav L404，议程⑯同族）——按 B0-4 openTool「挂起-重放」语义做有界重试
+  // （300ms×33 ≈ 10s）：每拍 refreshProjectsSilently（幂等拉列表）+ openNode（幂等），URL
+  // 落位即停。广播正常时通常第一拍即落位，重试环只是竞态兜底（评审 P1-a 定性：无害）。
   const navigateToForkedSession = useCallback(
     (sessionId: string) => {
       let attempts = 0

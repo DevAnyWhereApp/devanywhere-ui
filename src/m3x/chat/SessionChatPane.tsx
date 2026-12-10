@@ -754,15 +754,17 @@ function WiredSessionChat({
 
   // 模型行提交（旧壳 ProviderSelectionEmptyState handleModelSelect 同语义：选好就记住——
   // writeSelectedProvider + setProvider 切 provider，selectProviderModel 持久化模型并按会话
-  // 写活动模型）。提交后当前 provider 的 OPTIONS 非空 → pickerVisible 翻假 → 选择器撤。
+  // 写活动模型；提交后聚焦输入框——同组件的 setTimeout(focus) 收尾，评审 P3-f 补）。
+  // 提交后当前 provider 的 OPTIONS 非空 → pickerVisible 翻假 → 选择器撤。
   const onPickerPickModel = useCallback(
     (modelId: string, providerId: string) => {
       const target = providerId as LLMProvider
       writeSelectedProvider(target)
       setProvider(target)
       void selectProviderModel(target, modelId, currentSessionId || selectedSession.id)
+      window.setTimeout(() => textareaRef.current?.focus(), 100)
     },
-    [currentSessionId, selectProviderModel, selectedSession.id, setProvider],
+    [currentSessionId, selectProviderModel, selectedSession.id, setProvider, textareaRef],
   )
 
   // —— 展示层适配（值与标签的换算，不改逻辑规则）——
