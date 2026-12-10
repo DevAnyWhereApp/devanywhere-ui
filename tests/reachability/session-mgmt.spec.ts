@@ -5,9 +5,14 @@
 // API 创建（本 spec 只造「一个会话」，挂在实例既有项目下），结束时只删除自己创建的
 // （DELETE /api/providers/sessions/:id?force=true 对活动与已归档会话都是硬删）；
 // page.on('pageerror') 收集错误并断言为空。
+// 清理纪律（2026-12-10 reachability 卫生批）：自建的会话记进出生账本；删除走
+// support/instance.ts 的 retireSessions（删 → 触发扫描 → 回查），删不干净在 afterAll 判红，不静默。
 // 造数据 / 清理走 page.request（不经页面加载，省一次 goto；baseURL 同一隔离实例）。
 // 每用例 setTimeout(90s)：首用例承担 dev 服务器冷编译，且隔离实例的项目可能带不少既有会话。
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { retireSpec } from './support/fixtures';
+import { retireSessions } from './support/instance';
+import { recordSession } from './support/ledger';
 
 test.setTimeout(180_000);
 
@@ -15,6 +20,7 @@ test.setTimeout(180_000);
 // 早前运行若在 finally 的硬删之前崩溃（如用例超时），遗留会话靠这个前缀扫除——只认自己的
 // 标记，不动实例的其它数据。
 const MARKER = 'R-C18-reachability';
+const SPEC = 'session-mgmt.spec.ts';
 // 隔离实例的第一个项目可能是根路径（如 /），带同步的 GET /api/projects 会整盘扫描、冷态分钟级——
 // 本 spec 自己的读接口一律 skipSynchronization=1（只读 DB，新建/删除即时可见），把整盘同步留给
 // 页面自己的首载；页面上等节点出现的长轮询负责吸收这次冷同步的耗时。
@@ -35,6 +41,7 @@ const createSession = async (page: Page, projectPath: string): Promise<string> =
   if (!res.ok()) throw new Error(`POST /api/providers/sessions → ${res.status()}`);
   const body = (await res.json()) as { data?: { sessionId?: string } };
   if (!body.data?.sessionId) throw new Error('创建会话成功但没有 sessionId');
+  recordSession(body.data.sessionId, `${MARKER} …`, SPEC);
   return body.data.sessionId;
 };
 
@@ -53,23 +60,34 @@ const sweepMarkerSessions = async (page: Page): Promise<number> => {
   for (const s of await archivedSessions(page)) {
     if (s.sessionTitle.startsWith(MARKER)) ids.push(s.sessionId);
   }
-  const failures: string[] = [];
-  for (const id of ids) {
-    const del = await page.request.delete(`/api/providers/sessions/${id}?force=true`);
-    if (!del.ok() && del.status() !== 404) failures.push(`${id} → ${del.status()}`);
+  if (ids.length > 0) {
+    await retireSessions(page.request, ids.map((id) => ({ sessionId: id })), { label: '扫除遗留标记会话' });
   }
-  if (failures.length > 0) throw new Error(`扫除遗留标记会话失败：${failures.join('；')}`);
   return ids.length;
 };
 
-// 硬删会话（活动 / 已归档都走它）——finally 里逐个清理本 spec 创建的会话；404 = 已不在（上一步
-// 归档 / 删除竞态），按成功处理，不掩盖用例本来的结论。
-const forceDeleteSession = async (page: Page, sessionId: string): Promise<void> => {
-  const res = await page.request.delete(`/api/providers/sessions/${sessionId}?force=true`);
-  if (!res.ok() && res.status() !== 404) {
-    throw new Error(`DELETE /api/providers/sessions/${sessionId}?force=true → ${res.status()}`);
+// 收尾失败先记账、afterAll 统一判红——用例中途失败时 finally 里的失败不盖掉用例本来的结论。
+const cleanupFailures: string[] = [];
+
+/** finally 里的逐个清理：硬删 → 触发扫描 → 回查（support/instance.ts）。本 spec 的会话不发回合。 */
+const retireCreated = async (request: APIRequestContext, sessionIds: string[]): Promise<void> => {
+  try {
+    await retireSessions(request, sessionIds.map((sessionId) => ({ sessionId })), { label: 'R-C18 收尾清理' });
+  } catch (err) {
+    cleanupFailures.push(err instanceof Error ? err.message : String(err));
   }
 };
+
+test.afterAll(async ({ request }: { request: APIRequestContext }) => {
+  test.setTimeout(120_000);
+  // 账本对账：finally 都跑过了这里应当是空的；有剩 = 某个 finally 没跑到（worker 被换）。
+  try {
+    await retireSpec(request, SPEC);
+  } catch (err) {
+    cleanupFailures.push(err instanceof Error ? err.message : String(err));
+  }
+  expect(cleanupFailures, `收尾清理未彻底：\n${cleanupFailures.join('\n')}`).toEqual([]);
+});
 
 // DELETE 不带 force = 归档（同一路由；archiveSessionPure 的服务端事实）。
 const forceArchive = async (page: Page, sessionId: string): Promise<void> => {
@@ -124,7 +142,7 @@ test('R-C18-1 归档可达：节点菜单「归档」→ 会话出画布列表�
       .toBe(true);
     expect(errors, '归档流程不应有未捕获异常').toEqual([]);
   } finally {
-    await forceDeleteSession(page, sessionId);
+    await retireCreated(page.request, [sessionId]);
   }
 });
 
@@ -167,7 +185,7 @@ test('R-C18-2 恢复可达：L1 归档卡「恢复」（bn-restore）→ 会话�
       .toBe(false);
     expect(errors, '恢复流程不应有未捕获异常').toEqual([]);
   } finally {
-    await forceDeleteSession(page, sessionId);
+    await retireCreated(page.request, [sessionId]);
   }
 });
 
@@ -273,8 +291,7 @@ test('R-C18-4 ⌘K 四模式可达：画布节点 / 最近对话 / 已归档各�
     await expect(page.locator('.sup-sv-content')).toHaveCount(0);
     expect(errors, '⌘K 四模式流程不应有未捕获异常').toEqual([]);
   } finally {
-    await forceDeleteSession(page, sessionId);
-    await forceDeleteSession(page, recentSessionId);
+    await retireCreated(page.request, [sessionId, recentSessionId]);
   }
 });
 
@@ -314,6 +331,6 @@ test('R-C18-5 404 卡「查看已归档」可达：会话不存在 → sup-empty
     await expect(page.locator('.sup-sv-archived .sv-item').filter({ hasText: mine.sessionTitle })).toBeVisible();
     expect(errors, '404 卡 → 已归档模式的链路不应有未捕获异常').toEqual([]);
   } finally {
-    await forceDeleteSession(page, sessionId);
+    await retireCreated(page.request, [sessionId]);
   }
 });

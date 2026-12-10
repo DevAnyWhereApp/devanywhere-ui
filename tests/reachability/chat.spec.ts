@@ -1,8 +1,13 @@
 /// <reference types="node" />
 // tests/reachability/chat.spec.ts —— Chat 面可达性（任务 5.9 = §7.5 任务 5.9 的 Step 7）。
 // 同 shell.spec 的纪律：连真实隔离后端，不依赖「实例干净」——本 spec 需要的会话由测试经现有
-// API 自建（名字/initialMessage 带唯一前缀），afterAll 只删除自己创建的；404 用例用的是「确定
-// 不存在的 id」，不碰实例数据。
+// API 自建，404 用例用的是「确定不存在的 id」，不碰实例数据。
+// 数据纪律（2026-12-10 reachability 卫生批重做，依据见 support/instance.ts 头注）：
+// - 会话一律挂在本 spec 自己的空夹具项目上（support/fixtures.ts），不再挂「实例的第一个项目」——
+//   真实回合是服务端 spawn 的 claude CLI，cwd 就是项目路径，而这里的第一个项目是 `/`。
+// - 发给模型的文本带「只回复不动手」约束（REPLY_ONLY）：不带约束的标签会被当成任务，在用例结束后
+//   继续自主运行数分钟。约束语不改变任何断言（断言都按「包含这段文本」定位行）。
+// - 用例一结束就停掉它发的回合（afterEach）；收尾按出生账本对账（停写 → 删 → 扫描回查）。
 // 口径申报（批 7 升级，批 6 评审 P2-1 补批）：新壳产品树的真实会话收发接线已随批 7 落地
 // （App.tsx → SessionChatPane 消费既有 useChatSessionState / useChatComposerState /
 // useChatRealtimeHandlers，src/modules/chat/** 零改动），C01 判据由「数据通道 200 替代断言」
@@ -13,6 +18,16 @@
 // C05（集成收口批）：/cost 对话框的产品接线钉子——tokenChip → #dlgCost（useDialogs 'cost' 类 +
 // DialogLayer 基座）→ Esc 关；默认视口（C01 同款）。
 import { expect, test, type Page } from '@playwright/test';
+import {
+  createFixtureProject,
+  createTrackedSession,
+  REPLY_ONLY,
+  retireSpec,
+  stopTurns,
+  THEN_STOP,
+  type FixtureProject,
+} from './support/fixtures';
+import { recordSession } from './support/ledger';
 
 // 本文件的墙钟预算 120s（默认 30s；C09 自放宽到 180s 等供应商转向链）：gotoWarm 的重试 + 隔离后端查找回路（评审 I2 replay）
 // 在负载窗口下需要富余；thinking-frames/fixtureGate 预算先例同款——只放宽墙钟，断言一字不动。
@@ -20,15 +35,21 @@ test.setTimeout(120_000);
 
 const COMPACT = { width: 390, height: 844 }; // 手机档（CanvasRoot compact 断点），dock 可见
 
-// 实例当前的项目清单（页内 fetch：与产品同一 origin、同一鉴权态；隔离实例 authRequired=false）
-const instanceFirstProject = async (page: Page): Promise<{ projectId: string; fullPath: string } | null> =>
-  page.evaluate(async () => {
-    const res = await fetch('/api/projects');
-    if (!res.ok) throw new Error(`GET /api/projects → ${res.status}`);
-    const projects = (await res.json()) as Array<{ projectId: string; fullPath?: string }>;
-    const first = projects[0];
-    return first ? { projectId: first.projectId, fullPath: first.fullPath ?? '/' } : null;
-  });
+const SPEC = 'chat.spec.ts';
+
+// 本 spec 的夹具项目（beforeAll 建；真实回合的 cwd 就是它——一个空目录）。
+let fixture: FixtureProject;
+
+// 这一轮发过回合、需要在用例收尾停掉的会话（app 会话 id）。
+const liveTurns: string[] = [];
+const turnStarted = (sessionId: string): void => {
+  if (!liveTurns.includes(sessionId)) liveTurns.push(sessionId);
+};
+
+test.beforeAll(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
+  test.setTimeout(60_000);
+  fixture = await createFixtureProject(request, 'chat', SPEC);
+});
 
 // 冷服务器首编译可超 goto 的 30s 默认（负载风暴下更甚；两轮实测首测超时、其余全过）——
 // goto 重试 + 放宽单次预算，只放宽墙钟不改断言。
@@ -48,28 +69,22 @@ const gotoWarm = async (page: Page, url: string, attempts = 3): Promise<void> =>
 // 事后按标签定位与清理）。默认取墙钟时间戳；REACH_RUN 允许「复跑/取证复现」钉住同一个标签，
 // 使 Playwright 输出与实例里残留的会话行能对上号（2026-12-09 转录可见性取证）。
 const RUN = process.env.REACH_RUN ?? `reach-chat-${Date.now()}`;
-const createdSessionIds: string[] = [];
 
-// 收尾清理（B0 集成侧清障；链 12 的教训）：用例在「回复行出现」时就结束，供应商进程这一轮
-// 还在写转录——afterAll 硬删之后，仍在写的进程把转录重新写出来，磁盘扫描把它重新收录成新的
-// 会话行（id = 供应商会话 id），每跑一轮就漏一个节点。修法：删之前先等写入稳定（GET /messages
-// 连续两轮 total 不变），等不到（45s 上限）也照删，但删除响应与回查结果不再静默——
-// failOnStatusCode:false + 逐条记录状态码，任何非 2xx 或删后仍可读，让 afterAll 失败发声。
-const messagesTotal = async (
-  request: import('@playwright/test').APIRequestContext,
-  sessionId: string,
-): Promise<number | null> => {
-  const res = await request.get(`/api/providers/sessions/${sessionId}/messages`);
-  if (!res.ok()) return null;
-  const { data } = (await res.json()) as { data?: { total?: number } };
-  return typeof data?.total === 'number' ? data.total : null;
-};
-
+// 收尾失败先记账、afterAll 统一判红——用例中途失败时 afterEach 的失败不盖掉用例本来的结论。
 const cleanupFailures: string[] = [];
 
-test.afterAll(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
-  // 每会话最多 45s 等待 + 删除与回查，多会话叠加超出 hook 默认 30s——hook 内的 setTimeout 只改本 hook
+// 用例级收尾：这一轮发过回合的会话立刻停掉，不等 afterAll——否则回合在后面的用例里继续跑：
+// 抢供应商配额与 CPU，并把已删的转录写回来（下一次磁盘扫描重新收录成残留节点）。
+test.afterEach(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
   test.setTimeout(180_000);
+  if (liveTurns.length === 0) return;
+  cleanupFailures.push(...(await stopTurns(request, liveTurns, SPEC)));
+  liveTurns.length = 0;
+});
+
+test.afterAll(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
+  // 每会话停写 + 删除 + 回查，多会话叠加超出 hook 默认 30s——hook 内的 setTimeout 只改本 hook
+  test.setTimeout(240_000);
   // 本批（W1-c2）经 API 自建的定时消息：正常流程测试内已走产品取消（cancelled），这里只兜
   // 测试中途失败留下的 pending 行（DELETE = 取消标记——服务端同语义），防 +1h 后对已删会话派发。
   // 已取消的行再 DELETE 会 409「already been sent or cancelled」（实测）——行已终态，按兜底
@@ -80,56 +95,24 @@ test.afterAll(async ({ request }: { request: import('@playwright/test').APIReque
       cleanupFailures.push(`DELETE /api/scheduled-messages/${scheduledId} → ${del.status()}`);
     }
   }
-  // 只删自己创建的（补充说明 §1.5：结束时不留测试数据）；force=true 硬删，不留归档残余
-  for (const sessionId of createdSessionIds) {
-    // 先等这一轮写完（2s 间隔 × 连续两轮 total 不变；上限 45s——冒烟一轮实测 10–30s）
-    let prev = await messagesTotal(request, sessionId);
-    for (let i = 0; i < 22; i++) {
-      await new Promise((r) => setTimeout(r, 2000));
-      const cur = await messagesTotal(request, sessionId);
-      if (cur !== null && prev !== null && cur === prev) break;
-      prev = cur;
-    }
-    const del = await request.delete(`/api/providers/sessions/${sessionId}?force=true`, {
-      failOnStatusCode: false,
-    });
-    if (!del.ok()) {
-      cleanupFailures.push(`DELETE ${sessionId} → ${del.status()}`);
-      continue;
-    }
-    // 回查：删除后 GET 会话应 404（供应商进程已停止写入的前提下才成立——上面的等待是前提）
-    const probe = await request.get(`/api/providers/sessions/${sessionId}`);
-    if (probe.status() !== 404) {
-      cleanupFailures.push(`删除后回查 ${sessionId} → ${probe.status()}（期望 404；疑似 provider 仍在写、被磁盘扫描重新收录）`);
-    }
-  }
+  // 只抹自己创建的（补充说明 §1.5）：按出生账本对账——worker 在用例失败后会换新进程重启，模块里的
+  // 数组会清零，账本不会（2026-12-10 取证：一次失败的全量跑因此漏了 4 个会话）。
+  await retireSpec(request, SPEC);
   expect(cleanupFailures, `收尾清理未彻底：\n${cleanupFailures.join('\n')}`).toEqual([]);
 });
 
-/** 自建会话（唯一前缀 initialMessage 仅用于命名标识，方便 afterAll 精准硬删；真实消息发送在
-    C01 经产品 Composer 的 #ta + #sendBtn 走既有会话链完成）。 */
-const createSession = async (page: Page, projectPath: string, label: string): Promise<string> => {
-  const create = await page.request.post('/api/providers/sessions', {
-    data: { provider: 'claude', projectPath, initialMessage: `${RUN} ${label}` },
-  });
-  expect(create.status(), 'POST /api/providers/sessions 应 201').toBe(201);
-  const { data } = (await create.json()) as { data: { sessionId: string } };
-  createdSessionIds.push(data.sessionId);
-  return data.sessionId;
-};
+/** 自建会话并记账（挂在本 spec 的夹具项目上；initialMessage 只是会话名——POST 只建行、不起回合，
+    真实消息发送经产品 Composer 的 #ta + #sendBtn 走既有会话链）。 */
+const createSession = async (page: Page, label: string): Promise<string> =>
+  createTrackedSession(page.request, fixture.fullPath, `${RUN} ${label}`, SPEC);
 
 test('C01 真实会话收发：API 建会话 → 深链开 L0 → 发一条消息 → 行出现、无异常', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（c24-l2 语义已由 parity 对账）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '冒烟');
+  const sessionId = await createSession(page, '冒烟');
 
   // 深链打开真实会话：数据层查找回来后引擎按 instant 重放进 L0（评审 I2 的 fallback replay）
   await gotoWarm(page, `/m3x.html/session/${sessionId}`);
@@ -145,9 +128,10 @@ test('C01 真实会话收发：API 建会话 → 深链开 L0 → 发一条消�
   const sendBtn = page.locator('#pane-chat #sendBtn');
   await expect(ta).toBeVisible({ timeout: 15_000 });
   await expect(sendBtn).toBeVisible();
-  const sentText = `${RUN} 真实会话收发冒烟`;
+  const sentText = `${RUN} 真实会话收发冒烟${REPLY_ONLY}`;
   await ta.fill(sentText);
   await sendBtn.click();
+  turnStarted(sessionId);
 
   await expect(page.locator('#pane-chat #transcript .msg-user')).toContainText(sentText, {
     timeout: 15_000,
@@ -170,8 +154,6 @@ test('C02 Esc 层序：L0 静息 Esc 回画布（⑨ 的 l1 不带 show 分支�
   await page.setViewportSize(COMPACT);
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(!project, '隔离实例 0 项目：openTool 无项目可解析（引擎 L415 的兜底为空即 no-op），按 §1.5 跳过');
 
   await page.locator('#dock [data-dock="term"]').click();
   await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 10_000 });
@@ -196,10 +178,6 @@ test('C03 404 卡：深链不存在的会话 → data-sup=c24-chat 成立、sup-
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  test.skip(
-    (await instanceFirstProject(page)) === null,
-    '隔离实例 0 项目：404 语义依赖「有项目但会话不存在」，跳过（c24-chat 机制已由 parity 对账）',
-  );
 
   // 确定不存在的 id（不碰实例数据）：supStateFor 的 c24-chat 成立条件 = VM 查不到（含加载窗口）
   await gotoWarm(page, '/m3x.html/session/does-not-exist-c24-chat');
@@ -218,10 +196,8 @@ test('C04 dock 高亮：L0 chat 无钮亮；dock 点 term → pane 切换 + term
   await page.setViewportSize(COMPACT);
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(!project, '隔离实例 0 项目：L0 不可达，跳过');
 
-  const sessionId = await createSession(page, project!.fullPath, 'dock 高亮');
+  const sessionId = await createSession(page, 'dock 高亮');
   await gotoWarm(page, `/m3x.html/session/${sessionId}`);
   await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
   // chat 面没有对应 dock 钮（SSOT updateDock：pane=chat 时无匹配钮全灭）
@@ -240,13 +216,8 @@ test('C05 /cost 产品接线：tokenChip 点开 #dlgCost（.dialog-layer.open ·
   // 默认视口（C01 同款）：composer 的 #tokenChip 在桌面档同样可见
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, 'cost 接线');
+  const sessionId = await createSession(page, 'cost 接线');
   await gotoWarm(page, `/m3x.html/session/${sessionId}`);
   await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
   await expect(page.locator('#pane-chat')).toHaveClass(/on/);
@@ -278,14 +249,15 @@ const openSessionPane = async (page: Page, sessionId: string) => {
   await expect(page.locator('#pane-chat #ta')).toBeVisible({ timeout: 15_000 });
 };
 
-/** 忙碌保障：#indicator 未亮（首轮已收束）就从产品发一条起回合；亮了就直接用首轮的忙碌窗口。
+/** 忙碌保障：#indicator 未亮就从产品发一条起回合；亮了（产品已发过）就直接用现有的忙碌窗口。
     回合内容给「只回复、不用工具」的收束型指令——供应商回合长度不可控，测试只借它的忙碌窗口。
     返回时的不变量 = processingSessions 里有本会话（#indicator.show 可见）。 */
-const ensureBusyTurn = async (page: Page, runLabel: string) => {
+const ensureBusyTurn = async (page: Page, sessionId: string, runLabel: string) => {
+  turnStarted(sessionId); // 进了这个函数，会话上就有（或即将有）一个在飞的回合
   const indicator = page.locator('#pane-chat #indicator');
   if (!(await indicator.evaluate((el) => el.classList.contains('show')))) {
     const ta = page.locator('#pane-chat #ta');
-    await ta.fill(`${runLabel} 起回合（请只回复两个字：收到，不要使用任何工具）`);
+    await ta.fill(`${runLabel} 起回合${REPLY_ONLY}`);
     await page.locator('#pane-chat #sendBtn').click();
   }
   await expect(indicator).toHaveClass(/show/, { timeout: 15_000 });
@@ -297,18 +269,13 @@ test('C07 运行指示器（W1-c1）：忙碌会话出 #indicator.show 且可见
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '指示器接线');
+  const sessionId = await createSession(page, '指示器接线');
   await openSessionPane(page, sessionId);
 
   // 运行中指示器出现：#indicator 带 .show 且可见（切片 .indicator.show{display:flex}；
   // §9.4 可见性断言口径——class 断言之外的 toBeVisible 钉显示半边）。
-  await ensureBusyTurn(page, RUN);
+  await ensureBusyTurn(page, sessionId, RUN);
   const indicator = page.locator('#pane-chat #indicator');
   await expect(page.locator('#pane-chat #indTime')).toContainText(/s$/);
 
@@ -324,18 +291,13 @@ test('C08 排队卡（W1-c1）：忙碌会话发第二条消息 → #qcard.show 
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '排队卡接线');
+  const sessionId = await createSession(page, '排队卡接线');
   await openSessionPane(page, sessionId);
-  await ensureBusyTurn(page, RUN);
+  await ensureBusyTurn(page, sessionId, RUN);
 
   // 忙碌窗口里再发一条：既有排队分支（useChatComposerState.isLoading）→ queuedDraft → 排队卡亮。
-  const queuedText = `${RUN} 排队卡接线`;
+  const queuedText = `${RUN} 排队卡接线${REPLY_ONLY}`;
   const ta = page.locator('#pane-chat #ta');
   await ta.fill(queuedText);
   await page.locator('#pane-chat #sendBtn').click();
@@ -353,18 +315,13 @@ test('C09 转向卡（W1-c1）：排队卡 #qSteer → chat.steer → .steer-car
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '转向卡接线');
+  const sessionId = await createSession(page, '转向卡接线');
   await openSessionPane(page, sessionId);
-  await ensureBusyTurn(page, RUN);
+  await ensureBusyTurn(page, sessionId, RUN);
 
   // 忙碌窗口里排队一条，再经 qSteer 派发进运行回合（既有 steerQueuedDraft → chat.steer 帧）。
-  const steeredText = `${RUN} 转向卡接线（收到请只回复两个字：收到，不要使用任何工具）`;
+  const steeredText = `${RUN} 转向卡接线${REPLY_ONLY}`;
   const ta = page.locator('#pane-chat #ta');
   await ta.fill(steeredText);
   await page.locator('#pane-chat #sendBtn').click();
@@ -411,13 +368,8 @@ test('C06 真实会话转录可见性（W1-b 取证 2026-12-09）：空会话出
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '转录可见性');
+  const sessionId = await createSession(page, '转录可见性');
   await gotoWarm(page, `/m3x.html/session/${sessionId}`);
   await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
   await expect(page.locator('#pane-chat')).toHaveClass(/on/);
@@ -431,8 +383,9 @@ test('C06 真实会话转录可见性（W1-b 取证 2026-12-09）：空会话出
   const ta = page.locator('#pane-chat #ta');
   const sendBtn = page.locator('#pane-chat #sendBtn');
   await expect(ta).toBeVisible();
-  await ta.fill(`${RUN} 转录可见性冒烟`);
+  await ta.fill(`${RUN} 转录可见性冒烟${REPLY_ONLY}`);
   await sendBtn.click();
+  turnStarted(sessionId);
   await expect(page.locator('#canvas')).not.toHaveAttribute('data-sup', 'c24-transcript', { timeout: 15_000 });
   await expect(page.locator('#pane-chat #transcript .msg-user').first()).toBeVisible({ timeout: 15_000 });
   await expect(ta).toHaveValue('');
@@ -453,13 +406,8 @@ test('C10 定时列表（W1-c2）：API 建定时消息 → compTop 的 .sched-c
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '定时列表接线');
+  const sessionId = await createSession(page, '定时列表接线');
 
   // API 自建定时消息（+1h——测试窗口内必不派发；cancel 语义 = 标记 cancelled，无派发残留）。
   const scheduledContent = `${RUN} 定时列表接线（测试内取消）`;
@@ -498,13 +446,8 @@ test('C11 附件拖入 chip（W1-c2）：DataTransfer 拖到 #ta → 逻辑层 u
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '附件拖入接线');
+  const sessionId = await createSession(page, '附件拖入接线');
   await openSessionPane(page, sessionId);
 
   // 拖入（真实 Chromium DataTransfer：dragenter/over/drop 三连到 #ta——getRootProps 经
@@ -547,27 +490,24 @@ test('C12 /cost 真实数据（W1-d）：真实回合后 tokenChip 真实读数�
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, 'cost 真值');
+  const sessionId = await createSession(page, 'cost 真值');
   await openSessionPane(page, sessionId);
 
-  // 真值回合必须由产品发出（确定性）：initialMessage 的回合是 HTTP 自建的——服务端 runtime
-  // 手里没有可投递的浏览器 ws，token_budget 帧全部丢弃（2026-12-10 两轮 C12 取证实测：复用
-  // ensureBusyTurn 的忙碌窗口时 chip 恒「—」；探针自发自收的回合帧实时可达）。先让
-  // initialMessage 回合收束（若在飞），再从产品发自己的回合并等收束——token_budget 帧经本页
-  // 的 ws 订阅实时送达。
+  // 真值回合必须由产品发出：POST /api/providers/sessions 只建行、不起回合（initialMessage 只是会话名，
+  // sessions.service.ts createAppSession），用量只能来自产品这一发——token_budget 帧经本页的 ws 实时送达。
+  // 已知产品侧缺陷（2026-12-10 reachability 卫生批取证，归后续批次；断言不放宽）：claude runtime 对
+  // 全零的 assistant 用量也置 assistantBudgetSent，回合结束时不再回落到 result 的真实账单——供应商
+  // 网关这一路的实时帧 usage 为 0 时（当日隔离实验 11/11，转录落盘却是真值），胶囊停在「—」直到
+  // 下次加载会话。败在这里 = 抓到了这个缺陷，不是实例脏、也不是画布慢。
   const indicator = page.locator('#pane-chat #indicator');
   if (await indicator.evaluate((el) => el.classList.contains('show'))) {
     await expect(indicator).not.toHaveClass(/show/, { timeout: 150_000 });
   }
   const ta = page.locator('#pane-chat #ta');
-  await ta.fill(`${RUN} cost 真值（请只回复两个字：收到，不要使用任何工具）`);
+  await ta.fill(`${RUN} cost 真值${REPLY_ONLY}`);
   await page.locator('#pane-chat #sendBtn').click();
+  turnStarted(sessionId);
   await expect(indicator).toHaveClass(/show/, { timeout: 15_000 });
   await expect(indicator).not.toHaveClass(/show/, { timeout: 150_000 });
 
@@ -601,13 +541,8 @@ test('C13 斜杠菜单真实命令表（W1-d）：#btnSlash 菜单 = 服务端�
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '斜杠真实表');
+  const sessionId = await createSession(page, '斜杠真实表');
   await openSessionPane(page, sessionId);
 
   // 真实命令表到达（useSlashCommands.fetchCommands 异步——nbadge 与菜单同源，等它出非零再
@@ -653,13 +588,8 @@ test('C14 fork 与编辑并重发（W1-d）：用户行 fork → api.forkSession
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, 'fork 接线');
+  const sessionId = await createSession(page, 'fork 接线');
   await openSessionPane(page, sessionId);
 
   // 锚行必须由产品发出（确定性）：initialMessage 的行不经产品发送不进转录窗口（C10/C06 的
@@ -669,9 +599,10 @@ test('C14 fork 与编辑并重发（W1-d）：用户行 fork → api.forkSession
   // 只对带锚行成立。
   const indicator = page.locator('#pane-chat #indicator');
   const ta = page.locator('#pane-chat #ta');
-  const anchorText = `${RUN} fork 锚行（请只回复两个字：收到，不要使用任何工具）`;
+  const anchorText = `${RUN} fork 锚行${REPLY_ONLY}`;
   await ta.fill(anchorText);
   await page.locator('#pane-chat #sendBtn').click();
+  turnStarted(sessionId);
   await expect(indicator).toHaveClass(/show/, { timeout: 15_000 });
   await expect(indicator).not.toHaveClass(/show/, { timeout: 150_000 });
   await gotoWarm(page, `/m3x.html/session/${sessionId}`);
@@ -699,7 +630,7 @@ test('C14 fork 与编辑并重发（W1-d）：用户行 fork → api.forkSession
   const forkedId = page.url().split('/session/')[1]?.split(/[?#]/)[0] ?? '';
   expect(forkedId, '路由已切到 fork 出的新会话 id').toBeTruthy();
   expect(forkedId).not.toBe(sessionId);
-  createdSessionIds.push(forkedId);
+  recordSession(forkedId, `${RUN} fork 接线 (fork)`, SPEC);
   await expect(page.locator('#canvas')).toHaveAttribute('data-level', '0', { timeout: 15_000 });
 
   // 编辑并重发（回到原会话深链）：resend 回填原文 → 改写 → 发送 → 本地回显行即时上屏。
@@ -710,9 +641,10 @@ test('C14 fork 与编辑并重发（W1-d）：用户行 fork → api.forkSession
   await resendRow.hover();
   await resendRow.locator('[data-uact="resend"]').click();
   await expect(ta).not.toHaveValue('', { timeout: 15_000 });
-  const edited = `${RUN} 编辑重发冒烟（应答已改写）`;
+  const edited = `${RUN} 编辑重发冒烟（应答已改写）${REPLY_ONLY}`;
   await ta.fill(edited);
   await page.locator('#pane-chat #sendBtn').click();
+  turnStarted(sessionId);
   await expect(page.locator('#pane-chat #transcript .msg-user', { hasText: edited }).first()).toBeVisible({
     timeout: 15_000,
   });
@@ -728,13 +660,8 @@ test('C15 C02 选择器（W1-d）：空转录会话 + 模型目录不可达 → 
 
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, 'c02 选择器');
+  const sessionId = await createSession(page, 'c02 选择器');
   await openSessionPane(page, sessionId);
 
   // 选择器可见（§9.4 可见性断言口径）+ 成立条件进 data-sup（c02 优先于 c24-transcript——
@@ -763,20 +690,18 @@ test('C16 工具失败卡（W1-d 查漏）：真实会话里一条会失败的 B
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
-  const project = await instanceFirstProject(page);
-  test.skip(
-    !project,
-    '隔离实例当前 0 项目——没有可挂会话的项目路径，按补充说明 §1.5 跳过（控制者在集成实例上跑）',
-  );
 
-  const sessionId = await createSession(page, project!.fullPath, '工具失败卡');
+  const sessionId = await createSession(page, '工具失败卡');
   await openSessionPane(page, sessionId);
 
   // 让 agent 真跑一条必败的 Bash（明确指令：只跑这条、不要修复）——tool_result isError=true
   // → 注册表 deriveStatus 'error' → ToolCard tc-bad 形态。
   const ta = page.locator('#pane-chat #ta');
-  await ta.fill(`${RUN} 请使用 Bash 工具原样运行这条命令：ls /definitely-nonexistent-w1d-${Date.now()} 。不要尝试修复、不要运行其它命令、不要解释，直接给结果。`);
+  await ta.fill(
+    `${RUN} 请使用 Bash 工具原样运行这条命令：ls /definitely-nonexistent-w1d-${Date.now()} 。不要尝试修复、不要运行其它命令、不要解释，直接给结果。${THEN_STOP}`,
+  );
   await page.locator('#pane-chat #sendBtn').click();
+  turnStarted(sessionId);
 
   // 回合运行中先见 run 形态（工具在飞），收束后翻 bad。
   const badCard = page.locator('#pane-chat #transcript .toolcard.tc-bad').first();
@@ -788,18 +713,28 @@ test('C16 工具失败卡（W1-d 查漏）：真实会话里一条会失败的 B
 test('C17 冷深链 404 snackbar（议程⑧ 预裁①，W1-d）：不存在的会话深链 → 回画布（引擎既定口径）+ 统一反馈「找不到这个会话」', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // snackbar 2.6s 自动退场（feedback.tsx 的 SNACK_AUTO_DISMISS_MS，走 window.setTimeout）。原写法在
+  // 「可见」与「点知道了」之间隔着一条 data-level 断言——整套负载下这一步一慢，退场计时器先到，
+  // #snackClose 永远不可见，click 空等到用例墙钟（2026-12-10 基线全量：C17 2.0m 超时败；隔离复跑
+  // 8–10s 过）。现在冻结计时器：装上页面时钟（时间照常流动），snackbar 一露头就暂停它——此时能
+  // 关掉 snackbar 的只可能是这一下点击，断言反而更严：冻结后按真实时间等 4s，它必须还在场。
+  await page.clock.install();
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
 
   // 冷深链指向不存在的会话：引擎维持 L2（回画布，nav.test N2 钉死口径）+ snackbar 一条
-  // （.snackbar.show + #snackText 逐字；2.6s 自动退场——断言紧随导航起跑）。
+  // （.snackbar.show + #snackText 逐字）。
   await gotoWarm(page, `/m3x.html/session/00000000-0000-4000-8000-000000000000`);
   const snack = page.locator('#snackbar.show');
   await expect(snack).toBeVisible({ timeout: 15_000 });
+  await page.clock.pauseAt(Date.now() + 200);
+  await page.waitForTimeout(4_000); // 真实时间，远超 2600ms 的自动退场窗口
+  await expect(snack, '时钟冻结 4s 后 snackbar 仍在场（自动退场没有触发）').toBeVisible();
   await expect(page.locator('#snackText')).toHaveText('找不到这个会话');
   await expect(page.locator('#canvas')).toHaveAttribute('data-level', '2', { timeout: 15_000 });
   // 「知道了」可立即关（snackbar 三通道之一——feedback.test 的 store 语义在真实页面上的端到端）。
   await page.locator('#snackClose').click();
-  await expect(page.locator('#snackbar.show')).toHaveCount(0, { timeout: 5_000 });
+  await expect(page.locator('#snackbar.show')).toHaveCount(0);
+  await page.clock.resume();
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
