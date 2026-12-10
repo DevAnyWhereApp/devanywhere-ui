@@ -21,10 +21,11 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import { DEMO_GIT } from '@/m3x/fixture/demoGit'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
+import { GitMergeWorktreeDialog, GitRemoveWorktreeDialog } from '@/m3x/tools/git/dialogs'
 import { GitSurface } from '@/m3x/tools/git/GitSurface'
 import { STATUS_BADGE_CLASS } from '@/m3x/tools/git/statusBadge'
 import { ToolPanes } from '@/m3x/tools/ToolPanes'
-import type { Project } from '@/shared/types'
+import type { Project, WorktreeInfo } from '@/shared/types'
 
 // ToolPanes / fixture/states 静态引入 TerminalSurface/CliSurface → useShellRuntime →
 // useShellTerminal → @xterm 全链；本文件不渲染终端/CLI 表面，惰性桩把 @xterm 的 jsdom canvas
@@ -219,6 +220,21 @@ vi.mock('@/modules/git-panel/hooks/useWorktreesController', async () => {
 })
 
 const LEGACY_PROJECT: Project = { projectId: 'dui', displayName: 'devanywhere-ui', fullPath: '/repo' }
+
+// C20 评审 P1 跟进：GitMergeWorktreeDialog / GitRemoveWorktreeDialog 直接组件契约的夹具。
+// shape 与 fake.worktrees.worktreeData.worktrees 的行同构（WorktreeInfo）。
+const noop = (): void => {}
+const WT: WorktreeInfo = {
+  path: '/repo/worktrees/feat-terminal-v2', branch: 'feat/terminal-v2', headSha: '8ce04d2', isMain: false,
+  isCurrent: false, isLocked: false, isDetached: false, changedFileCount: 0, ahead: 2, behind: 1,
+  lastCommitSubject: null, lastCommitDate: null, linkedProjectId: null, linkedProjectArchived: false,
+}
+/** 两弹窗经组件内 CanvasHost（PanePortal）落 #canvas 层，直接渲染时同形提供宿主。 */
+const renderInCanvas = (ui: React.ReactElement): ReturnType<typeof render> =>
+  render(<div id="canvas">{ui}</div>)
+const lastActionBtn = (): HTMLButtonElement =>
+  [...document.querySelectorAll('#dlgMergeWorktree .dlg-actions button, #dlgRemoveWorktree .dlg-actions button')]
+    .at(-1)! as HTMLButtonElement
 
 /** 产品模式挂载（假 controller 模式：先整表换入）。 */
 const renderProduct = (): void => {
@@ -707,6 +723,182 @@ test('data-branch（产品模式）：switchBranch 派发 + #branchTxt 更新；
   const wtBtn = document.querySelector('#dlgWorktree .dlg-actions .btn-filled')! as HTMLElement
   fireEvent.click(wtBtn)
   await waitFor(() => expect(wt.createWorktree).toHaveBeenCalled())
+})
+
+// ---------------- GitMergeWorktreeDialog / GitRemoveWorktreeDialog：直接组件契约 ----------------
+// C20 评审 P1 跟进（2026-12-10）：两件为「产品侧扩展、同族外观」（DEV-041，裁定 7），此前
+// 仅产品 click-through（上面 data-gop merge/wtdel 用例）覆盖派发，DOM 合成 / 信息派生 /
+// 开关门禁无契约钉。以下按 dialogs.test 的 WorktreeDialog 四例样式补齐。
+
+test('GitMergeWorktreeDialog：#dlgMergeWorktree DOM 契约（alertdialog 族 role、rulechip branch→base + ahead、两开关缺省 on、默认信息派生、动作条）', () => {
+  renderInCanvas(
+    <GitMergeWorktreeDialog worktree={WT} baseBranch="main" isMerging={false} onClose={noop} onMerge={async () => true} />,
+  )
+  const layer = document.getElementById('dlgMergeWorktree')!
+  const dlg = layer.querySelector('.dlg')!
+  expect(dlg.getAttribute('role')).toBe('dialog')
+  expect(dlg.getAttribute('aria-label')).toBe('合并工作树')
+  expect(dlg.querySelector('h3')!.textContent).toBe('合并工作树')
+  // branch → base 概要行（rulechip ×2 + 真实 ahead）
+  const chips = [...dlg.querySelectorAll('.rulechip')]
+  expect(chips.map((c) => c.textContent)).toStrictEqual(['feat/terminal-v2', 'main'])
+  expect(dlg.textContent).toContain('2 个提交')
+  expect(dlg.textContent).toContain('将全部 2 个提交合并为 main 上的单个提交')
+  // 两开关（squash / removeAfterMerge）缺省 on
+  const switches = [...dlg.querySelectorAll('[role="switch"]')] as HTMLElement[]
+  expect(switches.map((s) => s.getAttribute('aria-label'))).toStrictEqual(['压缩提交', '合并后清理'])
+  expect(switches.every((s) => s.getAttribute('aria-checked') === 'true'), '两开关缺省 on').toBe(true)
+  // 默认信息 = squash 案的派生（旧模态 defaultMessage 同值；分支名是数据）
+  const msg = dlg.querySelector<HTMLTextAreaElement>('#merge-worktree-message')!
+  expect(msg.value).toBe(`压缩合并分支 'feat/terminal-v2'`)
+  // 动作条：取消（data-dlg-close）+ 合并
+  const actions = dlg.querySelector('.dlg-actions')!
+  expect(actions.querySelector('[data-dlg-close]')!.textContent).toBe('取消')
+  expect(lastActionBtn().textContent).toBe('压缩并合并')
+  expect(lastActionBtn().className).toContain('btn-filled')
+})
+
+test('GitMergeWorktreeDialog：squash 切换换默认信息、用户编辑不被覆盖（DEC-13 messageEdited 同语义）', () => {
+  renderInCanvas(
+    <GitMergeWorktreeDialog worktree={WT} baseBranch="main" isMerging={false} onClose={noop} onMerge={async () => true} />,
+  )
+  const msg = () => document.querySelector<HTMLTextAreaElement>('#merge-worktree-message')!
+  const squashSw = () => document.querySelector('#dlgMergeWorktree [aria-label="压缩提交"]')! as HTMLElement
+  // squash off → 默认信息切非 squash 文案
+  fireEvent.click(squashSw())
+  expect(msg().value).toBe(`合并分支 'feat/terminal-v2'`)
+  expect(lastActionBtn().textContent, '按钮文案随 squash').toBe('合并')
+  // 用户编辑后切 squash → 编辑保持（不被默认覆盖）
+  fireEvent.change(msg(), { target: { value: '自定义信息' } })
+  fireEvent.click(squashSw())
+  expect(msg().value).toBe('自定义信息')
+  expect(lastActionBtn().textContent).toBe('压缩并合并')
+})
+
+test('GitMergeWorktreeDialog：合并 → onMerge(path, {squash, message, removeAfterMerge})、成功 onClose；isMerging 禁用 + 文案；空信息禁用', async () => {
+  const onMerge = vi.fn(async () => true)
+  const onClose = vi.fn()
+  const h = renderInCanvas(
+    <GitMergeWorktreeDialog worktree={WT} baseBranch="main" isMerging={false} onClose={onClose} onMerge={onMerge} />,
+  )
+  fireEvent.click(lastActionBtn())
+  expect(onMerge.mock.calls[0]).toStrictEqual([
+    '/repo/worktrees/feat-terminal-v2',
+    { squash: true, message: `压缩合并分支 'feat/terminal-v2'`, removeAfterMerge: true },
+  ])
+  await act(async () => {})
+  expect(onClose.mock.calls.length, '成功 → 关闭（旧模态同语义）').toBe(1)
+  // 空信息（纯空白 trim 口径）：按钮禁用
+  fireEvent.change(document.querySelector('#merge-worktree-message')!, { target: { value: '   ' } })
+  expect(lastActionBtn().disabled, '空信息禁用').toBe(true)
+  // isMerging：禁用 + 进行中文案
+  h.rerender(<div id="canvas"><GitMergeWorktreeDialog worktree={WT} baseBranch="main" isMerging onClose={onClose} onMerge={onMerge} /></div>)
+  expect(lastActionBtn().disabled, 'isMerging 禁用').toBe(true)
+  expect(lastActionBtn().textContent).toBe('正在合并...')
+})
+
+test('GitMergeWorktreeDialog：换目标 worktree 复位字段（旧模态 messageWorktreeRef 效应同语义）；worktree=null 不渲染', () => {
+  const WT2: WorktreeInfo = { ...WT, path: '/repo/worktrees/docs-site', branch: 'docs-site', ahead: 3 }
+  const h = renderInCanvas(
+    <GitMergeWorktreeDialog worktree={WT} baseBranch="main" isMerging={false} onClose={noop} onMerge={async () => true} />,
+  )
+  // 用户改掉默认态：squash off + 自定义信息
+  fireEvent.click(document.querySelector('#dlgMergeWorktree [aria-label="压缩提交"]')!)
+  fireEvent.change(document.querySelector('#merge-worktree-message')!, { target: { value: '自定义信息' } })
+  // 换目标 → 全字段回默认
+  h.rerender(<div id="canvas"><GitMergeWorktreeDialog worktree={WT2} baseBranch="main" isMerging={false} onClose={noop} onMerge={async () => true} /></div>)
+  expect(document.querySelector<HTMLTextAreaElement>('#merge-worktree-message')!.value).toBe(`压缩合并分支 'docs-site'`)
+  expect(document.querySelector('#dlgMergeWorktree [aria-label="压缩提交"]')!.getAttribute('aria-checked')).toBe('true')
+  expect(document.querySelector('#dlgMergeWorktree [aria-label="合并后清理"]')!.getAttribute('aria-checked')).toBe('true')
+  // 关闭形态：worktree=null → 壳不存在
+  h.rerender(<div id="canvas"><GitMergeWorktreeDialog worktree={null} baseBranch="main" isMerging={false} onClose={noop} onMerge={async () => true} /></div>)
+  expect(document.getElementById('dlgMergeWorktree')).toBeNull()
+})
+
+test('GitRemoveWorktreeDialog：#dlgRemoveWorktree DOM 契约（role=alertdialog、正文分支名、非脏无警告无 force、btn-err 移除可用）', () => {
+  renderInCanvas(<GitRemoveWorktreeDialog worktree={WT} isRemoving={false} onClose={noop} onRemove={async () => true} />)
+  const dlg = document.querySelector('#dlgRemoveWorktree .dlg')!
+  expect(dlg.getAttribute('role')).toBe('alertdialog')
+  expect(dlg.getAttribute('aria-label')).toBe('移除工作树')
+  expect(dlg.querySelector('h3')!.textContent).toBe('移除工作树')
+  expect(dlg.querySelector('.dlg-body')!.textContent)
+    .toBe('移除 feat/terminal-v2 的工作树？其文件夹将被删除，关联的项目将被归档——聊天会话仍可恢复。')
+  // 非脏：无警告行、无 force 开关、移除可用
+  expect(dlg.textContent).not.toContain('未提交的更改')
+  const switches = [...dlg.querySelectorAll('[role="switch"]')] as HTMLElement[]
+  expect(switches.map((s) => s.getAttribute('aria-label'))).toStrictEqual(['同时删除分支'])
+  expect(lastActionBtn().className).toContain('btn-err')
+  expect(lastActionBtn().textContent).toBe('移除')
+  expect(lastActionBtn().disabled).toBe(false)
+})
+
+test('GitRemoveWorktreeDialog：脏工作树——警告行 + force 开关；未勾 force 禁用、勾选解除、options.force=true', () => {
+  const DIRTY: WorktreeInfo = { ...WT, changedFileCount: 3 }
+  const onRemove = vi.fn(async () => true)
+  renderInCanvas(<GitRemoveWorktreeDialog worktree={DIRTY} isRemoving={false} onClose={noop} onRemove={onRemove} />)
+  const dlg = document.querySelector('#dlgRemoveWorktree .dlg')!
+  expect(dlg.textContent).toContain('此工作树有 3 处未提交的更改将丢失。')
+  const switches = [...dlg.querySelectorAll('[role="switch"]')] as HTMLElement[]
+  expect(switches.map((s) => s.getAttribute('aria-label'))).toStrictEqual(['同时删除分支', '放弃未提交的更改'])
+  expect(lastActionBtn().disabled, 'isDirty && !force → 禁用').toBe(true)
+  fireEvent.click(switches[1]!)
+  expect(lastActionBtn().disabled, '勾 force 后解除禁用').toBe(false)
+  fireEvent.click(lastActionBtn())
+  expect(onRemove.mock.calls[0]).toStrictEqual([
+    '/repo/worktrees/feat-terminal-v2',
+    { force: true, deleteBranch: true },
+  ])
+})
+
+test('GitRemoveWorktreeDialog：移除 → onRemove(path, {force, deleteBranch})、成功 onClose；isRemoving 禁用 + 文案', async () => {
+  const onRemove = vi.fn(async () => true)
+  const onClose = vi.fn()
+  const h = renderInCanvas(<GitRemoveWorktreeDialog worktree={WT} isRemoving={false} onClose={onClose} onRemove={onRemove} />)
+  fireEvent.click(lastActionBtn())
+  expect(onRemove.mock.calls[0]).toStrictEqual([
+    '/repo/worktrees/feat-terminal-v2',
+    { force: false, deleteBranch: true },
+  ])
+  await act(async () => {})
+  expect(onClose.mock.calls.length, '成功 → 关闭（旧模态同语义）').toBe(1)
+  h.rerender(<div id="canvas"><GitRemoveWorktreeDialog worktree={WT} isRemoving onClose={onClose} onRemove={onRemove} /></div>)
+  expect(lastActionBtn().disabled, 'isRemoving 禁用').toBe(true)
+  expect(lastActionBtn().textContent).toBe('正在移除...')
+})
+
+test('GitRemoveWorktreeDialog：换目标复位开关；branch=null（分离头）不给「同时删除分支」；worktree=null 不渲染', () => {
+  const h = renderInCanvas(<GitRemoveWorktreeDialog worktree={WT} isRemoving={false} onClose={noop} onRemove={async () => true} />)
+  // 关掉「同时删除分支」后换目标 → 回默认 on
+  fireEvent.click(document.querySelector('#dlgRemoveWorktree [aria-label="同时删除分支"]')!)
+  h.rerender(<div id="canvas"><GitRemoveWorktreeDialog worktree={{ ...WT, path: '/repo/worktrees/w2', branch: 'w2' }} isRemoving={false} onClose={noop} onRemove={async () => true} /></div>)
+  expect(document.querySelector('#dlgRemoveWorktree [aria-label="同时删除分支"]')!.getAttribute('aria-checked')).toBe('true')
+  // 分离头（branch=null）：正文用「分离头指针」、不给删除分支开关
+  h.rerender(<div id="canvas"><GitRemoveWorktreeDialog worktree={{ ...WT, path: '/repo/worktrees/det', branch: null }} isRemoving={false} onClose={noop} onRemove={async () => true} /></div>)
+  const dlg = document.querySelector('#dlgRemoveWorktree .dlg')!
+  expect(dlg.querySelector('.dlg-body')!.textContent).toContain('移除 分离头指针 的工作树')
+  expect(dlg.querySelector('[aria-label="同时删除分支"]')).toBeNull()
+  h.rerender(<div id="canvas"><GitRemoveWorktreeDialog worktree={null} isRemoving={false} onClose={noop} onRemove={async () => true} /></div>)
+  expect(document.getElementById('dlgRemoveWorktree')).toBeNull()
+})
+
+test('GitMergeWorktreeDialog / GitRemoveWorktreeDialog：Esc（DialogLayer capture）与 data-dlg-close 都触发 onClose（dialogs.test CLOSE_CASES 同语义）', () => {
+  const pressKey = (target: Element, init: KeyboardEventInit) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }))
+  }
+  // merge：Esc + data-dlg-close
+  const mergeClose = vi.fn()
+  renderInCanvas(<GitMergeWorktreeDialog worktree={WT} baseBranch="main" isMerging={false} onClose={mergeClose} onMerge={async () => true} />)
+  pressKey(document.body, { key: 'Escape' })
+  expect(mergeClose.mock.calls.length, 'Esc → onClose').toBe(1)
+  fireEvent.click(document.querySelector('#dlgMergeWorktree [data-dlg-close]')!)
+  expect(mergeClose.mock.calls.length, 'data-dlg-close → onClose').toBe(2)
+  // remove：Esc + data-dlg-close
+  const removeClose = vi.fn()
+  renderInCanvas(<GitRemoveWorktreeDialog worktree={WT} isRemoving={false} onClose={removeClose} onRemove={async () => true} />)
+  pressKey(document.body, { key: 'Escape' })
+  expect(removeClose.mock.calls.length, 'Esc → onClose').toBe(1)
+  fireEvent.click(document.querySelector('#dlgRemoveWorktree [data-dlg-close]')!)
+  expect(removeClose.mock.calls.length, 'data-dlg-close → onClose').toBe(2)
 })
 
 // ---------------- 产品模式数据映射：status → .chg .st 徽章 + 分支/worktree 行 ----------------

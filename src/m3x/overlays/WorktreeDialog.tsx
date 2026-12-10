@@ -32,6 +32,9 @@ export function WorktreeDialog({ open, branch, base, branches, onClose, onCreate
   const [branchName, setBranchName] = useState(branch)
   const [baseBranch, setBaseBranch] = useState(() => (base && branches.includes(base) ? base : branches[0] ?? ''))
   const [openAfter, setOpenAfter] = useState(true)
+  // 创建中 busy 守卫（C20 评审 P2 跟进：旧 NewWorktreeModal isCreating 禁用的 DOM 中性等价——
+  // 请求在飞不重复派发，重开沿复位；不改 DOM 契约，不挂 disabled 属性）。
+  const [isCreating, setIsCreating] = useState(false)
   const wasOpenRef = useRef(false)
 
   // 打开边沿（open: false→true）重置 branchName / openAfter，open 期间父级重渲染（如传入新
@@ -45,6 +48,7 @@ export function WorktreeDialog({ open, branch, base, branches, onClose, onCreate
       wasOpenRef.current = true
       setBranchName(branch)
       setOpenAfter(true)
+      setIsCreating(false)
     }
     setBaseBranch(base && branches.includes(base) ? base : branches[0] ?? '')
   }, [open, branch, base, branches])
@@ -60,10 +64,13 @@ export function WorktreeDialog({ open, branch, base, branches, onClose, onCreate
   }, [trimmedBranch])
 
   const handleCreate = () => {
-    if (!trimmedBranch) return
+    if (!trimmedBranch || isCreating) return
     // 旧模态同语义：既有分支直接挂 worktree（base 传 null），新分支才带基于分支；成功 → 关闭。
+    setIsCreating(true)
     void onCreate(trimmedBranch, branchExists ? null : baseBranch || null, openAfter).then((ok) => {
       if (ok) onClose()
+    }).finally(() => {
+      setIsCreating(false)
     })
   }
 
@@ -76,6 +83,14 @@ export function WorktreeDialog({ open, branch, base, branches, onClose, onCreate
           className="tfield"
           value={branchName}
           onChange={(e) => setBranchName(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter 创建（旧 NewWorktreeModal 同行为，C20 评审 P2 跟进恢复；Esc 归 DialogLayer
+            // capture 链，这里不重复处理）。
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              handleCreate()
+            }
+          }}
           name="wtBranch"
           aria-label="分支名"
         />

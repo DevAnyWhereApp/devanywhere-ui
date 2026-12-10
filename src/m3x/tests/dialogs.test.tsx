@@ -199,6 +199,38 @@ test('WorktreeDialog：open 期间父级重渲染（含 branches 新数组引用
   expect(reopenedSw.getAttribute('aria-checked'), '关闭再重开重置 openAfter 为 true').toBe('true')
 })
 
+test('WorktreeDialog：Enter 创建（旧 NewWorktreeModal 同行为，C20 评审 P2 跟进恢复）——派发参数与点击创建一致', async () => {
+  const onCreate = vi.fn(async () => true)
+  renderWorktree(onCreate)
+  const input = document.querySelector<HTMLInputElement>('#dlgWorktree input.tfield')!
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(onCreate.mock.calls[0]).toStrictEqual(['feat/expressive-ui', 'main', true])
+  await act(async () => {})
+})
+
+test('WorktreeDialog：创建中 busy 守卫——请求在飞时点击/Enter 重复提交不派发（DOM 中性：不挂 disabled 属性）；落定后守卫释放', async () => {
+  let release!: (ok: boolean) => void
+  const onCreate = vi.fn(
+    () => new Promise<boolean>((res) => { release = res }),
+  )
+  const onClose = vi.fn()
+  renderWorktree(onCreate, onClose)
+  const createBtn = document.querySelector<HTMLButtonElement>('#dlgWorktree .dlg-actions [data-demo]')!
+  const input = document.querySelector<HTMLInputElement>('#dlgWorktree input.tfield')!
+  fireEvent.click(createBtn)
+  fireEvent.click(createBtn)
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(onCreate.mock.calls.length, '在飞期只派发一次').toBe(1)
+  // DOM 中性抽查：在飞期间创建钮不带 disabled 属性（ov.worktree DOM 契约不受 busy 态影响）
+  expect(createBtn.hasAttribute('disabled'), 'busy 守卫不改 DOM 契约').toBe(false)
+  release(true)
+  await act(async () => {})
+  expect(onClose.mock.calls.length, '成功 → 关闭').toBe(1)
+  // 落定后守卫释放：再次点击可重新派发（失败路径关闭权在父级，重开沿在 open 边沿复位）
+  fireEvent.click(createBtn)
+  expect(onCreate.mock.calls.length).toBe(2)
+})
+
 // ---------------- IssueDialog：DOM 契约与外链（SSOT L1702–1711） ----------------
 
 test('IssueDialog：#dlgIssue DOM 契约逐字（内联宽 min(600px,100%) + dlgIssueNum/State/Label/Title + 评论·2 两 set-row + 动作条）', () => {
