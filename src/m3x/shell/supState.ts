@@ -171,6 +171,31 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 开），依赖设置面接线与设置缺口（agents 动作钮等）的施工，全部归后继批 9b-乙，届时补进本文件
 // （c01-cli 同款「只在固定装置经 override 生效」的中间形态）。SUPS 表口径：均 level 0 +
 // pane-chat 衬底（sec/sub 由 sup-01 openSup 驱动落点分区/子页签）。
+// c05-subagent / c05-subagent-open / c06-reasoning / c06-reasoning-streaming / c07-memory-citations /
+// c08-compaction / c08-compaction-summary / c09-task-notification（W1-e 小批① 2026-12-10，转录行类
+// 补稿进产品）的产品成立条件是「转录里挂着对应行形态」——真值由 SessionChatPane 从转录消息数组
+// （历史行 + 活跃流同一数组）派生并经 App 透传（第 10 参 transcript，interactive 既有单写者通道）：
+//   c05-subagent              ⟺ 转录里挂着子代理容器行（isSubagentContainer，useChatMessages 的既有派生）；
+//   c06-reasoning             ⟺ 转录里挂着思考行（isThinking）；
+//   c07-memory-citations      ⟺ 助手行带记忆引用（memoryCitations 非空）；
+//   c08-compaction            ⟺ 转录里挂着压缩分隔行（compact，useChatMessages 归并后的行）；
+//   c09-task-notification     ⟺ 转录里挂着任务通知行（isTaskNotification）。
+// c05-subagent-open / c08-compaction-summary / c06-reasoning-streaming 是交互/瞬态形态，产品不作
+// supStateFor 条件，只作固定装置 override 的对账把手（c19-editor-* 三值同款口径）：open 两态是
+// 卡片 .open / <details open> 的展开交互（class-即-状态纪律下 React 状态里不存在，DOM 观察回写
+// 属 forbidden patterns，展开后的内容本体就在 c05-subagent / c08-compaction 成立时的行族里）；
+// c06 的另两形态在现管线不可产生：流式思考需要思考增量的产品流通道（服务端只把
+// content_block_delta 的 delta.text 转发为 stream_delta——claude-sessions.provider L787，
+// 思考增量 delta.thinking 不转发、思考行以整行 kind:'thinking' 到达）；回答前置伴随推理
+// （锚点 showThinking && message.reasoning 的路径 B）的 ChatMessage.reasoning 字段在转换层
+// normalizedToChatMessages 不携带（逻辑层只读，字段缺口随本批报告申报）。两形态的对账载体
+// 在固定装置 override，待通道建立再补成立条件与产品行。
+// 优先链位次：c10/c11/c12 等可操作态在前（更具体的可操作态赢——c10 先例），五个转录行态按
+// 编号序随后，c24-transcript/picker 在后（行在场 ⇒ 转录非空，互斥由构造保证）。
+// data-sup 对这些行在产品里的可见性**无作用**：行族渲染不带 .sup 类（c15 chip 的类名归一先例），
+// 可见性由「数据在场才渲染」承载（c11 先例的行族变体），属性与可见性各走各的通道（c15 裁决(3)
+// 的同款解耦）——data-sup 是单值属性，而多种行形态可在同一转录里并存，若行带 .sup 类，任一
+// 状态持有 data-sup 都会把其余形态整层藏掉（[data-sup] .sup 基线）。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -247,6 +272,29 @@ export type ComposerSupTruth = { scheduled: boolean; queued: boolean; attachment
  * 签名取不到）。缺省 undefined 两态不成立（固定装置 / 既有单测零变化）。 */
 export type GitSupTruth = { confirm: boolean; newBranch: boolean }
 
+/** 五个转录行态的会话运行时真值（W1-e 小批① 2026-12-10）：SessionChatPane 从转录消息数组
+ * （历史行 + 活跃流同一数组）派生的「行形态在场」布尔组，经 App 的 useSupState 第 10 参透传给
+ * supStateFor（interactive/sessionHasMessages/composer/git/wsOffline 同款单写者通道——消息数组
+ * 在 hook 内，签名取不到）。c05-subagent-open / c08-compaction-summary / c06-reasoning-streaming
+ * 是交互/瞬态形态，不在真值里（头注「W1-e 小批①」段）。缺省 undefined 五态不成立
+ * （固定装置 / 既有单测零变化）。 */
+export type TranscriptSupTruth = {
+  subagent: boolean
+  reasoning: boolean
+  memoryCitations: boolean
+  compaction: boolean
+  taskNotification: boolean
+}
+
+/** TranscriptSupTruth 的全假值（卸载/条件消失的回执常数——App 与 SessionChatPane 共用同一形状）。 */
+export const EMPTY_TRANSCRIPT_SUP: TranscriptSupTruth = {
+  subagent: false,
+  reasoning: false,
+  memoryCitations: false,
+  compaction: false,
+  taskNotification: false,
+}
+
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
   route: M3xRoute,
@@ -275,6 +323,12 @@ export const supStateFor = (
    *  既有单测零变化）。优先链位次与裁决见头注「c15 优先链裁决」段：链末让位，data-sup
    *  归会话态。 */
   wsOffline?: boolean,
+  /** 五个转录行态的会话真值（W1-e 小批① 2026-12-10，追加不重排）：转录里挂着子代理容器 /
+   * 思考-推理 / 记忆引用 / 压缩分隔 / 任务通知行的在场布尔组，SessionChatPane 从转录消息数组
+   * 派生并经 App 透传（头注「W1-e 小批①」段）。缺省 undefined 五态不成立（固定装置 /
+   * 既有单测零变化）。优先链位次：c10/c11/c12 可操作态在前，五态按编号序随后（c05 → c06 →
+   * c07 → c08 → c09），再后才是 c02-picker / c24-transcript。 */
+  transcript?: Partial<TranscriptSupTruth>,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
@@ -301,6 +355,15 @@ export const supStateFor = (
       // l0.chat.attach 契约——c11 赢时 chips 照常可见，见头注「已随施工补进」段）。
       if (composer?.scheduled) return composer.queued ? 'c11-scheduled-with-qcard' : 'c11-scheduled'
       if (composer?.attachments) return 'c12-composer-attachments'
+      // 五个转录行态（W1-e 小批① 2026-12-10，追加不重排）：转录行形态在场时如实落属性——
+      // 行族的产品可见性不依赖 data-sup（行渲染不带 .sup 类，头注「W1-e 小批①」段）。五态可
+      // 并存，data-sup 单值按编号序取最前。链位在 c12 之后：可操作态（待答/定时/附件）赢过
+      // 描述性行态（c10 先例同向）。
+      if (transcript?.subagent) return 'c05-subagent'
+      if (transcript?.reasoning) return 'c06-reasoning'
+      if (transcript?.memoryCitations) return 'c07-memory-citations'
+      if (transcript?.compaction) return 'c08-compaction'
+      if (transcript?.taskNotification) return 'c09-task-notification'
       // c24-transcript 的真值（W1-b 取证 2026-12-09）：VM 的 msgs 恒 0（三处硬编码
       // messageCount=0，见头注 R-PERM-2 补记），不能作产品真值——恒 0 曾让本状态在任何有消息的
       // 真实会话上永久成立、#transcript 被切片规则（s22-sup.css L32）永久隐藏。真值 =
@@ -340,7 +403,7 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
@@ -357,12 +420,14 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   git?: Partial<GitSupTruth>
   /** supStateFor 的第九参透传（W1-d2：c15-offline 的连接真值——见 supStateFor 注）。 */
   wsOffline?: boolean
+  /** supStateFor 的第十参透传（W1-e 小批①：五个转录行态的真值——见 supStateFor 注）。 */
+  transcript?: Partial<TranscriptSupTruth>
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript])
 }
