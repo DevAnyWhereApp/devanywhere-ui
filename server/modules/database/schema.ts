@@ -238,6 +238,32 @@ CREATE TABLE IF NOT EXISTS superseded_provider_sessions (
 `;
 
 /**
+ * Transcript paths whose session was force-deleted, and must never be
+ * re-indexed from disk.
+ *
+ * A force delete removes the session row and — unless the caller also asked
+ * for disk removal — leaves the transcript file behind. The indexer's unit of
+ * discovery is exactly that file: the next full scan (or the filesystem
+ * watcher) would rebuild a row from it and resurrect the session the user
+ * deleted. The path is the tombstone's key because it is the one identity
+ * shared by both sides: the delete paths record what the row pointed at (plus
+ * the transcripts a branch edit left behind), and the indexer matches it
+ * against the path it is about to index. Provider session ids are NOT the key:
+ * a superseded transcript carries its own (fork) id inside, so an id-keyed
+ * tombstone would miss exactly the files the delete path most needs to cover.
+ * Session ids never get reused (UUIDs), so a tombstone can never block a
+ * future, unrelated session.
+ */
+export const DELETED_SESSION_TOMBSTONES_TABLE_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS deleted_session_tombstones (
+    provider TEXT NOT NULL,
+    jsonl_path TEXT NOT NULL,
+    deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (provider, jsonl_path)
+);
+`;
+
+/**
  * User-registered model sources: a base-URL + API-key combo the runtime
  * injection shim hands to spawned providers at process start.
  *
@@ -316,6 +342,8 @@ ${USER_PREFERENCES_TABLE_SCHEMA_SQL}
 ${SESSION_DRAFTS_TABLE_SCHEMA_SQL}
 
 ${SUPERSEDED_PROVIDER_SESSIONS_TABLE_SCHEMA_SQL}
+
+${DELETED_SESSION_TOMBSTONES_TABLE_SCHEMA_SQL}
 
 ${MODEL_SOURCES_TABLE_SCHEMA_SQL}
 `;

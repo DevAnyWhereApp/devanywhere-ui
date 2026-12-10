@@ -54,6 +54,11 @@ const abortedSessionIds = new Set();
 // (see addSession). Their run loops must stay silent on wind-down: the map
 // entry, the abort flag, and all client-facing events belong to the new run.
 const supersededInstances = new WeakSet();
+// Query instances torn down by disposeSession (the app session was deleted or
+// its project force-deleted). Their run loops stay silent on wind-down too:
+// nobody is listening for a deleted session, and an interrupt-induced throw
+// must not surface as an error bubble or a failed-run notification.
+const disposedInstances = new WeakSet();
 
 const TOOL_APPROVAL_TIMEOUT_MS = parseInt(process.env.CLAUDE_TOOL_APPROVAL_TIMEOUT_MS, 10) || 55000;
 
@@ -621,6 +626,15 @@ function buildTokenBudget(messageUsage, reportedContextWindow) {
  * Only assistant messages describe the context window: each one reports the
  * prompt its own request carried. The turn-ending `result` is deliberately not
  * a source here — see `extractCumulativeTokenBudget`.
+ *
+ * An assistant frame whose usage is all-zero reports nothing, not emptiness:
+ * a real response always bills output tokens, so zero/zero means the gateway
+ * did not attach usage to this frame (measured 2026-12-10: the real usage
+ * lands in the on-disk transcript and the turn-ending `result`). Publishing
+ * such a frame flashed "0" in the composer and — worse — marked the turn as
+ * budget-reported, which suppressed the real cumulative bill at `result`
+ * (C12). Returning null keeps `assistantBudgetSent` unset so the `result`
+ * fallback stays reachable.
  * @param {Object} sdkMessage - SDK stream message
  * @param {number|null} [reportedContextWindow] - SDK-reported window for the session's model
  * @returns {TokenBudget|null} Token budget object or null
@@ -650,7 +664,13 @@ function extractTokenBudget(sdkMessage, reportedContextWindow) {
     return null;
   }
 
-  return buildTokenBudget(messageUsage, reportedContextWindow);
+  const budget = buildTokenBudget(messageUsage, reportedContextWindow);
+  // An all-zero reading is a reporting gap, not a measurement (see above):
+  // drop it so the turn-ending `result` still publishes the real bill.
+  if (budget.used === 0) {
+    return null;
+  }
+  return budget;
 }
 
 /**
@@ -940,8 +960,11 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
   // True while the process is being held open for background work, so a later
   // `result` can be recognised as that work reporting back.
   let heldForBackgroundWork = false;
-  // Set once a turn publishes a budget read from an assistant message, so the
-  // turn-ending `result` is only mined for usage when nothing better arrived.
+  // Set once a turn publishes a non-empty budget read from an assistant
+  // message, so the turn-ending `result` is only mined for usage when nothing
+  // better arrived. All-zero assistant frames never set it (see
+  // extractTokenBudget): they report a gap, and the `result` must stay
+  // reachable to publish the real bill (C12).
   let assistantBudgetSent = false;
   // The window the SDK reported for this session's model (a resumed session
   // starts from the one its last run reported), the model the main thread's
@@ -1401,8 +1424,10 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       }
 
       // Extract and send token budget updates from assistant usage payloads,
-      // falling back to the turn's cumulative bill only for SDK builds that
-      // report no per-assistant usage at all.
+      // falling back to the turn's cumulative bill for SDK builds that report
+      // no per-assistant usage at all, and for turns whose only assistant
+      // frames carried empty placeholder usage (the `result` has the real
+      // bill; see extractTokenBudget).
       let tokenBudgetData = extractTokenBudget(message, reportedContextWindow)
         || (assistantBudgetSent ? null : extractCumulativeTokenBudget(message, reportedContextWindow));
       if (
@@ -1451,8 +1476,11 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
     }
 
     // A superseded run winds down silently: the map entry, the abort flag,
-    // and all client-facing events belong to the run that replaced it.
-    const superseded = supersededInstances.has(queryInstance);
+    // and all client-facing events belong to the run that replaced it. A
+    // disposed run (session deleted, disposeSession) stays silent too: nobody
+    // is listening any more.
+    const superseded = supersededInstances.has(queryInstance)
+      || disposedInstances.has(queryInstance);
 
     // Send the terminal completion event — skipped for aborted runs, whose
     // terminal `complete` (aborted: true) was already sent by abort-session, and
@@ -1482,9 +1510,10 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
       removeSession(sessionKey());
     }
 
-    if (supersededInstances.has(queryInstance)) {
-      // Interrupted because a newer run took over this session id; that run
-      // owns the abort flag and all further client-facing events.
+    if (supersededInstances.has(queryInstance) || disposedInstances.has(queryInstance)) {
+      // Interrupted because a newer run took over this session id (that run
+      // owns the abort flag and all further client-facing events), or because
+      // the session was deleted (disposeSession) and nothing may surface.
       return;
     }
 
@@ -1573,6 +1602,48 @@ async function abortClaudeSDKSession(sessionId) {
 }
 
 /**
+ * Releases everything this runtime holds for one app session: the session is
+ * being deleted (or its project force-deleted), so its in-flight CLI process
+ * must not linger and keep burning tokens into a transcript that no longer
+ * exists.
+ *
+ * Process-tree discipline: this runtime does not own the CLI spawn (the SDK
+ * does) and never pattern-kills processes (rule 4.3). The sanctioned teardown
+ * is the SDK's own: `interrupt()` stops the current turn (and its background
+ * tasks), closing stdin makes the CLI run its print wind-down, which kills the
+ * child tree (background shells, MCP servers) and exits the process. What
+ * disposeSession adds is *invoking* that teardown at delete time — before this
+ * existed, deleting a session left its run going until the turn finished.
+ *
+ * The run loop of a disposed instance winds down silently (see
+ * disposedInstances): no terminal complete, no error bubble, no notification —
+ * nobody is listening for a deleted session.
+ * @param {string} sessionId - App session identifier
+ */
+function disposeClaudeSDKSession(sessionId) {
+  const session = getSession(sessionId);
+  if (!session) {
+    return;
+  }
+  if (session.instance) {
+    disposedInstances.add(session.instance);
+    // Fire-and-forget: the disposal contract is synchronous (IProviderRuntime).
+    // A reject here (no live turn, gone transport) changes nothing — the
+    // stdin close below is what actually ends the process.
+    Promise.resolve()
+      .then(() => session.instance.interrupt())
+      .catch((error) => {
+        console.error(`Error interrupting disposed run for session ${sessionId}:`, error?.message || error);
+      });
+  }
+  // Close the held stdin stream: with no input pending, the CLI winds down
+  // and exits instead of holding until the idle ceiling.
+  session.releaseInput?.();
+  session.status = 'disposed';
+  removeSession(sessionId);
+}
+
+/**
  * Delivers a user message into a session's running turn ("steering"): Claude
  * reads it at its next tool-call boundary and carries on with it in mind, with
  * nothing stopped. A turn that ends before another tool call reads it in a
@@ -1657,6 +1728,7 @@ export const claudeRuntime = {
   run: queryClaudeSDK,
   abort: abortClaudeSDKSession,
   hasPendingBackgroundWork,
+  disposeSession: disposeClaudeSDKSession,
   steer: steerClaudeSDKSession,
   permissions: {
     resolve: resolveToolApproval,
@@ -1668,6 +1740,7 @@ export const claudeRuntime = {
 export {
   queryClaudeSDK,
   abortClaudeSDKSession,
+  disposeClaudeSDKSession,
   steerClaudeSDKSession,
   isClaudeSDKSessionActive,
   getActiveClaudeSDKSessions,

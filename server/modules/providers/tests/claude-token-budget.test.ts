@@ -102,3 +102,35 @@ test('the cumulative reader ignores anything that is not a result', () => {
     null,
   );
 });
+
+test('an all-zero assistant usage emits no budget (C12)', () => {
+  // A real response always bills output tokens; zero/zero means the gateway
+  // attached no usage to this frame (measured 2026-12-10: the real values are
+  // in the on-disk transcript and the turn-ending `result`). Publishing it
+  // flashed "0" in the composer and marked the turn budget-reported, which
+  // suppressed the real cumulative bill at `result` — the capsule then stayed
+  // "—" until the session was reloaded. Dropping the frame keeps the turn
+  // budget-unreported so the `result` fallback stays reachable.
+  const budget = extractTokenBudget({
+    type: 'assistant',
+    message: {
+      model: 'claude-sonnet-5',
+      usage: { input_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, output_tokens: 0 },
+    },
+  });
+
+  assert.equal(budget, null);
+});
+
+test('the cumulative reader still reports a zero-usage result (unchanged fallback)', () => {
+  // Only the assistant-side frame is guarded: the result is the bill of last
+  // resort for SDK builds that report no per-assistant usage, and its shape
+  // is unchanged by the C12 fix.
+  const budget = extractCumulativeTokenBudget({
+    type: 'result',
+    usage: { input_tokens: 0, output_tokens: 0 },
+  });
+
+  assert.ok(budget);
+  assert.equal(budget.used, 0);
+});

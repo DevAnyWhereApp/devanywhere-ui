@@ -6,6 +6,7 @@ import test from 'node:test';
 
 import {
   claudeRuntime,
+  isClaudeSDKSessionActive,
   mapCliOptionsToSDK,
 } from '../list/claude/claude-runtime.provider.js';
 
@@ -265,4 +266,204 @@ test('fake CLI integration: the SDK spawns with --permission-mode and a --settin
     await rm(binDir, { recursive: true, force: true });
     await rm(cwd, { recursive: true, force: true });
   }
+});
+
+// ---------------------------------------------------------------------------
+// ④ P-2 用量真值：预算全零的 assistant 帧不得顶掉 result 的真实账单（C12）
+//    （createQuery 测试缝注入整条帧序列——runTurn 之上多一步 ws 帧检视）
+// ---------------------------------------------------------------------------
+
+const INIT_MESSAGE = {
+  type: 'system',
+  subtype: 'init',
+  session_id: 'sess-budget',
+  model: 'fake-model',
+  cwd: process.cwd(),
+  tools: [],
+  mcp_servers: [],
+};
+
+function createSequenceContext(captured, streamMessages) {
+  return {
+    ...runtimeContext,
+    createQuery: (queryOptions) => {
+      captured.push(queryOptions);
+      return (async function* fakeStream() {
+        for (const message of streamMessages) {
+          yield message;
+        }
+      })();
+    },
+  };
+}
+
+const sentBudgets = (ws) => ws.messages
+  .filter((m) => m.kind === 'status' && m.text === 'token_budget')
+  .map((m) => m.tokenBudget);
+
+test('C12 时序：assistant 帧用量全零后，result 的真实账单必须发出', async () => {
+  const captured = [];
+  const ws = createWriter();
+  const context = createSequenceContext(captured, [
+    INIT_MESSAGE,
+    // 供应商网关这一路的实时 assistant 帧用量为 0（2026-12-10 隔离实验 11/11，
+    // 落盘转录与 result 里是真值）。修复前：全零帧也置 assistantBudgetSent，
+    // result 的真值不再下发——胶囊停在「—」直到下次加载会话。
+    { type: 'assistant', message: { model: 'fake-model', usage: { input_tokens: 0, output_tokens: 0 } } },
+    {
+      type: 'result',
+      subtype: 'success',
+      is_error: false,
+      duration_ms: 1,
+      duration_api_ms: 1,
+      num_turns: 1,
+      result: 'ok',
+      session_id: 'sess-budget',
+      total_cost_usd: 0,
+      usage: { input_tokens: 42_000, cache_read_input_tokens: 500, output_tokens: 640 },
+    },
+  ]);
+
+  await claudeRuntime.run('C12 探针', { sessionId: 'app-budget-zero', cwd: os.tmpdir() }, ws, context);
+
+  const budgets = sentBudgets(ws);
+  assert.equal(budgets.length, 1, 'exactly one budget frame: the real bill from the result');
+  assert.equal(budgets[0].inputTokens, 42_500, 'input = direct + cache');
+  assert.equal(budgets[0].outputTokens, 640);
+  assert.equal(budgets[0].used, 43_140);
+});
+
+test('真实 assistant 预算仍压制 result 回落（既有行为不变）', async () => {
+  const captured = [];
+  const ws = createWriter();
+  const context = createSequenceContext(captured, [
+    INIT_MESSAGE,
+    { type: 'assistant', message: { model: 'fake-model', usage: { input_tokens: 100, output_tokens: 5 } } },
+    {
+      type: 'result',
+      subtype: 'success',
+      is_error: false,
+      duration_ms: 1,
+      duration_api_ms: 1,
+      num_turns: 1,
+      result: 'ok',
+      session_id: 'sess-budget',
+      total_cost_usd: 0,
+      usage: { input_tokens: 42_000, output_tokens: 640 },
+    },
+  ]);
+
+  await claudeRuntime.run('预算回落探针', { sessionId: 'app-budget-real', cwd: os.tmpdir() }, ws, context);
+
+  const budgets = sentBudgets(ws);
+  assert.equal(budgets.length, 1, 'the assistant reading stands; the result fallback stays suppressed');
+  assert.equal(budgets[0].used, 105);
+});
+
+test('全零帧被跳过不发；同回合稍后的真实帧照常发布', async () => {
+  const captured = [];
+  const ws = createWriter();
+  const context = createSequenceContext(captured, [
+    INIT_MESSAGE,
+    { type: 'assistant', message: { model: 'fake-model', usage: { input_tokens: 0, output_tokens: 0 } } },
+    { type: 'assistant', message: { model: 'fake-model', usage: { input_tokens: 200, output_tokens: 10 } } },
+    {
+      type: 'result',
+      subtype: 'success',
+      is_error: false,
+      duration_ms: 1,
+      duration_api_ms: 1,
+      num_turns: 1,
+      result: 'ok',
+      session_id: 'sess-budget',
+      total_cost_usd: 0,
+      usage: { input_tokens: 999_999, output_tokens: 1 },
+    },
+  ]);
+
+  await claudeRuntime.run('全零跳过探针', { sessionId: 'app-budget-mixed', cwd: os.tmpdir() }, ws, context);
+
+  const budgets = sentBudgets(ws);
+  assert.equal(budgets.length, 1, 'only the real assistant frame publishes');
+  assert.equal(budgets[0].used, 210);
+});
+
+// ---------------------------------------------------------------------------
+// ⑤ P-2 disposeSession：删除会话时停掉在飞 CLI 进程（kimi 先例的合同）
+// ---------------------------------------------------------------------------
+
+test('claude runtime implements the disposeSession contract', () => {
+  assert.equal(typeof claudeRuntime.disposeSession, 'function');
+});
+
+test('disposeSession is a no-op for a session with no live run', () => {
+  assert.doesNotThrow(() => claudeRuntime.disposeSession('no-such-session'));
+});
+
+test('disposeSession stops an in-flight run: interrupt, stdin release, silent wind-down', async () => {
+  const SESSION = 'app-session-dispose-1';
+  const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+  const waitFor = async (condition, label, timeoutMs = 5000) => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      if (condition()) {
+        return;
+      }
+      await sleep(25);
+    }
+    throw new Error(`Timed out waiting for ${label}`);
+  };
+
+  // A query instance whose "turn" stays in flight until interrupt() fires —
+  // the process-map entry is the only handle, exactly like the real SDK's.
+  let interruptCalls = 0;
+  let releaseTurn;
+  const turnGate = new Promise((resolve) => { releaseTurn = resolve; });
+  const fakeInstance = {
+    interrupt: async () => {
+      interruptCalls += 1;
+      releaseTurn();
+    },
+  };
+  fakeInstance[Symbol.asyncIterator] = () => (async function* inFlightTurn() {
+    yield { ...INIT_MESSAGE, session_id: 'sess-dispose-native' };
+    await turnGate;
+  })();
+  const context = {
+    ...runtimeContext,
+    resolveProviderSessionId: (sessionId) => sessionId || null,
+    createQuery: () => fakeInstance,
+  };
+
+  const ws = createWriter();
+  const runPromise = claudeRuntime.run(
+    'dispose 探针',
+    { sessionId: SESSION, cwd: os.tmpdir() },
+    ws,
+    context,
+  );
+  await waitFor(() => isClaudeSDKSessionActive(SESSION), 'session registration');
+
+  claudeRuntime.disposeSession(SESSION);
+  // The interrupt fires on the next tick (the disposal contract is
+  // synchronous; the interrupt is fire-and-forget inside it).
+  await waitFor(() => interruptCalls === 1, 'dispose interrupting the in-flight turn');
+  assert.ok(
+    !isClaudeSDKSessionActive(SESSION),
+    'dispose must drop the live-session entry',
+  );
+
+  await Promise.race([
+    runPromise,
+    sleep(5000).then(() => { throw new Error('run did not settle after dispose'); }),
+  ]);
+
+  const clientFacing = ws.messages.filter(
+    (m) => m.kind === 'complete' || m.type === 'complete' || m.kind === 'error',
+  );
+  assert.deepEqual(
+    clientFacing,
+    [],
+    'a disposed run must wind down silently: the session is deleted, nobody is listening',
+  );
 });

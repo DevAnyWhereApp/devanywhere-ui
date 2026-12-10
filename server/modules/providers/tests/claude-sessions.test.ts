@@ -981,3 +981,39 @@ test('synchronizeFile skips non-jsonl files', { concurrency: false }, async () =
     assert.equal(result, null);
   });
 });
+
+// ---------------------------------------------------------------------------
+// deleted-session tombstones — a force-deleted session's transcript must not
+// be rebuilt into a row by the scan or the watcher (P-2 删除闭环)
+// ---------------------------------------------------------------------------
+
+test('scan and watcher skip a transcript whose session was force-deleted (tombstone)', { concurrency: false }, async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'claude-sync-tombstone-'));
+  const projectsDir = path.join(tmp, '.claude', 'projects', 'demo');
+  await mkdir(projectsDir, { recursive: true });
+  const restoreHomeDir = patchHomeDir(tmp);
+
+  try {
+    await writeFile(path.join(tmp, '.claude', 'history.jsonl'), '', 'utf8');
+    const transcriptPath = await writeSessionJsonl(projectsDir, 'deleted-session.jsonl', []);
+
+    await withIsolatedDatabase(async () => {
+      // The delete path tombstones every transcript the deleted row pointed
+      // at (sessions.service / project-delete); here it is recorded directly.
+      sessionsDb.recordDeletedSessionTombstones([{ provider: 'claude', jsonlPath: transcriptPath }]);
+
+      const synchronizer = new ClaudeSessionSynchronizer();
+
+      const watcherResult = await synchronizer.synchronizeFile(transcriptPath);
+      assert.equal(watcherResult, null, 'watcher re-index must refuse a tombstoned transcript');
+      assert.equal(sessionsDb.getSessionByProviderSessionId('test-session-1'), null);
+
+      const processed = await synchronizer.synchronize();
+      assert.equal(processed, 0, 'full scan must not rebuild the deleted session');
+      assert.deepEqual(sessionsDb.getAllSessions(), [], 'no row may exist for the deleted session');
+    });
+  } finally {
+    restoreHomeDir();
+    await rm(tmp, { recursive: true, force: true });
+  }
+});

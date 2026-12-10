@@ -166,3 +166,25 @@ test('recent sessions are globally ordered, paginated, and limited to visible co
     );
   });
 });
+
+test('deleted-session tombstones record, repeat idempotently, and answer path lookups', async () => {
+  await withIsolatedDatabase(() => {
+    sessionsDb.recordDeletedSessionTombstones([
+      { provider: 'claude', jsonlPath: '/transcripts/deleted-session.jsonl' },
+      { provider: 'codex', jsonlPath: '/transcripts/deleted-thread.jsonl' },
+    ]);
+    // Re-recording the same path is idempotent (PK conflict does nothing).
+    sessionsDb.recordDeletedSessionTombstones([
+      { provider: 'claude', jsonlPath: '/transcripts/deleted-session.jsonl' },
+    ]);
+    // Empty/blank entries are no-ops.
+    sessionsDb.recordDeletedSessionTombstones([]);
+    sessionsDb.recordDeletedSessionTombstones([{ provider: 'claude', jsonlPath: '   ' }]);
+
+    assert.equal(sessionsDb.isDeletedSessionTombstoned('claude', '/transcripts/deleted-session.jsonl'), true);
+    assert.equal(sessionsDb.isDeletedSessionTombstoned('codex', '/transcripts/deleted-thread.jsonl'), true);
+    // Provider-scoped: the same path under another provider is not tombstoned.
+    assert.equal(sessionsDb.isDeletedSessionTombstoned('codex', '/transcripts/deleted-session.jsonl'), false);
+    assert.equal(sessionsDb.isDeletedSessionTombstoned('claude', '/transcripts/live-session.jsonl'), false);
+  });
+});

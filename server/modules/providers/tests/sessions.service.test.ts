@@ -305,3 +305,45 @@ test('an unreadable registry never fails the running-sessions poll', { concurren
     );
   });
 });
+
+test('force delete tombstones every transcript of the session and drops the row', { concurrency: false }, async () => {
+  await withIsolatedDatabase(async () => {
+    sessionsDb.createSession(
+      'session-to-delete',
+      'claude',
+      '/workspace/demo-project',
+      'Doomed Session',
+      undefined,
+      undefined,
+      '/transcripts/doomed-session.jsonl',
+    );
+    // A branch edit left an earlier transcript behind; the row moved to the
+    // newest file and the superseded record remembers the old one.
+    sessionsDb.markProviderSessionSuperseded({
+      providerSessionId: 'provider-session-old',
+      provider: 'claude',
+      sessionId: 'session-to-delete',
+      jsonlPath: '/transcripts/doomed-session-superseded.jsonl',
+    });
+
+    const result = await sessionsService.deleteOrArchiveSessionById('session-to-delete', {
+      force: true,
+      deletedFromDisk: false,
+    });
+
+    assert.equal(result.action, 'deleted');
+    assert.equal(result.deletedFromDisk, false);
+    // The row is gone, but the transcript stays on disk (deletedFromDisk false) —
+    // so the tombstones are what keeps the indexer from resurrecting the
+    // deleted session (and the superseded file as an unrelated row of its own).
+    assert.equal(sessionsDb.getSessionById('session-to-delete'), null);
+    assert.equal(
+      sessionsDb.isDeletedSessionTombstoned('claude', '/transcripts/doomed-session.jsonl'),
+      true,
+    );
+    assert.equal(
+      sessionsDb.isDeletedSessionTombstoned('claude', '/transcripts/doomed-session-superseded.jsonl'),
+      true,
+    );
+  });
+});
