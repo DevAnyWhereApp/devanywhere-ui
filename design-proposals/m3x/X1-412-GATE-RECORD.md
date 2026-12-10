@@ -815,3 +815,74 @@ HANDOFF §4 W1-d 整行（简报 `2026-12-10-w1d-brief.md` 七子项，报告 `l
 23. **全量 parity 的节拍**（第 14 条的具体化）：R1 里串行队列的连续重提取（W1-d2、9b、8b-3）算一段，本机全量只在 8b-3 并入后跑一次；中途每一行靠点名 parity 把关。CI 的 `parity` 作业（手动触发）先验证一次能否在 runner 上跑完、数字能否与本机基线对上——对得上，就在每一行推送后顺手触发，作为不占本机的观察跑。
 24. **`geometry` 作业遇到平台 runner 容量不足时的处置**：`1076b94` 推送后的那一轮（手动触发的 48511032252）里，`gate` 绿（3.5 分钟），`geometry` 排队整整 15 分钟后被平台取消——零步骤，注解是「The job was not acquired by Runner of type hosted even after multiple attempts」与「Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times」。**这不是回归**：`24bf2f8`（06:05 UTC 绿）到 `1076b94` 的 17 个改动文件，没有一个在 `geometry` 的输入里（设计稿 / 生成物 / `src` / `scripts` / 依赖 / Playwright 配置）。处置：① 这类取消不算窗口失败，也不在本机补跑 `geometry`——等那一轮跑完后重新触发（或随下一次推送自然重跑）来补齐证据；② 同一提交上第二次因容量被取消，就直接把 `geometry` 的 `runs-on` 从 `macos-latest`（现为 macOS 26 arm64）改成 `macos-15-intel`，用一轮 CI 验证后保留——指定机器也是 x64，Intel runner 的架构与它一致；标签清单以 actions/runner-images 的 README 为准，改之前重读一遍。
 25. **CI 触发的两条纪律**（12-10 实测）：① 手动触发 `parity` 作业同样需要仓库管理员权限——默认 gh 账号会得到 403，要借发布身份（与推送配方同一个令牌，把 `git … push` 换成 `gh workflow run ci.yml --ref dev`）；② 手动触发与推送触发共用同一个并发组，推完立刻手动触发会把推送那一轮取消（48510916102 即如此）。两者都要时，等推送那一轮的 `gate` / `geometry` 跑完再手动触发。`parity` 作业的 CI 首跑 = 48511032252，结果由接手的控制者回填到第 23 条。
+
+## C20 行收口（2026-12-10，控制者；独立评审 + 跟进批 + 合并窗口 + DEV-041 + CI parity 首跑回填）
+
+C20 施工批（`faf14c4` + `91e65b3` + 控制者跟进 `50e3ae8`）自「C20 首步」节后悬置的三件事在本节收口。
+日志两处：`2026-12-10-c20-followup-gates/`（跟进批门禁与窗口）、评审报告 `2026-12-10-c20-review.md`
+（均在执行工作区）。
+
+### 一、独立评审（代理，APPROVED_WITH_FOLLOWUPS，零 P0）
+
+- 九个重点全部核实通过：P2-1 真摘属实（sup-01 双 id 仅存 Git 变体、主 SSOT 零变化、sup01 sha256
+  重算与重钉值逐字符一致、三提交对 generated/ 只动 manifest.json 一行 = CSS 切片零改动申报成立）；
+  三扩展对话框满足裁定 7 登记条件（同一 .dlg 外观 + DialogLayer 容器 + SSOT 原语合成、无新样式族、
+  无另立对账状态）；旧壳零改动（`faf14c4^..50e3ae8` 对 src/modules/ diff 为空）；DEC-13 核心语义
+  等价（props 同签名 / open 沿复位 / messageEdited 派生 / alternate 请求本体绑定）；第 8 参追加
+  不重排 + App 接线闭环（T06/T07 两向 data-sup 断言实证）；fixture 真组件属实；九格数字全部对上。
+- 抽验复跑（评审本人）：lint 166 警/0 错、typecheck exit 0、vitest 77/77——与日志一致。
+- 发现分级：**P1 一条**（GitMergeWorktreeDialog / GitRemoveWorktreeDialog 无直接契约覆盖——报告
+  §一「经 gitPane.test + T07 钉行为」只对 WorktreeDialog 复用路径成立）；**P2 一条**（WorktreeDialog
+  复用路径丢「创建中禁用 + Enter 创建」两行为）；P3 五条留档（删除行计数三处口径出入——内容均已
+  申报无漏报；T06 时长出处精度；supState.test 账目 36+7 口径；产品侧 #confirmDelete/#confirmTitle
+  多宿主备查——无现行消费者；Esc-while-creating 微移）。
+
+### 二、控制者跟进批 `7f9865b`（评审 P1/P2 当窗收口，卫生批先例）
+
+- P1：gitPane.test 补两弹窗直接组件契约 9 例（DOM 合成锚点、squash-信息派生与编辑保持、换目标
+  复位、`isRemoving || (isDirty && !force)` 门禁、options 逐字段、Esc/data-dlg-close 关闭语义、
+  分离头与脏工作树两形态）；P2：WorktreeDialog 加组件内 busy 守卫（setState 零 DOM 变化、重开沿
+  复位、不挂 disabled 属性）+ input Enter→create 绑定，dialogs.test 补 2 例。
+- 报告口径三处更正并入 lane6-report-c20.md §八（P1 覆盖面 / T06 时长出处 / supState.test 账目）。
+- 数字：gitPane 26 + dialogs 19 = **45/45**（01，6.2s）；lint **166 警/0 错**基线持平（02）；
+  typecheck 双 tsconfig **0 错**（03）。
+
+### 三、合并窗口（dev 尖端 `7f9865b`）
+
+- **点名 parity 并集** `--grep 'c20-git|c19-editor|ov.confirm|ov.worktree'`（c20 两态 + 相邻 c19
+  三态 + ov.confirm——C20 首步先例影响面 + ov.worktree：跟进批动 WorktreeDialog，按规则五④相邻族
+  并入）= **89 过 / 0 败**（8.8 分钟，含 sup-states 可驱动性 5 例；04 日志）。
+- **全量 reachability**（38 例，真 agent，gate:precheck 过、时间戳文件在案）= **35 过 / 2 跳 / 1 败**
+  （9.3 分钟，05 日志）。唯一败例 = **C12**——裁定预设的已知红形态（「C12 单独红而其余全绿 = 已知
+  红，记台账、不隔离复跑，直到 P-2 并入」）；产品侧根因（实时帧用量全零）与修复归属见「12-10 施工
+  记录」第二节末。T06/T07（git-dialogs.spec）在本轮全量中通过（含 data-sup 两向断言）。
+- **跑后三查全空**：① `git status --porcelain` 与跑前基线快照逐行一致（仅两件台账在途，无新增
+  条目）；② `~/reach-chat-fixture` 与 `~/reach-perm-fixture` 均空（0 条目）；③ `~/.claude/projects`
+  无新 memory 目录（0）。
+- 窗口判据：本机 reachability 全绿（已知红除外）✓ + 点名 parity 全绿 ✓ + CI gate/geometry 待推送后
+  核（见第五节）。
+
+### 四、DEV-041 登记（裁定 7 要求的「产品侧扩展、同族外观」行）
+
+偏差表「已批准」区新登记 **DEV-041**（Git 工具面五弹窗宿主 id 家族：#dlgConfirm Git 变体 /
+#dlgNewBranch 逐字直画、#dlgMergeWorktree / #dlgRemoveWorktree 产品侧扩展、#dlgWorktree 第 7 期
+直录复用）；`deviations.test.ts` 的 approved 断言同步补 DEV-041（6/6 过，01 目录外单独复跑在案）。
+pending 断言不动（仍精确等于 `['DEV-040']`）。
+
+### 五、CI parity 首跑回填（第 23 条；run 48511032252）
+
+- **事实**：48511032252 = workflow_dispatch（借发布身份），基点 `1076b94`（含 C20 施工批代码），
+  2026-12-10 09:05–09:57 UTC，四分片并行，总墙钟约 51 分钟。结果 **1247 过 / 17 败 / 1264 例**
+  （总例数与本机基线 1264 一致）。
+- **16 败 = 平台分叉，非回归**：c18-node-menu @ expanded ×4、c18-consthead @ expanded ×4（A 分片，
+  630 过）+ l2.world @ expanded ×4、l2.node-menu @ expanded ×4（C 分片，380 过）。错误签名统一为
+  「W2 样式：span.st-dot 有 66 个属性不同：--cw, --frame-r, margin-inline-start, margin-left,
+  --cc-syntax-0…61」——Linux runner 字体度量类平台分叉（与 geometry 当初被迫迁 macOS 同类）：
+  基点 `1076b94` 上本机全量 parity 1263/1 等价全绿，四个状态无一在本机败过，且相关改动文件不触及
+  它们。
+- **1 败 = 已知布置依赖**：entry.spec 的 toHaveAttribute（需隔离后端，CI parity 作业未起）。
+- 同轮 `gate` 绿（3.5 分钟）、`geometry` 平台取消（第 24 条已处置，随下一次推送自然重跑补证据）。
+- **判定（第 23 条回填）**：parity 作业能跑完，但数字对不上本机基线——不能作可比观察跑。维持
+  手动触发、不阻断，作为平台分叉观察窗（败例签名固定 = 无信号；签名变化才是信号）；本机全量
+  parity 仍是 SSOT 口径的基线来源。若日后要可比观察，路径 = 迁 macOS runner（与 geometry 同款，
+  自担容量风险），届时再裁。

@@ -51,8 +51,10 @@ describe('偏差登记表本身', () => {
     // 底版滞后于主稿 CP3 修订，DEV-014 同族：interact 归一 + 第 9 期补稿回填批落稿）。
     // 编号续接注记（p7 车道引文照录）：DEV-016 已被集成树占用（C30）、DEV-017～020 归第 6 期车道——合并时按序去重；
     // DEV-033～039 预留给 p7 8b，集成树新待定条目从 DEV-040 起号，避免踩预留段。
+    // 2026-12-10 C20 收口：DEV-041 登记（裁定 7「产品侧扩展、同族外观」——Git 五弹窗宿主 id 家族，
+    // 见 GATE-RECORD「C20 行收口」节）。
     // 今后新待定条目进入登记表时，把编号加进 pending 断言（精确相等，勿放宽为数组包含）。
     expect(pending).toEqual(['DEV-040']);
-    expect(approved).toEqual(expect.arrayContaining(['PROP-001', 'PROP-002', 'PROP-003', 'PROP-004', 'PROP-005', 'PROP-006', 'PROP-007', 'PROP-008', 'DEV-013', 'DEV-014', 'DEV-015', 'DEV-016', 'DEV-017', 'DEV-018', 'DEV-019', 'DEV-020', 'DEV-022']));
+    expect(approved).toEqual(expect.arrayContaining(['PROP-001', 'PROP-002', 'PROP-003', 'PROP-004', 'PROP-005', 'PROP-006', 'PROP-007', 'PROP-008', 'DEV-013', 'DEV-014', 'DEV-015', 'DEV-016', 'DEV-017', 'DEV-018', 'DEV-019', 'DEV-020', 'DEV-022', 'DEV-041']));
   });
 });
