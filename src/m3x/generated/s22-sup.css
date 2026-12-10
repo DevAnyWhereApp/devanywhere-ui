@@ -953,6 +953,12 @@
 #canvas[data-size="compact"] #dlgConfirm .dlg,
 #canvas[data-size="compact"] #dlgNewBranch .dlg{width:calc(100% - 28px)}
 
+/* ---------- C15 · WS 断线 chip（批准草案批 6 §八，W1-d2 整合 2026-12-10） ----------
+   评审 4(a) 定稿：s22 现行约定——元素带 .sup 类（默认隐藏走 [data-sup] .sup 基线），
+   单条状态放出规则，不放草案的 id 双规则。.statuschip.warn 的外观零新增（家族样式
+   L695-698 既有）。挤出的是 .cv-top 行内位置（flex 弹性让位），不覆盖任何元素。 */
+#canvas[data-sup="c15-offline"] #wsChip{display:inline-flex}
+
 /* ============================================================
    三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）
    ============================================================ */

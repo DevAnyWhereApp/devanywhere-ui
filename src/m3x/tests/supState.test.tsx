@@ -445,3 +445,69 @@ test('useSupState 透传 git（第 8 参）：c20-git-confirm 成立时如实设
   render(<Probe />)
   expect(document.getElementById('canvas')!.getAttribute('data-sup'), '条件消失时摘掉').toBeNull()
 })
+
+// —— c15-offline（W1-d2 2026-12-10）：wsOffline 参数（第 9 参，App 从 useWebSocket().connectionStatus
+//    折成布尔——消费通道在 M3xWorkspace 层建立，ZoomTrail 头注）。优先链裁决（supState.ts 头注
+//    「c15 优先链裁决」段）：data-sup 归会话态、c15 链末让位；chip 的产品可见性由 React 挂载承载、
+//    不依赖本属性。追加不重排：前 8 参既有用例零变化。 ——
+
+test('c15-offline 成立：会话路由无任何会话态认领 data-sup 且断线（wsOffline=true）', () => {
+  // 有消息的会话（DUI 的 dui-1 msgs=42）：c10/c11/c12/c24-transcript 都不成立 → 链末 c15 认领
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, undefined, undefined, true),
+  ).toBe('c15-offline')
+  // tool 路由（非 git）同样链末认领（chip 载体是 L0 顶栏，tool 路由同为 L0）
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'terminal' }), 'term', undefined, undefined, undefined, undefined, undefined, true),
+  ).toBe('c15-offline')
+})
+
+test('c15 让位：断线与 c10 待答同挂——会话态持有 data-sup（更具体的可操作态赢，c10 先例）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', { question: true }, undefined, undefined, undefined, undefined, true),
+  ).toBe('c10-question')
+})
+
+test('c15 让位：断线与空转录同挂——c24-transcript 赢（空转录恰是断线反馈最需要的场景，chip 可见性不依赖 data-sup，见头注裁决 (2)）', () => {
+  const zero = { ...DUI, sessions: [vm({ id: 'dui-0', title: '空会话', provider: 'claude', st: 'idle', msgs: 0 })] }
+  expect(
+    supStateFor([zero], routeOf({ name: 'session', sessionId: 'dui-0' }), 'chat', undefined, undefined, false, undefined, undefined, true),
+  ).toBe('c24-transcript')
+})
+
+test('c15 不占 L2/L1 路由：画布/项目路由先行返回（chip 载体 #l0 整层隐藏，属性无呈现也就不占位）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'canvas' }), 'chat', undefined, undefined, undefined, undefined, undefined, true),
+  ).toBeNull()
+  const empty = { ...DUI, sessions: [] }
+  expect(
+    supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat', undefined, undefined, undefined, undefined, undefined, true),
+  ).toBe('c24-l1')
+})
+
+test('c15 恢复消失：连接回来（wsOffline=false/缺省）状态摘除——既有用例零参形态不受影响（追加不重排）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, undefined, undefined, false),
+  ).toBeNull()
+  expect(supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat')).toBeNull()
+})
+
+test('c20 与 c15 同路由族：git 面弹窗开时 c20 赢（弹窗态比链末的连接态更具体）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), 'git', undefined, undefined, undefined, undefined, { confirm: true }, true),
+  ).toBe('c20-git-confirm')
+})
+
+test('useSupState 透传 wsOffline（第 9 参）：c15-offline 成立时如实设 data-sup、恢复摘掉', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ wsOffline }: { wsOffline?: boolean }) => {
+    useSupState({ projects: [DUI], route: routeOf({ name: 'session', sessionId: 'dui-1' }), pane: 'chat', wsOffline })
+    return null
+  }
+  render(<Probe wsOffline />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c15-offline')
+  cleanup()
+  document.body.innerHTML = '<div id="canvas" data-sup="c15-offline"></div>'
+  render(<Probe />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '恢复连接时摘掉').toBeNull()
+})

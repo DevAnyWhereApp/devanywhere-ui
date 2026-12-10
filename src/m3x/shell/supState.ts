@@ -136,6 +136,31 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // 跟进批接入（2026-12-10：M3xWorkspace 的 gitSup 状态 + ToolPanes onGitSup + useSupState 第 8 参
 // 三件齐）。弹窗本体可见性不依赖 data-sup（对话框层壳由 DialogLayer 开态渲染，c03/c04 族
 // 同款口径），成立条件先行落位只为 supStateFor 的契约完整（c01-cli 反例：无自然成立条件）。
+//
+// c15-offline（W1-d2 整合批 2026-12-10，批准草案 = 批 6 报告 §八 / GATE-RECORD「议程外补登记」
+// C15 行）：L0 顶栏的 WS 断线 chip。成立条件 = useWebSocket().connectionStatus === 'disconnected'
+// （@/shared/context/WebSocketContext 既有导出，旧壳语义先例 WorkspaceConnectionStatus——只读
+// 消费，逻辑层禁改）；真值经 App 消费通道折成 wsOffline 布尔（第 9 参，追加不重排）。
+//
+// 【c15 优先链裁决（data-sup 单值与会话态并存冲突）】断线可以与任意会话态（c10 待答 /
+// c11 定时列表 / c24-transcript / c02-picker 等）同时成立，而 data-sup 是单值属性——谁让位？
+// 裁决：data-sup 归会话态，c15 在 supStateFor 优先链**末位**让位；chip 的**产品可见性不依赖
+// data-sup**，由 App 的连接状态单写者通道直接门控 React 挂载（c03/c04 族「壳常挂、可见性不依赖
+// data-sup」口径 + c11 先例「产品只在条件真时挂载」的同族变体）。理由：
+// (1) 断线是 shell 级、跨会话态的连接事实（旧壳 WorkspaceConnectionStatus 在每个页签常驻同语义），
+//     而 data-sup 若被 c15 占走，`[data-sup] .sup` 基线会把 c10/c24 等状态的 .sup 元素整层藏掉
+//     （c15 的放出规则只放 #wsChip）——会话态被遮死，比 chip 暂不可见严重；
+// (2) 反向（c15 顶到链首）同样不成立：空转录（c24-transcript）与 c02-picker 恰是断线反馈最需要的
+//     场景（打字无任何反馈），让位会让成立条件最需要的样子不可达——所以 chip 可见性与 data-sup
+//     解耦，两边都不牺牲；
+// (3) 链末让位的语义：data-sup="c15-offline" 只在「断线且无任何会话态」时如实落属性（对账机制
+//     与登记表 PROP-007 完整性），chip 本体在一切断线窗口可见——属性与可见性各走各的通道，
+//     c24-chat「属性成立、呈现不可见」先例的反向对照。
+// 路由限定：c15 分支只放在 session/tool 两条 L0 路由的尾段（canvas/project 分支先行返回）——
+// chip 的可见载体是 L0 顶栏（#l0 整层隐藏时属性无呈现），L2/L1 路由不占 data-sup。
+// 产品侧 chip 不带 .sup 类（c01-cli ③ 同款类名归一）：`[data-sup] .sup` 基线在会话态持有
+// data-sup 时会把带 .sup 的 chip 藏掉，违背 (2)——DOM 契约（id/role/status 文案/title）与
+// sup-01 逐字一致，仅少一个对账侧经 interact 摘除的 .sup token（states.ts c15 注释⑤）。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -184,6 +209,7 @@ export type SupStateId =
   | 'c18-search-archived'
   | 'c20-git-confirm'
   | 'c20-git-newbranch'
+  | 'c15-offline'
 
 /** c10 两值的会话运行时真值（W1-a）：SessionChatPane 从逻辑层 pendingPermissionRequests 派生的
  * 「会话里挂着待答请求」布尔对，经 App 的 useSupState 透传给 supStateFor（supStateFor 的
@@ -226,6 +252,14 @@ export const supStateFor = (
    *  弹窗的在挂布尔对，GitSurface 派生并经 ToolPanes 透传、App 已接入 useSupState（头注「c20
    *  两态」段）。缺省 undefined 两态不成立（固定装置 / 既有单测不变）。 */
   git?: Partial<GitSupTruth>,
+  /** c15-offline 的 shell 级连接真值（W1-d2 2026-12-10，追加不重排）：App 从
+   *  useWebSocket().connectionStatus 派生的「chat WebSocket 断线」布尔（==='disconnected'；
+   *  connecting/connected 不成立——首帧握手与主动重连不显示断线，旧壳
+   *  WorkspaceConnectionStatus 同读语义）。经 App 的 useSupState 第 9 参透传（interactive
+   *  既有单写者通道同款——hook 内状态签名取不到）。缺省 undefined 不成立（固定装置 /
+   *  既有单测零变化）。优先链位次与裁决见头注「c15 优先链裁决」段：链末让位，data-sup
+   *  归会话态。 */
+  wsOffline?: boolean,
 ): SupStateId | null => {
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
@@ -265,7 +299,10 @@ export const supStateFor = (
       if (composer?.picker && transcriptEmpty) return 'c02-picker'
       if (transcriptEmpty) return 'c24-transcript'
     }
-    return null
+    // c15-offline（W1-d2 2026-12-10，链末让位——头注「c15 优先链裁决」段）：上面各会话态都不
+    // 成立且断线时，data-sup 如实落 c15（chip 的产品可见性由 App 的 React 挂载承载，与本属性
+    // 解耦）。pane 非 chat 时同样落到这里（转录本体无补稿态）。
+    return wsOffline ? 'c15-offline' : null
   }
   // c20 两态（C20 施工批 2026-12-10）：Git 面弹窗开且为对应变体——tool/git 路由 + pane 在前台
   // （SUPS 表 {level:0,pane:'pane-git'}；keep-alive 下 GitSurface 切走 pane 仍挂着，弹窗开而面
@@ -275,6 +312,11 @@ export const supStateFor = (
     if (git?.confirm) return 'c20-git-confirm'
     if (git?.newBranch) return 'c20-git-newbranch'
   }
+  // c15-offline（W1-d2 2026-12-10）：优先链末位——断线且没有任何会话态/tool 态认领 data-sup 时
+  // 如实落属性（头注「c15 优先链裁决」段：data-sup 归会话态，chip 的产品可见性由 App 的 React
+  // 挂载承载、不依赖本属性）。只占 L0 可见路由（session/tool）——canvas/project 分支已先行返回，
+  // chip 载体 #l0 在 L2/L1 整层隐藏，属性无呈现也就不占位。
+  if (wsOffline) return 'c15-offline'
   return null // tool 路由其余情形：没有补稿件空态
 }
 
@@ -283,7 +325,7 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
@@ -298,12 +340,14 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   composer?: Partial<ComposerSupTruth>
   /** supStateFor 的第八参透传（C20 施工批：c20 两态的 Git 面真值——见 supStateFor 注）。 */
   git?: Partial<GitSupTruth>
+  /** supStateFor 的第九参透传（W1-d2：c15-offline 的连接真值——见 supStateFor 注）。 */
+  wsOffline?: boolean
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline])
 }

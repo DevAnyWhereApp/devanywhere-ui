@@ -69,6 +69,9 @@ const EXPECTED: Array<[string, string, string | null]> = [
   // 同位复用的 Git 变体）+ 新建分支。特征 = 对账根本体（.sup-c20-git / #dlgNewBranch .dlg）。
   ['c20-git-confirm', SUP01_URL, '#dlgConfirm .sup-c20-git'],
   ['c20-git-newbranch', SUP01_URL, '#dlgNewBranch .dlg'],
+  // C15 WS 断线 chip（W1-d2 整合批 2026-12-10）：放出规则 #canvas[data-sup="c15-offline"]
+  // #wsChip{display:inline-flex}（评审 4(a) 定稿的单条规则），特征 = chip 本体。
+  ['c15-offline', SUP01_URL, '#wsChip'],
   // 第二批（CP4）：sup-02 的 C30 会话重命名。零新增 CSS，特征 = 对话框本体（全由 SSOT 基元合成）。
   ['c30-rename', SUP02_URL, '#dlgRename .dlg'],
 ];

@@ -77,7 +77,7 @@ export default function DesignFixturePage() {
       || state.startsWith('c05-') || state.startsWith('c06-')
       || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
       || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-')
-      || state.startsWith('c19-editor-') || state.startsWith('c20-git-') ? 0
+      || state.startsWith('c19-editor-') || state.startsWith('c20-git-') || state === 'c15-offline' ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
   // 任务 5.9 的转录压力档（l0.chat-stress）用独立白名单（几何 stress.spec 全档迭代 world 档，
@@ -91,15 +91,16 @@ export default function DesignFixturePage() {
 
   const demoConstellations = useFixtureConstellations()
   // C24 状态的构造星座列表（补充说明 §1.3：固定装置里用构造好的星座列表实现，不手写 class 冒充）：
-  //   c24-l2 → 0 个项目；c24-l1 → 第一个项目摘掉全部会话；c24-chat / c24-transcript / c01-cli → 只留
-  //   第一个项目与它的第一个会话（会话必须在列表里：L0 的 trail 三个名字与设计侧一致），transcript 版
-  //   把消息数归零让 c24-transcript 的成立条件为真；c24-chat / c01-cli 的会话保留演示消息数，成立条件
-  //   算不出「会话不存在」，data-sup 由 URL 声明的状态名 override（supState.ts / 报告「裁定」一节；
-  //   c01-cli 本就没有产品侧成立条件，同为 override）。
+  //   c24-l2 → 0 个项目；c24-l1 → 第一个项目摘掉全部会话；c24-chat / c24-transcript / c01-cli /
+  //   c15-offline → 只留第一个项目与它的第一个会话（会话必须在列表里：L0 的 trail 三个名字与设计侧
+  //   一致），transcript 版把消息数归零让 c24-transcript 的成立条件为真；c24-chat / c01-cli /
+  //   c15-offline 的会话保留演示消息数，成立条件算不出「会话不存在」，data-sup 由 URL 声明的状态名
+  //   override（supState.ts / 报告「裁定」一节；c01-cli 本就没有产品侧成立条件，同为 override；
+  //   c15-offline 的产品成立条件是连接真值、对账演示同样走 override——W1-d2 2026-12-10）。
   const c24Constellations = useMemo(() => {
     if (state === 'c24-l2') return []
     if (state === 'c24-l1') return demoConstellations.length > 0 ? [{ ...demoConstellations[0], sessions: [] }] : []
-    if (state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli') {
+    if (state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c15-offline') {
       const proj = demoConstellations[0]
       const node = proj?.sessions[0]
       if (!proj || !node) return null
@@ -259,6 +260,14 @@ export default function DesignFixturePage() {
       drivenRef.current = state
       nav.openNode(node.id, { instant: true })
     }
+    // C15（W1-d2 登记批 2026-12-10）：SUPS 表 level 0——同 c24-chat 走 openNode 稳定态；差异只在
+    // data-sup（override）与顶栏 chip 的 wsOffline prop（下方 ImmersiveLayer 按 URL 状态名折算）。
+    if (state === 'c15-offline') {
+      const node = constellations[0]?.sessions[0]
+      if (!node) return
+      drivenRef.current = state
+      nav.openNode(node.id, { instant: true })
+    }
     // c02-picker（任务 5.2）：SUPS 表 level 0——openNode 走到 L0 稳定态，C02 选择器入口由
     // ChatState 渲染（data-sup 由 useSupState 的 override 按 URL 声明的状态名设置）。
     if (state === 'c02-picker') {
@@ -325,6 +334,7 @@ export default function DesignFixturePage() {
     // 固定装置 override 的对账把手。
     override: state === 'c24-chat' ? 'c24-chat'
       : state === 'c01-cli' ? 'c01-cli'
+      : state === 'c15-offline' ? 'c15-offline'
       : state === 'c02-picker' ? 'c02-picker'
       : state === 'c10-question' || state === 'c10-elicitation'
         || state === 'c03-modellib' || state === 'c03-modellib-custom-only'
@@ -393,7 +403,7 @@ export default function DesignFixturePage() {
             （任务 5.2）与 l0.* 同款：L0 的引擎动作（openNode 的 zfocus / origin 基准）指向 #world，
             没有它导航引擎整体不动作。 */}
         {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
-          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') || state.startsWith('c19-editor-') ? <WorldState /> : null}
+          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') || state.startsWith('c19-editor-') || state === 'c15-offline' ? <WorldState /> : null}
         {/* c18-consthead（R1 修订批）：WorldState 同款世界 + 首个项目已星标（states.tsx 的
             ConstHeadState）——星座头正向对账的 App 侧载体 */}
         {state === 'c18-consthead' ? <ConstHeadState /> : null}
@@ -451,7 +461,7 @@ export default function DesignFixturePage() {
       {/* L0 沉浸层的壳（任务 7，SSOT L1159-1174）：ImmersiveLayer = 顶栏 trail + .l0-panes 六个容器，
           pane 显隐由引擎的 setPane 驱动；menu-model 状态的 composer 那一段放进真实的 #pane-chat
           （补充说明 §1.4，不再自带手写的 #l0）。 */}
-      <ImmersiveLayer pane={nav.pane} projName={l0Trail.proj} nodeName={l0Trail.node} supCli={state === 'c01-cli'}>
+      <ImmersiveLayer pane={nav.pane} projName={l0Trail.proj} nodeName={l0Trail.node} supCli={state === 'c01-cli'} wsOffline={state === 'c15-offline'}>
         {state === 'l0.chat.menu-model' && <ModelMenuState />}
         {/* 任务 5.2 的转录演示：真实 ChatPane 挂进 #pane-chat（chatDemo 数据 / c02-picker 为空）。
             l0.chat* 走引擎 openNode 后由 states.ts 的 interact 呈现瞬态，不手写 class 冒充。

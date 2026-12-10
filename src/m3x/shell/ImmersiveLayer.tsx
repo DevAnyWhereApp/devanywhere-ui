@@ -12,19 +12,23 @@ import type { ReactNode } from 'react'
 
 import { L0TrailTop } from '@/m3x/shell/ZoomTrail'
 
-export function ImmersiveLayer({ pane, projName, nodeName, supCli, children }: {
+export function ImmersiveLayer({ pane, projName, nodeName, supCli, wsOffline, children }: {
   pane: string
   projName: string
   nodeName: string
   /** C01 补稿（c01-cli）成立时由宿主传入：L0 顶栏的 #trailNodeCli 随之渲染（ZoomTrail）。 */
   supCli?: boolean
+  /** C15 补稿（W1-d2）成立时由宿主传入：L0 顶栏的 #wsChip 随之渲染（ZoomTrail）。真值 =
+   *  App 层消费 useWebSocket().connectionStatus 折成的布尔（消费通道见 ZoomTrail 头注）；
+   *  固定装置按 URL 状态名折算（c01-cli supCli 同款宿主传入）。 */
+  wsOffline?: boolean
   /** #pane-chat 的内容（第 5 期起填充）；其余面板本期是空容器。 */
   children?: ReactNode
 }) {
   const paneClass = (id: string) => (pane === id ? 'l0pane on' : 'l0pane')
   return (
     <div id="l0">
-      <L0TrailTop projName={projName} nodeName={nodeName} supCli={supCli} />
+      <L0TrailTop projName={projName} nodeName={nodeName} supCli={supCli} wsOffline={wsOffline} />
       <div className="l0-panes">
         <section className={paneClass('chat')} id="pane-chat">{children}</section>
         <section className={paneClass('term')} id="pane-term" />

@@ -738,3 +738,68 @@ test('C17 冷深链 404 snackbar（议程⑧ 预裁①，W1-d）：不存在的�
   await page.clock.resume();
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
+
+// —— C18（W1-d2 2026-12-10）：WS 断线 chip 的真实成立钉子。规格 = GATE-RECORD「议程外补登记」
+//    C15 行：connectionStatus === 'disconnected'（@/shared/context/WebSocketContext 既有导出）时
+//    L0 顶栏 .cv-spacer 之后的 #wsChip 放出；三档可见且无遮挡（评审 4(b)）；恢复连接后 chip 消失。
+//    手段 = page.routeWebSocket 拦截产品页自己的 /ws 连接（禁 mock 产品代码）：拦截期一律拒绝
+//    （首连失败即 disconnected，3s 重连定时器再连再拒——断线窗稳定），放行开关翻转后的下一次
+//    重连连上真服务端 → connected → React 摘 chip。产品数据走 HTTP，断线窗内深链进 L0 不受阻。
+test('C18 WS 断线 chip（W1-d2）：拦截 /ws 断开 → #wsChip 三档可见无遮挡；放行重连 → chip 消失', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  // 拦截先于首载：拦截期不接受任何 /ws 连接（ws.close() = 对页面侧模拟服务端断开）。
+  let pass = false;
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    if (pass) ws.connectToServer();
+    else ws.close();
+  });
+
+  const sessionId = await createSession(page, '断线chip');
+  await openSessionPane(page, sessionId);
+
+  // 断线窗：chip 挂载且可见（W1-d2 消费通道——App 层 connectionStatus → wsOffline prop）。
+  const chip = page.locator('.cv-top.l0-top #wsChip');
+  await expect(chip).toHaveText('已断线');
+  await expect(chip).toHaveAttribute('title', '连接已断开，正在尝试重连');
+  await expect(chip).toHaveAttribute('role', 'status');
+
+  // 三档可见 + 无遮挡（评审 4(b)：chip 矩形与顶栏既有元素——trail / 气泡钮 / 设置钮——不相交；
+  // compact 档 trail 折叠后仍有余量，正是批 6 §八草案的让位论证）。isOverlay 用整数区间判交。
+  const sizes: Array<{ width: number; height: number; label: string }> = [
+    { width: 1280, height: 800, label: 'expanded' },
+    { width: 1024, height: 800, label: 'medium' },
+    { width: 390, height: 844, label: 'compact' },
+  ];
+  for (const { width, height, label } of sizes) {
+    await page.setViewportSize({ width, height });
+    await expect(chip, `${label} 档 chip 可见`).toBeVisible({ timeout: 15_000 });
+    const occluded = await page.evaluate(() => {
+      const chip = document.getElementById('wsChip');
+      if (!chip) return 'chip 不在 DOM';
+      const cr = chip.getBoundingClientRect();
+      const box = (el: Element | null) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { l: r.left, r: r.right, t: r.top, b: r.bottom };
+      };
+      const hits = (o: ReturnType<typeof box>) =>
+        o !== null && cr.left < o.r && cr.right > o.l && cr.top < o.b && cr.bottom > o.t;
+      const top = chip.closest('.cv-top');
+      const overlaps = ['.trail', '#bubbleDemoBtn', '.gearBtn']
+        .map((s) => box(top?.querySelector(s) ?? null))
+        .filter((o) => hits(o));
+      // 顶栏裁剪检查：chip 必须完整落在顶栏条内（不被行高挤出）
+      const topBox = top?.getBoundingClientRect();
+      const clipped = topBox ? cr.top < topBox.top - 0.5 || cr.bottom > topBox.bottom + 0.5 : true;
+      return overlaps.length > 0 ? `与 ${overlaps.length} 个顶栏元素相交` : clipped ? '被顶栏裁剪' : null;
+    });
+    expect(occluded, `${label} 档 chip 无遮挡`).toBeNull();
+  }
+
+  // 放行重连（3s 重连定时器的下一次尝试连上真服务端）→ connected → React 摘 chip。
+  pass = true;
+  await expect(chip, '恢复连接后 chip 消失').toHaveCount(0, { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
