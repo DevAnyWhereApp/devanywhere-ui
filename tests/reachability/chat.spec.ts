@@ -496,10 +496,10 @@ test('C12 /cost 真实数据（W1-d）：真实回合后 tokenChip 真实读数�
 
   // 真值回合必须由产品发出：POST /api/providers/sessions 只建行、不起回合（initialMessage 只是会话名，
   // sessions.service.ts createAppSession），用量只能来自产品这一发——token_budget 帧经本页的 ws 实时送达。
-  // 已知产品侧缺陷（2026-12-10 reachability 卫生批取证，归后续批次；断言不放宽）：claude runtime 对
-  // 全零的 assistant 用量也置 assistantBudgetSent，回合结束时不再回落到 result 的真实账单——供应商
-  // 网关这一路的实时帧 usage 为 0 时（当日隔离实验 11/11，转录落盘却是真值），胶囊停在「—」直到
-  // 下次加载会话。败在这里 = 抓到了这个缺陷，不是实例脏、也不是画布慢。
+  // 修复史：claude runtime 曾对全零的 assistant 用量也置 assistantBudgetSent、回合结束不回落 result
+  // 真账（2026-12-10 卫生批取证的产品侧缺陷，即已知红 C12）——P-2 已修（b5284cf，870c664 并入：
+  // 全零帧不发不置位，result 真值回落发布）。若本用例仍红 = result 帧本身丢失的诚实红（无数据不
+  // 造假，规则五②），不是时序竞态。
   const indicator = page.locator('#pane-chat #indicator');
   if (await indicator.evaluate((el) => el.classList.contains('show'))) {
     await expect(indicator).not.toHaveClass(/show/, { timeout: 150_000 });
