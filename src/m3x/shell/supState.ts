@@ -165,12 +165,24 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // c17-appearance / c22-provider-login / c22-mcp-form / c22-skills / c23-remote-confirm（设置面
 // 五状态，9b-甲首步登记 2026-12-11；批准草案 design-X1-412-sup-01-draft-c17-c23.html，
 // GATE-RECORD p7 任务 9a 行【12-06 预裁】Q1–Q12 批准）：设置对话框上的五个对账态（C17 外观
-// 快速设置 / C22 Provider 登录、MCP 表单、Skills 添加 / C23 远程设备两步确认）。本批与 C20
-// 首步（2026-12-07）同款口径：只登记联合类型作固定装置 override 的对账把手，supStateFor 不加
-// 参数、不加分支——产品的成立条件 = 设置对话框开着并落到对应分区/子页签（C22 再加内层对话框
-// 开），依赖设置面接线与设置缺口（agents 动作钮等）的施工，全部归后继批 9b-乙，届时补进本文件
-// （c01-cli 同款「只在固定装置经 override 生效」的中间形态）。SUPS 表口径：均 level 0 +
-// pane-chat 衬底（sec/sub 由 sup-01 openSup 驱动落点分区/子页签）。
+// 快速设置 / C22 Provider 登录、MCP 表单、Skills 添加 / C23 远程设备两步确认）。
+// 产品成立条件已随施工补进（9b-乙 2026-12-11，第 11 参 settings，追加不重排）：设置对话框开着
+// 并落到对应分区/子页签（C22 再加内层对话框开；C23 再加设备行处于行内两步确认态）——真值由
+// SettingsDialog 从自身状态派生并经 App 透传（interactive/git/wsOffline 同款单写者通道——
+// activeTab / agentSub / 三个内层对话框开态 / 设备确认态都是设置面组件内状态，签名取不到）：
+//   c17-appearance     ⟺ 设置开 且 活动分区 = appear；
+//   c22-provider-login ⟺ 设置开 且 agents/account 且 Provider 登录内层对话框开；
+//   c22-mcp-form       ⟺ 设置开 且 agents/mcp 且 MCP 表单内层对话框开；
+//   c22-skills         ⟺ 设置开 且 agents/skills 且 Skills 添加内层对话框开；
+//   c23-remote-confirm ⟺ 设置开 且 remote 分区 且有设备行处于确认中态（垃圾桶 → 确认解绑/取消）。
+// 优先链位次：设置分支在 supStateFor **最前**（对话框层在最上——c28 向导经 override 同语义：
+// App 级对话框开时压过底层路由态）；五值内部按「更上层赢」——内层对话框开时压过所在分区态，
+// c17 只认 appear 分区、c23 只认 remote 分区 + 确认态在场。设置开而无对应组合（如 git/api/notif/
+// security/about 分区、或 agents 各子页签无内层）→ 如实落 null 让位底层路由态（ov.settings.*
+// 八态不是 SupStateId，不经本通道）。SUPS 表口径：均 level 0 + pane-chat 衬底（sec/sub 由
+// sup-01 openSup 驱动落点分区/子页签）。产品可见性不依赖 data-sup（c15 裁决 / W1-e 行族同款）：
+// 设置面各元素由 React 状态与真实数据渲染，内层对话框由 DialogLayer 开态渲染（c20 两态同款
+// 口径），data-sup 是对账契约的如实登记。
 // c05-subagent / c05-subagent-open / c06-reasoning / c06-reasoning-streaming / c07-memory-citations /
 // c08-compaction / c08-compaction-summary / c09-task-notification（W1-e 小批① 2026-12-10，转录行类
 // 补稿进产品）的产品成立条件是「转录里挂着对应行形态」——真值由 SessionChatPane 从转录消息数组
@@ -295,6 +307,29 @@ export const EMPTY_TRANSCRIPT_SUP: TranscriptSupTruth = {
   taskNotification: false,
 }
 
+/** 设置面五状态的运行时真值（9b-乙 2026-12-11）：SettingsDialog 从自身状态派生的「设置开着 +
+ * 活动分区/子页签 + 三个内层对话框开态 + 设备行确认态」，经 App 的 useSupState 第 11 参透传给
+ * supStateFor（interactive/git/wsOffline/transcript 同款单写者通道——设置面的 activeTab /
+ * agentSub / 内层对话框开态 / 设备确认态都是组件内状态，签名取不到）。sec/sub 用 settings/sections.ts
+ * 的稿面 id（data-sec / data-sub），与 SUPS 表的落点口径一致。全部字段可选，缺省（undefined /
+ * open 缺省 false）五态不成立——固定装置与既有单测零变化。 */
+export type SettingsSupTruth = {
+  /** 设置对话框开着（dialogs.isOpen('settings')）。false / undefined = 五态全部不成立。 */
+  open?: boolean
+  /** 活动分区（.set-nav 的 data-sec 稿面 id；sections.ts SETTINGS_SECTION_IDS 同词汇）。 */
+  sec?: 'agents' | 'appear' | 'git' | 'api' | 'notif' | 'remote' | 'security' | 'about'
+  /** agents 分区的活动子页签（provSub 的 data-sub）。 */
+  sub?: 'account' | 'perm' | 'mcp' | 'skills'
+  /** Provider 登录内层对话框开（#dlgProviderLogin，DialogLayer 开态）。 */
+  providerLogin?: boolean
+  /** MCP 表单内层对话框开（#dlgMcpForm）。 */
+  mcpForm?: boolean
+  /** Skills 添加内层对话框开（#dlgSkills）。 */
+  skills?: boolean
+  /** remote 分区有设备行处于行内两步确认态（垃圾桶 → 确认解绑/取消）。 */
+  deviceConfirming?: boolean
+}
+
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
   route: M3xRoute,
@@ -329,7 +364,22 @@ export const supStateFor = (
    * 既有单测零变化）。优先链位次：c10/c11/c12 可操作态在前，五态按编号序随后（c05 → c06 →
    * c07 → c08 → c09），再后才是 c02-picker / c24-transcript。 */
   transcript?: Partial<TranscriptSupTruth>,
+  /** 设置面五状态的真值（9b-乙 2026-12-11，追加不重排）：设置对话框开态 + 活动分区/子页签 +
+   * 内层对话框开态 + 设备确认态，SettingsDialog 派生并经 App 透传（头注「c17-appearance /
+   * c22-* / c23-remote-confirm」段）。缺省 undefined 五态不成立（固定装置 / 既有单测零变化）。
+   * 优先链位次：设置分支在最前——对话框层在最上，App 级对话框开时压过底层路由态（c28 向导
+   * override 同语义）；设置开而无对应组合时如实落到后续分支（底层路由态照常成立）。 */
+  settings?: Partial<SettingsSupTruth>,
 ): SupStateId | null => {
+  // 设置面五状态（9b-乙）：分支在最前（头注优先链位次段）。内层对话框开 = 所在子页签之上的
+  // 更上层（先判）；c17 只认 appear 分区、c23 只认 remote 分区 + 确认态在场（SUPS 表落点逐字）。
+  if (settings?.open) {
+    if (settings.sec === 'agents' && settings.providerLogin) return 'c22-provider-login'
+    if (settings.sec === 'agents' && settings.sub === 'mcp' && settings.mcpForm) return 'c22-mcp-form'
+    if (settings.sec === 'agents' && settings.sub === 'skills' && settings.skills) return 'c22-skills'
+    if (settings.sec === 'remote' && settings.deviceConfirming) return 'c23-remote-confirm'
+    if (settings.sec === 'appear') return 'c17-appearance'
+  }
   if (route.name === 'canvas') {
     return projects.length === 0 ? 'c24-l2' : null
   }
@@ -403,7 +453,7 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
@@ -422,12 +472,14 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   wsOffline?: boolean
   /** supStateFor 的第十参透传（W1-e 小批①：五个转录行态的真值——见 supStateFor 注）。 */
   transcript?: Partial<TranscriptSupTruth>
+  /** supStateFor 的第十一参透传（9b-乙：设置面五状态的真值——见 supStateFor 注）。 */
+  settings?: Partial<SettingsSupTruth>
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings])
 }

@@ -7,9 +7,11 @@ import { afterEach, expect, test, vi } from 'vitest'
 import '@/modules/i18n'
 
 import { M3xThemeProvider } from '@/m3x/context/M3xThemeProvider'
+import { FeedbackHost } from '@/m3x/overlays/feedback'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { MAIN_TAB_TO_SECTION, SECTION_TO_MAIN_TAB, SETTINGS_SECTION_IDS } from '@/m3x/settings/sections'
 import { useSavesFlash } from '@/m3x/settings/savesFlash'
+import { writeUserPreference } from '@/shared/userSettings'
 import type { SettingsMainTab } from '@/shared/types'
 
 const noop = () => {}
@@ -259,6 +261,12 @@ const defaultsNotificationPreferences = {
 
 vi.mock('@/shared/api', () => {
   const updateSecurity = vi.fn((next: boolean) => Promise.resolve(okJson({ success: true, authRequired: next })))
+  const createCredential = vi.fn(() => Promise.resolve(okJson({ success: true })))
+  const deleteCredential = vi.fn(() => Promise.resolve(okJson({ success: true })))
+  const saveMcpServer = vi.fn(() => Promise.resolve(okJson({ success: true, data: { server: {} } })))
+  const modelSourcesList = vi.fn(() =>
+    Promise.resolve(okJson({ data: { sources: [{ id: 1, label: 'relay-a', anthropicBaseUrl: 'https://relay.example/v1', openaiBaseUrl: null }] } })))
+  const unbindDevice = vi.fn(() => Promise.resolve(okJson({ ok: true })))
   return {
     readApiJson: async (response: Response) => {
       const body = await response.json()
@@ -275,8 +283,8 @@ vi.mock('@/shared/api', () => {
               { id: 'tok-1', credential_name: 'PAT', description: 'repo · workflow', created_at: '2026-01-01T00:00:00Z', is_active: true },
             ],
           })),
-        createCredential: () => Promise.resolve(okJson({ success: true })),
-        deleteCredential: () => Promise.resolve(okJson({ success: true })),
+        createCredential,
+        deleteCredential,
         toggleCredential: () => Promise.resolve(okJson({ success: true })),
         security: () => Promise.resolve(okJson({ success: true, authRequired: false })),
         updateSecurity,
@@ -295,9 +303,52 @@ vi.mock('@/shared/api', () => {
         saveDraft: () => Promise.resolve(okJson({})),
         deleteDraft: () => Promise.resolve(okJson({})),
       },
+      // —— 9b-乙（2026-12-11）：模型来源只读出口 / p2pNet（C23 设备段）/ providers（MCP 表单与 Skills） ——
+      modelSources: { list: modelSourcesList },
+      p2pNet: {
+        health: () => Promise.resolve(okJson({ ok: true })),
+        status: () => Promise.resolve(okJson({ version: '2.4.1', pid: 1 })),
+        services: () => Promise.resolve(okJson({ services: [] })),
+        account: () => Promise.resolve(okJson({ email: 'op@example.dev', plan: 'pro', isOwner: false })),
+        devices: () =>
+          Promise.resolve(okJson({
+            devices: [
+              { deviceId: 'self-1', hostname: 'sevb-dev-macbook', role: 'desktop', online: true, lastSeenAt: '2026-12-11T00:00:00Z' },
+              { deviceId: 'phone-9', hostname: 'iPhone 15 Pro', role: 'phone', online: true, lastSeenAt: '2026-12-11T00:00:00Z' },
+            ],
+            selfDeviceId: 'self-1',
+          })),
+        unbindDevice,
+        restartService: () => Promise.resolve(okJson({ ok: true })),
+        login: () => Promise.resolve(okJson({ ok: true })),
+        logout: () => Promise.resolve(okJson({ ok: true })),
+        issuePairTicket: () => Promise.resolve(okJson({ url: 'https://x', expiresAt: '2026-12-12T00:00:00Z' })),
+      },
+      providers: {
+        mcpServers: () => Promise.resolve(okJson({ success: true, data: { servers: [] } })),
+        saveMcpServer,
+        skills: () => Promise.resolve(okJson({ success: true, data: { skills: [] } })),
+        saveSkills: () => Promise.resolve(okJson({ success: true })),
+      },
     },
   }
 })
+
+// 9b-乙：登录内层对话框测试替身——真实 StandaloneShell 拖 xterm/socket 全家（组件测试不需要）；
+// 被测的接线（开/关/Esc 层序）在 DialogLayer + ProviderLoginModal 本体，终端宿主以桩替代。
+// vi.mock 工厂被提升到 import 之前，不能引用文件内绑定/JSX——经 createElement 显式建元素。
+vi.mock('@/modules/standalone-shell', async () => {
+  const { createElement } = await import('react')
+  const stub = (props: Record<string, unknown>) =>
+    createElement('div', { 'data-testid': 'login-shell', 'data-command': String(props.command ?? '') })
+  return { default: stub, StandaloneShell: stub }
+})
+
+// 9b-乙：Q9 徽标的数据源替身——jsdom 无桌面通知 socket，真实 hook 的 connected 恒假；
+// 徽标断言只需要真实接线（badge 随 connected 在场），通道态由替身给出。
+vi.mock('@/modules/settings/hooks/useDesktopNotifications', () => ({
+  useDesktopNotifications: () => ({ isDesktop: true, supported: true, connected: true }),
+}))
 
 vi.mock('@/shared/context/ThemeContext', () => {
   const theme = { isDarkMode: false, toggleDarkMode: () => undefined }
@@ -407,4 +458,244 @@ afterEach(() => {
   cleanup()
   window.localStorage.clear()
   document.documentElement.removeAttribute('data-theme')
+})
+
+// ---------------- 9b-乙（2026-12-11）：设置面五状态产品接线 + 四个设置缺口 + P2-2 ----------------
+// 批准出处：GATE-RECORD p7 任务 9a 行【12-06 预裁】Q1–Q12 逐项 = 草案画法（Q5 产品接真交互终端 /
+// Q7 取 A / Q8 取 a / Q9 徽标附本状态 / Q10 既有确认原语）；裁定 6 = 内层对话框经 DialogLayer 进
+// #canvas。产品路径的可见性不依赖 data-sup（c15 裁决 / W1-e 行族先例），对账载体仍在固定装置。
+
+
+// 对账路径回归哨兵（fixture 对账零变化的硬判据）：demo 路径不传任何 9b-乙新 prop，
+// 三个补稿增量段（C17 快速设置 / C23 设备段 / Q9 徽标）与 api 添加表单都不得出现。
+test('9b 对账哨兵：demo 路径不渲染补稿增量段（快速设置 / 设备段 / Q9 徽标 / api 添加表单）', () => {
+  renderDemo('appear')
+  expect(document.getElementById('setBody')!.textContent!.includes('快速设置'), 'C17 段只进产品').toBe(false)
+  cleanup()
+  renderDemo('remote')
+  expect(document.querySelector('#setBody [data-dev]'), 'C23 设备段只进产品').toBeNull()
+  cleanup()
+  renderDemo('notif')
+  // 徽标以 title 属性锚定（agents 演示段的「已连接 · 12 个工具」同文不参与断言）
+  expect(document.querySelector('#setBody [data-pane="notif"] [title="useDesktopNotifications connected"]'), 'Q9 徽标只进产品').toBeNull()
+  cleanup()
+  renderDemo('api')
+  expect(document.querySelector('[data-testid="api-add-form"]'), 'api 添加表单只进产品').toBeNull()
+})
+
+test('9b c17-appearance：产品外观分区渲染 QuickSettings 三键真值（旧键读写，切换落镜像持久化）', async () => {
+  const h = renderProduct()
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="appear"]')!)
+  await waitFor(() => {
+    const switches = document.querySelectorAll('#setBody [data-pane="appear"] .switch[data-pref]')
+    expect(switches.length, 'C17 三键（sup-01 c17 段同位）').toBe(3)
+    expect([...switches].map((s) => s.getAttribute('data-pref'))).toStrictEqual(['showRawParameters', 'showThinking', 'sendByCtrlEnter'])
+  })
+  // 真值：初始 = UiPreferences 既有链的存储值（jsdom 空存储 → 默认 showRawParameters=false）
+  const rawSwitch = document.querySelector('#setBody .switch[data-pref="showRawParameters"]') as HTMLButtonElement
+  fireEvent.click(rawSwitch)
+  await waitFor(() => {
+    expect(rawSwitch.getAttribute('aria-checked'), '切换后 aria-checked 翻转').toBe('true')
+    const mirror = JSON.parse(localStorage.getItem('user-preferences') ?? '{}') as { uiPreferences?: { showRawParameters?: boolean } }
+    expect(mirror.uiPreferences?.showRawParameters, '写穿 writeUserPreference 同键（user-preferences 镜像）').toBe(true)
+  })
+  h.unmount()
+})
+
+test('9b c22-provider-login：登录钮 → #dlgProviderLogin（DialogLayer 承载进 #canvas，Q5 接真终端）；Esc 先关内层（Q8 取 a）', () => {
+  const h = renderProduct()
+  // agents/account 是缺省落点（deep link 初始节）；登录钮 = 账户子页签的 btn-tonal
+  fireEvent.click(document.querySelector('#setBody [data-subpane="account"] button.btn-tonal')!)
+  const layer = document.getElementById('dlgProviderLogin')
+  expect(layer, '内层对话框层在 DOM（#canvas 之内的 SettingsDialog 挂载点）').toBeTruthy()
+  expect(layer!.className.includes('dialog-layer'), 'DialogLayer 容器（裁定 6）').toBe(true)
+  expect(document.querySelector('#dlgProviderLogin .dlg [data-testid="login-shell"]'), 'StandaloneShell 宿主在场（Q5 交互终端）').toBeTruthy()
+  // Q8（批准原文取 a）：Esc 先关内层，设置层保持
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(document.getElementById('dlgProviderLogin'), 'Esc 关内层').toBeNull()
+  expect(document.getElementById('dlgSettingsLayer'), '设置层不随内层关闭').toBeTruthy()
+  h.unmount()
+})
+
+test('9b c22-mcp-form：添加 MCP 钮 → #dlgMcpForm（container prop 承载）；表单提交走 useMcpServers 既有增改出口', async () => {
+  const { api } = await import('@/shared/api') as unknown as { api: { providers: { saveMcpServer: ReturnType<typeof vi.fn> } } }
+  const h = renderProduct()
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="agents"]')!)
+  fireEvent.click(document.querySelector('#provSub [data-sub="mcp"]')!)
+  fireEvent.click(document.querySelector('#setBody [data-subpane="mcp"] button.btn-tonal')!)
+  await waitFor(() => {
+    expect(document.getElementById('dlgMcpForm'), '内层对话框层在 DOM').toBeTruthy()
+    expect(document.querySelector('#dlgMcpForm form'), 'McpServerFormModal 表单经 container 挂进 .dlg').toBeTruthy()
+  })
+  const inputs = document.querySelectorAll<HTMLInputElement>('#dlgMcpForm form input')
+  fireEvent.change(inputs[0], { target: { value: 'context7' } })
+  fireEvent.change(inputs[1], { target: { value: 'npx -y @upstash/context7-mcp' } })
+  fireEvent.submit(document.querySelector('#dlgMcpForm form')!)
+  await waitFor(() => {
+    expect(api.providers.saveMcpServer.mock.calls.length, '既有 saveProviderServer 出口被调（真实增改链）').toBe(1)
+    expect(document.getElementById('dlgMcpForm'), '提交成功关闭内层（submitForm → closeForm 同语义）').toBeNull()
+  })
+  h.unmount()
+})
+
+test('9b c22-skills：拖入行点击 → #dlgSkills 承载 ProviderSkills（Q7 取 A：底层段维持、内层承载）；Esc 先关内层', async () => {
+  const h = renderProduct()
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="agents"]')!)
+  fireEvent.click(document.querySelector('#provSub [data-sub="skills"]')!)
+  fireEvent.click(document.querySelector('#setBody [data-subpane="skills"] .set-row')!)
+  await waitFor(() => {
+    expect(document.getElementById('dlgSkills'), '内层对话框层在 DOM').toBeTruthy()
+    expect(document.querySelector('#dlgSkills h2')!.textContent, '草案标题逐字（Q4 同族中文标题）').toBe('添加 Claude 技能')
+    expect(document.querySelector('#dlgSkills .set-head button[data-dlg-close]'), '草案同款关闭钮').toBeTruthy()
+  })
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(document.getElementById('dlgSkills'), 'Esc 关内层（Q8 取 a）').toBeNull()
+  expect(document.getElementById('dlgSettingsLayer')).toBeTruthy()
+  h.unmount()
+})
+
+test('9b c23-remote-confirm：远程分区设备段真值（DevicesCard 同语义行内两步确认；本机禁用）+ Q9 徽标随真实通道态', async () => {
+  const { api } = await import('@/shared/api') as unknown as { api: { p2pNet: { unbindDevice: ReturnType<typeof vi.fn> } } }
+  const h = renderProduct()
+  await waitFor(() => {
+    fireEvent.click(document.querySelector('#setNav .ni[data-sec="remote"]')!)
+    expect(document.querySelector('#setBody [data-dev="phone-9"]'), '设备行 = useRemoteAccess 真实列表').toBeTruthy()
+  })
+  const selfBtn = document.querySelector('#setBody [data-dev="self-1"] button[aria-label^="解绑"]') as HTMLButtonElement
+  expect(selfBtn.disabled, '本机垃圾桶禁用（isSelf + selfHint）').toBe(true)
+  // 两步确认：垃圾桶 → 确认解绑/取消 → 取消回退（RemoteAccessTab DevicesCard 语义）
+  fireEvent.click(document.querySelector('#setBody [data-dev="phone-9"] button[aria-label^="解绑"]')!)
+  await waitFor(() => {
+    expect(document.querySelector('#setBody [data-dev="phone-9"] .btn-err')!.textContent, '确认解绑钮在场').toBe('确认解绑')
+  })
+  fireEvent.click(document.querySelector('#setBody [data-dev="phone-9"] .btn-err')!)
+  await waitFor(() => {
+    expect(api.p2pNet.unbindDevice.mock.calls.length, '确认后走既有 unbindDevice 出口').toBe(1)
+    expect(api.p2pNet.unbindDevice.mock.calls[0][0]).toBe('phone-9')
+  })
+  // Q9 徽标（批准原文：附在 c23 状态；产品随桌面通知通道真实 connected 在场，不带 .sup 类）
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="notif"]')!)
+  await waitFor(() => {
+    const chip = document.querySelector('#setBody [data-pane="notif"] .statuschip.ok')
+    expect(chip?.textContent, 'Q9 徽标 = 真实通道连接态').toBe('已连接')
+    expect(chip!.className.includes('sup'), '产品侧不带 .sup 系列（c15 ③ 类名归一）').toBe(false)
+  })
+  h.unmount()
+})
+
+test('9b 缺口②：默认权限模式 select 读写 permissionMode-last-<provider> 既有键（新建会话缺省模式的真实链）', async () => {
+  localStorage.setItem('permissionMode-last-claude', 'plan')
+  const h = renderProduct()
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="agents"]')!)
+  fireEvent.click(document.querySelector('#provSub [data-sub="perm"]')!)
+  await waitFor(() => {
+    const select = document.querySelector('#setBody [data-subpane="perm"] select[name="defPermMode"]') as HTMLSelectElement
+    expect(select.value, '初值 = 既有键存储值').toBe('plan')
+  })
+  fireEvent.change(document.querySelector('#setBody [data-subpane="perm"] select[name="defPermMode"]')!, { target: { value: 'acceptEdits' } })
+  expect(localStorage.getItem('permissionMode-last-claude'), '写回同键（useChatProviderState 回读的缺省模式）').toBe('acceptEdits')
+  h.unmount()
+})
+
+test('9b 缺口①（部分）：允许规则「查看」揭示 claudePermissions 真实存储规则；模型来源「管理」揭示注册表只读列表', async () => {
+  writeUserPreference('claudePermissions', { allowedTools: ['Bash(npm run *)'], disallowedTools: ['WebFetch'] })
+  const h = renderProduct()
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="agents"]')!)
+  fireEvent.click(document.querySelector('#provSub [data-sub="perm"]')!)
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('#setBody [data-subpane="perm"] button')]
+  fireEvent.click(buttons.find((b) => b.textContent === '查看')!)
+  await waitFor(() => {
+    const list = document.querySelector('[data-testid="perm-rules-list"]')
+    expect(list?.textContent, '揭示的是真实存储规则').toContain('Bash(npm run *)')
+    expect(list?.textContent).toContain('WebFetch')
+  })
+  fireEvent.click(document.querySelector('#provSub [data-sub="account"]')!)
+  const manageButtons = [...document.querySelectorAll<HTMLButtonElement>('#setBody [data-subpane="account"] button')].filter((b) => b.textContent === '管理')
+  expect(manageButtons.length, '账户行「管理」与模型来源「管理」两钮（前者无出口保持 data-demo）').toBe(2)
+  expect(manageButtons[0].getAttribute('data-demo'), '账户「管理」无逻辑层出口，保持占位（BLOCKED 申报）').not.toBeNull()
+  fireEvent.click(manageButtons[1]!)
+  await waitFor(() => {
+    const list = document.querySelector('[data-testid="model-sources-list"]')
+    expect(list?.textContent, 'api.modelSources.list 既有只读出口的真实数据').toContain('relay-a')
+    expect(list?.textContent).toContain('anthropic')
+  })
+  h.unmount()
+})
+
+test('9b 缺口③（添加）：api 令牌添加表单走 useCredentialsSettings 既有 createCredential 链', async () => {
+  const { api } = await import('@/shared/api') as unknown as { api: { settings: { createCredential: ReturnType<typeof vi.fn> } } }
+  const h = renderProduct()
+  await waitFor(() => {
+    fireEvent.click(document.querySelector('#setNav .ni[data-sec="api"]')!)
+    expect(document.querySelector('#setBody [data-pane="api"] .set-row'), '令牌列表已载入').toBeTruthy()
+  })
+  fireEvent.click([...document.querySelectorAll('#setBody [data-pane="api"] button')].find((b) => b.textContent!.includes('添加 GitHub 令牌'))!)
+  await waitFor(() => {
+    expect(document.querySelector('[data-testid="api-add-form"]'), '添加表单在场（showNewGithubForm 既有链）').toBeTruthy()
+  })
+  fireEvent.change(document.querySelector('[data-testid="api-add-form"] input[name="newTokenName"]')!, { target: { value: 'PAT2' } })
+  fireEvent.change(document.querySelector('[data-testid="api-add-form"] input[name="newTokenValue"]')!, { target: { value: 'ghp_secret' } })
+  fireEvent.click(document.querySelector('[data-testid="api-add-form"] button.btn-filled')!)
+  await waitFor(() => {
+    expect(api.settings.createCredential.mock.calls.length).toBe(1)
+    expect(api.settings.createCredential.mock.calls[0][0]).toMatchObject({ credentialName: 'PAT2', credentialType: 'github_token', credentialValue: 'ghp_secret' })
+  })
+  h.unmount()
+})
+
+test('9b 缺口③（删除）：api 令牌删除走既有 requestConfirm 原语（useCredentialsSettings 内置链）→ deleteCredential', async () => {
+  const { api } = await import('@/shared/api') as unknown as { api: { settings: { deleteCredential: ReturnType<typeof vi.fn> } } }
+  const h = render(
+    <M3xThemeProvider>
+      <SettingsDialog open onClose={noop} />
+      <FeedbackHost />
+    </M3xThemeProvider>,
+  )
+  await waitFor(() => {
+    fireEvent.click(document.querySelector('#setNav .ni[data-sec="api"]')!)
+    expect(document.querySelector('#setBody [data-pane="api"] .set-row'), '令牌列表已载入').toBeTruthy()
+  })
+  fireEvent.click(document.querySelector('#setBody [data-pane="api"] [aria-label="删除令牌"]')!)
+  await waitFor(() => {
+    expect(document.getElementById('dlgConfirm'), '确认对话框 = 既有统一反馈原语（不画新 UI）').toBeTruthy()
+    expect(document.getElementById('dlgConfirm')!.textContent).toContain('确定删除该 GitHub 令牌？')
+  })
+  fireEvent.click(document.querySelector('#dlgConfirm .dlg-actions .btn-err')!)
+  await waitFor(() => {
+    expect(api.settings.deleteCredential.mock.calls.length, '确认后调既有删除出口').toBe(1)
+    expect(api.settings.deleteCredential.mock.calls[0][0]).toBe('tok-1')
+  })
+  h.unmount()
+})
+
+test('9b P2-2（CP5 议程⑪ 备案验证）：开「需要登录」成功后整页重探测（reload）——401 死路缺口钉死；关闭方向不 reload', async () => {
+  const reload = vi.fn()
+  const locationDesc = Object.getOwnPropertyDescriptor(window, 'location')
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } })
+  try {
+    const h = renderProduct()
+    fireEvent.click(document.querySelector('#setNav .ni[data-sec="security"]')!)
+    const authSwitch = await waitFor(() => {
+      const el = document.getElementById('authSwitch') as HTMLButtonElement
+      expect(el.getAttribute('aria-checked'), '服务端初值 false').toBe('false')
+      return el
+    })
+    // 开启方向：updateSecurity 回值 true → 与旧壳 SecuritySettingsTab.handleToggle 同款整页重探测
+    // （旧壳注释原文：「让 needsSetup 把『仅有系统用户』算对（落 SetupForm 建号而非 LoginForm 死路）」
+    // ——不重探测则本壳 AuthGate 持旧 user、后续 API 全线 401 = 死路）。
+    fireEvent.click(authSwitch)
+    await waitFor(() => {
+      expect(document.getElementById('authSwitch')!.getAttribute('aria-checked')).toBe('true')
+      expect(reload.mock.calls.length, '开启成功 → reload（P2-2 缺口修复）').toBe(1)
+    })
+    // 关闭方向：门槛翻转只在开启方向，关闭不 reload（旧壳同款）
+    fireEvent.click(document.getElementById('authSwitch')!)
+    await waitFor(() => {
+      expect(document.getElementById('authSwitch')!.getAttribute('aria-checked')).toBe('false')
+      expect(reload.mock.calls.length, '关闭方向不 reload').toBe(1)
+    })
+    h.unmount()
+  } finally {
+    if (locationDesc) Object.defineProperty(window, 'location', locationDesc)
+  }
 })
