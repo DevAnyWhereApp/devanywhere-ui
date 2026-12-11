@@ -1525,7 +1525,7 @@ test('C29 输入历史（W1-e 小批③）：真实发送两条 → 空输入 �
   await ta.press('ArrowUp');
   await expect(badge, '再 ↑ 重新唤出').toBeVisible({ timeout: 15_000 });
   await ta.press('ArrowUp');
-  await expect(ta, '再 ↑ 走到更早一条 A').toHaveValue(historyA);
+  await expect(ta, '再 ↑ 走到更早一条 A（历史记发送原文——含 REPLY_ONLY 约束，与菜单 data-hist-text 同口径）').toHaveValue(`${historyA}${REPLY_ONLY}`);
   await menu.locator(`[data-hist-text="${historyB}"]`).click();
   await expect(ta, '点击回填条目 B 原文（经真实输入管线——inputValueRef 同步）').toHaveValue(historyB);
   await expect(badge, '回填后显示位收起').toHaveCount(0, { timeout: 15_000 });
