@@ -283,10 +283,19 @@ function M3xWorkspace({ size }: { size: Size }) {
     queued: false,
     attachments: false,
     picker: false,
+    scrollBottom: false,
+    loadAll: false,
+    loadAllDone: false,
   })
   const reportComposerSup = useCallback((next: ComposerSupTruth) => {
     setComposerSup((prev) =>
-      prev.scheduled === next.scheduled && prev.queued === next.queued && prev.attachments === next.attachments && prev.picker === next.picker
+      prev.scheduled === next.scheduled
+      && prev.queued === next.queued
+      && prev.attachments === next.attachments
+      && prev.picker === next.picker
+      && prev.scrollBottom === next.scrollBottom
+      && prev.loadAll === next.loadAll
+      && prev.loadAllDone === next.loadAllDone
         ? prev
         : next,
     )

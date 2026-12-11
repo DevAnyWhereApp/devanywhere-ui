@@ -18,6 +18,7 @@ import '@/modules/i18n';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import type { ComposerSupTruth } from '@/m3x/shell/supState';
 import { resetChatDrafts } from '@/shared/chatDrafts';
 import { SessionProtectionProvider } from '@/shared/context/SessionProtectionContext';
 import type { NormalizedMessage, Project, ProjectSession, ScheduledMessage, ServerEvent } from '@/shared/types';
@@ -196,7 +197,7 @@ afterEach(() => {
   resetChatDrafts();
 });
 
-const renderPane = (onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean }) => void) =>
+const renderPane = (onComposerSup?: (truth: ComposerSupTruth) => void) =>
   render(
     <SessionProtectionProvider>
       <SessionChatPane
@@ -380,7 +381,7 @@ test('④ 定时菜单固定三档 → 既有 schedule 出口（create 带 provi
 });
 
 test('⑤ c11/c12 成立条件经 onComposerSup 上报（单写者通道的真值半边）：定时列表/附件/排队各自翻位', async () => {
-  const reports: Array<{ scheduled: boolean; queued: boolean; attachments: boolean }> = [];
+  const reports: ComposerSupTruth[] = [];
   harness.scheduledList = [scheduledRow({ id: 'sched-c', content: '上报真值冒烟', status: 'pending' })];
   renderPane((truth) => reports.push(truth));
 
@@ -399,7 +400,8 @@ test('⑤ c11/c12 成立条件经 onComposerSup 上报（单写者通道的真�
   });
 
   // 拖入附件 → attachments:true（三项同真 = c11-withq 的产品成立条件）。
-  // （W1-d 起真值载荷带追加位 picker（c02 选择器真值）——本会话有消息且目录正常，恒 false。）
+  // （W1-d 起真值载荷带追加位 picker（c02 选择器真值）；W1-e 小批③ 再追加 c16 三位
+  // scrollBottom/loadAll/loadAllDone——本会话无上翻无浮层，恒 false。）
   dropFile('w1c2-truth.json');
   await screen.findByText('w1c2-truth.json');
   await waitFor(() => {
@@ -408,6 +410,9 @@ test('⑤ c11/c12 成立条件经 onComposerSup 上报（单写者通道的真�
       queued: true,
       attachments: true,
       picker: false,
+      scrollBottom: false,
+      loadAll: false,
+      loadAllDone: false,
     });
   });
 

@@ -44,8 +44,17 @@ const DEMO_EFFORTS: EffortOption[] = [
 ]
 
 type ComposerProps = {
+  /** .composer 首孩子浮层（W1-e 小批③：C16 滚动到底浮钮——fixture Batch10dDemoComposer 同位，
+      .c16-scroll-wrap 的绝对定位锚 = .composer 的 position:relative）。缺省空。 */
+  topFloat?: ReactNode
   /** comp-top 插槽（SSOT L1260–1277）：排队卡/转向/权限卡/附件行由调用方组装。缺省空。 */
   compTop?: ReactNode
+  /** C14 弹层槽（W1-e 小批③）：.c14-input-anchor 内、.inputcard 之前——sup-01 迁入段孩子序同位
+      （提及/历史两弹层；互斥由调用方保证）。缺省空。 */
+  assistMenus?: ReactNode
+  /** C14 输入区替位槽（W1-e 小批③）：.inputcard 内、#ta 之后（sup-01 迁入段同位——历史徽标；
+      提及镜面是静态演示句式，产品不挂，见 SessionChatPane 头注）。缺省空。 */
+  assistInline?: ReactNode
   /** #ta 受控值（接线层透传 hook 的 input；缺省 undefined = 非受控，SSOT 静态形态）。 */
   input?: string
   /** #ta 的 ref（hook 的 textareaRef 原样：useRef<HTMLTextAreaElement>(null)）。 */
@@ -100,7 +109,10 @@ type ComposerProps = {
 type ReactKeyboardEvent = Parameters<NonNullable<HTMLAttributes<HTMLTextAreaElement>['onKeyDown']>>[0]
 
 export const Composer = ({
+  topFloat,
   compTop,
+  assistMenus,
+  assistInline,
   input,
   textareaRef,
   placeholder = '继续这个会话…（空输入点发送 = 演示回合）',
@@ -142,55 +154,64 @@ export const Composer = ({
 
   return (
     <div className="composer" id="composer">
+      {topFloat}
       <div className="comp-top" id="compTop">{compTop}</div>
-      <div className="inputcard">
-        <textarea
-          {...textareaProps}
-          id="ta"
-          name="chatInput"
-          placeholder={placeholder}
-          aria-label="消息输入"
-          value={input}
-          ref={textareaRef}
-          onChange={onInputChange}
-          onKeyDown={onTextareaKeyDown}
-          onInput={onTextareaInput}
-          onClick={onTextareaClick}
-          onPaste={onTextareaPaste}
-        />
-        <div className="comp-tools">
-          <SplitSend
-            sendLabel={sendLabel}
-            scheduleLabel={scheduleLabel}
-            menuLabel={scheduleMenuLabel}
-            onSend={onSend}
-            onPickSchedule={onPickSchedule}
+      {/* sup-01 集成措施容器（批 10d：C14 两弹层的定位锚，常显、无 data-sup 门控——GATE-RECORD
+          「批 10d 收口」P1-1 的撤除条件即「C14 产品接线批落进产品 Composer」，本批落地；包裹层
+          position:relative;width:100% 对既有布局零几何影响，states.ts c24-chat/c24-transcript/
+          c02-picker/c22-×3 的 interact 解包两侧对称执行，App 侧自此不再是 guard no-op）。 */}
+      <div className="c14-input-anchor">
+        {assistMenus}
+        <div className="inputcard">
+          <textarea
+            {...textareaProps}
+            id="ta"
+            name="chatInput"
+            placeholder={placeholder}
+            aria-label="消息输入"
+            value={input}
+            ref={textareaRef}
+            onChange={onInputChange}
+            onKeyDown={onTextareaKeyDown}
+            onInput={onTextareaInput}
+            onClick={onTextareaClick}
+            onPaste={onTextareaPaste}
           />
-          <SlashMenu count={slashCount} commands={slashCommands} onPickCommand={onPickCommand} />
-          <AttachChip onAttachPicker={onAttachPicker} />
-          <TokenChip label={tokenLabel} title={tokenTitle} onShowCost={onShowCost} />
-          <ModelMenuAnchor
-            providerLabel={providerLabel}
-            providerIcon={providerIcon}
-            models={models}
-            selectedModel={selectedModel}
-            efforts={efforts}
-            selectedEffort={selectedEffort}
-            open={false}
-            onChipClick={toggleAnchorMenu}
-            onSelectModel={(id) => {
-              // SSOT L2564：选模型后关菜单（effort 不关——L2569 只换 sel）
-              closeAnchorMenu(document.getElementById('modelMenu'))
-              onSelectModel?.(id)
-            }}
-            onSelectEffort={onSelectEffort}
-          />
-          <PermMenu
-            mode={permissionMode}
-            modes={permModes}
-            onSelectMode={onSelectMode}
-          />
-          <span className="gap" />
+          {assistInline}
+          <div className="comp-tools">
+            <SplitSend
+              sendLabel={sendLabel}
+              scheduleLabel={scheduleLabel}
+              menuLabel={scheduleMenuLabel}
+              onSend={onSend}
+              onPickSchedule={onPickSchedule}
+            />
+            <SlashMenu count={slashCount} commands={slashCommands} onPickCommand={onPickCommand} />
+            <AttachChip onAttachPicker={onAttachPicker} />
+            <TokenChip label={tokenLabel} title={tokenTitle} onShowCost={onShowCost} />
+            <ModelMenuAnchor
+              providerLabel={providerLabel}
+              providerIcon={providerIcon}
+              models={models}
+              selectedModel={selectedModel}
+              efforts={efforts}
+              selectedEffort={selectedEffort}
+              open={false}
+              onChipClick={toggleAnchorMenu}
+              onSelectModel={(id) => {
+                // SSOT L2564：选模型后关菜单（effort 不关——L2569 只换 sel）
+                closeAnchorMenu(document.getElementById('modelMenu'))
+                onSelectModel?.(id)
+              }}
+              onSelectEffort={onSelectEffort}
+            />
+            <PermMenu
+              mode={permissionMode}
+              modes={permModes}
+              onSelectMode={onSelectMode}
+            />
+            <span className="gap" />
+          </div>
         </div>
       </div>
     </div>

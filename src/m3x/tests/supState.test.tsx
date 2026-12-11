@@ -323,6 +323,97 @@ test('c11/c12 缺省：undefined 维持既有形态（固定装置 / 既有单�
   ).toBeNull()
 })
 
+// —— c16 三态（W1-e 小批③ 2026-12-12）：composer 真值通道的 scrollBottom/loadAll/loadAllDone
+// 三位（追加不重排）。长对话翻阅浮层/浮钮；transcriptEmpty 门为防御双保险（picker 位先例）。
+
+test('c16-scroll-bottom：浮钮在挂（scrollBottom=true）——isUserScrolledUp && 转录非空的产品上报', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      scrollBottom: true,
+    }),
+  ).toBe('c16-scroll-bottom')
+})
+
+test('c16-load-all：浮层窗在挂（loadAll=true）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      loadAll: true,
+    }),
+  ).toBe('c16-load-all')
+})
+
+test('c16-load-all 同窗含浮钮：loadAll 与 scrollBottom 同真时胶囊赢（切片 c16-load-all 两枚都放——「同屏共存」）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      loadAll: true,
+      scrollBottom: true,
+    }),
+  ).toBe('c16-load-all')
+})
+
+test('c16-load-all-done：完成窗在挂（loadAllDone=true）——同真时压过 load-all 与 scroll-bottom（2500ms 淡出窗内胶囊独放）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      loadAllDone: true,
+      loadAll: true,
+      scrollBottom: true,
+    }),
+  ).toBe('c16-load-all-done')
+})
+
+test('c16 三态优先于 c11/c12：上翻窗里定时列表/附件让位（设计侧 c16 态本身收起 comp-top 的 .sup 托盘——states.ts c16 fixture 同构；chips 是 AttachRow 内联 display 不吃 data-sup，零损失）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      scrollBottom: true,
+      scheduled: true,
+      attachments: true,
+    }),
+  ).toBe('c16-scroll-bottom')
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      loadAll: true,
+      scheduled: true,
+    }),
+  ).toBe('c16-load-all')
+})
+
+test('c10 优先于 c16：待答在场时面板赢（面板整体替换 composer——浮钮锚在被藏的 composer 上）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', { question: true }, undefined, undefined, {
+      scrollBottom: true,
+      loadAll: true,
+    }),
+  ).toBe('c10-question')
+})
+
+test('c16 防御门：空转录（sessionHasMessages=false）时三位让位 c24-transcript（picker 位先例——产品只在非空转录上报；防御位挡下后空态卡照常成立）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, false, {
+      scrollBottom: true,
+      loadAll: true,
+      loadAllDone: true,
+    }),
+  ).toBe('c24-transcript')
+})
+
+test('c16 不成立：pane 不是 chat（浮钮与胶囊本体在 #pane-chat）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'term', undefined, undefined, undefined, {
+      scrollBottom: true,
+      loadAll: true,
+    }),
+  ).toBeNull()
+})
+
+test('c16 缺省：undefined 三态不成立（固定装置 / 既有单测零变化——追加不重排）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat', undefined, undefined, undefined, {
+      scheduled: true,
+    }),
+  ).toBe('c11-scheduled')
+  expect(supStateFor([DUI], routeOf({ name: 'session', sessionId: 'dui-1' }), 'chat')).toBeNull()
+})
+
 test('useSupState 透传 composer（第 7 参）：c11-scheduled 成立时如实设 data-sup', () => {
   document.body.innerHTML = '<div id="canvas"></div>'
   const Probe = ({ composer }: { composer?: { scheduled?: boolean; queued?: boolean; attachments?: boolean } }) => {

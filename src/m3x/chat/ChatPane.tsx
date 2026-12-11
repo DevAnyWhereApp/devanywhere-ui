@@ -33,6 +33,10 @@ type ChatPaneProps = {
   /** 空转录卡的三枚起手建议 → composer 的既有 setInput 出口（组件头注「点击行为随 composer
       进来」的落法）。 */
   onSuggestion?: (text: string) => void
+  /** .chat-scroll 顶浮层槽（W1-e 小批③：C16「加载全部」双胶囊——fixture Batch10dState 同位
+      （chat-scroll 首孩子、#transcript 之前），sticky top:10px 须以滚动容器为父级才有吸附空间，
+      故不包 wrapper 直挂 fragment）。缺省空。 */
+  topOverlay?: ReactNode
   /** 会话 404 的瞬态分支（任务 5.9）：调用方以「会话路由 + VM 查不到」为信号（App 侧与
       supStateFor 的 c24-chat 条件同一谓词）时渲染 sup-empty-chat 卡（sup-01 L1523 的标记，
       文案逐字；卡的放出 = #canvas[data-sup="c24-chat"] 的切片规则，data-sup 已由 useSupState
@@ -63,6 +67,7 @@ export function ChatPane({
   messages,
   hasMore,
   composer,
+  topOverlay,
   picker,
   emptyTranscript,
   onSuggestion,
@@ -88,6 +93,7 @@ export function ChatPane({
         onWheel={onWheel}
         onTouchMove={onTouchMove}
       >
+        {topOverlay}
         {sessionMissing && <EmptySessionMissing onBackToCanvas={onBackToCanvas} onViewArchived={onViewArchived} />}
         {/* 空转录卡（W1-d）：产品路径挂本体（固定装置的 C24EmptyChatPane 同序——chat-scroll 内、
             #transcript 之前；可见性由 data-sup=c24-transcript 的切片规则放出，c02/c10/c11/c12

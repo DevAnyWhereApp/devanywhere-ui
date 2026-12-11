@@ -75,12 +75,35 @@
 // custom-only 分支真值、c04-models 的当前模型条同源）。两条通道都是
 // interactive/sessionHasMessages/cost 同款单写者形态：变化即上报、卸载/清空回执 null。
 // 本组件不渲染弹窗（层壳在 #canvas 层），只供真值。
-import { useCallback, useEffect, useMemo, useRef } from 'react'
-import type { FormEvent, HTMLAttributes } from 'react'
+// W1-e 小批③（composer 类补稿进产品 2026-12-12）接线：C14 文件提及/输入历史与 C16 滚动浮层。
+// C14 两态（c14-file-mention / c14-input-history）：产品以「数据在场才挂载」承载实时 assist 窗
+// （c11 先例）——提及菜单 = MentionMenuSup（真实 filteredFiles/selectedFileIndex，点击走既有
+// selectFile 出口）、历史弹层与徽标 = HistoryMenuSup/HistoryBadgeSup（readInputHistory(scope)
+// 真实条目 + 显示位镜像，键盘回溯链全在逻辑层 useInputHistory 的 handleKeyDown 既有入口），
+// 可见性经 .menu.open（[data-sup] .sup 基线只在 data-sup 在场时生效）；**data-sup 的 c14 两值
+// 产品不作 supStateFor 条件**（supState.ts 头注「W1-e 小批③」段：状态切片的 #ta 隐藏规则与实时
+// 输入互斥——focus 随 display:none 丢失打断输入；镜面组件是静态演示句式不可投影真实输入），
+// 仅固定装置 override（c06-streaming / c01-cli 先例）。挂载位照 sup-01 迁入段 = .c14-input-anchor
+// 内（Composer 常显锚容器）+ #ta 后替位槽（仅徽标；镜面不挂）。历史「第 N / M 条 · 时间」的
+// 时间缀不可得（readInputHistory 只存文本，逻辑层禁改）——副文本如实省略；点击切换回填经真实
+// 输入管线 handleInputChange（同步 inputValueRef，立即 Enter 提交的是回填文本），点击后回溯
+// 显示位收起（hook 的 navRef 已落后、键盘链按已编辑处理——申报事项）。
+// C16 三态（c16-scroll-bottom / c16-load-all / c16-load-all-done）：成立条件经 composer 真值
+// 通道上报（scrollBottom/loadAll/loadAllDone 三位——同源同窗、追加成员不重排，选择依据见报告）：
+// scrollBottom ⟺ isUserScrolledUp && 转录非空（ChatInterface.tsx:486-498 锚语义）；loadAll ⟺
+// showLoadAllOverlay||isLoadingAllMessages 且非完成窗；loadAllDone ⟺ loadAllJustFinished（2500ms
+// 自动淡出的定时器在 hook 内既有）。浮钮/胶囊本体 = ScrollBottomSup/LoadAllOverlaySup（既有
+// loadAllMessages/scrollToBottomAndReset 出口），挂载位照 fixture = .composer 首孩子与
+// .chat-scroll 首孩子（sticky 须以滚动容器为父级）。data-sup 的 c16 三值让位序在 c10 之后、
+// c11/c12 之前（设计侧 c16 态本身收起 comp-top 的 .sup 托盘——states.ts c16 fixture 同构；
+// 附件 chips 可见性是 AttachRow 内联 display 不吃 data-sup，无损）。
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent, FormEvent, HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useScheduledMessages } from '@/modules/chat/composer/useScheduledMessages'
 import { useChatComposerState } from '@/modules/chat/hooks/useChatComposerState'
+import { readInputHistory } from '@/modules/chat/hooks/useInputHistory'
 import { useChatProviderState } from '@/modules/chat/hooks/useChatProviderState'
 import { useChatRealtimeHandlers } from '@/modules/chat/hooks/useChatRealtimeHandlers'
 import { useChatSessionState } from '@/modules/chat/hooks/useChatSessionState'
@@ -113,8 +136,16 @@ import { ProviderPicker } from '@/m3x/chat/ProviderPicker'
 import { AttachRow } from '@/m3x/chat/queue/AttachRow'
 import { QueueCard } from '@/m3x/chat/queue/QueueCard'
 import { SteerCard } from '@/m3x/chat/queue/SteerCard'
+import {
+  HistoryBadgeSup,
+  HistoryMenuSup,
+  MentionMenuSup,
+  type HistoryItemData,
+  type MentionItemData,
+} from '@/m3x/chat/supplements/InputAssistSup'
+import { LoadAllOverlaySup, ScrollBottomSup } from '@/m3x/chat/supplements/LoadAllMessagesSup'
 import { ScheduledListSup, type ScheduledCardData } from '@/m3x/chat/supplements/ScheduledListSup'
-import { EMPTY_TRANSCRIPT_SUP, type TranscriptSupTruth } from '@/m3x/shell/supState'
+import { EMPTY_TRANSCRIPT_SUP, type ComposerSupTruth, type TranscriptSupTruth } from '@/m3x/shell/supState'
 import { ElicitationPanel, type ElicitationField, type ElicitationPanelDecision } from '@/m3x/chat/perm/ElicitationPanel'
 import { PermCard, type PermDecision } from '@/m3x/chat/perm/PermCard'
 import { QuestionPanel, type QuestionPanelDecision } from '@/m3x/chat/perm/QuestionPanel'
@@ -162,10 +193,11 @@ type SessionChatPaneProps = {
       VM 的 messageCount 三处硬编码 0 不能作真值（supState.ts 头注）。App 经 supStateFor 第 6 参
       消费；清空与本组件卸载时以假值回执（空会话的空态卡照常成立）。 */
   onSessionHasMessages?: (has: boolean) => void
-  /** c11/c12 三态的 composer 真值上报（W1-c2）：定时列表在挂 / 排队卡在挂 / 待发附件在挂——
-      App 经 supStateFor 第 7 参消费（supState.ts 头注「产品成立条件已随施工补进」段）。条件
-      消失与本组件卸载时以假值回执（App 状态复位，防止残留串会话）。 */
-  onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean }) => void
+  /** c11/c12 三态的 composer 真值上报（W1-c2；小批③ 追加 scrollBottom/loadAll/loadAllDone
+      三位）：定时列表在挂 / 排队卡在挂 / 待发附件在挂 / 滚动与「加载全部」浮层窗在挂——
+      App 经 supStateFor 第 7 参消费（supState.ts 头注「产品成立条件已随施工补进」段与小批③段）。
+      条件消失与本组件卸载时以假值回执（App 状态复位，防止残留串会话）。 */
+  onComposerSup?: (truth: ComposerSupTruth) => void
   /** 五个转录行态的会话真值上报（W1-e 小批①）：转录里挂着子代理容器 / 思考-推理 /
       记忆引用 / 压缩分隔 / 任务通知行形态的在场布尔组——App 经 supStateFor 第 10 参消费
       （supState.ts 头注「W1-e 小批①」段）。条件消失与本组件卸载时以全假值回执（App 状态
@@ -195,6 +227,9 @@ type SessionChatPaneProps = {
 // 内部 createFakeSubmitEvent 同形——DOM 事件源适配，非规则复制）。
 const asSubmitEvent = (): FormEvent<HTMLFormElement> =>
   ({ preventDefault: () => undefined }) as unknown as FormEvent<HTMLFormElement>
+
+// Composer 的 onTextareaKeyDown 参数类型（组件侧同款别名——React 键盘事件，避免与 DOM 同名混淆）。
+type ReactKeyboardEvent = Parameters<NonNullable<HTMLAttributes<HTMLTextAreaElement>['onKeyDown']>>[0]
 
 // —— W1-d：tokenBudget 的展示读数（值换算，不改逻辑规则）——
 // 读数与格式化均与旧壳 TokenUsageSummary 同语义（used ?? breakdown.input+output；K/M 阈值
@@ -379,7 +414,7 @@ function WiredSessionChat({
   onShowCost: () => void
   onInteractivePending?: (pending: { question: boolean; elicitation: boolean }) => void
   onSessionHasMessages?: (has: boolean) => void
-  onComposerSup?: (truth: { scheduled: boolean; queued: boolean; attachments: boolean; picker?: boolean }) => void
+  onComposerSup?: (truth: ComposerSupTruth) => void
   onTranscriptSup?: (truth: TranscriptSupTruth) => void
   onCostData?: (data: CostCommandData | null) => void
   onCommandModal?: (payload: CommandModalPayload | null) => void
@@ -440,13 +475,20 @@ function WiredSessionChat({
     loadEarlierMessages,
     isProcessing,
     canAbortSession,
+    isUserScrolledUp,
     setIsUserScrolledUp,
     tokenBudget,
     setTokenBudget,
     scrollContainerRef,
     scrollToBottom,
+    scrollToBottomAndReset,
     handleScroll,
     requestLatestMessages,
+    totalMessages,
+    showLoadAllOverlay,
+    isLoadingAllMessages,
+    loadAllJustFinished,
+    loadAllMessages,
   } = useChatSessionState({
     isActive,
     selectedProject,
@@ -504,6 +546,10 @@ function WiredSessionChat({
     getRootProps,
     getInputProps,
     openAttachmentPicker,
+    showFileDropdown,
+    filteredFiles,
+    selectedFileIndex,
+    selectFile,
   } = useChatComposerState({
     selectedProject,
     selectedSession,
@@ -759,17 +805,137 @@ function WiredSessionChat({
   // 进 deps，变化即上报；卸载/条件消失回执假值（interactive/c24 同款回执纪律）。queued 单独
   // 在场不上报成立位以外的东西——排队卡的呈现走 .show（W1-c1），queued 只参与 c11-withq 共存。
   // picker 位（W1-d）：C02 选择器的真实谓词（上方 pickerVisible）。
+  // c16 三位（W1-e 小批③，追加成员不重排）：scrollBottom = isUserScrolledUp && 转录非空
+  // （ChatInterface.tsx:486-498 锚语义）；loadAll = 「加载全部」浮层窗（showLoadAllOverlay 或
+  // 加载中）且非完成窗；loadAllDone = loadAllJustFinished（2500ms 自动淡出定时器在 hook 内既有，
+  // 「完成态自动淡出归产品承接」即此——胶囊撤除与 data-sup 同窗）。
   const scheduledMounted = scheduledCards.length > 0
   const attachmentsMounted = attachedFiles.length > 0
+  const scrollBottomActive = isUserScrolledUp && visibleMessages.length > 0
+  const loadAllDone = loadAllJustFinished
+  const loadAllWindow = (showLoadAllOverlay || isLoadingAllMessages) && !loadAllDone
   useEffect(() => {
     onComposerSup?.({
       scheduled: scheduledMounted,
       queued: queuedDraft !== null,
       attachments: attachmentsMounted,
       picker: pickerVisible,
+      scrollBottom: scrollBottomActive,
+      loadAll: loadAllWindow,
+      loadAllDone,
     })
-    return () => onComposerSup?.({ scheduled: false, queued: false, attachments: false, picker: false })
-  }, [attachmentsMounted, onComposerSup, pickerVisible, queuedDraft, scheduledMounted])
+    return () =>
+      onComposerSup?.({
+        scheduled: false,
+        queued: false,
+        attachments: false,
+        picker: false,
+        scrollBottom: false,
+        loadAll: false,
+        loadAllDone: false,
+      })
+  }, [
+    attachmentsMounted,
+    loadAllDone,
+    loadAllWindow,
+    onComposerSup,
+    pickerVisible,
+    queuedDraft,
+    scrollBottomActive,
+    scheduledMounted,
+  ])
+
+  // —— W1-e 小批③ 接线：C14 提及菜单 / 输入历史（真实数据、逻辑层既有链） ——
+
+  // 提及菜单的成立窗 = hook 既有派生（useFileMentions：@ 后按名称/路径过滤最多 10 项；无匹配
+  // 不渲染弹层）。菜单项词表 = filteredFiles 的形状换算；选中行 = selectedFileIndex 原样
+  // （键盘 ↑↓/Tab/Enter/Esc 全在 hook 的 handleKeyDown 既有链——本组件只补呈现与点击出口）。
+  const mentionMenuOpen = showFileDropdown && filteredFiles.length > 0
+  const mentionChoices = useMemo<MentionItemData[]>(
+    () => filteredFiles.map((file) => ({ name: file.name, path: file.path })),
+    [filteredFiles],
+  )
+  const onPickMention = useCallback(
+    (item: MentionItemData) => {
+      const match = filteredFiles.find((file) => file.path === item.path)
+      if (match) selectFile(match)
+    },
+    [filteredFiles, selectFile],
+  )
+
+  // 输入历史的显示位镜像：逻辑层 useInputHistory 的 navRef 是 ref（不重渲染、不导出——Q22 的
+  // 可视弹层按批准形态由接线层派生显示位，行为链仍在 hook 的 handleKeyDown 既有入口）。派生
+  // 规则与 hook 逐条同构（见 onComposerKeyDown 包装器）；渲染值以「input === 条目文本」自校正
+  // （用户一改写即收起——hook 的 untouched 判定同款语义）。
+  const historyScope = currentSessionId || selectedSession.id
+  // 每渲染现读（localStorage ≤100 条/scope，parse 微秒级）：条目只在发送时增长（recordSentMessage），
+  // 而发送本身即重渲染——memo 记账反而要造「已用依赖」。切会话不另立复位 effect（lint
+  // set-state-in-effect 纪律）：显示位 recalledIndex 以「input === 条目文本」自校正，空输入下恒 null。
+  const historyEntries = readInputHistory(historyScope)
+  const [recallIndex, setRecallIndex] = useState<number | null>(null)
+  const recalledIndex = recallIndex !== null && historyEntries[recallIndex] === input ? recallIndex : null
+  const historyChoices = useMemo<HistoryItemData[]>(
+    () =>
+      historyEntries.map((text, index) => ({
+        text,
+        idx: `${index + 1}/${historyEntries.length}`,
+        // 「第 N / M 条 · 时间」的时间缀不可得（readInputHistory 只存文本，逻辑层禁改）——如实省略。
+        sub: `第 ${index + 1} / ${historyEntries.length} 条`,
+      })),
+    [historyEntries],
+  )
+
+  const onComposerKeyDown = useCallback(
+    (event: ReactKeyboardEvent) => {
+      // 显示位镜像（行为链不在这里）：与 useInputHistory.handleHistoryKeyDown 的同构规则——
+      // 无修饰键的 ↑ 在空输入或未改写的回溯位上前进/后退，↓ 在未改写回溯位上前进、过最新位
+      // 恢复草稿；其余键不碰显示位。
+      if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        const value = event.currentTarget.value
+        const untouched = recalledIndex !== null && value === historyEntries[recalledIndex]
+        if (event.key === 'ArrowUp') {
+          if (value === '' || untouched) {
+            if (!(untouched && recalledIndex === 0) && historyEntries.length > 0) {
+              setRecallIndex(untouched ? recalledIndex! - 1 : historyEntries.length - 1)
+            }
+          }
+        } else if (event.key === 'ArrowDown' && untouched) {
+          setRecallIndex(recalledIndex! >= historyEntries.length - 1 ? null : recalledIndex! + 1)
+        }
+      }
+      handleKeyDown(event)
+    },
+    [handleKeyDown, historyEntries, recalledIndex],
+  )
+
+  const onComposerInputChange = useCallback(
+    (event: ChangeEvent<HTMLTextAreaElement>) => {
+      // 用户改写即出回溯（hook 的「box differs the user has edited」同款语义）——键盘回溯的
+      // setInput 不经这里， untouched 位不受影响。
+      if (recalledIndex !== null && event.target.value !== historyEntries[recalledIndex]) {
+        setRecallIndex(null)
+      }
+      handleInputChange(event)
+    },
+    [handleInputChange, historyEntries, recalledIndex],
+  )
+
+  // 历史项点击回填（Q22 落定的「点击切换回填」批准形态）：经真实输入管线 handleInputChange
+  // （同步 inputValueRef——立即 Enter 提交的是回填文本；与键盘回溯的 setInputFromHistory 同一
+  // 仓库对）+ caret 落末尾（hook recall 同款 rAF）。回填后显示位收起：hook 的 navRef 不认识
+  // 这次写入（视为已编辑），↑↓ 链按已编辑语义走——显示位与行为保持一致（申报事项）。
+  const onPickHistory = useCallback(
+    (item: HistoryItemData) => {
+      if (!historyEntries.includes(item.text)) return
+      onComposerInputChange({
+        target: { value: item.text, selectionStart: item.text.length },
+      } as ChangeEvent<HTMLTextAreaElement>)
+      requestAnimationFrame(() => {
+        textareaRef.current?.setSelectionRange(item.text.length, item.text.length)
+      })
+    },
+    [historyEntries, onComposerInputChange, textareaRef],
+  )
 
   // —— W1-d 接线：用量胶囊 / /cost 真实数据 / 斜杠菜单真实命令表 ——
 
@@ -946,6 +1112,17 @@ function WiredSessionChat({
     <ChatPane
       messages={visibleMessages}
       hasMore={hasMoreMessages}
+      topOverlay={
+        /* 「加载全部」双胶囊（C16）：浮层窗（待触发/加载中）或完成窗在场才挂（c11 先例）。
+           total = totalMessages 真值（胶囊「加载全部消息 (N)」的服务端计数）；完成态文案走
+           i18n 既有键（锚点 LoadAllMessagesOverlay 同源）；点击 = 既有 loadAllMessages 出口。
+           sticky top:10px 须以滚动容器为父级——ChatPane 直挂为 .chat-scroll 首孩子（fixture
+           Batch10dState 同位），组件产出两枚胶囊、可见性由 data-sup 的 c16-load-all(-done)
+           切片规则各放出一枚。 */
+        loadAllWindow || loadAllDone ? (
+          <LoadAllOverlaySup total={totalMessages} doneText={t('session.messages.allLoaded')} onLoadAll={loadAllMessages} />
+        ) : null
+      }
       composer={
         <>
           {/* c10 两面板（W1-a）：待答请求在场才挂载（产品不渲染无数据的面板），可见性由
@@ -981,6 +1158,33 @@ function WiredSessionChat({
               无能力不铺拖放入口（旧壳 ChatComposer 同款，避免静默丢文件路径）。 */}
           {supportsAttachments && <input {...getInputProps()} />}
           <Composer
+            topFloat={
+              /* 滚动到底浮钮（C16）：isUserScrolledUp && 转录非空才挂（ChatInterface.tsx:486-498
+                 锚语义；产品不渲染无数据的钮，c11 先例）。点击 = 既有 scrollToBottomAndReset 出口
+                 （回底 + 复位 isUserScrolledUp——旧壳同名链）。 */
+              scrollBottomActive ? (
+                <ScrollBottomSup label={t('input.scrollToBottom')} onScrollToBottom={scrollToBottomAndReset} />
+              ) : null
+            }
+            assistMenus={
+              /* C14 两弹层（sup-01 迁入段同位 = .c14-input-anchor 内、inputcard 之前；互斥由
+                 构造保证——回溯位的 input 非空时提及窗已关）。bare = 产品实例摘 .sup token
+                 （c15 chip 类名归一先例）：assist 窗的可见性由「数据在场才挂载 + .menu.open」
+                 承载，免受 [data-sup] .sup 基线隐藏（他态持有 data-sup 的窗口——如转录挂着
+                 c06 推理行——弹层照常可见）；c14 两值不作 supStateFor 条件——见组件头注。 */
+              mentionMenuOpen ? (
+                <MentionMenuSup bare items={mentionChoices} selected={selectedFileIndex} onPick={onPickMention} />
+              ) : recalledIndex !== null ? (
+                <HistoryMenuSup bare items={historyChoices} selected={recalledIndex} onPick={onPickHistory} />
+              ) : null
+            }
+            assistInline={
+              /* 历史回溯徽标（sup-01 迁入段同位 = inputcard 内、#ta 后）：回溯位在场才挂；
+                 文本 = 当前回填的条目原文，徽标 = 「历史 N/M」显示位；bare 同上。 */
+              recalledIndex !== null ? (
+                <HistoryBadgeSup bare text={input} badge={`历史 ${recalledIndex + 1}/${historyEntries.length}`} />
+              ) : null
+            }
             compTop={
               <>
                 {/* 转向卡（W1-c1）：本 tab 已派发进运行回合、agent 未读的转向消息
@@ -1065,8 +1269,8 @@ function WiredSessionChat({
             onAttachPicker={supportsAttachments ? openAttachmentPicker : undefined}
             onPickSchedule={onPickSchedule}
             placeholder={t('input.placeholder', { provider: providerLabel })}
-            onTextareaKeyDown={handleKeyDown}
-            onInputChange={handleInputChange}
+            onTextareaKeyDown={onComposerKeyDown}
+            onInputChange={onComposerInputChange}
             onTextareaInput={handleTextareaInput}
             onTextareaClick={handleTextareaClick}
             onTextareaPaste={supportsAttachments ? handlePaste : undefined}
