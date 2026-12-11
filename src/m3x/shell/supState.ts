@@ -242,6 +242,24 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // supStateFor 本批零改动（9b-甲首步 / C20 首步 2aae6c4 同款，经 fde533e 实核的先例口径）：
 // 产品成立条件归 8b-4 产品接线批，本批两值只作固定装置 override 的对账把手（登记先行的
 // 最小形——c20 的 git 第 8 参就是施工批才加的）。
+//
+// c26-plugin-node / c27-stats-source 的产品成立条件已随施工补进（8b-4a 2026-12-12，c20 的
+// git 第 8 参施工批先例：第 13 参 tools，追加不重排）——真值经 ToolsSupTruth 透传：
+//   c26-plugin-node  ⟺ 项目路由且 L1 工具格挂着真实插件虚线节点（≥1 个 enabled 插件，App 从
+//                      PluginsContext 的既有出口 usePlugins().plugins 派生，经 toPluginToolVM
+//                      产节点喂 ProjectLayer 的 tools——批准草案 data-note「键名 plugin:* 前缀
+//                      即泛化机制，渲染零改动」）。优先链位次：c24-l1（空项目态）在前——空态卡
+//                      的可见性吃 data-sup（切片规则放出），插件节点族不依赖（见下），
+//                      c24-l1 更具体且更需要属性；c26 在其后。
+//   c27-stats-source ⟺ tool/stats 路由且 pane 在前台且 Stats 面数据来源横幅在场（SUPS 表
+//                      {level:0,pane:'pane-stats'}；keep-alive 下 StatsSurface 切走 pane 后
+//                      仍挂着，横幅在而面不在前台不算成立——c20 的 pane 限定同款）。真值 =
+//                      StatsSurface 产品面挂载即回执 statsSource:true、卸载回执假值
+//                      （GitSurface.onGitSup 同款单写者通道发射端）。
+// 产品可见性与 data-sup 的关系（c15 裁决 / W1-e 行族同款口径）：c26 的插件节点渲染不带 .sup
+// 类（真实数据在场才渲染——c11 先例的行族变体），可见性不依赖 data-sup；c27 的横幅走切片
+// 规则（.sup-src-banner 的显示规则键在 data-sup="c27-stats-source"），class 不带 .sup（产品
+// 元素类名归一，c15 chip 先例）——属性与可见性各走各的通道，data-sup 是如实登记的对账契约。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -382,6 +400,18 @@ export type DialogSupTruth = {
   customOnly?: boolean
 }
 
+/** c26/c27 两态的工具面运行时真值（8b-4a 2026-12-12，追加不重排）：L1 工具格真实插件节点的
+ *  在场布尔（App 从 PluginsContext 既有出口 usePlugins().plugins 派生——插件表在 Context 里，
+ *  supStateFor 签名取不到）+ Stats 面数据来源横幅的在挂布尔（StatsSurface 从自身挂载态派生并
+ *  经 ToolPanes 的 onStatsSup 透传——interactive/git/transcript 同款单写者通道）。缺省
+ *  undefined 两态不成立（固定装置 / 既有单测零变化）。 */
+export type ToolsSupTruth = {
+  /** L1 工具格挂着真实插件虚线节点（≥1 个 enabled 插件，经 toPluginToolVM 产节点）。 */
+  pluginNode?: boolean
+  /** Stats 面数据来源横幅在场（StatsSurface 产品面挂载即 true、卸载回执 false）。 */
+  statsSource?: boolean
+}
+
 export const supStateFor = (
   projects: ReadonlyArray<ConstellationVM>,
   route: M3xRoute,
@@ -428,6 +458,12 @@ export const supStateFor = (
    * 缺省 undefined 五态不成立（固定装置 / 既有单测零变化）。优先链位次：会话路由链最前
    * （c24-chat 的 404 检查之后）——模态弹窗是最具体的可操作态，开着时其余会话态全部让位。 */
   dialogs?: Partial<DialogSupTruth>,
+  /** c26/c27 两态的工具面真值（8b-4a 2026-12-12，追加不重排——c20 的 git 第 8 参施工批先例）：
+   * L1 工具格真实插件节点的在场布尔（App 从 usePlugins 派生）+ Stats 面数据来源横幅的在挂布尔
+   * （StatsSurface 上报、ToolPanes 透传）。缺省 undefined 两态不成立（固定装置 / 既有单测零
+   * 变化）。优先链位次：c26 在 c24-l1 之后（空项目态更需要属性——空态卡可见性吃 data-sup，
+   * 插件节点族不依赖）；c27 在 c20 之后（tool 路由按各自 tool/pane 限定，互不重叠）。 */
+  tools?: Partial<ToolsSupTruth>,
 ): SupStateId | null => {
   // 设置面五状态（9b-乙）：分支在最前（头注优先链位次段）。内层对话框开 = 所在子页签之上的
   // 更上层（先判）；c17 只认 appear 分区、c23 只认 remote 分区 + 确认态在场（SUPS 表落点逐字）。
@@ -443,7 +479,11 @@ export const supStateFor = (
   }
   if (route.name === 'project') {
     const proj = projects.find((p) => p.id === route.projectId)
-    return proj && proj.sessions.length === 0 && archivedSessionsCount(proj.id) === 0 ? 'c24-l1' : null
+    // c26-plugin-node（8b-4a）让位 c24-l1：空项目态的空态卡可见性吃 data-sup（切片规则放出），
+    // 插件节点族不依赖（渲染不带 .sup 类，头注「c26/c27」段）——更具体且更需要属性的在先。
+    if (proj && proj.sessions.length === 0 && archivedSessionsCount(proj.id) === 0) return 'c24-l1'
+    if (tools?.pluginNode) return 'c26-plugin-node'
+    return null
   }
   if (route.name === 'session') {
     const hit = findNodeVM(projects as ConstellationVM[], route.sessionId)
@@ -506,6 +546,13 @@ export const supStateFor = (
     if (git?.confirm) return 'c20-git-confirm'
     if (git?.newBranch) return 'c20-git-newbranch'
   }
+  // c27-stats-source（8b-4a 2026-12-12）：Stats 面数据来源横幅在场——tool/stats 路由 + pane 在
+  // 前台（SUPS 表 {level:0,pane:'pane-stats'}；keep-alive 下 StatsSurface 切走 pane 后仍挂着，
+  // 横幅在而面不在前台不算成立——c20 的 pane 限定同款）。横幅本体的可见性走切片规则
+  // （.sup-src-banner 的显示规则键在 data-sup，class 不带 .sup——头注「c26/c27」段）。
+  if (route.name === 'tool' && route.tool === 'stats' && pane === 'stats') {
+    if (tools?.statsSource) return 'c27-stats-source'
+  }
   // c15-offline（W1-d2 2026-12-10）：优先链末位——断线且没有任何会话态/tool 态认领 data-sup 时
   // 如实落属性（头注「c15 优先链裁决」段：data-sup 归会话态，chip 的产品可见性由 App 的 React
   // 挂载承载、不依赖本属性）。只占 L0 可见路由（session/tool）——canvas/project 分支已先行返回，
@@ -519,7 +566,7 @@ export const supStateFor = (
  * 星座必须带会话（trail 名字与设计一致），成立条件算不出来，状态由 URL 的 state 声明强制。
  * 属性直写 DOM（与引擎的 data-level 同款手法）：CanvasRoot 不声明这个 prop，React 不会回写。
  */
-export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs }: {
+export const useSupState = ({ projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs, tools }: {
   projects: ReadonlyArray<ConstellationVM>
   route: M3xRoute
   pane: string
@@ -543,12 +590,14 @@ export const useSupState = ({ projects, route, pane, override, interactive, arch
   /** supStateFor 的第十二参透传（W1-e 小批②：c03/c04 五态的弹窗真值——原第 11 位，9b-乙
    *  settings 并入后按规则七⑥逐成员并集顺延，2026-12-12——见 supStateFor 注）。 */
   dialogs?: Partial<DialogSupTruth>
+  /** supStateFor 的第十三参透传（8b-4a：c26/c27 两态的工具面真值——见 supStateFor 注）。 */
+  tools?: Partial<ToolsSupTruth>
 }): void => {
   useEffect(() => {
     const canvas = document.getElementById('canvas')
     if (!canvas) return
-    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs)
+    const id = override ?? supStateFor(projects, route, pane, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs, tools)
     if (id) canvas.setAttribute('data-sup', id)
     else canvas.removeAttribute('data-sup')
-  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs])
+  }, [projects, route, pane, override, interactive, archivedSessionsCount, sessionHasMessages, composer, git, wsOffline, transcript, settings, dialogs, tools])
 }

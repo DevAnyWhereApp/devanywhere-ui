@@ -4,6 +4,7 @@ import { t as i18nT } from 'i18next'
 import type { TFunction } from 'i18next'
 
 import { AuthProvider } from '@/modules/auth'
+import { PluginsProvider, usePlugins } from '@/modules/plugins'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { restoreSessionPure, toggleStarProjectPure } from '@/modules/sidebar/hooks/useSidebarController'
 import { api } from '@/shared/api'
@@ -33,7 +34,7 @@ import { terminalCommands } from '@/m3x/tools/terminal/terminalCommands'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
 import { findConstellation, findNodeVM, parseM3xPath, trailOf, useM3xNav } from '@/m3x/shell/useM3xNav'
 import { usePaletteModes } from '@/m3x/shell/usePaletteModes'
-import { EMPTY_TRANSCRIPT_SUP, useSupState, type ComposerSupTruth, type DialogSupTruth, type GitSupTruth, type SettingsSupTruth, type SupStateId, type TranscriptSupTruth } from '@/m3x/shell/supState'
+import { EMPTY_TRANSCRIPT_SUP, useSupState, type ComposerSupTruth, type DialogSupTruth, type GitSupTruth, type SettingsSupTruth, type SupStateId, type ToolsSupTruth, type TranscriptSupTruth } from '@/m3x/shell/supState'
 import { useM3xTheme } from '@/m3x/context/M3xThemeContext'
 import { THEMES } from '@/m3x/theme'
 import { DELETE_CONFIRM_PROPS, archiveProjectPure, useCanvasActions, type CreateSessionArgs, type CreateSessionOutcome } from '@/m3x/shell/useCanvasActions'
@@ -45,7 +46,7 @@ import { useWindowSize } from '@/m3x/shell/useWindowSize'
 import { SessionProtectionProvider, useSessionProtectionActions } from '@/shared/context/SessionProtectionContext'
 import { WebSocketProvider, useWebSocket } from '@/shared/context/WebSocketContext'
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings'
-import { readLayout, saveLayout, FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
+import { readLayout, saveLayout, FIXED_TOOLS, toPluginToolVM, type ConstellationVM, type ToolVM } from '@/m3x/viewmodels'
 import { composeConstellations } from '@/m3x/shell/composeConstellations'
 
 /**
@@ -95,9 +96,12 @@ const createSessionViaApi = async ({ provider, projectPath }: CreateSessionArgs)
 // - SessionProtectionProvider：isSessionProcessing——运行状态 isRunning 的来源（api.runningSessions
 //   每 5s 对账 + ws status 帧），attention 用 useProjectsState 自己维护的 attentionSessionIds。
 // 不包：I18nextProvider（i18n 在 main.tsx 的模块导入里已对默认实例 init，useTranslation 可用）、
-// UiPreferencesProvider / PluginsProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区
-// UI 的依赖——Sidebar / WorkspaceMain / QuickSettingsPanel / WorkspaceTitle / PluginTabContent 等
-// 消费方，新壳产品树不渲染它们）。
+// UiPreferencesProvider / ProjectsStateProvider / PaletteOpsProvider（旧工作区 UI 的依赖——
+// Sidebar / WorkspaceMain / QuickSettingsPanel / WorkspaceTitle 等消费方，新壳产品树不渲染它们）。
+// 例外（8b-4a 2026-12-12）：PluginsProvider 进产品树——c26-plugin-node 的产品成立条件是 L1 工具格
+// 挂真实插件节点（Q9 批准「产品显示真实插件」），插件表经既有出口 usePlugins().plugins 派生；
+// 挂载点在 AuthGate 内（api.plugins.list 带鉴权头）且在 DesignFixture 内层（固定装置页不挂——
+// 固定装置不发网络请求的 §3.3 纪律不变，对账载体 PluginNodeSupState 是静态节点不吃 Context）。
 // 旧壳 ThemeContext（useTheme）不在入口挂：第 5–7 期把旧壳组件挂进产品树后，产品路径上带守卫的
 // 消费方由各表面在产品分支各自包一层被动挂载的 ThemeProvider（只读既有偏好、不写偏好库——不调
 // setThemeMode / toggleDarkMode；文档级副作用两处：按偏好给 <html> 加/摘 .dark 类、改状态栏与
@@ -140,7 +144,12 @@ export function M3xApp() {
           <AuthGate size={size}>
             <WebSocketProvider>
               <SessionProtectionProvider>
-                <M3xWorkspace size={size} />
+                {/* PluginsProvider（8b-4a）：c26 产品成立条件的插件表来源（usePlugins 既有出口）；
+                    在 AuthGate 内挂载（api.plugins.list 带鉴权）、DesignFixture 内层（固定装置页
+                    不挂、不发网络请求——§3.3 纪律，见上方 provider 注）。 */}
+                <PluginsProvider>
+                  <M3xWorkspace size={size} />
+                </PluginsProvider>
               </SessionProtectionProvider>
             </WebSocketProvider>
           </AuthGate>
@@ -299,6 +308,34 @@ function M3xWorkspace({ size }: { size: Size }) {
   const reportGitSup = useCallback((next: GitSupTruth) => {
     setGitSup((prev) => (prev.confirm === next.confirm && prev.newBranch === next.newBranch ? prev : next))
   }, [])
+
+  // c27 真值（8b-4a 2026-12-12）：StatsSurface 从自身挂载态派生（产品面挂载 = 数据来源横幅在场）
+  // 并上报（onStatsSup → ToolPanes → 本状态 → useSupState 第 13 参 tools.statsSource）——
+  // reportGitSup 同款等值守卫。
+  const [statsSup, setStatsSup] = useState<ToolsSupTruth>({ statsSource: false })
+  const reportStatsSup = useCallback((next: ToolsSupTruth) => {
+    setStatsSup((prev) => (prev.statsSource === next.statsSource ? prev : next))
+  }, [])
+
+  // c26 产品节点（8b-4a，Q9 批准「产品显示真实插件」）：enabled 插件经 toPluginToolVM 组装成
+  // L1 工具格的虚线节点（批准草案 data-note「键名 plugin:* 前缀即泛化机制，渲染零改动」——
+  // ProjectLayer 的 tool-node 渲染按 ToolVM 原样出，泛化形状在 viewmodels.PLUGIN_TOOL_META）。
+  // 插件表来自 PluginsContext 既有出口（usePlugins），「示例」字样不进产品（规则五②——
+  // 草案 Docs 节点只进固定装置载体）。
+  const { plugins } = usePlugins()
+  const pluginTools = useMemo(() => plugins.filter((p) => p.enabled).map(toPluginToolVM), [plugins])
+  // L1 工具格的 tools（五固定件在前、真实插件节点随其后——次序同固定装置 CLI→Docs 的末位追加
+  // 口径）；无 enabled 插件时保持 FIXED_TOOLS 原身份（零节点，c26 不成立）。
+  const l1Tools = useMemo<ReadonlyArray<ToolVM>>(
+    () => (pluginTools.length > 0 ? [...FIXED_TOOLS, ...pluginTools] : FIXED_TOOLS),
+    [pluginTools],
+  )
+  // c26 真值（tools.pluginNode）= L1 工具格挂着真实插件节点；与 c27 真值折成 tools 参（等值
+  // memo 保身份，useSupState 的 effect 不空转——reportGitSup 同款纪律）。
+  const toolsSup = useMemo<ToolsSupTruth>(
+    () => ({ pluginNode: pluginTools.length > 0, statsSource: statsSup.statsSource }),
+    [pluginTools.length, statsSup.statsSource],
+  )
 
   // 五个转录行态的会话真值（W1-e 小批① 2026-12-10）：SessionChatPane 从转录消息数组派生并上报
   // （interactive/sessionHasMessages 同款单写者通道）——转录里挂着子代理容器 / 思考-推理 /
@@ -754,6 +791,7 @@ function M3xWorkspace({ size }: { size: Size }) {
     transcript: transcriptSup,
     settings: settingsSup ?? undefined,
     dialogs: dialogsSup,
+    tools: toolsSup,
   })
 
   // 切换主题（SSOT cycleTheme L2772 的 React 化）：按 THEMES 顺序循环，写偏好由 M3xThemeProvider 承担。
@@ -878,7 +916,8 @@ function M3xWorkspace({ size }: { size: Size }) {
         />
       </div>
       {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）= 任务 6 的 ProjectLayer。
-          工具副标题本期用 SSOT 的固定值（FIXED_TOOLS，缺口记任务报告）。 */}
+          工具副标题本期用 SSOT 的固定值；8b-4a 起真实插件节点随 l1Tools 追加在五固定件之后
+          （c26 产品成立条件，Q9「产品显示真实插件」——toPluginToolVM 泛化形状）。 */}
       <div id="l1">
         {/* SSOT 的 #l1ProjName（L1147/L2169）在 toCanvas 后不清——trail2 退场帧里名字还在（W4 实测）。
             与 l1Project 同一 sticky 语义，名字取 sticky 项目而不是按 route 清空（trailOf 的 canvas 分支
@@ -887,7 +926,7 @@ function M3xWorkspace({ size }: { size: Size }) {
         {l1Project && (
           <ProjectLayer
             project={l1Project}
-            tools={FIXED_TOOLS}
+            tools={l1Tools}
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
             onNewSession={() => void canvas.newSessionNode()}
@@ -945,8 +984,9 @@ function M3xWorkspace({ size }: { size: Size }) {
       </ImmersiveLayer>
       {/* 五个工具表面的挂载总线（第 6 期任务 1，SSOT L2226-2243 openTool 的落点）：经 PanePortal 进
           ImmersiveLayer 的 .l0pane 容器；term/files/git/board/stats 五面已全部接上（CLI 面的挂载随
-          第 6 期 8b-4）。 */}
-      <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} onGitSup={reportGitSup} />
+          第 6 期 8b-4）。onStatsSup（8b-4a）：c27 真值的单写者通道（StatsSurface → 本状态 →
+          useSupState 第 13 参 tools）。 */}
+      <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} onGitSup={reportGitSup} onStatsSup={reportStatsSup} />
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
       <Dock onDock={onDock} onFabAction={onDockFabAction} />

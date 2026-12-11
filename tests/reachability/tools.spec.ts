@@ -8,6 +8,10 @@
 // useCodeEditorDocument + CodeMirror 挂载）。CLI 面不在本 spec：产品树尚未挂载 CliSurface
 // （#pane-cli 是 ImmersiveLayer 的空容器、ProjectLayer 的 CLI 工具节点由 supCli 门控且 App
 // 不传）——审计口径见该批报告，防御性包装已在 CliSurface 产品分支落地。
+// 8b-4a 追加（2026-12-12）：T06 = c26-plugin-node 产品钉（L1 工具格渲染真实插件虚线节点——
+// 隔离实例的 bundled 种子插件 project-stats 经 PluginsProvider→usePlugins 既有出口进 tools，
+// Q9「产品显示真实插件」）+ T07 = c27-stats-source 产品钉（Stats 面数据来源横幅随
+// data-sup=c27-stats-source 可见、副标题为真实来源说明——Q12/Q13；加载/兜底语义沿 T04 面）。
 // 数据纪律（shell.spec / chat.spec 同款）：不依赖「实例干净」——项目与会话由测试自建
 // （夹具目录 + 项目 + 会话都带唯一前缀，afterAll 只删自己创建的）。files 树需要真实文件行，
 // 自建一个只含一个 .ts 文件的夹具目录（WORKSPACES_ROOT 缺省 = home，server/shared/utils.ts:313
@@ -224,6 +228,72 @@ test('T05 files C19 可达：工具行/视图三键/搜索/右键菜单随真实
   await page.locator('#pane-files .cm-content').click();
   await page.keyboard.press('End');
   await expect(footPos, '光标移到行尾 → 行列号变化').not.toHaveText(before!);
+
+  await expectTreeAlive(page);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+// c26-plugin-node 的产品钉（8b-4a，规则五第 1 条完成声明第二栏）：L1 工具格渲染**真实插件**
+// 虚线节点（Q9 批准「泛化示例只进演示，产品显示真实插件」）。真数据源 = 隔离实例的 bundled
+// 种子插件 project-stats（plugin-seed.service 服务端启动即种；PluginsProvider → usePlugins
+// 既有出口 → toPluginToolVM 泛化形状 → ProjectLayer tools，渲染零改动）。断言可见
+// （toBeVisible——C01 盲区先例）+ data-sup=c26-plugin-node 如实登记（节点族可见性不依赖
+// data-sup——渲染不带 .sup 类，属性与可见性各走各的通道，supState.ts 头注「c26/c27」段）。
+test('T06 c26-plugin-node 可达：L1 工具格渲染真实插件虚线节点（bundled project-stats），data-sup 如实登记', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoSessionL0(page);
+
+  // dock 无 stats 钮：走 L0 trail 回 L1（T04 同款）；项目没到的竞态由 toPass 重试兜住。
+  await page.locator('#l0 [data-trail="1"]').click();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '1', { timeout: 10_000 });
+  await expect(page.locator('#l1Tools')).toBeVisible({ timeout: 10_000 });
+
+  // 真实插件节点：bundled 种子 project-stats（隔离实例服务端启动即种）。插件表经
+  // api.plugins.list 异步到达，等它出现；可见断言（非 toBeAttached）。
+  const pluginNode = page.locator('#l1Tools [data-tool="plugin:project-stats"]');
+  await expect(pluginNode).toBeVisible({ timeout: 20_000 });
+  await expect(pluginNode, 'c26 泛化形状 = .tool-node.dashed（渲染零改动）').toHaveClass(/dashed/);
+  await expect(pluginNode, '节点展示真实插件名').toContainText('Project Stats');
+
+  // data-sup 如实登记（项目路由 + pluginNode 真值 → c26-plugin-node；c24-l1 不成立——本项目
+  // 有会话）。
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c26-plugin-node', { timeout: 10_000 });
+
+  await expectTreeAlive(page);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+// c27-stats-source 的产品钉（8b-4a）：Stats 面数据来源横幅随 data-sup 可见（Q12 neutral 变体）+
+// 副标题为真实来源说明（Q13：产品不显示「数值为示意」）+ 真实项目路径进横幅文案。加载/兜底
+// 语义随面在（rpc 成败两态横幅都在——横幅说明兜底语义本身）。
+test('T07 c27-stats-source 可达：Stats 面数据来源横幅可见（真实路径进文案），副标题为真实来源', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoSessionL0(page);
+
+  await page.locator('#l0 [data-trail="1"]').click();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '1', { timeout: 10_000 });
+  // 同 N04/T04 竞态：项目没到之前 openTool 静默返回，重试到 pane 带 .on。
+  await expect(async () => {
+    await page.locator('#l1Tools [data-tool="stats"]').click();
+    await expect(page.locator('#pane-stats')).toHaveClass(/on/, { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.locator('#pane-stats .statswrap')).toBeAttached({ timeout: 15_000 });
+
+  // data-sup=c27-stats-source（tool/stats 路由 + pane 前台 + StatsSurface 挂载回执 statsSource）
+  // → 横幅按切片规则可见（.sup-src-banner 的显示规则键在 data-sup）。
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c27-stats-source', { timeout: 10_000 });
+  const banner = page.locator('#pane-stats .sup-src-banner');
+  await expect(banner).toBeVisible({ timeout: 10_000 });
+  // 真实来源说明：rpc 通道与真实项目路径（fixtureDir = 本 spec 自建夹具目录 = product 的 fullPath）。
+  await expect(banner, '真实项目路径进来源说明').toContainText(`path=${fixtureDir}`);
+  await expect(banner).toContainText('GET /api/plugins/project-stats/rpc/stats');
+
+  // Q13：副标题是真实来源说明，演示文案「数值为示意」不进产品。
+  const subtitle = page.locator('#pane-stats .statswrap .t-body-s');
+  await expect(subtitle).toContainText(`rpc /stats · ${fixtureDir}`);
+  await expect(subtitle, '产品模式不显示「数值为示意」').not.toContainText('数值为示意');
 
   await expectTreeAlive(page);
   expect(errors, '页面不应有未捕获异常').toEqual([]);

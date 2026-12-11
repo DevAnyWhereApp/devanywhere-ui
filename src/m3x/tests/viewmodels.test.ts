@@ -12,7 +12,10 @@ import {
   saveLayout,
   toConstellationVM,
   toNodeVM,
+  toPluginToolVM,
   toToolVM,
+  PLUGIN_TOOL_META,
+  pluginToolId,
   TOOL_META,
   type AccentIndex,
   type CanvasLayout,
@@ -308,6 +311,33 @@ describe('acc 与 TOOL_META / toToolVM（SSOT L1910-1921）', () => {
       id: 'stats', name: 'Stats', icon: 'i-stats', accent: 3, sub: 'bundled 插件节点', dashed: true,
     })
     expect(toToolVM('board', 'GitHub Issues · Open 5 · Closed 3').name).toStrictEqual('看板')
+  })
+
+  // c26 泛化条目（8b-4a 2026-12-12；批准草案 data-note「键名 plugin:* 前缀即泛化机制，
+  // 渲染零改动」——TOOL_META 本体不动（上方 toStrictEqual 锁定的 SSOT 静态表），
+  // plugin: 前缀的 id 取 PLUGIN_TOOL_META 的插件虚线节点形状）。
+  it('PLUGIN_TOOL_META = 草案 data-note 的泛化形状（i-file / a1 / dashed）', () => {
+    expect(PLUGIN_TOOL_META).toStrictEqual({ icon: 'i-file', accent: 0, dashed: true })
+  })
+
+  it('pluginToolId：plugin:<name> 前缀机制（草案节点 data-tool="plugin:docs" 的实数据对应）', () => {
+    expect(pluginToolId('project-stats')).toBe('plugin:project-stats')
+    expect(pluginToolId('docs')).toBe('plugin:docs')
+  })
+
+  it('toPluginToolVM：displayName 展示名（缺省回退 name）、sub = 插件页签 · plugin:<name>（「示例」字样不进产品）', () => {
+    expect(toPluginToolVM({ name: 'project-stats', displayName: 'Project Stats' })).toStrictEqual({
+      id: 'plugin:project-stats', name: 'Project Stats', icon: 'i-file', accent: 0, sub: '插件页签 · plugin:project-stats', dashed: true,
+    })
+    expect(toPluginToolVM({ name: 'docs' })).toStrictEqual({
+      id: 'plugin:docs', name: 'docs', icon: 'i-file', accent: 0, sub: '插件页签 · plugin:docs', dashed: true,
+    })
+  })
+
+  it('toToolVM 对 plugin: 前缀取泛化条目（机制侧：任意插件 id 经同一组装面得到虚线节点形状）', () => {
+    expect(toToolVM('plugin:docs', '插件页签示例 · plugin:docs')).toStrictEqual({
+      id: 'plugin:docs', name: 'plugin:docs', icon: 'i-file', accent: 0, sub: '插件页签示例 · plugin:docs', dashed: true,
+    })
   })
 })
 

@@ -748,3 +748,65 @@ test('useSupState 透传 dialogs（第 12 参）：弹窗态成立时如实设 d
   render(<Probe />)
   expect(document.getElementById('canvas')!.getAttribute('data-sup'), '弹窗关闭时摘掉').toBeNull()
 })
+
+// —— c26/c27 两态（8b-4a 2026-12-12）：tools 参数（第 13 参，c20 的 git 第 8 参施工批先例——
+// 追加不重排；头注「c26/c27 的产品成立条件已随施工补进」段）。缺省 undefined 两态不成立，
+// 既有调用点零变化。
+
+test('c26-plugin-node：项目路由 + L1 工具格真实插件节点在场（pluginNode=true，SUPS {level:1}）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'project', projectId: 'dui' }), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { pluginNode: true }),
+  ).toBe('c26-plugin-node')
+})
+
+test('c26 让位 c24-l1：空项目态更需要 data-sup（空态卡可见性吃切片规则；插件节点族渲染不带 .sup，不依赖属性）', () => {
+  const empty = { ...DUI, sessions: [] }
+  expect(
+    supStateFor([empty], routeOf({ name: 'project', projectId: 'dui' }), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { pluginNode: true }),
+  ).toBe('c24-l1')
+})
+
+test('c26 不成立：pluginNode 缺省 / 非项目路由（工具格节点只在 L1 项目层在场）', () => {
+  expect(supStateFor([DUI], routeOf({ name: 'project', projectId: 'dui' }), 'chat')).toBeNull()
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'stats' }), 'stats', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { pluginNode: true }),
+  ).toBeNull()
+  expect(
+    supStateFor([], routeOf({ name: 'canvas' }), 'chat', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { pluginNode: true }),
+  ).toBe('c24-l2')
+})
+
+test('c27-stats-source：tool/stats 路由 + pane 前台 + 数据来源横幅在场（statsSource=true，SUPS {level:0,pane:pane-stats}）', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'stats' }), 'stats', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { statsSource: true }),
+  ).toBe('c27-stats-source')
+})
+
+test('c27 不成立：pane 切走（keep-alive 横幅仍挂而面不在前台——c20 的 pane 限定同款）/ 路由非 stats / statsSource 缺省', () => {
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'stats' }), 'git', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { statsSource: true }),
+  ).toBeNull()
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'git' }), 'git', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, { statsSource: true }),
+  ).toBeNull()
+  expect(
+    supStateFor([DUI], routeOf({ name: 'tool', projectId: 'dui', tool: 'stats' }), 'stats'),
+  ).toBeNull()
+})
+
+test('useSupState 透传 tools（第 13 参）：c26/c27 成立时如实设 data-sup、条件消失摘掉', () => {
+  document.body.innerHTML = '<div id="canvas"></div>'
+  const Probe = ({ route, pane, tools }: { route: { name: string; projectId?: string; tool?: string }; pane: string; tools?: { pluginNode?: boolean; statsSource?: boolean } }) => {
+    useSupState({ projects: [DUI], route: routeOf(route), pane, tools })
+    return null
+  }
+  render(<Probe route={{ name: 'project', projectId: 'dui' }} pane="chat" tools={{ pluginNode: true }} />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c26-plugin-node')
+  cleanup()
+  render(<Probe route={{ name: 'tool', projectId: 'dui', tool: 'stats' } } pane="stats" tools={{ statsSource: true }} />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup')).toBe('c27-stats-source')
+  cleanup()
+  document.body.innerHTML = '<div id="canvas" data-sup="c27-stats-source"></div>'
+  render(<Probe route={{ name: 'tool', projectId: 'dui', tool: 'stats' } } pane="stats" />)
+  expect(document.getElementById('canvas')!.getAttribute('data-sup'), '条件消失时摘掉').toBeNull()
+})
