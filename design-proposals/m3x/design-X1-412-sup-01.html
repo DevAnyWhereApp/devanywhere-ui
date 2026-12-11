@@ -2052,6 +2052,36 @@ input,textarea,select{font-family:inherit;color:inherit}
 #canvas[data-sup="c23-remote-confirm"] .sup-c23-net{display:inline-flex}
 
 /* ============================================================
+   工具面补稿（8b-3 整合 2026-12-12）：C26 插件页签容器 + C27 Stats 数据源（2 项，2 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c19-c27.html 的 c26/c27 段逐字迁移
+   （GATE-RECORD「预裁落地」决议一览：两份草案 p6（Q1–Q13）批准，按起草者建议的取舍——
+   Q9 泛化示例节点 / Q10 level:1 / Q11 单状态 / Q12 neutral 变体 / Q13 副标题保留原文）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   组件族全部复用既有基元（.tool-node.dashed / .gh-loadbar / .wave-svg / .stat-card /
+   .set-sec），.sup-src-banner / .sup-states-demo / .sup-fallback-grid / .sup-empty-line
+   只是本批状态的命名空间前缀。草案「C19/C20/C26/C27 · 三档自适应补强」块里与本页
+   既有规则同文的一行——#canvas[data-size="compact"] .dlg{width:calc(100% - 28px)}——
+   已随 C20 整合以收窄作用域落位（批 10c「同文不再重复」口径），不再重复。
+   ============================================================ */
+
+/* ---------- C26 · 第二个插件页签示例节点（.tool-node.dashed 泛化；c01-cli 同款放出规则） ---------- */
+#canvas[data-sup="c26-plugin-node"] #l1Tools .tool-node.sup{display:flex}
+
+/* ---------- C27 · 数据来源横幅（.gh-banner 盒族 neutral 变体，见 Q12） ---------- */
+.sup-src-banner{display:none;align-items:center;gap:10px;border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);border-radius:var(--sh-m);padding:10px 14px;font-size:12.5px;font-weight:600;line-height:1.6}
+.sup-src-banner .ic{width:16px;height:16px;flex:none;color:var(--primary)}
+#canvas[data-sup="c27-stats-source"] .sup-src-banner{display:flex}
+/* C27 · 加载 / 兜底对照块（草案说明性增量） */
+.sup-states-demo{display:none;flex-direction:column;gap:8px;margin-top:4px}
+#canvas[data-sup="c27-stats-source"] .sup-states-demo{display:flex}
+.sup-states-demo .gh-loadbar.show{display:flex;align-self:flex-start}
+.sup-fallback-grid{margin-top:2px}
+.sup-fallback-grid .stat-card .sv{color:var(--on-surface-var)}
+.sup-empty-line{font-size:12.5px;line-height:1.6;color:var(--on-surface-var);padding:6px 2px;border-bottom:1px solid var(--outline-var)}
+/* C26/C27 · 三档自适应补强（草案同块的本批新增行；.dlg 行已随 C20 落位，见段头注） */
+#canvas[data-size="compact"] .sup-src-banner{align-items:flex-start;flex-wrap:wrap}
+
+/* ============================================================
    三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）
    ============================================================ */
 #canvas[data-size="compact"] .c12-user-turn{max-width:94%}
@@ -2088,7 +2118,7 @@ input,textarea,select{font-family:inherit;color:inherit}
     <div><div class="tb-name" title="X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）">X1-412 回填补稿 · 第一批（8 个缺口，17 个状态）</div><div class="tb-desc">待确认 · 确认后并入 design-X1-refine-412.html</div></div>
   </div>
   <div class="tb-right">
-    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-consthead">星座头</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C15</span><button class="tb-btn" data-sup="c15-offline">WS 断线</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button><span class="tb-grp">C19</span><button class="tb-btn" data-sup="c19-editor-views">视图模式三态</button><button class="tb-btn" data-sup="c19-editor-search">树搜索</button><button class="tb-btn" data-sup="c19-editor-menu">右键菜单</button><span class="tb-grp">C20</span><button class="tb-btn" data-sup="c20-git-confirm">Git 确认弹窗</button><button class="tb-btn" data-sup="c20-git-newbranch">新建分支</button><span class="tb-grp">C17</span><button class="tb-btn" data-sup="c17-appearance">外观·快速设置</button><span class="tb-grp">C22</span><button class="tb-btn" data-sup="c22-provider-login">Provider 登录</button><button class="tb-btn" data-sup="c22-mcp-form">MCP 表单</button><button class="tb-btn" data-sup="c22-skills">Skills 添加</button><span class="tb-grp">C23</span><button class="tb-btn" data-sup="c23-remote-confirm">远程·两步确认</button></nav>
+    <nav class="tb-nav" id="tbNav" aria-label="补稿状态切换"><span class="tb-grp">空态</span><button class="tb-btn" data-sup="c24-l2">画布无项目</button><button class="tb-btn" data-sup="c24-l1">项目无会话</button><button class="tb-btn" data-sup="c24-chat">会话不存在</button><button class="tb-btn" data-sup="c24-transcript">转录为空</button><span class="tb-grp">模型</span><button class="tb-btn" data-sup="c02-picker">选择模型</button><span class="tb-grp">作答</span><button class="tb-btn" data-sup="c10-question">提问面板</button><button class="tb-btn" data-sup="c10-elicitation">MCP 问卷</button><span class="tb-grp">账户</span><button class="tb-btn" data-sup="c21-setup">首账户初始化</button><span class="tb-grp">向导</span><button class="tb-btn" data-sup="c28-wizard1">新建项目 · 配置</button><button class="tb-btn" data-sup="c28-wizard2">新建项目 · 确认</button><span class="tb-grp">会话管理</span><button class="tb-btn" data-sup="c18-l1">筛选与星标</button><button class="tb-btn" data-sup="c18-node-menu">节点菜单</button><button class="tb-btn" data-sup="c18-consthead">星座头</button><button class="tb-btn" data-sup="c18-search-recent">⌘K · 最近</button><button class="tb-btn" data-sup="c18-search-content">⌘K · 搜内容</button><button class="tb-btn" data-sup="c18-search-archived">⌘K · 已归档</button><span class="tb-grp">CLI</span><button class="tb-btn" data-sup="c01-cli">CLI 会话面</button><span class="tb-grp">落位</span><button class="tb-btn" data-sup="c29-layout">星座落位</button><span class="tb-grp">C03</span><button class="tb-btn" data-sup="c03-modellib">模型库</button><button class="tb-btn" data-sup="c03-modellib-custom-only">仅我的模型</button><span class="tb-grp">C04</span><button class="tb-btn" data-sup="c04-help">/help</button><button class="tb-btn" data-sup="c04-status">/status</button><button class="tb-btn" data-sup="c04-models">/models</button><span class="tb-grp">C05</span><button class="tb-btn" data-sup="c05-subagent">子代理·折叠</button><button class="tb-btn" data-sup="c05-subagent-open">子代理·展开</button><span class="tb-grp">C06</span><button class="tb-btn" data-sup="c06-reasoning">推理·稳态</button><button class="tb-btn" data-sup="c06-reasoning-streaming">推理·流式</button><span class="tb-grp">C07</span><button class="tb-btn" data-sup="c07-memory-citations">记忆引用</button><span class="tb-grp">C08</span><button class="tb-btn" data-sup="c08-compaction">压缩·三态</button><button class="tb-btn" data-sup="c08-compaction-summary">压缩·摘要展开</button><span class="tb-grp">C09</span><button class="tb-btn" data-sup="c09-task-notification">任务通知</button><span class="tb-grp">C11</span><button class="tb-btn" data-sup="c11-scheduled">定时列表</button><button class="tb-btn" data-sup="c11-scheduled-with-qcard">定时+排队共存</button><span class="tb-grp">C12</span><button class="tb-btn" data-sup="c12-transcript-media">转录媒体/下载</button><button class="tb-btn" data-sup="c12-composer-attachments">待发附件</button><button class="tb-btn" data-sup="c12-lightbox">图片灯箱</button><span class="tb-grp">C13</span><button class="tb-btn" data-sup="c13-md-mermaid">Mermaid</button><button class="tb-btn" data-sup="c13-md-katex">KaTeX 公式</button><button class="tb-btn" data-sup="c13-md-table">GFM 表格</button><span class="tb-grp">C14</span><button class="tb-btn" data-sup="c14-file-mention">@文件提及</button><button class="tb-btn" data-sup="c14-input-history">输入历史</button><span class="tb-grp">C15</span><button class="tb-btn" data-sup="c15-offline">WS 断线</button><span class="tb-grp">C16</span><button class="tb-btn" data-sup="c16-scroll-bottom">滚到底钮</button><button class="tb-btn" data-sup="c16-load-all">加载全部</button><button class="tb-btn" data-sup="c16-load-all-done">全部已加载</button><span class="tb-grp">C19</span><button class="tb-btn" data-sup="c19-editor-views">视图模式三态</button><button class="tb-btn" data-sup="c19-editor-search">树搜索</button><button class="tb-btn" data-sup="c19-editor-menu">右键菜单</button><span class="tb-grp">C20</span><button class="tb-btn" data-sup="c20-git-confirm">Git 确认弹窗</button><button class="tb-btn" data-sup="c20-git-newbranch">新建分支</button><span class="tb-grp">C17</span><button class="tb-btn" data-sup="c17-appearance">外观·快速设置</button><span class="tb-grp">C22</span><button class="tb-btn" data-sup="c22-provider-login">Provider 登录</button><button class="tb-btn" data-sup="c22-mcp-form">MCP 表单</button><button class="tb-btn" data-sup="c22-skills">Skills 添加</button><span class="tb-grp">C23</span><button class="tb-btn" data-sup="c23-remote-confirm">远程·两步确认</button><span class="tb-grp">C26</span><button class="tb-btn" data-sup="c26-plugin-node">插件页签容器</button><span class="tb-grp">C27</span><button class="tb-btn" data-sup="c27-stats-source">Stats 数据源</button></nav>
     <span class="tb-sep"></span>
     <div id="sizebar" role="group" aria-label="视口档位">
       <button data-size="expanded" class="on" title="1280">1280</button>
@@ -2287,7 +2317,7 @@ input,textarea,select{font-family:inherit;color:inherit}
 </div></div>
         <div>
           <div class="l1-col-t">工具节点 · 本项目</div>
-          <div class="tool-grid" id="l1Tools"><button class="tool-node" data-tool="term" style="--na:var(--a2)" title="Terminal"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-sqterm"></use></svg></span><span class="tn-t">Terminal</span><span class="tn-s">v2 · 2 个标签 · zsh/bash</span></button><button class="tool-node" data-tool="files" style="--na:var(--a5)" title="Files"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-folder"></use></svg></span><span class="tn-t">Files</span><span class="tn-s">树 + 编辑器 · 6 个改动文件</span></button><button class="tool-node" data-tool="git" style="--na:var(--a6)" title="Git"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-branch"></use></svg></span><span class="tn-t">Git</span><span class="tn-s">四视图 · feat/terminal-v2 ↑2↓1</span></button><button class="tool-node" data-tool="board" style="--na:var(--a3)" title="看板"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-board"></use></svg></span><span class="tn-t">看板</span><span class="tn-s">GitHub Issues · Open 5 · Closed 3</span></button><button class="tool-node dashed" data-tool="stats" style="--na:var(--a4)" title="Stats"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-stats"></use></svg></span><span class="tn-t">Stats</span><span class="tn-s">bundled 插件节点</span></button><button class="tool-node sup" data-tool="cli" style="--na:var(--a3)" title="CLI"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-terminal"/></svg></span><span class="tn-t">CLI</span><span class="tn-s">agent 命令行 · 会话名 · 绕过开关</span></button></div>
+          <div class="tool-grid" id="l1Tools"><button class="tool-node" data-tool="term" style="--na:var(--a2)" title="Terminal"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-sqterm"></use></svg></span><span class="tn-t">Terminal</span><span class="tn-s">v2 · 2 个标签 · zsh/bash</span></button><button class="tool-node" data-tool="files" style="--na:var(--a5)" title="Files"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-folder"></use></svg></span><span class="tn-t">Files</span><span class="tn-s">树 + 编辑器 · 6 个改动文件</span></button><button class="tool-node" data-tool="git" style="--na:var(--a6)" title="Git"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-branch"></use></svg></span><span class="tn-t">Git</span><span class="tn-s">四视图 · feat/terminal-v2 ↑2↓1</span></button><button class="tool-node" data-tool="board" style="--na:var(--a3)" title="看板"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-board"></use></svg></span><span class="tn-t">看板</span><span class="tn-s">GitHub Issues · Open 5 · Closed 3</span></button><button class="tool-node dashed" data-tool="stats" style="--na:var(--a4)" title="Stats"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-stats"></use></svg></span><span class="tn-t">Stats</span><span class="tn-s">bundled 插件节点</span></button><button class="tool-node sup" data-tool="cli" style="--na:var(--a3)" title="CLI"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-terminal"/></svg></span><span class="tn-t">CLI</span><span class="tn-s">agent 命令行 · 会话名 · 绕过开关</span></button><button class="tool-node sup dashed" data-tool="plugin:docs" style="--na:var(--a1)" title="Docs（插件页签示例）"><span class="ring"></span><span class="tn-ic"><svg class="ic"><use href="#i-file"/></svg></span><span class="tn-t">Docs</span><span class="tn-s">插件页签示例 · plugin:docs</span></button></div>
         </div>
       </div>
     </div>
@@ -3699,6 +3729,7 @@ input,textarea,select{font-family:inherit;color:inherit}
         <!-- Project Stats（插件节点） -->
         <section class="l0pane" id="pane-stats">
           <div class="statswrap">
+            <div class="sup sup-src-banner" role="status"><svg class="ic"><use href="#i-info"></use></svg><span>数据来源：插件 rpc <b class="mono">/stats</b>（DEC-10）· <span class="mono">GET /api/plugins/project-stats/rpc/stats?path=&lt;项目路径&gt;</span> · 加载中显示下方波浪进度；失败或插件停用时三卡以「—」兜底并 console.warn</span></div>
             <div class="t-title">Project Stats</div>
             <div class="t-body-s" style="color:var(--on-surface-var);margin:2px 0 14px">bundled-plugins/project-stats · 画布上的插件节点 · 数值为示意</div>
             <div class="stats-grid">
@@ -3719,6 +3750,16 @@ input,textarea,select{font-family:inherit;color:inherit}
             <div class="set-sec">最近修改</div>
             <div class="list-row"><svg class="ic"><use href="#i-edit"></use></svg><span class="lr-main" title="src/modules/chat/composer/SteeredMessageCard.tsx">src/modules/chat/composer/SteeredMessageCard.tsx</span><span class="lr-sub">2 小时前</span></div>
             <div class="list-row"><svg class="ic"><use href="#i-edit"></use></svg><span class="lr-main" title="src/modules/terminal/TerminalPanel.tsx">src/modules/terminal/TerminalPanel.tsx</span><span class="lr-sub">5 小时前</span></div>
+            <div class="set-sec sup-states-demo-head">加载与兜底对照（草案说明）</div>
+            <div class="sup sup-states-demo">
+              <div class="gh-loadbar show" role="status" aria-label="加载中"><svg class="wave-svg" width="72" height="16" viewBox="0 0 72 16" aria-hidden="true"><path class="wave-path" style="stroke:var(--primary)" d="M2 8 q3.5 -4 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0"></path></svg><span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--on-surface-var)">加载中 · 正在读取项目统计（rpc /stats）…</span></div>
+              <div class="stats-grid sup-fallback-grid">
+                <div class="stat-card"><div class="sl">文件数</div><div class="sv">—</div></div>
+                <div class="stat-card"><div class="sl">代码行数</div><div class="sv">—</div></div>
+                <div class="stat-card"><div class="sl">总大小</div><div class="sv">—</div></div>
+              </div>
+              <div class="sup-empty-line">未选择项目（projectPath 为空）→ 静默空态：不发请求、不 warn，三卡保持「—」。</div>
+            </div>
           </div>
         </section>
 
@@ -5014,6 +5055,26 @@ input,textarea,select{font-family:inherit;color:inherit}
     <li><b>对账通道</b>：<code>openSup('c23-remote-confirm')</code> + <code>visibleOnly: true</code>，<code>root: '#dlgSettingsLayer .dlg'</code>（三档；Q11——单层状态；设备段在首屏折叠线之下不做 scrollIntoView，两侧定格 scrollTop 0）。</li>
   </ul>
 </div>
+
+<div data-note="c26-plugin-node"><h4>C26 · 插件页签通用容器（<code>c26-plugin-node</code>，工具面补稿 · 8b-3 整合 2026-12-12）</h4>
+  <ul>
+    <li><b>画了什么</b>：L1 工具格第二个虚线插件节点「Docs」（plugin:docs，i-file，a1，<code>.tool-node.dashed</code> 泛化）——与 Stats 虚线节点并列演示泛化画法；整合后本页工具格的放出规则与 c01-cli 同款（<code>#l1Tools .tool-node.sup</code>），c26 状态下 CLI 与 Docs 两个 sup 节点一同放出（两侧同一条切片规则）。</li>
+    <li><b>逻辑锚点</b>：<code>viewmodels.ts:192</code> <code>TOOL_META</code>（icon/accent/dashed 三件，现仅 stats dashed:true）、<code>ToolPanes.tsx</code>（pane 挂载总线）、<code>PluginTabContent.tsx:47</code>（插件宿主，pluginName 形如 <code>plugin:&lt;name&gt;</code>）；批 5 的 <code>src/m3x/tools/stats/</code> 是第一个插件节点的先例。</li>
+    <li><b>数据形状对照</b>：泛化 = <code>TOOL_META</code> 追加 <code>'plugin:docs': { icon:'i-file', accent:0, dashed:true }</code> 形状的条目（构建时；键名 plugin:* 前缀即泛化机制），渲染零改动——<code>.tool-node.dashed</code> 既有规则直接生效。节点 sub「插件页签示例 · plugin:docs」对应锚点 sub 的动态副标题槽位。</li>
+    <li><b>取舍（12-06 预裁 Q9–Q10 = 起草者建议）</b>：Q9 泛化示例「Docs」，命名等真实插件出现后再替换 / Q10 SUPS 按 <code>{level:1}</code>（工具节点的呈现面在 L1 工具格，c24-l1 / c18-l1 同族先例；简报一句话口径「工具面 level:0」落选）。</li>
+    <li><b>对账通道</b>：<code>openSup('c26-plugin-node')</code> + <code>visibleOnly: true</code>，<code>root: '#l1'</code>（三档；草案预注的建议 root '#l1Tools' 不取——#l1Tools 在 App 侧随 openProject 驱动之后才由 ProjectLayer 挂载，openApp 的比对根检查在驱动前跑会踩空；取草案 intro「同时兼容整画布」的同族放大口径 '#l1'，#l1 整层两侧同构已由 c18-l1 root '#l1' 实证，比对立账面严格更大不属放宽。#l1 静态标记的手摆 transform-origin 归一 interact 同 c18-l1）。产品接线（TOOL_META 泛化条目与 PluginTabContent 宿主）归 8b-4。</li>
+  </ul>
+</div>
+
+<div data-note="c27-stats-source"><h4>C27 · Stats 数据源（<code>c27-stats-source</code>，工具面补稿 · 8b-3 整合 2026-12-12）</h4>
+  <ul>
+    <li><b>画了什么</b>：Stats 面单状态同屏三件——①数据来源横幅（rpc 路径 + 兜底语义，<code>.gh-banner</code> 盒族 neutral 变体）；②加载中波浪进度（复用 <code>.gh-loadbar/.wave-svg</code> 族）；③三卡「—」兜底与「无路径静默」的对照块。三卡/五横条/两组行沿用本页 l0.stats 段字面值（58/22/9/6/5 与批 5 的逐值锚点一致）——补画的是锚点行为里已有、SSOT 没画的三件事。</li>
+    <li><b>逻辑锚点</b>：<code>statsApi.ts</code>（DEC-10 真实通道：<code>GET /api/plugins/project-stats/rpc/stats?path=&lt;encoded&gt;</code>，载荷 <code>ProjectStatsPayload = { totalFiles, totalLines, totalSize, byExtension[], largest[], recent[] }</code>）、<code>StatsSurface.tsx:139-162</code>（失败兜底三卡「—」+ console.warn；缺 projectPath 静默空态）。</li>
+    <li><b>数据形状对照</b>：载荷缺段时（byExtension/largest/recent 为空）不渲染对应段——与 StatsSurface 现行为一致，横条/两组行按有数据形态画。</li>
+    <li><b>取舍（12-06 预裁 Q11–Q13 = 起草者建议；Q13 带唯一例外）</b>：Q11 单状态先行（表面构建按加载/成功/兜底三态实现，对账要分钉可后补 c27-stats-loading / c27-stats-error）/ Q12 横幅 neutral 变体（信息语气，非 warn）/ Q13 副标题「数值为示意」对账侧保留原文，<b>产品模式不显示</b>（12-06 预裁对 p6 的唯一例外——改文案与横幅职责的接线归 8b-4 产品接线批）。</li>
+    <li><b>对账通道</b>：<code>openSup('c27-stats-source')</code> + <code>visibleOnly: true</code>，<code>root: '#pane-stats'</code>（三档；对照块在首屏折叠线之下不做 scrollIntoView，两侧定格 scrollTop 0——9b-甲 同款口径）。App 侧载体 = sup-01 pane-stats 迁入段逐字（StatsSurface 产品组件本批零触碰，sup 增量只进固定装置，产品接线归 8b-4——10a 补稿先例）。</li>
+  </ul>
+</div>
   </div>
 </aside>
 <script>
@@ -5092,7 +5153,14 @@ var SUPS={
   'c22-provider-login':{level:0,pane:'pane-chat',sec:'agents',sub:'account'},
   'c22-mcp-form':{level:0,pane:'pane-chat',sec:'agents',sub:'mcp'},
   'c22-skills':{level:0,pane:'pane-chat',sec:'agents',sub:'skills'},
-  'c23-remote-confirm':{level:0,pane:'pane-chat',sec:'remote'}
+  'c23-remote-confirm':{level:0,pane:'pane-chat',sec:'remote'},
+  /* 工具面补稿（8b-3 整合 2026-12-12，批准草案 c19-c27 的 SUPS 表逐字——12-06 预裁两份草案
+     p6（Q1–Q13）批准按起草者建议的取舍）：C26 按 {level:1}（Q10 起草者建议——工具节点的呈现面
+     在 L1 工具格，c24-l1 / c18-l1 同族先例；简报一句话口径「工具面 level:0」落选）；C27 单状态
+     （Q11 起草者建议——源横幅 + 正常态 + 加载/兜底对照同屏，表面构建按加载/成功/兜底三态实现），
+     落 pane-stats。 */
+  'c26-plugin-node':{level:1},
+  'c27-stats-source':{level:0,pane:'pane-stats'}
 };
 /* C19（8b-1 整合补遗，2026-12-06 续跑）：closeFtMenu 草案逐字（草案 L991）——openSup / 菜单动作 /
    点外关闭三处调用，整合时漏抄致 openSup 抛 ReferenceError（parity c19 35 例全灭的根因）。 */

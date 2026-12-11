@@ -14,7 +14,7 @@ import { useSupState, type SupStateId } from '@/m3x/shell/supState'
 import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
 import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
-import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitConfirmC20State, GitNewBranchC20State, GitState, IssueState, LoginState, ModelMenuState, PaletteSearchState, PaletteState, RenameState, SettingsState, SettingsSupState, SetupState, SnackbarState, StatsState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
+import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitConfirmC20State, GitNewBranchC20State, GitState, IssueState, LoginState, ModelMenuState, PaletteSearchState, PaletteState, PluginNodeSupState, RenameState, SettingsState, SettingsSupState, SetupState, SnackbarState, StatsState, StatsSupState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
 import { ImageLightboxSup } from '@/m3x/chat/supplements/MessageMediaSup'
 import { ModelLibrarySup } from '@/m3x/chat/supplements/ModelLibrarySup'
@@ -67,12 +67,14 @@ export default function DesignFixturePage() {
   // c05-subagent(-open) / c06-reasoning(-streaming) → level 0 pane-chat，批 10b 登记；
   // c07-/c08-/c09-/c11- → level 0 pane-chat，批 10c 登记；c12-/c13-/c14-/c16- → level 0 pane-chat，批 10d 登记）
   // c18-l1 → level 1、c18-node-menu → level 2 缺省（C18 两态，第 7 期任务 8a；不进前两个分支即落 2）
+  // c26-plugin-node → level 1（工具节点呈现面在 L1 工具格，SUPS 表 Q10 起草者建议，8b-3 登记 2026-12-12）
   // c19-editor-* → level 0 pane-files（C19 三态，8b-1 登记）
   // c20-git-confirm / c20-git-newbranch → level 0 pane-git（C20 两态，8b-2 登记 2026-12-07）
+  // c27-stats-source → level 0 pane-stats（8b-3 登记 2026-12-12）
   // c17-/c22-/c23- → level 0 pane-chat（设置面五状态，9b-甲 2026-12-11；SUPS 表 pane-chat 衬底——
   // pane 只驱动草案页衬底与 dock 高亮，parity 只比 #dlgSettingsLayer .dlg / 整画布）
   const level: ZoomLevel =
-    state.startsWith('l1.') || state === 'c24-l1' || state === 'c18-l1' ? 1
+    state.startsWith('l1.') || state === 'c24-l1' || state === 'c18-l1' || state === 'c26-plugin-node' ? 1
     : state.startsWith('l0.') || state === 'c24-chat' || state === 'c24-transcript' || state === 'c01-cli' || state === 'c02-picker'
       || state === 'c10-question' || state === 'c10-elicitation'
       || state.startsWith('c03-') || state.startsWith('c04-')
@@ -80,6 +82,7 @@ export default function DesignFixturePage() {
       || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
       || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-')
       || state.startsWith('c19-editor-') || state.startsWith('c20-git-') || state === 'c15-offline'
+      || state === 'c27-stats-source'
       || state.startsWith('c17-') || state.startsWith('c22-') || state.startsWith('c23-') ? 0
     : 2
   // 压力装置态的数据档（l2.stress 专用）：白名单校验，非法值回落 sessions50。
@@ -182,6 +185,28 @@ export default function DesignFixturePage() {
       if (!proj) return
       drivenRef.current = state
       nav.openTool('git', proj.id)
+      return
+    }
+    // C26（8b-3 登记批 2026-12-12）：SUPS 表 level 1——同 c18-l1 走 openProject 稳定态（#l1.show /
+    // trail 已填），差异只在 data-sup（override）与工具格 sup 节点（CLI 节点由下方 ProjectLayer 的
+    // supCli 随 c26 一并挂载——放出规则 #l1Tools .tool-node.sup 对两个 sup 节点同有效，设计侧
+    // openSup 同机；Docs 节点 = PluginNodeSupState 经 PanePortal 进 #l1Tools 末位）。
+    if (state === 'c26-plugin-node') {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openProject(proj.id)
+      return
+    }
+    // C27（8b-3 登记批 2026-12-12）：SUPS 表 level 0 pane-stats——与 l0.stats 同款
+    // openTool('stats', 第一个项目)。差异只在 data-sup（override）与载体（StatsSupState——
+    // sup-01 pane-stats 迁入段逐字经 PanePortal 进常驻空容器，StatsSurface 产品组件零触碰，
+    // 8b-4 接线）。层级 / trail / pane / dock 高亮同一条走出（设计侧 = openSup 的 pane 切换）。
+    if (state === 'c27-stats-source') {
+      const proj = constellations[0]
+      if (!proj) return
+      drivenRef.current = state
+      nav.openTool('stats', proj.id)
       return
     }
     // 第 6 期任务 4（l0.git 五状态）：与 states.ts 的 designSetup 同款——openTool('git', 第一个项目)。
@@ -351,6 +376,9 @@ export default function DesignFixturePage() {
     // c17-/c22-/c23-（设置面五状态，9b-甲 2026-12-11）同口径：产品成立条件 = 设置对话框开着并落到
     // 对应分区/子页签（C22 再加内层对话框开）——依赖设置面接线，归 9b-乙（supState.ts 头注），
     // 本批只作固定装置 override 的对账把手（C20 首步同款）。
+    // c26-plugin-node / c27-stats-source（工具面 8b-3 2026-12-12）同口径：产品成立条件 =
+    // TOOL_META 泛化条目与 PluginTabContent 宿主 / StatsSurface 数据源横幅与兜底语义的接线，
+    // 归 8b-4（supState.ts 头注；supStateFor 本批零改动——9b-甲 / C20 首步同款）。
     override: state === 'c24-chat' ? 'c24-chat'
       : state === 'c01-cli' ? 'c01-cli'
       : state === 'c15-offline' ? 'c15-offline'
@@ -370,7 +398,8 @@ export default function DesignFixturePage() {
         || state === 'c19-editor-views' || state === 'c19-editor-search' || state === 'c19-editor-menu'
         || state === 'c20-git-confirm' || state === 'c20-git-newbranch' ? state
       : state === 'c17-appearance' || state === 'c22-provider-login' || state === 'c22-mcp-form'
-        || state === 'c22-skills' || state === 'c23-remote-confirm' ? state
+        || state === 'c22-skills' || state === 'c23-remote-confirm'
+        || state === 'c26-plugin-node' || state === 'c27-stats-source' ? state
       : state.startsWith('c18-search-') ? state as SupStateId
       : undefined,
   })
@@ -424,7 +453,7 @@ export default function DesignFixturePage() {
             （任务 5.2）与 l0.* 同款：L0 的引擎动作（openNode 的 zfocus / origin 基准）指向 #world，
             没有它导航引擎整体不动作。 */}
         {state === 'l2.topbar' || state === 'l2.world' || state === 'l2.node-menu' || state === 'l1.project' || state === 'c18-node-menu' || state === 'c18-l1' || state.startsWith('l0.') || state === 'c02-picker' || state === 'c10-question' || state === 'c10-elicitation' || state.startsWith('c05-') || state.startsWith('c06-') || state.startsWith('c07-') || state.startsWith('c08-') || state.startsWith('c09-') || state.startsWith('c11-')
-          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') || state.startsWith('c19-editor-') || state === 'c15-offline' || state.startsWith('c22-') ? <WorldState /> : null}
+          || state.startsWith('c12-') || state.startsWith('c13-') || state.startsWith('c14-') || state.startsWith('c16-') || state.startsWith('c19-editor-') || state === 'c15-offline' || state.startsWith('c22-') || state === 'c26-plugin-node' || state === 'c27-stats-source' ? <WorldState /> : null}
         {/* c18-consthead（R1 修订批）：WorldState 同款世界 + 首个项目已星标（states.tsx 的
             ConstHeadState）——星座头正向对账的 App 侧载体 */}
         {state === 'c18-consthead' ? <ConstHeadState /> : null}
@@ -475,9 +504,16 @@ export default function DesignFixturePage() {
             // 对账是静态比，bn-restore 到回调即可（固定装置 no-op）。
             archivedSessions={state === 'c18-l1' ? C18_DEMO_ARCHIVED : undefined}
             onRestoreSession={() => {}}
-            supCli={state === 'c01-cli'} // C01 补稿：c01-cli 状态在 #l1Tools 末位放出 sup CLI 工具节点
+            // C01/8b-3：c01-cli / c26-plugin-node 在 #l1Tools 放出 sup CLI 工具节点——两状态的放出
+            // 规则同为 #canvas[data-sup=…] #l1Tools .tool-node.sup（c26 一并放出 Docs 节点，见下方
+            // PluginNodeSupState），React 侧按状态名一并门控（[data-sup] .sup 基线在无属性时不生效，
+            // 缺省不渲染，l1 既有对账不受影响）。
+            supCli={state === 'c01-cli' || state === 'c26-plugin-node'}
           />
         )}
+        {/* C26（8b-3 登记批 2026-12-12）：Docs 插件节点经 PanePortal 进 #l1Tools 末位（React 子级
+            CLI 节点之后，与设计侧 cli→docs 次序一致；载体注释见 states.tsx）。 */}
+        {state === 'c26-plugin-node' && <PluginNodeSupState />}
       </div>
       {/* L0 沉浸层的壳（任务 7，SSOT L1159-1174）：ImmersiveLayer = 顶栏 trail + .l0-panes 六个容器，
           pane 显隐由引擎的 setPane 驱动；menu-model 状态的 composer 那一段放进真实的 #pane-chat
@@ -597,6 +633,11 @@ export default function DesignFixturePage() {
       {/* 第 6 期任务 6（l0.stats）：StatsState 经 ToolPanes/PanePortal 挂进 #pane-stats
           （演示 = SSOT L1503-1523 示意值字面量，DEC-10：对账不发网络请求）。 */}
       {state.startsWith('l0.stats') && <StatsState />}
+      {/* C27 Stats 数据源（8b-3 登记批 2026-12-12）：StatsSupState 把 sup-01 pane-stats 迁入段
+          （基座面 + C27 增量三件）逐字经 PanePortal 挂进常驻空容器 #pane-stats（CliState 同款；
+          l0.stats 的 StatsState 与本载体互斥挂载，既有对账零触碰）。比对根 = '#pane-stats'
+          （states.ts c27 段注释）。 */}
+      {state === 'c27-stats-source' && <StatsSupState />}
       {/* 第 6 期任务 7（l0.stress-git / l0.stress-files）：ToolStressState 把压力工厂的数据
           （fixture/stress.ts 的 makeStressGit / makeStressFiles）经 ToolPanes 挂进 #pane-git /
           #pane-files。只进 geometry 的 W5 审计（stress.spec.ts），没有 SSOT 一侧、不进 parity。 */}

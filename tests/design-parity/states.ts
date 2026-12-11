@@ -966,4 +966,39 @@ export const STATES: ParityState[] = [
     id: 'c23-remote-confirm', sizes: ['expanded', 'medium', 'compact'], root: '#dlgSettingsLayer .dlg',
     designUrl: SUP01_URL, designSetup: "openSup('c23-remote-confirm');", visibleOnly: true,
   },
+  // ---------------- C26 插件页签容器 + C27 Stats 数据源（工具面 8b-3 整合 2026-12-12；
+  // 批准草案 c19-c27 的 c26/c27 段，GATE-RECORD「预裁落地」两份草案 p6（Q1–Q13）批准，
+  // 按起草者建议的取舍：Q9 泛化示例 / Q10 level:1 / Q11 单状态 / Q12 neutral / Q13 副标题
+  // 对账侧保留原文、产品模式不显示归 8b-4） ----------------
+  // 两态 designSetup 只需 openSup（放出规则承担显隐——两侧同一条生成切片 s22-sup.css）。
+  // visibleOnly 同族现行写法（补稿状态全带）。data-sup 由 DesignFixturePage 的 useSupState
+  // override 按 URL 状态名如实写（c19-editor-* 同款）。App 侧载体 = PluginNodeSupState /
+  // StatsSupState（sup-01 迁入段逐字经 PanePortal 进常驻容器，CliState 同款；StatsSurface /
+  // ProjectLayer 产品代码零触碰——10a 补稿先例：组件先行只进固定装置，产品通道随 8b-4 接线）。
+  {
+    // L1 工具格第二个虚线插件节点「Docs」（plugin:docs，a1，Q9；SUPS {level:1}——Q10 起草者
+    // 建议：工具节点的呈现面在 L1 工具格，c24-l1 / c18-l1 同族先例）。root 取 '#l1'（草案预注
+    // 的建议 root '#l1Tools' 不取：#l1Tools 在 App 侧随 openProject 驱动之后才由 ProjectLayer
+    // 挂载，openApp 的比对根检查在驱动前跑会踩空；取草案 intro「同时兼容整画布」的同族放大
+    // 口径 '#l1'——#l1 整层两侧同构已由 c18-l1 root '#l1' 实证，比对立账面严格更大、非放宽）。
+    // 放出规则与 c01-cli 同款（#l1Tools .tool-node.sup）——sup-01 工具格的 CLI sup 节点同被
+    // 该规则放出，两侧同 7 节点序列（5 固定 + cli.sup + docs.sup）。App 侧 = openProject 走
+    // L1 稳定态（c18-l1 同款纪律）+ supCli（CLI 节点随 c26 挂载）+ PluginNodeSupState（末位）。
+    // interact 同 c18-l1：sup-01 的 #l1 静态标记带手摆 transform-origin（8% 27.7359%），两侧
+    // 归一到产品的 50% 40%（App 侧同值写 = no-op）。
+    id: 'c26-plugin-node', sizes: ['expanded', 'medium', 'compact'], root: '#l1',
+    designUrl: SUP01_URL, designSetup: "openSup('c26-plugin-node');", visibleOnly: true,
+    interact: "document.getElementById('l1').style.transformOrigin='50% 40%';",
+  },
+  {
+    // Stats 面单状态（Q11 单状态先行：源横幅 + 正常态 + 加载/兜底对照同屏；Q12 横幅 neutral
+    // 变体 / Q13 副标题保留原文——产品模式不显示「数值为示意」的裁决归 8b-4 产品接线）。
+    // root 取草案 data-note 预注 '#pane-stats'（三档；#pane-stats 是 ImmersiveLayer 常驻容器，
+    // openApp 比对根检查无时序问题）。对照块在首屏折叠线之下不做 scrollIntoView，两侧定格
+    // scrollTop 0（9b-甲 同款口径）。App 侧 = openTool('stats') 走 L0 稳定态（l0.stats 同款
+    // 纪律）+ StatsSupState（sup-01 pane-stats 迁入段逐字，基座面与 StatsState 的 SSOT 字面量
+    // 同源；l0.stats 既有对账零触碰）。
+    id: 'c27-stats-source', sizes: ['expanded', 'medium', 'compact'], root: '#pane-stats',
+    designUrl: SUP01_URL, designSetup: "openSup('c27-stats-source');", visibleOnly: true,
+  },
 ];
