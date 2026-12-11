@@ -242,6 +242,31 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // supStateFor 本批零改动（9b-甲首步 / C20 首步 2aae6c4 同款，经 fde533e 实核的先例口径）：
 // 产品成立条件归 8b-4 产品接线批，本批两值只作固定装置 override 的对账把手（登记先行的
 // 最小形——c20 的 git 第 8 参就是施工批才加的）。
+// c16-scroll-bottom / c16-load-all / c16-load-all-done（W1-e 小批③ 2026-12-12，composer 类补稿
+// 进产品）的产品成立条件是「长对话翻阅浮层/浮钮的对应形态在挂」——真值由 SessionChatPane 从
+// useChatSessionState 的滚动与浮层派生并经 App 透传（第 7 参 composer 的追加成员
+// scrollBottom/loadAll/loadAllDone，追加不重排——同源同窗的单写者通道，不加新参的选择依据见
+// lane5-report-w1e-b3 §supStateFor）：
+//   c16-scroll-bottom ⟺ isUserScrolledUp && 转录非空（ChatInterface.tsx:486-498 锚语义——浮钮）；
+//   c16-load-all      ⟺ showLoadAllOverlay||isLoadingAllMessages 且非完成窗（顶部 sticky 胶囊，
+//                      浮钮同屏——切片 c16-load-all 两枚都放）；
+//   c16-load-all-done ⟺ loadAllJustFinished（完成态胶囊；2500ms 自动淡出定时器在 hook 内既有，
+//                      「完成态自动淡出归产品承接」即此）。transcriptEmpty 门为防御双保险（picker
+//                      位先例）。优先链位次：c10 之后、c11/c12 之前——设计侧 c16 态本身收起
+//                      comp-top 的 .sup 托盘（states.ts c16 fixture 同构），且附件 chips 可见性是
+//                      AttachRow 内联 display、排队卡呈现走 .show，均不吃 data-sup（c16 持有属性
+//                      时照常可见，零损失）。
+// c14-file-mention / c14-input-history（同批）：**产品不作 supStateFor 条件**——状态切片的
+// `#canvas[data-sup="c14-*"] #ta{display:none}` 与实时输入互斥（focus 随 display:none 丢失，
+// 打字/键盘回溯即断），且镜面组件（MentionMirrorSup）是静态演示句式、不可投影真实输入（规则
+// 五②不显示假数据）。产品的 assist 窗（@ 提及菜单 / 历史弹层与徽标）以「数据在场才挂载」承载
+// （c11 先例），可见性经 .menu.open（[data-sup] .sup 基线只在 data-sup 在场时生效）；本组两值
+// 仅作固定装置 override 的对账把手（c06-reasoning-streaming / c01-cli「产品侧没有自然成立条件」
+// 先例）。产品三实例带 bare 位（c15 类名归一先例）摘根类 .sup token——`[data-sup] .sup` 基线
+// 对产品实例不生效，他态持有 data-sup 的窗口（空会话 c24-transcript / 附件 c12-composer-attachments
+// / c16 三态、c06-reasoning 等真实会话行）assist 弹层照常可见（本句原为 bare 改口前的旧口径
+// 「基线藏起」，评审 P2-1 随合并解冲突更正）；键盘选择链的锚点行为全在逻辑层 handleKeyDown。
+// 申报事项见 lane5-report-w1e-b3。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -311,8 +336,23 @@ export type InteractivePending = { question: boolean; elicitation: boolean }
  * c11-scheduled-with-qcard。
  * picker 位（W1-d 2026-12-10，追加不重排）：c02-picker 的选择器真值——「空会话且模型目录
  * 已加载而当前 provider 的 OPTIONS 为空」（头注 c02 段的谓词与 loading 门）。缺省 undefined
- * 不成立（固定装置 / 既有单测零变化）。 */
-export type ComposerSupTruth = { scheduled: boolean; queued: boolean; attachments: boolean; picker?: boolean }
+ * 不成立（固定装置 / 既有单测零变化）。
+ * scrollBottom/loadAll/loadAllDone 三位（W1-e 小批③ 2026-12-12，追加不重排）：c16 三态的
+ * 滚动浮层真值（头注「W1-e 小批③」段）。与 c11/c12 同源同窗（SessionChatPane 的同一上报
+ * effect），故并入本通道而不另立第 13 参——通道语义自本批起为「SessionChatPane 会话运行时
+ * 真值」（composer 区真值 + 滚动浮层真值），头注已申报。 */
+export type ComposerSupTruth = {
+  scheduled: boolean
+  queued: boolean
+  attachments: boolean
+  picker?: boolean
+  /** c16 三位（W1-e 小批③ 2026-12-12，追加不重排）：滚动到底浮钮在挂 / 「加载全部」浮层窗在挂 /
+   * 已加载完成窗在挂（loadAllJustFinished——2500ms 自动淡出定时器在 hook 内）。缺省 undefined
+   * 三态不成立（固定装置 / 既有单测零变化）。 */
+  scrollBottom?: boolean
+  loadAll?: boolean
+  loadAllDone?: boolean
+}
 
 /** c20 两态的 Git 面运行时真值（C20 施工批 2026-12-10）：GitSurface 从自身弹窗开态派生的
  * 「确认弹窗在挂 / 新建分支弹窗在挂」布尔对，经 ToolPanes 的 onGitSup 透传、App 的 useSupState
@@ -463,6 +503,19 @@ export const supStateFor = (
     if (pane === 'chat') {
       if (interactive?.question) return 'c10-question'
       if (interactive?.elicitation) return 'c10-elicitation'
+      // c16 三态（W1-e 小批③ 2026-12-12，追加不重排）：长对话翻阅浮层/浮钮——浮钮 ⟺ 用户上翻
+      // 且转录非空（ChatInterface.tsx:486-498 锚语义）；胶囊待触发/加载中 ⟺ 浮层窗；完成态 ⟺
+      // loadAllJustFinished（hook 自带 2500ms 淡出，属性与胶囊撤除同窗）。transcriptEmpty 门为
+      // 防御同源双保险（picker 位先例：产品只在非空转录上报三位——条件与空态卡互斥由构造保证）。
+      // 优先链位次：c10 之后、c11/c12 之前——设计侧 c16 态本身收起 comp-top 的 .sup 托盘（states.ts
+      // c16 fixture 同构），且附件 chips 的可见性是 AttachRow 内联 display 不吃 data-sup（c16 持有
+      // 属性时 chips 照常可见，零损失）；排队卡的呈现走 .show（W1-c1）同不吃 data-sup。同窗共存
+      // 时 done > load-all > scroll-bottom：完成窗胶囊独放（浮钮不放出，切片规则如此），浮层窗里
+      // 浮钮与胶囊同屏（切片 c16-load-all 两枚都放——states.ts「同屏共存」注释）。
+      const transcriptEmpty = sessionHasMessages === undefined ? hit.node.msgs === 0 : !sessionHasMessages
+      if (composer?.loadAllDone && !transcriptEmpty) return 'c16-load-all-done'
+      if (composer?.loadAll && !transcriptEmpty) return 'c16-load-all'
+      if (composer?.scrollBottom && !transcriptEmpty) return 'c16-scroll-bottom'
       // c11/c12 三态（W1-c2 2026-12-10，先于 c24-transcript）：定时列表与待发附件是比空转录
       // 更具体的可操作态（c10 待答同款「更具体赢」口径——c24-transcript 的空态卡让位，否则
       // 列表被 c24 的切片规则遮死不可达）。c11-scheduled-with-qcard = 定时列表与排队卡共存
@@ -485,7 +538,7 @@ export const supStateFor = (
       // 真实会话上永久成立、#transcript 被切片规则（s22-sup.css L32）永久隐藏。真值 =
       // WiredSessionChat 从 useChatSessionState 的转录消息数组派生、经 App 透传（第 6 参，
       // W1-a interactive 同款单写者通道）；缺省 undefined 维持旧口径（固定装置/既有单测不变）。
-      const transcriptEmpty = sessionHasMessages === undefined ? hit.node.msgs === 0 : !sessionHasMessages
+      // （计算已上移到 c16 三态分支前——transcriptEmpty 门同源复用，见上。）
       // c02-picker（W1-d 2026-12-10，先于 c24-transcript 且以空转录为前提）：比空态卡更具体的
       // 可恢复态——空会话且模型目录已加载而当前 provider 无可用模型（真实「还没有模型」；头注
       // c02 段的谓词与 loading 门）。c02 赢时 s22-sup 放出 .sup-picker（模型选择器）；transcriptEmpty

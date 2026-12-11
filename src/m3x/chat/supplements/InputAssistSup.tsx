@@ -40,16 +40,31 @@ const DEMO_HISTORY_ITEMS: ReadonlyArray<HistoryItemData> = [
   { text: '把四主题下 lime 的按钮对比度再核一遍，确保全部 ≥ 4.5:1', idx: '4/4', sub: '第 4 / 4 条 · 15 分钟前' },
 ]
 
-/** 补稿 C14 · @ 文件提及上弹菜单（.sup-c14-mention；.menu.up.open 形态，键盘提示 ↑↓/Enter/Esc）。 */
-export function MentionMenuSup({ items = DEMO_MENTION_ITEMS, selected = 1 }: { items?: ReadonlyArray<MentionItemData>; selected?: number }) {
+/** 补稿 C14 · @ 文件提及上弹菜单（.sup-c14-mention；.menu.up.open 形态，键盘提示 ↑↓/Enter/Esc）。
+ * onPick（W1-e 小批③ 产品接线，追加不重排）：点击项 → 接线层的既有 selectFile 出口（锚点
+ * useFileMentions——键盘 Tab/Enter 同一链）。bare（同批，c15 chip 类名归一先例）：true 时根类
+ * 摘除 `.sup` token（其余逐字不变）——产品的 assist 窗以「数据在场才挂载」承载可见性，须免受
+ * `[data-sup] .sup` 基线隐藏（他态持有 data-sup 的窗口——如转录挂着 c06 推理行——弹层照常可见）；
+ * 缺省 false = 固定装置/对账载体形态（DOM 契约零变化）。 */
+export function MentionMenuSup({
+  items = DEMO_MENTION_ITEMS,
+  selected = 1,
+  onPick,
+  bare = false,
+}: {
+  items?: ReadonlyArray<MentionItemData>
+  selected?: number
+  onPick?: (item: MentionItemData) => void
+  bare?: boolean
+}) {
   return (
-    <div className="sup menu up open c14-menu sup-c14-mention" id="c14MentionMenu" role="listbox" aria-label="提及工作区文件">
+    <div className={`${bare ? '' : 'sup '}menu up open c14-menu sup-c14-mention`} id="c14MentionMenu" role="listbox" aria-label="提及工作区文件">
       <div className="c14-mhead">
         <span className="menu-label">{`提及工作区文件 · 匹配 ${items.length} 项`}</span>
         <span className="c14-keys"><span className="kbd">↑↓</span><span className="kbd">Enter</span><span className="kbd">Esc</span></span>
       </div>
       {items.map((item, i) => (
-        <button key={item.path} className={`mi${i === selected ? ' sel' : ''}`} type="button" role="option" aria-selected={i === selected} data-mention-path={item.path}>
+        <button key={item.path} className={`mi${i === selected ? ' sel' : ''}`} type="button" role="option" aria-selected={i === selected} data-mention-path={item.path} onClick={onPick ? () => onPick(item) : undefined}>
           <svg className="ic"><use href="#i-file" /></svg>
           <span className="mi-t">{item.name}<span className="mi-sub mono">{item.path}</span></span>
           <svg className="ic ck"><use href="#i-check" /></svg>
@@ -59,16 +74,30 @@ export function MentionMenuSup({ items = DEMO_MENTION_ITEMS, selected = 1 }: { i
   )
 }
 
-/** 补稿 C14 · 本会话输入历史弹层（.sup-c14-history；页脚回溯提示 + data-hist-text 回填语义键）。 */
-export function HistoryMenuSup({ items = DEMO_HISTORY_ITEMS, selected = 1 }: { items?: ReadonlyArray<HistoryItemData>; selected?: number }) {
+/** 补稿 C14 · 本会话输入历史弹层（.sup-c14-history；页脚回溯提示 + data-hist-text 回填语义键）。
+ * onPick（W1-e 小批③ 产品接线，追加不重排）：点击项 → 接线层按真实输入管线回填该条（Q22 落定的
+ * 「点击切换回填」批准形态；键盘 ↑↓ 链全在逻辑层 useInputHistory，接线层只派显示位）。bare 同
+ * MentionMenuSup（c15 类名归一先例——产品实例免 `[data-sup] .sup` 基线隐藏）。缺省 false =
+ * 固定装置静态形态（DOM 契约零变化）。 */
+export function HistoryMenuSup({
+  items = DEMO_HISTORY_ITEMS,
+  selected = 1,
+  onPick,
+  bare = false,
+}: {
+  items?: ReadonlyArray<HistoryItemData>
+  selected?: number
+  onPick?: (item: HistoryItemData) => void
+  bare?: boolean
+}) {
   return (
-    <div className="sup menu up open c14-menu sup-c14-history" id="c14HistoryMenu" role="listbox" aria-label="输入历史">
+    <div className={`${bare ? '' : 'sup '}menu up open c14-menu sup-c14-history`} id="c14HistoryMenu" role="listbox" aria-label="输入历史">
       <div className="c14-mhead">
         <span className="menu-label">{`本会话输入历史 · 最近 ${items.length} 条`}</span>
         <span className="c14-keys"><span className="kbd">↑</span><span className="kbd">↓</span></span>
       </div>
       {items.map((item, i) => (
-        <button key={item.idx} className={`mi${i === selected ? ' sel' : ''}`} type="button" role="option" aria-selected={i === selected} data-hist-idx={item.idx} data-hist-text={item.text}>
+        <button key={item.idx} className={`mi${i === selected ? ' sel' : ''}`} type="button" role="option" aria-selected={i === selected} data-hist-idx={item.idx} data-hist-text={item.text} onClick={onPick ? () => onPick(item) : undefined}>
           <svg className="ic"><use href="#i-history" /></svg>
           <span className="mi-t">{item.text}<span className="mi-sub">{item.sub}</span></span>
           <svg className="ic ck"><use href="#i-check" /></svg>
@@ -94,10 +123,20 @@ export function MentionMirrorSup({
   )
 }
 
-/** 补稿 C14 · 输入历史回溯徽标（.sup-c14-hist-box；c14-input-history 下替代 #ta 呈现——回显文本 + 徽标）。 */
-export function HistoryBadgeSup({ text = DEMO_HISTORY_ITEMS[1]!.text, badge = '历史 2/4' }: { text?: string; badge?: string }) {
+/** 补稿 C14 · 输入历史回溯徽标（.sup-c14-hist-box；c14-input-history 下替代 #ta 呈现——回显文本 + 徽标）。
+ * bare 同 MentionMenuSup（W1-e 小批③ 产品实例免 `[data-sup] .sup` 基线隐藏——c15 类名归一先例）。
+ * 缺省 false = 固定装置静态形态（DOM 契约零变化）。 */
+export function HistoryBadgeSup({
+  text = DEMO_HISTORY_ITEMS[1]!.text,
+  badge = '历史 2/4',
+  bare = false,
+}: {
+  text?: string
+  badge?: string
+  bare?: boolean
+}) {
   return (
-    <div className="sup c14-hist-box sup-c14-hist-box" id="c14HistBox">
+    <div className={`${bare ? '' : 'sup '}c14-hist-box sup-c14-hist-box`} id="c14HistBox">
       <span className="c14-hist-val" id="c14HistVal">{text}</span>
       <span className="c14-hist-badge" id="c14HistBadge">{badge}</span>
     </div>

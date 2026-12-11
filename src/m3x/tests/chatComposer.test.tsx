@@ -31,6 +31,11 @@ import type { PermissionMode, Project, ProjectSession } from '@/shared/types';
 afterEach(cleanup);
 
 // —— design-X1-refine-412.html L1259–1340（.composer 全区静息态原样手抄）——
+// W1-e 小批③（2026-12-12）：inputcard 自本批起包进常显 .c14-input-anchor 容器（sup-01 集成
+// 措施「C14 两弹层的定位锚」落进产品 Composer——GATE-RECORD「批 10d 收口」P1-1 的撤除条件即
+// 「C14 产品接线批落进产品 Composer」；states.ts c24-chat 注释④同文）。手抄在 SSOT L1259–1340
+// 基础上仅加这一层 position:relative;width:100% 的包裹 div（对既有 DOM 逐字零改动，inputcard
+// 子树原样），非 SSOT 基线漂移——申报见 lane5-report-w1e-b3 §五。
 const SSOT_COMPOSER_HTML = `
 <div class="composer" id="composer">
   <div class="comp-top" id="compTop">
@@ -53,6 +58,7 @@ const SSOT_COMPOSER_HTML = `
       <span class="chip x">src/fixture/stream.json<button class="cx" aria-label="移除附件"><svg class="ic s14"><use href="#i-close"/></svg></button></span>
     </div>
   </div>
+  <div class="c14-input-anchor">
   <div class="inputcard">
     <textarea id="ta" name="chatInput" placeholder="继续这个会话…（空输入点发送 = 演示回合）" aria-label="消息输入"></textarea>
     <div class="comp-tools">
@@ -114,6 +120,7 @@ const SSOT_COMPOSER_HTML = `
       </div>
       <span class="gap"></span>
     </div>
+  </div>
   </div>
 </div>
 `;

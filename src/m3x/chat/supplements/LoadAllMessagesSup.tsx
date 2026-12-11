@@ -23,13 +23,23 @@ import type { CSSProperties } from 'react'
 // 「--na:var(--a1)」（草案逐字）在多个 msg-ai 上重复（ReasoningSup 同款常量）。
 const NA_A1 = { '--na': 'var(--a1)' } as CSSProperties
 
-/** 补稿 C16 · 顶部 sticky「加载全部」双胶囊浮层（待触发 idle + 已加载 done，各状态各放出一枚）。 */
-export function LoadAllOverlaySup({ total = 148, doneText = '全部消息已加载' }: { total?: number; doneText?: string }) {
+/** 补稿 C16 · 顶部 sticky「加载全部」双胶囊浮层（待触发 idle + 已加载 done，各状态各放出一枚）。
+ * onLoadAll（W1-e 小批③ 产品接线，追加不重排）：点击待触发胶囊 → 接线层的既有 loadAllMessages
+ * 出口（锚点 useChatSessionState 同名链）。缺省 undefined = 固定装置静态形态（DOM 契约零变化）。 */
+export function LoadAllOverlaySup({
+  total = 148,
+  doneText = '全部消息已加载',
+  onLoadAll,
+}: {
+  total?: number
+  doneText?: string
+  onLoadAll?: () => void
+}) {
   return (
     <>
       {/* ===== C16 状态 2：c16-load-all（待触发态；点击三态流转是草案页评审演示，DOM 契约常挂） ===== */}
       <div className="sup c16-loadall-bar sup-c16-loadall" role="region" aria-label="加载全部消息浮层">
-        <button className="c16-loadall-pill" id="c16LoadAllBtn" type="button" data-c16-phase="idle">
+        <button className="c16-loadall-pill" id="c16LoadAllBtn" type="button" data-c16-phase="idle" onClick={onLoadAll}>
           <svg className="ic ic-def"><use href="#i-pull" /></svg>
           <svg className="ic ic-spin spin"><use href="#i-loader" /></svg>
           <svg className="ic ic-ok"><use href="#i-check" /></svg>
@@ -104,11 +114,22 @@ export function LoadAllTranscriptSup() {
   )
 }
 
-/** 补稿 C16 · 滚动到底部悬浮钮（.sup-c16-scrollbtn；at-bottom 恢复钮两态由切片规则承载）。 */
-export function ScrollBottomSup({ label = '滚动到底部', restoreText = '已滚动到底部 · 点击重新演示浮钮' }: { label?: string; restoreText?: string }) {
+/** 补稿 C16 · 滚动到底部悬浮钮（.sup-c16-scrollbtn；at-bottom 恢复钮两态由切片规则承载）。
+ * onScrollToBottom（W1-e 小批③ 产品接线，追加不重排）：点击浮钮 → 接线层的既有
+ * scrollToBottomAndReset 出口（锚点 ChatInterface.tsx:486-498 的同语义链）。缺省 undefined =
+ * 固定装置静态形态（DOM 契约零变化）。 */
+export function ScrollBottomSup({
+  label = '滚动到底部',
+  restoreText = '已滚动到底部 · 点击重新演示浮钮',
+  onScrollToBottom,
+}: {
+  label?: string
+  restoreText?: string
+  onScrollToBottom?: () => void
+}) {
   return (
     <div className="sup c16-scroll-wrap sup-c16-scrollbtn" id="c16ScrollWrap">
-      <button className="c16-scroll-btn" id="c16ScrollBtn" type="button" title={label} aria-label={label}>
+      <button className="c16-scroll-btn" id="c16ScrollBtn" type="button" title={label} aria-label={label} onClick={onScrollToBottom}>
         <svg className="ic"><use href="#i-down" /></svg>
       </button>
       <button className="btn btn-outlined sm c16-scroll-restore" id="c16ScrollRestore" type="button">{restoreText}</button>

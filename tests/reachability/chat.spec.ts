@@ -1375,3 +1375,282 @@ test('C27 模型库弹窗（W1-e 小批②）：c03 常规态（添加表单+内
     await restore();
   }
 });
+
+// ---------------- W1-e 小批③（composer 类补稿进产品 2026-12-12）：C28–C31 ----------------
+// 编号：小批② 已用到 C27，本批从 C28 起连续顺延无空号。四条 =
+//   C28 c14-file-mention（@ 文件提及：真实工作区文件表 + 键盘选择回填）；
+//   C29 c14-input-history（输入历史：真实发送条目 + 徽标显示位 + ↓ 恢复草稿 + 点击回填）；
+//   C30 c16-scroll-bottom（长转录上翻浮钮：滚轮/脚本滚动 → 浮钮可见 → 点击回底撤）；
+//   C31 c16-load-all(-done)（「加载全部」胶囊：滚到顶 → 待触发可见 → 点击全量拉取 →
+//      完成态 → 2500ms 自动淡出）。
+// c14 两值的已知呈现边界（supState.ts 头注「W1-e 小批③」段）：状态切片的 #ta 隐藏规则与实时
+// 输入互斥（focus 随 display:none 丢失）——data-sup 的 c14 两值不作产品条件，assist 窗以
+// 「数据在场才挂载」承载（c11 先例）、可见性经 .menu.open；C28/C29 断言菜单/徽标可见 + 真实
+// 数据 + 既有链动作，不落 data-sup=c14-*。转录非空是 assist 窗的可见前提（空会话
+// c24-transcript 持有 data-sup 时 .sup 基线把弹层藏起——同段申报）：两例都先发一条真实消息。
+// C30/C31 的长转录用批①「CLI 转录注入」同款手法（w1eSeedTurn + w1eAppendRows，纯 text 行——
+// C20/C23 同形状），重开 pane 走 /messages 分页（首屏 20 行，hasMore 即浮层窗的前提）。
+
+/** C28 的真实工作区文件（写进夹具项目目录——mention 菜单的数据源 = GET 文件树；用完即删，
+    三查要求夹具目录跑后为空）。 */
+const w1e3WriteMentionFile = (name: string, content: string): void => {
+  fs.writeFileSync(path.join(fixture.fullPath, name), content);
+};
+
+test('C28 文件提及（W1-e 小批③）：转录非空会话输入 @ → 提及菜单可见（真实工作区文件表）→ ↓ 选中 → Enter 回填路径 → 菜单撤；data-sup 不落 c14-*', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '文件提及接线');
+  await openSessionPane(page, sessionId);
+
+  // 转录非空（data-sup 让出 c24-transcript）：产品发一条（本地回显行即真值，回合由 afterEach 停）。
+  turnStarted(sessionId);
+  const ta = page.locator('#pane-chat #ta');
+  await ta.fill(`${RUN} 提及接线种子${REPLY_ONLY}`);
+  await page.locator('#pane-chat #sendBtn').click();
+  await expect(page.locator('#pane-chat #transcript .msg-user').first()).toBeVisible({ timeout: 15_000 });
+
+  // 真实工作区文件（夹具项目目录；查询词唯一命中两枚）。
+  const mentionStamp = `${Date.now()}`;
+  const mentionA = `w1e3-mention-${mentionStamp}-alpha.md`;
+  const mentionB = `w1e3-mention-${mentionStamp}-beta.md`;
+  w1e3WriteMentionFile(mentionA, 'reachability mention target a\n');
+  w1e3WriteMentionFile(mentionB, 'reachability mention target b\n');
+  try {
+    // 输入 @ 查询（useFileMentions：@ 后按名称过滤；弹层开时重读文件树——刚写入的两枚必在）。
+    await ta.fill(`对比 @w1e3-mention-${mentionStamp}`);
+    const menu = page.locator('#pane-chat #c14MentionMenu');
+    await expect(menu, '提及菜单可见（.menu.up.open——断言可见性级）').toBeVisible({ timeout: 15_000 });
+    await expect(menu, '产品实例 bare 形态（.sup token 摘除——c15 类名归一先例；其余 sup-01 迁入段逐字）').toHaveClass(
+      /menu up open c14-menu sup-c14-mention/,
+    );
+    // bare 判据用整串相等（\bsup\b 会误中 sup-c14-mention 的连字符词界）。
+    await expect(menu, 'bare 实例整串相等（无 .sup token——免 [data-sup] .sup 基线隐藏）').toHaveClass(
+      'menu up open c14-menu sup-c14-mention',
+    );
+    const items = menu.locator('button.mi');
+    await expect(items, '两枚真实文件都在列（过滤词命中）').toHaveCount(2);
+    await expect(menu.locator(`[data-mention-path="${mentionA}"]`)).toBeVisible();
+    await expect(menu.locator(`[data-mention-path="${mentionB}"]`)).toBeVisible();
+    // data-sup 不落 c14-file-mention（产品不作条件——切片 #ta 隐藏与实时输入互斥，头注申报）。
+    expect(
+      await page.locator('#canvas').getAttribute('data-sup'),
+      'c14-file-mention 不作产品条件：data-sup 不落 c14（转录非空窗应为空属性）',
+    ).toBeNull();
+
+    // 键盘链（逻辑层既有）：↓ 选中首行 → Enter 走 selectFile 回填路径 → 菜单撤、路径进输入框。
+    await ta.press('ArrowDown');
+    await expect(items.nth(0), '↓ 后首行带 .sel').toHaveClass(/sel/);
+    await ta.press('Enter');
+    await expect(ta, 'Tab/Enter 插入路径（useFileMentions selectFile 同链——命中文件按目录序首枚）').toHaveValue(
+      new RegExp(`对比 w1e3-mention-${mentionStamp}-(alpha|beta)\\.md `),
+    );
+    await expect(menu, '选择后菜单撤').toHaveCount(0, { timeout: 15_000 });
+    expect(errors, '页面不应有未捕获异常').toEqual([]);
+  } finally {
+    // 夹具目录跑后为空（三查②）：两枚真实文件用完即删。
+    for (const name of [mentionA, mentionB]) {
+      try {
+        fs.unlinkSync(path.join(fixture.fullPath, name));
+      } catch {
+        cleanupFailures.push(`mention 文件删除失败：${name}`);
+      }
+    }
+  }
+});
+
+test('C29 输入历史（W1-e 小批③）：真实发送两条 → 空输入 ↑ → 徽标（历史 2/2）+ 弹层可见（真实条目）→ ↓ 恢复草稿 → 再 ↑↑ 走到旧条点选回填', async ({ page }) => {
+  test.setTimeout(180_000); // 等两次真实回合收束（供应商节奏）——C09/C12 同款只放宽墙钟不改断言
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '输入历史接线');
+  const historyA = `${RUN} 历史甲（第一条真实发送）`;
+  const historyB = `${RUN} 历史乙（第二条真实发送）`;
+
+  // 第一条：起真实回合（REPLY_ONLY）并等收束——第二条才有「正常发送」窗（忙碌窗的第二次发送
+  // 走排队，输入历史照样记，但排队卡会出现；用收束窗保证断言面干净）。
+  await openSessionPane(page, sessionId);
+  turnStarted(sessionId);
+  let ta = page.locator('#pane-chat #ta');
+  await ta.fill(`${historyA}${REPLY_ONLY}`);
+  await page.locator('#pane-chat #sendBtn').click();
+  await expect(page.locator('#pane-chat #transcript .msg-user').first()).toBeVisible({ timeout: 15_000 });
+  for (let i = 0; i < 90; i++) {
+    const running = await runningSessionIds(page.request);
+    if (!running.has(sessionId)) break;
+    await page.waitForTimeout(2_000);
+  }
+  expect((await runningSessionIds(page.request)).has(sessionId), '第一条回合已收束').toBe(false);
+
+  // 第二条：正常发送（回合已停——recordSentMessage 记入本会话历史）。回显行即真值，回合由收尾停。
+  ta = page.locator('#pane-chat #ta');
+  await ta.fill(historyB);
+  await page.locator('#pane-chat #sendBtn').click();
+  await expect(page.locator('#pane-chat #transcript .msg-user').nth(1)).toContainText(historyB, { timeout: 15_000 });
+  for (let i = 0; i < 90; i++) {
+    const running = await runningSessionIds(page.request);
+    if (!running.has(sessionId)) break;
+    await page.waitForTimeout(2_000);
+  }
+
+  // 清空输入 → ↑ → 徽标 + 弹层可见（真实条目、显示位 = 最新一条 2/2）。
+  await ta.fill('');
+  await ta.press('ArrowUp');
+  const badge = page.locator('#pane-chat #c14HistBox');
+  await expect(badge, '回溯徽标可见（.c14-hist-box——可见性级）').toBeVisible({ timeout: 15_000 });
+  await expect(badge.locator('#c14HistVal')).toHaveText(historyB);
+  await expect(badge.locator('#c14HistBadge')).toHaveText('历史 2/2');
+  const menu = page.locator('#pane-chat #c14HistoryMenu');
+  await expect(menu, '历史弹层可见（bare 实例——c06 推理行在场仍可见，免 [data-sup] .sup 基线隐藏）').toBeVisible();
+  await expect(menu, '产品实例 bare 形态（.sup token 摘除、其余逐字）').toHaveClass(/menu up open c14-menu sup-c14-history/);
+  const items = menu.locator('button.mi');
+  await expect(items, '两条真实历史（追加序；甲条原文带 REPLY_ONLY 约束——recordSentMessage 记发送原文）').toHaveCount(2);
+  await expect(items.nth(0)).toHaveAttribute('data-hist-text', `${historyA}${REPLY_ONLY}`);
+  await expect(items.nth(1)).toHaveAttribute('data-hist-text', historyB);
+  await expect(items.nth(1), '当前回溯位 B 带选中').toHaveClass(/sel/);
+
+  // ↓ 过最新位 → 草稿（空）恢复 → 徽标/弹层撤。
+  await ta.press('ArrowDown');
+  await expect(ta, '↓ 过最新位恢复草稿（useInputHistory 同语义）').toHaveValue('');
+  await expect(badge, '草稿恢复后徽标撤').toHaveCount(0, { timeout: 15_000 });
+  await expect(menu, '弹层同步撤').toHaveCount(0);
+
+  // 再 ↑↑（B 位 → A 位）→ 点选 B 条目 → 点击回填（Q22 批准形态）→ 输入 = B、显示位收起。
+  await ta.press('ArrowUp');
+  await expect(badge, '再 ↑ 重新唤出').toBeVisible({ timeout: 15_000 });
+  await ta.press('ArrowUp');
+  await expect(ta, '再 ↑ 走到更早一条 A').toHaveValue(historyA);
+  await menu.locator(`[data-hist-text="${historyB}"]`).click();
+  await expect(ta, '点击回填条目 B 原文（经真实输入管线——inputValueRef 同步）').toHaveValue(historyB);
+  await expect(badge, '回填后显示位收起').toHaveCount(0, { timeout: 15_000 });
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+/** C30/C31 的长转录：注入 N 对纯 text 行（真实 CLI 形状——C20/C23 同形状）。 */
+const w1e3AppendTextRows = (transcriptPath: string, providerSessionId: string, pairs: number): void => {
+  const now = new Date().toISOString();
+  const rows: Array<object> = [];
+  for (let i = 0; i < pairs; i++) {
+    rows.push(
+      {
+        type: 'user', uuid: `w1e3-load-${i}-u`, timestamp: now, parentUuid: null,
+        message: { role: 'user', content: [{ type: 'text', text: `${RUN} 载入行 ${i}——用户半句，用于把转录撑过分页窗` }] },
+      },
+      {
+        type: 'assistant', uuid: `w1e3-load-${i}-a`, timestamp: now, parentUuid: `w1e3-load-${i}-u`,
+        message: { role: 'assistant', model: 'claude-sonnet-4-5', content: [{ type: 'text', text: `载入行 ${i} 回复半句。` }] },
+      },
+    );
+  }
+  w1eAppendRows(transcriptPath, providerSessionId, rows);
+};
+
+test('C30 滚动到底浮钮（W1-e 小批③）：长转录上翻 → 浮钮可见（data-sup=c16-scroll-bottom）→ 点击回底 → 浮钮撤、data-sup 摘除', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '滚动浮钮接线');
+  await w1eSeedTurn(page, sessionId, 'seed');
+  const { transcriptPath, providerSessionId } = await w1eTranscriptPath(page, sessionId);
+  w1e3AppendTextRows(transcriptPath, providerSessionId, 40);
+
+  // 重开 pane（/messages 现读：首屏 20 行、hasMore）→ 上翻到中部（非近顶——避开胶囊窗）。
+  await openSessionPane(page, sessionId);
+  const scroller = page.locator('#pane-chat #chatScroll');
+  await expect(scroller.locator('.msg-user').first()).toBeVisible({ timeout: 15_000 });
+  await scroller.evaluate((el) => {
+    el.scrollTop = el.scrollHeight / 2;
+  });
+
+  // 浮钮可见（.sup c16-scroll-wrap——切片 c16-scroll-bottom 放出；可见性级断言）+ 属性如实。
+  const wrap = page.locator('#pane-chat #c16ScrollWrap');
+  await expect(wrap, '上翻后浮钮可见').toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c16-scroll-bottom', { timeout: 15_000 });
+
+  // 点击 → 既有 scrollToBottomAndReset 出口 → 贴底（近底）→ 浮钮撤、data-sup 摘除。
+  await page.locator('#pane-chat #c16ScrollBtn').click();
+  await expect
+    .poll(async () => scroller.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight), {
+      timeout: 15_000,
+      message: '点击回底（距底 < 50px 的近底阈值）',
+    })
+    .toBeLessThan(50);
+  await expect(wrap, '回底后浮钮撤').toHaveCount(0, { timeout: 15_000 });
+  await expect
+    .poll(async () => page.locator('#canvas').getAttribute('data-sup'), { timeout: 15_000 })
+    .toBe(null);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+test('C31 加载全部胶囊（W1-e 小批③）：hasMore 会话滚到顶 → 待触发胶囊可见（data-sup=c16-load-all、浮钮同屏）→ 点击全量拉取 → 完成态（c16-load-all-done）→ 2500ms 自动淡出', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  // i18n 语言钉 zh-CN（完成态胶囊文案「全部消息已加载」= chat.json 既有键；隔离环境无语言偏好
+  // 缺省 en——写偏好镜像 blob 的 userLanguage 位，getSavedLanguage 同源读取）。
+  await page.addInitScript(() => {
+    window.localStorage.setItem('user-preferences', JSON.stringify({ userLanguage: 'zh-CN' }));
+  });
+  await gotoWarm(page, '/m3x.html');
+  await page.waitForSelector('#canvas');
+
+  const sessionId = await createSession(page, '加载全部接线');
+  await w1eSeedTurn(page, sessionId, 'seed');
+  const { transcriptPath, providerSessionId } = await w1eTranscriptPath(page, sessionId);
+  w1e3AppendTextRows(transcriptPath, providerSessionId, 60);
+
+  await openSessionPane(page, sessionId);
+  const scroller = page.locator('#pane-chat #chatScroll');
+  await expect(scroller.locator('.msg-user').first()).toBeVisible({ timeout: 15_000 });
+
+  // 滚到顶 → 「加载全部」胶囊可见（真实 total = 服务端 /messages total；浮钮同屏——切片
+  // c16-load-all 两枚都放，states.ts「同屏共存」注释）+ 属性如实。
+  await scroller.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const pill = page.locator('#pane-chat #c16LoadAllBtn');
+  await expect(pill, '待触发胶囊可见').toBeVisible({ timeout: 15_000 });
+  await expect(pill).toContainText(/加载全部消息 \(\d+\)/);
+  await expect(page.locator('#pane-chat #c16ScrollBtn'), '浮钮同屏（c16-load-all 切片两枚都放）').toBeVisible();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c16-load-all', { timeout: 15_000 });
+
+  // 点击 → 既有 loadAllMessages 出口（limit=null）→ 全量落转录（> 首屏页宽）→ 完成态胶囊可见 +
+  // 属性翻 c16-load-all-done。
+  await pill.click();
+  await expect(page.locator('#pane-chat #c16LoadDoneBtn'), '完成态胶囊可见').toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#pane-chat #c16LoadDoneBtn')).toContainText('全部消息已加载');
+  await expect(page.locator('#canvas')).toHaveAttribute('data-sup', 'c16-load-all-done', { timeout: 15_000 });
+  const userRows = scroller.locator('.msg-user');
+  expect(await userRows.count(), '全量行落转录（分页窗打开——60 对注入 + 种子回合 > 首屏 20）').toBeGreaterThan(20);
+
+  // 2500ms 自动淡出（hook 内既有定时器——「完成态自动淡出归产品承接」）→ 胶囊撤；用户仍在
+  // 上翻位（load-all 恢复了滚动位置）→ c16-scroll-bottom 合法接管（浮钮重回——优先链 done >
+  // load-all > scroll-bottom 的同窗顺序）。
+  await expect(page.locator('#pane-chat #c16LoadDoneBtn'), '完成态胶囊 2500ms 自动淡出').toHaveCount(0, {
+    timeout: 15_000,
+  });
+  await expect
+    .poll(async () => page.locator('#canvas').getAttribute('data-sup'), { timeout: 15_000 })
+    .toBe('c16-scroll-bottom');
+  await expect(page.locator('#pane-chat #c16ScrollWrap'), '浮钮重回（上翻位未变）').toBeVisible();
+  expect(userRows, '淡出不拆转录（数据仍全量在窗）').not.toHaveCount(0);
+  // 回底收尾：浮钮点击 → 贴底 → 撤、data-sup 摘除（C30 同款链的复用收尾）。
+  await page.locator('#pane-chat #c16ScrollBtn').click();
+  await expect
+    .poll(async () => scroller.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight), {
+      timeout: 15_000,
+    })
+    .toBeLessThan(50);
+  await expect(page.locator('#pane-chat #c16ScrollWrap')).toHaveCount(0, { timeout: 15_000 });
+  await expect
+    .poll(async () => page.locator('#canvas').getAttribute('data-sup'), { timeout: 15_000 })
+    .toBe(null);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
