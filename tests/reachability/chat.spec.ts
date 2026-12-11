@@ -720,26 +720,34 @@ test('C17 冷深链 404 snackbar（议程⑧ 预裁①，W1-d）：不存在的�
   // snackbar 2.6s 自动退场（feedback.tsx 的 SNACK_AUTO_DISMISS_MS，走 window.setTimeout）。原写法在
   // 「可见」与「点知道了」之间隔着一条 data-level 断言——整套负载下这一步一慢，退场计时器先到，
   // #snackClose 永远不可见，click 空等到用例墙钟（2026-12-10 基线全量：C17 2.0m 超时败；隔离复跑
-  // 8–10s 过）。现在冻结计时器：装上页面时钟（时间照常流动），snackbar 一露头就暂停它——此时能
-  // 关掉 snackbar 的只可能是这一下点击，断言反而更严：冻结后按真实时间等 4s，它必须还在场。
-  await page.clock.install();
+  // 8–10s 过）。W1-d2 起改用 page.clock.pauseAt 冻结；但该原语对本路由已确定性不可用：假时钟相对
+  // 页面 Date.now() 存在数百 ms 的不可消除领先，pauseAt 的目标数学必撞「Cannot fast-forward to
+  // the past」（W1-e①/12-12 窗口偶发两次后，本窗口静机复跑确定性触发；node 侧 Date.now()+200 与
+  // 页面侧 pageNow+100 两种目标同败实证）。本窗口改**双程真实时间设计**，无冻结、无目标数学：
+  // 程一「露头立点」= 手动关闭通道（可见 → 文本 → 立即点「知道了」→ 立关；可见→点击裕量 ≫2600ms）；
+  // 程二「再进冷深链」= 自动退场通道（1.5s 仍在场 = 下限，非立即退场；4s 内必退场 = 上限，
+  // SNACK_AUTO_DISMISS_MS=2600）。精确 2600ms 的语义钉在 feedback.test（jsdom store）；两程
+  // 裕量 ≥800ms，serial worker 下步骤延迟为数百 ms 级。
   await gotoWarm(page, '/m3x.html');
   await page.waitForSelector('#canvas');
 
-  // 冷深链指向不存在的会话：引擎维持 L2（回画布，nav.test N2 钉死口径）+ snackbar 一条
-  // （.snackbar.show + #snackText 逐字）。
+  // 程一：冷深链指向不存在的会话：引擎维持 L2（回画布，nav.test N2 钉死口径）+ snackbar 一条
+  // （.snackbar.show + #snackText 逐字）；露头立点「知道了」立关（snackbar 三通道之一——
+  // feedback.test 的 store 语义在真实页面上的端到端）。
   await gotoWarm(page, `/m3x.html/session/00000000-0000-4000-8000-000000000000`);
   const snack = page.locator('#snackbar.show');
   await expect(snack).toBeVisible({ timeout: 15_000 });
-  await page.clock.pauseAt(Date.now() + 200);
-  await page.waitForTimeout(4_000); // 真实时间，远超 2600ms 的自动退场窗口
-  await expect(snack, '时钟冻结 4s 后 snackbar 仍在场（自动退场没有触发）').toBeVisible();
   await expect(page.locator('#snackText')).toHaveText('找不到这个会话');
-  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '2', { timeout: 15_000 });
-  // 「知道了」可立即关（snackbar 三通道之一——feedback.test 的 store 语义在真实页面上的端到端）。
   await page.locator('#snackClose').click();
-  await expect(page.locator('#snackbar.show')).toHaveCount(0);
-  await page.clock.resume();
+  await expect(snack).toHaveCount(0);
+
+  // 程二：自动退场通道。1.5s 仍在场（退场不早于 1.5s）→ 4s 内必退场（上限 = 2600ms 自动退场）。
+  await gotoWarm(page, `/m3x.html/session/00000000-0000-4000-8000-000000000000`);
+  await expect(snack).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1_500);
+  await expect(snack, '1.5s 后仍在场（自动退场不早于 1.5s）').toBeVisible();
+  await expect(snack, '4s 内必退场（SNACK_AUTO_DISMISS_MS=2600）').toHaveCount(0, { timeout: 3_000 });
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '2', { timeout: 15_000 });
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
 
