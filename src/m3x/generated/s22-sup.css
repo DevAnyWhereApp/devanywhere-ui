@@ -1038,6 +1038,36 @@
 #canvas[data-sup="c23-remote-confirm"] .sup-c23-net{display:inline-flex}
 
 /* ============================================================
+   工具面补稿（8b-3 整合 2026-12-12）：C26 插件页签容器 + C27 Stats 数据源（2 项，2 个状态）
+   状态：批准草案 design-X1-412-sup-01-draft-c19-c27.html 的 c26/c27 段逐字迁移
+   （GATE-RECORD「预裁落地」决议一览：两份草案 p6（Q1–Q13）批准，按起草者建议的取舍——
+   Q9 泛化示例节点 / Q10 level:1 / Q11 单状态 / Q12 neutral 变体 / Q13 副标题保留原文）。
+   规则不变：补稿元素一律带 .sup，默认不显示，由 #canvas[data-sup="…"] 按状态放出；
+   组件族全部复用既有基元（.tool-node.dashed / .gh-loadbar / .wave-svg / .stat-card /
+   .set-sec），.sup-src-banner / .sup-states-demo / .sup-fallback-grid / .sup-empty-line
+   只是本批状态的命名空间前缀。草案「C19/C20/C26/C27 · 三档自适应补强」块里与本页
+   既有规则同文的一行——#canvas[data-size="compact"] .dlg{width:calc(100% - 28px)}——
+   已随 C20 整合以收窄作用域落位（批 10c「同文不再重复」口径），不再重复。
+   ============================================================ */
+
+/* ---------- C26 · 第二个插件页签示例节点（.tool-node.dashed 泛化；c01-cli 同款放出规则） ---------- */
+#canvas[data-sup="c26-plugin-node"] #l1Tools .tool-node.sup{display:flex}
+
+/* ---------- C27 · 数据来源横幅（.gh-banner 盒族 neutral 变体，见 Q12） ---------- */
+.sup-src-banner{display:none;align-items:center;gap:10px;border:1px solid var(--outline-var);background:var(--surf-cont);color:var(--on-surface-var);border-radius:var(--sh-m);padding:10px 14px;font-size:12.5px;font-weight:600;line-height:1.6}
+.sup-src-banner .ic{width:16px;height:16px;flex:none;color:var(--primary)}
+#canvas[data-sup="c27-stats-source"] .sup-src-banner{display:flex}
+/* C27 · 加载 / 兜底对照块（草案说明性增量） */
+.sup-states-demo{display:none;flex-direction:column;gap:8px;margin-top:4px}
+#canvas[data-sup="c27-stats-source"] .sup-states-demo{display:flex}
+.sup-states-demo .gh-loadbar.show{display:flex;align-self:flex-start}
+.sup-fallback-grid{margin-top:2px}
+.sup-fallback-grid .stat-card .sv{color:var(--on-surface-var)}
+.sup-empty-line{font-size:12.5px;line-height:1.6;color:var(--on-surface-var);padding:6px 2px;border-bottom:1px solid var(--outline-var)}
+/* C26/C27 · 三档自适应补强（草案同块的本批新增行；.dlg 行已随 C20 落位，见段头注） */
+#canvas[data-size="compact"] .sup-src-banner{align-items:flex-start;flex-wrap:wrap}
+
+/* ============================================================
    三档自适应（compact 412px 触控 ≥ 44×44 与窄屏排版补强）
    ============================================================ */
 #canvas[data-size="compact"] .c12-user-turn{max-width:94%}

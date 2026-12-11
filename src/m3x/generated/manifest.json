@@ -6,7 +6,7 @@
   "supplements": [
     {
       "path": "design-proposals/m3x/design-X1-412-sup-01.html",
-      "sha256": "9569b956a2951d2ad4233b939350b9f70581858f3a7db89ebc05609c1cffe132"
+      "sha256": "7d96dbd2edbbd354739a7fef099a344f42ce97e8312914f07184d9f1ca4e3035"
     },
     {
       "path": "design-proposals/m3x/design-X1-412-sup-02.html",
@@ -231,7 +231,7 @@
     {
       "file": "s22-sup.css",
       "source": "design-proposals/m3x/design-X1-412-sup-01.html",
-      "sha256": "8973e6a5c50375d3718bba57d7898e5903abaa724b16c623b15ac67f0f36d78f"
+      "sha256": "54d8639860cf15815896bf45b6edc1742be205bc7616eae4d4c313ee5067a373"
     },
     {
       "file": "s23-sup2.css",

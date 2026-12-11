@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
 import { ChatPane } from '@/m3x/chat/ChatPane'
@@ -1312,6 +1313,84 @@ export const StatsState = () => {
     />
   )
 }
+
+// ---------------- C26 插件页签容器 + C27 Stats 数据源（工具面 8b-3 整合批 2026-12-12；
+// 批准草案 design-X1-412-sup-01-draft-c19-c27.html 的 c26/c27 段——12-06 预裁两份草案
+// p6（Q1–Q13）批准，按起草者建议的取舍：Q9 泛化示例 / Q10 level:1 / Q11 单状态 /
+// Q12 neutral 变体 / Q13 副标题对账侧保留原文、产品模式不显示归 8b-4） ----------------
+
+// C26（c26-plugin-node）：L1 工具格第二个虚线插件节点「Docs」（plugin:docs，a1）——sup-01
+// #l1Tools 末位逐字（Q9 泛化示例；.tool-node.dashed 泛化画法）。经 PanePortal 进 ProjectLayer
+// 的 #l1Tools 末位（容器随 openProject 驱动挂载，CLI sup 节点在 React 子级、portal 追加其后，
+// 与设计侧 cli→docs 次序一致）；c26 的放出规则 #canvas[data-sup="c26-plugin-node"] #l1Tools
+// .tool-node.sup 把 CLI 与 Docs 两个 sup 节点一同放出——CLI 节点由 DesignFixturePage 的 supCli
+// 门控随 c26 一并挂载（c01-cli 同款纪律：[data-sup] .sup 基线在无属性时不生效，React 侧一并
+// 门控，缺省不渲染、l1 既有对账不受影响）。显示由切片放出规则承担，data-sup 走 override。
+// 产品接线（TOOL_META 泛化条目与 PluginTabContent 宿主）归 8b-4（10a 补稿先例：组件先行只进
+// 固定装置）。比对根 = '#l1'（states.ts c26 段注释：#l1Tools 随驱动后挂载，openApp 比对根
+// 检查会踩空，取草案 intro「同时兼容」的同族放大口径）。
+export const PluginNodeSupState = () => (
+  <PanePortal paneId="l1Tools">
+    <button
+      className="tool-node sup dashed"
+      data-tool="plugin:docs"
+      style={{ '--na': 'var(--a1)' } as CSSProperties}
+      title="Docs（插件页签示例）"
+    >
+      <span className="ring" />
+      <span className="tn-ic"><svg className="ic"><use href="#i-file" /></svg></span>
+      <span className="tn-t">Docs</span>
+      <span className="tn-s">插件页签示例 · plugin:docs</span>
+    </button>
+  </PanePortal>
+)
+
+// C27（c27-stats-source）：Stats 面单状态（Q11——源横幅 + 正常态 + 加载/兜底对照同屏）。
+// sup-01 pane-stats 迁入段逐字（#statswrap 全内容 = SSOT L1503-1523 基座面 + C27 增量三件：
+// 数据来源横幅 .sup-src-banner（Q12 neutral 变体，DEC-10 rpc /stats 真实通道与兜底语义）、
+// 「加载与兜底对照」段头与 .sup-states-demo 对照块（加载中 .gh-loadbar/.wave-svg 波浪进度、
+// 三卡「—」兜底、无路径静默行）；Q13 副标题「数值为示意」对账侧保留原文，产品模式不显示归
+// 8b-4）。经 PanePortal 进 ImmersiveLayer 常驻的空容器 #pane-stats（CliState 同款；层级 /
+// trail / pane 的 .on 由 DesignFixturePage 的 openTool('stats', 第一个项目) 走出，l0.stats
+// 同款纪律）。StatsSurface 产品组件本批零触碰（简报边界）——c27 的基座面与增量都只进固定装置
+// 载体，l0.stats 的既有对账（StatsState）不受影响；产品接线归 8b-4（10a 补稿先例）。
+export const StatsSupState = () => (
+  <PanePortal paneId="pane-stats">
+    <div className="statswrap">
+      <div className="sup sup-src-banner" role="status"><svg className="ic"><use href="#i-info" /></svg><span>数据来源：插件 rpc <b className="mono">/stats</b>（DEC-10）· <span className="mono">GET /api/plugins/project-stats/rpc/stats?path=&lt;项目路径&gt;</span> · 加载中显示下方波浪进度；失败或插件停用时三卡以「—」兜底并 console.warn</span></div>
+      <div className="t-title">Project Stats</div>
+      <div className="t-body-s" style={{ color: 'var(--on-surface-var)', margin: '2px 0 14px' }}>bundled-plugins/project-stats · 画布上的插件节点 · 数值为示意</div>
+      <div className="stats-grid">
+        <div className="stat-card"><div className="sl">文件数</div><div className="sv">1,247</div></div>
+        <div className="stat-card"><div className="sl">代码行数</div><div className="sv">186,420</div></div>
+        <div className="stat-card"><div className="sl">总大小</div><div className="sv">42.6 MB</div></div>
+      </div>
+      <div className="set-sec">文件类型</div>
+      <div className="hbar-row"><span className="hn">TypeScript</span><span className="hbar"><span className="hfill" style={{ width: '58%', background: 'var(--a1)' }} /></span><span className="hv">58%</span></div>
+      <div className="hbar-row"><span className="hn">TSX</span><span className="hbar"><span className="hfill" style={{ width: '22%', background: 'var(--a2)' }} /></span><span className="hv">22%</span></div>
+      <div className="hbar-row"><span className="hn">CSS</span><span className="hbar"><span className="hfill" style={{ width: '9%', background: 'var(--a4)' }} /></span><span className="hv">9%</span></div>
+      <div className="hbar-row"><span className="hn">JSON</span><span className="hbar"><span className="hfill" style={{ width: '6%', background: 'var(--a6)' }} /></span><span className="hv">6%</span></div>
+      <div className="hbar-row"><span className="hn">其他</span><span className="hbar"><span className="hfill" style={{ width: '5%', background: 'var(--a3)' }} /></span><span className="hv">5%</span></div>
+      <div className="set-sec">最大文件</div>
+      <div className="list-row"><svg className="ic"><use href="#i-file" /></svg><span className="lr-main" title="package-lock.json">package-lock.json</span><span className="lr-sub">962 KB</span></div>
+      <div className="list-row"><svg className="ic"><use href="#i-file" /></svg><span className="lr-main" title="src/shared/types.ts">src/shared/types.ts</span><span className="lr-sub">64 KB</span></div>
+      <div className="list-row"><svg className="ic"><use href="#i-file" /></svg><span className="lr-main" title="server/index.ts">server/index.ts</span><span className="lr-sub">21 KB</span></div>
+      <div className="set-sec">最近修改</div>
+      <div className="list-row"><svg className="ic"><use href="#i-edit" /></svg><span className="lr-main" title="src/modules/chat/composer/SteeredMessageCard.tsx">src/modules/chat/composer/SteeredMessageCard.tsx</span><span className="lr-sub">2 小时前</span></div>
+      <div className="list-row"><svg className="ic"><use href="#i-edit" /></svg><span className="lr-main" title="src/modules/terminal/TerminalPanel.tsx">src/modules/terminal/TerminalPanel.tsx</span><span className="lr-sub">5 小时前</span></div>
+      <div className="set-sec sup-states-demo-head">加载与兜底对照（草案说明）</div>
+      <div className="sup sup-states-demo">
+        <div className="gh-loadbar show" role="status" aria-label="加载中"><svg className="wave-svg" width={72} height={16} viewBox="0 0 72 16" aria-hidden="true"><path className="wave-path" style={{ stroke: 'var(--primary)' }} d="M2 8 q3.5 -4 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" /></svg><span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', fontWeight: 700, color: 'var(--on-surface-var)' }}>加载中 · 正在读取项目统计（rpc /stats）…</span></div>
+        <div className="stats-grid sup-fallback-grid">
+          <div className="stat-card"><div className="sl">文件数</div><div className="sv">—</div></div>
+          <div className="stat-card"><div className="sl">代码行数</div><div className="sv">—</div></div>
+          <div className="stat-card"><div className="sl">总大小</div><div className="sv">—</div></div>
+        </div>
+        <div className="sup-empty-line">未选择项目（projectPath 为空）→ 静默空态：不发请求、不 warn，三卡保持「—」。</div>
+      </div>
+    </div>
+  </PanePortal>
+)
 
 // ---------------- 工具面压力档（第 6 期任务 7：l0.stress-git / l0.stress-files） ----------------
 

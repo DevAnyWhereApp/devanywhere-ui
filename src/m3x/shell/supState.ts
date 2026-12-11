@@ -230,6 +230,18 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 // pane-git 限定不适用：c20 的载体在 pane 内，弹窗的载体在 pane 上）。
 // 与 c24-chat 的先后：404 检查在前——会话不存在时弹窗数据链已断（App 在真值回执 null 时关闭
 // 弹窗），c24-chat 照常成立。
+//
+// c26-plugin-node / c27-stats-source（工具面 8b-3 登记先行 2026-12-12；批准草案
+// design-X1-412-sup-01-draft-c19-c27.html 的 c26/c27 段——GATE-RECORD「预裁落地」决议一览：
+// 两份草案 p6（Q1–Q13）批准，按起草者建议的取舍；C26 = Q9 泛化示例节点 + Q10 {level:1}，
+// C27 = Q11 单状态 + Q12 neutral 变体 + Q13 副标题对账侧保留原文、产品模式不显示归 8b-4）：
+//   c26-plugin-node  ⟺ L1 工具格第二个虚线插件节点「Docs」（plugin:docs）——C26 插件页签
+//                      通用容器（TOOL_META 泛化条目 + PluginTabContent 宿主接线）；
+//   c27-stats-source ⟺ Stats 面数据来源横幅 + 加载/兜底语义（statsApi rpc /stats 的产品
+//                      呈现接线，StatsSurface 现行为里已有的三件事补进 SSOT）。
+// supStateFor 本批零改动（9b-甲首步 / C20 首步 2aae6c4 同款，经 fde533e 实核的先例口径）：
+// 产品成立条件归 8b-4 产品接线批，本批两值只作固定装置 override 的对账把手（登记先行的
+// 最小形——c20 的 git 第 8 参就是施工批才加的）。
 export type SupStateId =
   | 'c24-l2'
   | 'c24-l1'
@@ -284,6 +296,8 @@ export type SupStateId =
   | 'c22-mcp-form'
   | 'c22-skills'
   | 'c23-remote-confirm'
+  | 'c26-plugin-node'
+  | 'c27-stats-source'
 
 /** c10 两值的会话运行时真值（W1-a）：SessionChatPane 从逻辑层 pendingPermissionRequests 派生的
  * 「会话里挂着待答请求」布尔对，经 App 的 useSupState 透传给 supStateFor（supStateFor 的

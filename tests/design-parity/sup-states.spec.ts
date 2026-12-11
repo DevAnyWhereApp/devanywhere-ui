@@ -80,6 +80,11 @@ const EXPECTED: Array<[string, string, string | null]> = [
   ['c22-mcp-form', SUP01_URL, '#dlgMcpForm .dlg'],
   ['c22-skills', SUP01_URL, '#dlgSkills .dlg'],
   ['c23-remote-confirm', SUP01_URL, '.sup-c23-devices'],
+  // 工具面 8b-3（2026-12-12，批准草案 c19-c27 的 c26/c27 段、12-06 预裁 p6 Q1–Q13）：
+  // 特征 = c26 的插件虚线节点本体（放出规则 #l1Tools .tool-node.sup 与 c01-cli 同款）/
+  // c27 的数据来源横幅本体（neutral 变体，Q12）。
+  ['c26-plugin-node', SUP01_URL, '#l1Tools [data-tool="plugin:docs"]'],
+  ['c27-stats-source', SUP01_URL, '.sup-src-banner'],
   // 第二批（CP4）：sup-02 的 C30 会话重命名。零新增 CSS，特征 = 对话框本体（全由 SSOT 基元合成）。
   ['c30-rename', SUP02_URL, '#dlgRename .dlg'],
 ];
