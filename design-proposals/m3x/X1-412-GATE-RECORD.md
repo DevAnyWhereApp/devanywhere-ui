@@ -1114,3 +1114,127 @@ runtime `disposeSession`、`deleted_session_tombstones` 墓碑表两入口守卫
   「同一提交第二次被取消」未触发）；其 geometry 输入面与前一提交 607102b（双绿）完全相同，
   证据实质已覆盖，随下次推送自然补跑。
 - 本节对应推送（9b-甲并入 + W1-e① 行 + 本台账）后的 CI 结果由控制者回填上节末尾。
+
+## 9b-乙并入与 W1-e 小批②行收口（2026-12-12，控制者；接手 + 两评审 + 两跟进批 + 合并 ×2 + 合并窗口 + 三败例处置）
+
+接手背景（2026-12-12 凌晨）：前手控制者会话在 12-11 深夜终止——9b-乙 已交完整实现提交（d209a2a，
+门禁全绿、三查全空）但评审未派；W1-e② 工作全部完成（门禁 00–07 全绿、报告 04:00 落盘）但死于
+git commit 之前（工作树 6 文件未提交、报告 §〇 误写「1 个 commit」）。按 SSOT §9.2「完成品直接
+提交」代提交 91173cf（判定依据写进提交信息；增行 730 与报告申报 724 差 6 行如实标注待评审）。
+派单简报路径核对先例执行：`2026-12-11-9b-b-review-brief.md`（前手已立）照用；W1-e② 评审简报
+新立 `2026-12-11-w1e-b2-review-brief.md`。两评审并行（不占实现槽、不跑 Playwright）。
+
+### 一、9b-乙 独立评审（APPROVED_WITH_FOLLOWUPS，零 P0）+ 跟进批 c991ca7
+
+- 十重点主体全部通过（裁定 6 纯挂载容器 + src/modules 零反向依赖、Q5/Q8/Q9/Q10 批准原文、
+  第 11 参追加不重排、缺口四项出口实核、P2-2 与旧壳 SecuritySettingsTab 逐行同款非绕过、
+  174 构成清点吻合、与 dev 零交集 merge-tree 零冲突）。
+- **P1（lint 证据失效）**：实现日志 lint（03:16）早于最终编辑与 commit（03:45）29 分钟——评审
+  复跑提交树 **168 警/0 错**（日志报 166；多出 2 条全在 SettingsDialog.tsx 新增上报 effect）。
+  **教训（第 9.4 节教条的又一实例）**：批内最后一件产物定稿后必须复跑 lint/typecheck 再 commit。
+  跟进批修复 = set-state-in-effect 改渲染期 open 沿复位（React props-变化调整状态口径）+
+  exhaustive-deps 改 ctrl 成员局部名（W1-e② App 命令 effect 同款手法），**归 166 基线**。
+- **P2-①（编号撞族）控制者终裁 = 换族前缀**：settings-sup.spec 的 C24 → **S01**；chat.spec
+  转录族保 C01–C27 连续（C24 起号是 w1e-b2 简报 02:42 的控制者显式分配，先于 9b-乙实现者
+  自选；且 w1e-b3 简报已定 C28 起顺延）。设置族 S02+ 独立顺延，不再跨文件绞号。两评审建议
+  各取其一（9b-乙评审的 S01 方案），W1-e② 评审的「让号 C28」方案落选——理由 = 简报显式分配
+  在先 + S 族与文件对齐。
+- **P2-②（c23 证据面缺口）**：实现报告「C24 内覆盖入口链」高估（实文未进 remote 分区）。
+  跟进批新增 **S02**：设备段随 useRemoteAccess 真值渲染（隔离实例引擎注册本机为设备 ≥1 行
+  ——比实现申报的「无设备→空态」更丰富，如实更正）+ 本机行禁解绑（isSelf）+ Q10 重启
+  requestConfirm 开/取消不动引擎 + Q9 徽标断连 false 面。首跑 S02 败于设备段空态断言
+  （实测有真设备行）——按实测真值更正断言后复跑过，首跑留档。
+- P3 四条留档（报告计数/拆分失准四处——合计数全对；头注措辞已对齐谓词；McpServerFormModal
+  whitespace diff 未申报；precheck 日志出处失准）。
+- **BLOCKED（agents 账户行「管理」钮）控制者裁定**：本批保 data-demo 占位（组件哨兵钉住）
+  交付成立；不走第 9 期旧壳窗口（旧壳无该能力可移植，非重构功能损失）；语义落点归 **R3
+  回写批补稿修订**（改画真实语义或去除），届时若保留「管理」语义则走专项授权立项逻辑层
+  出口。解除条件随 R3。
+- 跟进批门禁（c991ca7，`2026-12-12-9b-b-followup-gates/`）：typecheck 0、lint **166/0**、
+  vitest 113/113、reachability S01 21.4s + S02 8.8s（隔离 3013/5175）、三查全空。
+
+### 二、W1-e② 独立评审（CHANGES_REQUESTED，零 P0）+ 跟进批 28c3952
+
+- 数据接线、对账零触碰、门禁数字、三查、P3-4 落实全部属实；724/730 差异判定 = 申报失实
+  （数字错误，非内容隐瞒——树在门禁时已定型）；supState.test 构成实为 59+10 非 60+9。
+- **P1（Esc 关闭契约未兑现，唯一阻断）**：四个补稿壳是常挂形态（`.dialog-layer.sup`、无
+  `.open`），keyboard 链④ gate 只查 `.dialog-layer.open` 永不命中——实际 Esc 落链⑨ toCanvas
+  把用户踢回画布（弹窗底栏明文「按 Esc 关闭弹窗。」）；C24–C27 的 Esc 断言在导航路径下照常
+  通过，门禁绿但钉错机制。**跟进批修法 = 链④ gate 扩 `.dialog-layer.open, .dialog-layer.sup`**
+  （检测仍 DOM 查询、关闭仍归 closeTopmost 状态机；对账件与 fixture 零触碰——评审备选方案
+  「壳带 .open」落选：组件是对账件）+ keyboard.test 补壳在场命中用例（31/31）+ C24–C27 各补
+  「Esc 后仍在会话路由」断言（data-level=0 + #pane-chat #ta 挂载）。
+- 跟进批门禁（28c3952，`2026-12-12-w1e-b2-followup-gates/`）：typecheck 0、lint 166/0 持平、
+  vitest 174/174（keyboard 31 + dialogs 19 + supState 69 + chatSupplements 55）、reachability
+  C24–C27 4/4（全标题 grep 避开 c24-* 误拉）、三查全空。
+- 报告更正节：lane5-report-w1e-b2.md §十 / lane7-report-9b-b.md §九（照 C20 §八先例）。
+
+### 三、合并（一次一个车道，规则七⑥逐成员并集）
+
+- **9b-乙 = `f1e0b93`**（--no-ff，零冲突——dev 尖 03f17b0 相对车道基点纯 docs）。合并后立即
+  typecheck 0 + 点名测试 113/113（settingsDialog + supState + dialogLayer）。
+- **W1-e② = `19f7273`**（--no-ff）：supState.ts / supState.test.tsx / App.tsx 三文件冲突按
+  **settings=第 11 参、dialogs 顺延第 12 参**逐成员并集解决（签名 / useSupState 解构 / 透传 /
+  依赖数组四处 + DialogSupTruth/SettingsSupTruth 双类型双侧保留 + W1-e② 测试调用位 12 处
+  机械顺延——含三处修正：customOnly 后缀两行漏配一对、优先链行被双规则过顺延一位）；
+  头注双侧段保留。**教训**：双方尾部追加的用例共用一行收尾 `})`，并集时后合侧要补自己的
+  收尾（首跑 typecheck TS1005 实证）。合并树 typecheck 0 后才结论提交；合并后点名并集
+  **243/243**（supState 78 + settingsDialog 29 + dialogLayer 16 + keyboard 31 + dialogs 19 +
+  chatSupplements 55 + chatRealSession 15）。
+
+### 四、合并窗口（点名 parity 并集 + 全量 reachability + 三败例处置）
+
+- precheck 过、时间戳 `05-window.timestamp`（2026-12-10T23:59:43Z）、git 基线快照在案。
+- **点名 parity 并集 = 345/345 全过（29.8m，exit 0）**，grep = c17-appearance|c22-provider-login|
+  c22-mcp-form|c22-skills|c23-remote-confirm|ov\.settings|ov\.confirm|c03-modellib|c04-help|
+  c04-status|c04-models|c24-chat|c15-offline|c20-git|sup-states|c12-lightbox。构成：**ov\.settings
+  全族 96 = 9b-甲评审 P3-3 的窗口义务履行** + 设置面五新态 60 + c03/c04 全族 60 + 相邻族
+  （ov.confirm/c24-chat/c15/c20）+ sup-states 全文件 59 + **c12-lightbox 12 = CI 平台归因的
+  本机补验**（见第五节）。
+- **全量 reachability = 46 过 / 1 跳（N02）/ 3 败 → 三例定向复验全过**（12.4m；日志 08）。
+  - **N06 = P2-2 裁定行为与既有钉子的真实交互（非偶发）**：开启「需要登录」后产品整页重载
+    （9b-乙 P2-2 落地，旧壳同款），N06 按 9b-乙 前的占位行为写的 aria-checked 断言在重载
+    竞态下 element not found（首跑实证）。处置 = 随裁定行为更新钉法（a622ad3）：组件级开启态
+    断言归 settingsDialog.test（「开启 reload 恰一次」已钉），reachability 改 poll 等服务端
+    authRequired=true；poll 回调吞重载拆毁执行上下文的异常（expect.poll 对回调抛错不重试
+    ——第二轮复跑实证后修正）。
+  - **C25 = 测试侧竞态（非产品回归）**：composer 挂载异步拉 POST /api/commands/list，列表
+    未到场时发送把 builtin 命令当普通消息起真回合（错误上下文快照实证模型回「/status isn't
+    available in this environment」）；/help 有硬编码兜底故 C24 永不踩空，/status /models
+    裸依赖列表；车道静机跑赢时序、全量负载下输掉（两连败）。处置 = `openSessionForCommands`
+    导航前装 waitForResponse 等待器、到场断言 ok（装载失败的页面永久空表，如实红），
+    C24–C27 四处统一过门（a622ad3）。第一版修法（键入 '/' 等菜单 .command-item）实证
+    不可靠（菜单壳都可能不渲染）——留档教训：**装载数据的等待门用网络响应事实，不用 UI
+    推断**。修复后 13.7s 过。
+  - **C12 = 瞬态基础设施**：第一轮复跑败于 browserType.launch 180s 超时（挂起 Chrome 零残留、
+    ChromeAllowWatcher 活着）；复验轮静机 13.7s 过，产品零改动。全量首跑的 tokenChip「—」
+    归同类时序（30 分钟 parity 后紧接全量）。
+  - **窗口判据**：本机 reachability 全绿（49/49 等价：46 全量 + 3 定向复验）✓ + 点名 parity
+    345/345 ✓ + CI 见下。**跑后三查全空**：git 基线差异仅为窗口自己在途的两份测试修复
+    （a622ad3 已提交）；两夹具 0 条目；memory 目录 0 条。
+
+### 五、CI 回填（03f17b0 的两轮 + 裁定 23 观察窗记录）
+
+- **48627269670**（03f17b0 推送触发）：gate ✓ 4m29s；geometry **15m1s 平台容量取消**（零步骤，
+  同款注解）——裁定 24 场景第三次（799e539 / bdd61f8 / 03f17b0，三次均为不同提交，「同一提交
+  第二次」的 macos-15-intel 升级条件未触发）。
+- **48630524957**（前手控制者手动 workflow_dispatch）：gate ✓ 4m45s、**geometry ✓ 4m13s
+  （runner 正常获取）= 03f17b0 的 geometry 证据补齐**；parity 44m46s **24 败** = 16 已知平台
+  分叉（c18×8 + l2×8，同签名）+ entry 1（已知布置依赖）+ **新增 7**（c03-modellib×2、
+  c04-help/status/models 各 1、c12-lightbox×2）。新增 7 的归因：c03 签名 = 「div.set-head 有
+  64 个属性不同：--cw/--frame-r/--cc-syntax-0…61」——与已知分叉**同一属性族**（代码字体度量/
+  语法配色 custom props，仅换宿主元素）；c12 = W3 像素 0.835%（仅 lilac 组合）。全部散落在
+  单组合（每态 12 例败 1–2 例）+ 本机（基线来源）同名状态全绿 + **窗口点名 parity 的
+  c12-lightbox 12/12 与 c03 全族本机补验过**——判定 = 平台分叉类，非回归。
+- 本节（f1e0b93 + 19f7273 + a622ad3 + 台账）推送后的 CI 结果由下节回填。
+
+### 六、接手与现场记录（§9.2 对账）
+
+- 与接手指令快照（12-10 傍晚）的差异全部以仓库为准：C20/W1-d2/P-1/P-2 四行与前两步已由前手
+  收口（GATE-RECORD 对应节）；指令「第 0 步」已过期。
+- 前手在飞两件均死于会话重置（判死三件套签名吻合：9b-乙 无评审报告、W1-e② 31B 空输出形态
+  的中断点 = 报告落盘与 commit 之间）；本节即续跑与收口。
+- 下一批简报已前置：`2026-12-11-8b3-brief.md`（S 队列 8b-3 = C26/C27 整合；批准 = 12-06 预裁
+  「两份草案 p6 Q1–Q13」总口径，C19 段 Q1–Q6 / C20 段 Q7/Q8 为格式先例）与
+  `2026-12-11-w1e-b3-brief.md`（P 队列 W1-e③ composer 类 3 组件，C28 起顺延）。
+- lane/9b-2 与 lane/w1e-2 两 worktree 与分支随本行推送后删除。
