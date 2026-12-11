@@ -92,7 +92,20 @@ test('N06 需要登录流程可达：开「需要登录」→ C21 首账户初�
     await authSwitch.click();
     const enableRes = await enableResp;
     expect(enableRes.ok()).toBe(true);
-    await expect(authSwitch).toHaveAttribute('aria-checked', 'true');
+    // P2-2（9b-乙裁定落地 2026-12-11）：开启成功后产品整页重载（旧壳 SecuritySettingsTab 同款
+    // ——让 AuthGate 重探测 needsSetup，避免持旧 user 的 401 死路）。重载会立刻拆掉设置对话框
+    // （2026-12-12 窗口实测：原 aria-checked 断言在重载竞态下 element not found），开启态的
+    // 组件级断言归 settingsDialog.test（「开启 reload 恰一次」）；本用例改为等开启在服务端
+    // 生效（authRequired=true），自动重载被下一步既有的显式 reload 覆盖，流程其余不变。
+    // poll 回调吞掉重载拆毁执行上下文的 evaluate 异常（expect.poll 对回调抛错不重试，直接判负
+    // ——2026-12-12 复跑实测），异常期返回 undefined 继续轮询，重载完成后取到 true 收敛。
+    await expect.poll(async () => {
+      try {
+        return (await fetchAuthStatus(page)).authRequired;
+      } catch {
+        return undefined;
+      }
+    }, { timeout: 15_000 }).toBe(true);
 
     // 3) 清掉本地 token 并重载，触发鉴权门
     await page.evaluate(() => localStorage.removeItem('auth-token'));

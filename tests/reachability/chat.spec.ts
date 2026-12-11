@@ -1158,6 +1158,22 @@ const w1e2RunCommand = async (page: Page, command: string): Promise<void> => {
   await page.locator('#pane-chat #sendBtn').click();
 };
 
+/** 小批②会话进入（带斜杠列表装载门）：composer 挂载即异步拉 POST /api/commands/list——
+ *  列表未到场时发送会把 builtin 命令当普通消息起真回合（2026-12-12 窗口 C25 两连败根因；
+ *  /help 有硬编码兜底故 C24 不踩空，/status /models 裸依赖列表；静机跑赢时序、负载下输掉）。
+ *  等待器必须在导航前安装（waitForResponse 只看未来响应）；到场后断言 ok——装载失败的页面
+ *  会永久空表，如实红出来而非静默走真回合。C26/C27 的首轮拦截与 C24 同门（'/help' 别名不
+ *  过此门也能拦，统一走门保一致）。 */
+const openSessionForCommands = async (page: Page, sessionId: string): Promise<void> => {
+  const listLoaded = page.waitForResponse(
+    (res) => res.url().includes('/api/commands/list') && res.request().method() === 'POST',
+    { timeout: 20_000 },
+  );
+  await openSessionPane(page, sessionId);
+  const resp = await listLoaded;
+  expect(resp.ok(), '斜杠命令列表装载成功（拦截判定依赖）').toBe(true);
+};
+
 test('C24 /help 命令结果弹窗（W1-e 小批②）：产品命令链 → #dlgCmdHelp .dlg 可见（6 张真实命令卡）、data-sup=c04-help；Esc 经 useDialogs 关闭', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -1165,7 +1181,7 @@ test('C24 /help 命令结果弹窗（W1-e 小批②）：产品命令链 → #dl
   await page.waitForSelector('#canvas');
 
   const sessionId = await createSession(page, 'help 弹窗');
-  await openSessionPane(page, sessionId);
+  await openSessionForCommands(page, sessionId);
 
   await w1e2RunCommand(page, '/help');
   const dlg = page.locator('#dlgCmdHelp .dlg');
@@ -1199,7 +1215,7 @@ test('C25 /status 命令结果弹窗（W1-e 小批②）：服务端真指标 �
   await page.waitForSelector('#canvas');
 
   const sessionId = await createSession(page, 'status 弹窗');
-  await openSessionPane(page, sessionId);
+  await openSessionForCommands(page, sessionId);
 
   await w1e2RunCommand(page, '/status');
   const dlg = page.locator('#dlgCmdStatus .dlg');
@@ -1231,7 +1247,7 @@ test('C26 /models 命令结果弹窗（W1-e 小批②）：当前模型条 = 目
   await page.waitForSelector('#canvas');
 
   const sessionId = await createSession(page, 'models 弹窗');
-  await openSessionPane(page, sessionId);
+  await openSessionForCommands(page, sessionId);
 
   // 交叉核对基准 = 服务端目录（GET /api/providers/claude/models 的 DEFAULT 与 OPTIONS——
   // 与产品 useChatProviderState 的同一出口同源）。
@@ -1280,7 +1296,7 @@ test('C27 模型库弹窗（W1-e 小批②）：c03 常规态（添加表单+内
   await page.waitForSelector('#canvas');
 
   const sessionId = await createSession(page, '模型库弹窗');
-  await openSessionPane(page, sessionId);
+  await openSessionForCommands(page, sessionId);
 
   // 种子自定义模型（真实端点 POST /api/providers/claude/models——隔离后端 DEVANYWHERE_HOME 内；
   // C10「REST API 造数」同款手法）。recordId 留给 finally 复原。
