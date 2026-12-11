@@ -1309,3 +1309,83 @@ git commit 之前（工作树 6 文件未提交、报告 §〇 误写「1 个 co
   props）；⑤ c04-help/status/models 各 1（同轮归因平台分叉类，签名未逐字留档于上节第五节）；
   ⑥ c12-lightbox ×2（W3 像素 0.835%，仅 lilac 组合；本机点名 parity 12/12 补验过）。
   48630524957 的 24 败 = 16 + 1 + 7 全部归族完毕。
+
+## 8b-3 并入与 W1-e 小批③行收口（2026-12-11 深夜，控制者；两合并 + 两跟进批 + 合并窗口 + 三败例处置 + 无效抢跑申报）
+
+接手续：本节接「接手对账与台账勘误」节的在飞两件——8b-3（评审 APPROVED 零 P0-P2、P3×3 免跟进）与
+W1-e③（代提交 59f3aa5 + 评审 APPROVED_WITH_FOLLOWUPS 零 P0/P1；P2×1 头注旧口径、P3×3 留档）。
+日志目录：`2026-12-11-8b3-row-window/`（00–22）。
+
+### 一、合并（一次一个车道，规则七⑥）
+
+- **8b-3 = `b54a9c0`**（--no-ff，零冲突；supState.ts 仅 8b-3 侧 SupStateId 尾部 +2 自动并）。
+  合并后立即 typecheck 双 0 + extract.test 2/2（00/01 号日志）。
+  **操作教训（留档）**：首次 merge 因 shell cwd 遗留误入 lane-w1e3（把 lane/8b3 合进了
+  lane/w1e-3，supState.ts 头注冲突提前暴露并集面）——`git merge --abort` 干净复原（车道无损）
+  后显式 cd 根 checkout、`branch --show-current` 核对后重做。**规则增补：任何 git 写操作前显式
+  cd + 分支核对。**
+- **W1-e③ = `04bbe5f`**（--no-ff）：supState.ts 头注同锚插入 1 处冲突，按「两边全保」解
+  （8b-3 段在前、小批③段在后，段序随合并顺序）+ **评审 P2-1 一句随手更正**（尾句改 bare 口径：
+  产品三实例摘根类 .sup token、基线对他态 data-sup 窗口不生效；SupStateId / ComposerSupTruth /
+  supStateFor 三面无冲突自动并；评审的并集影响面清单逐项兑现——测试调用位零改写）。合并后
+  typecheck 双 0 + 点名 vitest **131/131**（supState 87 + chatComposerSup 4 + chatComposer 18 +
+  chatSupWiring 5 + chatRealSession 15 + extract 2；07 号日志）。
+
+### 二、合并窗口（点名 parity 并集 + 全量 reachability）
+
+- **点名 parity 并集 = 三跑全绿 exit 0**：161/161（25.7m，grep `c26-plugin-node|c27-stats-source|
+  c20-git|c15-offline|ov\.settings`，04 号）→ 合并 W1-e③ 后 156/156（22.3m，grep `c14-|c16-|
+  c12-composer-attachments|c24-chat|c03-modellib|c04-`，08 号——重建小批③ 07 号缺口的证据）
+  + sup-states 全文件 59/59（2.0m，09 号）。
+- **全量 reachability**（54 例，真 agent，precheck 过、时间戳 10 号在案、全程盯）= **50 过 /
+  1 跳（N02 既有条件跳过）/ 3 败**（21.8m，05 号）。**C28 / C30 / C31 首次全量实跑全过**
+  （21.4s / 40.1s / 43.5s）——bare 机制实证成立，评审 P3-3 预警的 C28 data-sup 竞态未出现。
+- **跑后三查全空**（22 号）：porcelain 0 行（含两跟进批提交后）、两夹具目录 0 条目、memory
+  目录 0 条。
+- **窗口判据**：点名 parity 全绿（376 例）✓ + reachability 等价全绿（50 全量 + 3 定向复验）✓
+  + 三查全空 ✓ + CI 见下节回填。
+
+### 三、三败例处置 + 两跟进批（`0f0812c` / `11158c1`；a622ad3 先例当窗收口）
+
+- **C29 = 测试期望缺口（真问题，非环境）**：↑ 导航的 `toHaveValue(historyA)`（1528 行）漏算
+  REPLY_ONLY 约束后缀——实现申报⑥的首轮修复只覆盖了菜单断言（1512 行 data-hist-text 已带
+  后缀）、↑ 导航行漏网；丢失的「③ 全过」日志证据掩盖了它（06 号被覆盖、07 号未跑，9034d74
+  申报的两缺口以实跑验证）。产品行为正确（历史 recordSentMessage 记发送原文）。`0f0812c`
+  一行收口（与菜单断言同口径 + 注释），复跑 **49.1s 过**（15 号日志）。
+- **C17 = pauseAt 冻结原语失效（测试侧原语，非产品）**：W1-e① 与 12-12 窗口各偶发一次
+  「Cannot fast-forward to the past」（当时判负载竞态、定向复跑过）；本窗口全量复败 + **静机
+  定向复跑同签名确定性复败**（11.4s）= 非负载竞态。根因 = pauseAt 目标数学依赖「假时钟当前值
+  ≤ 目标」，而假时钟相对页面 Date.now() 有数百 ms 不可消除领先（node 侧 `Date.now()+200` 与
+  页面侧 `evaluate('Date.now()')+100` 两种目标同败实证；1.65.1 无裸 `clock.pause`，`runFor`
+  的 finally-resume 不构成持久冻结）。`11158c1` 重设计 = **双程真实时间**（程一露头立点立关 =
+  手动通道；程二再进冷深链 1.5s 仍在场 = 退场下限、4s 必退场 = 上限 2600ms），断言全在真实
+  时间轴、两类竞态余量 ≥800ms；精确 2600ms 语义钉保持在 feedback.test。复跑 **16.8s 过**
+  （21 号日志）。**教训：偶发红两次以上必须静机定向复验定性，不能靠「复跑过即环境性」结案。**
+- **S02 = 环境性**：设备段断言在满载全量下 element not found（12.9s），静机复跑 **11.3s 过**
+  （15 号日志；12-12 窗口 8.8s 同态）——隔离实例设备注册的时序方差，产品零改动（本窗口两
+  合并对 settings/remote 面零触碰）。
+
+### 四、无效抢跑申报（诚实记录）
+
+- 三败例定向复验首跑：控制者在 8b-4a 车道 parity 已起跑后**未等 precheck 放行**（precheck
+  EXIT=1 拒绝后仍以 `;` 链继续起跑）——负载竞态下 4 败（C17/C29/S02/S01 误拉）不可采信，
+  **整轮作废**（13 号日志留证）；复验按 precheck 纪律重跑后全过。规则「被拒绝就等，不要绕过」
+  对控制者同样生效；本条为警示记录（自扰披露先例的第三例）。
+
+### 五、并行车道 8b-4a（已实现待评审；P 队列）
+
+- lane/8b4 `7a1ca85`（9 文件 +462/−25，工作树净）：**Q13 首项**（StatsSurface 产品副标题 =
+  真实来源 `bundled-plugins/project-stats · rpc /stats · <真实路径|—>`；subtitle 变 prop 缺省 =
+  SSOT L1505 原文，演示/对账 DOM 逐字符不变）+ **c27 产品成立**（横幅/加载/兜底三件事 +
+  supStateFor **第 13 参 tools** = c20 git 第 8 参施工批先例）+ **c26 产品成立**（PLUGIN_TOOL_META
+  泛化 + PluginsProvider 挂 AuthGate 内；**范围申报**：PluginTabContent 本体未挂载——产品树无
+  插件 pane 容器、挂不可达宿主是规则五①反例，PluginsProvider 为其 Context 前置）。车道门禁：
+  lint 166/0（首轮 167 已修）、typecheck 0（首轮 TS2304×2 已修）、vitest 139/139、点名 parity
+  203（c26/c27 24 + sup-states 59 + c20-git 24 + ov.settings 96）全绿、隔离 reachability
+  tools.spec **7/7**（T01–T05 零回退 + 新钉两枚；三查全过）。
+- **T06/T07 撞族待裁**：git-dialogs.spec 已占 T06/T07（C20 行跨文件顺延的历史方案）。按
+  9b-乙 S 族裁定先例（编号族与文件对齐、不跨文件绞号）→ 控制者预裁 = 新钉改 **U01（插件节点）/
+  U02（Stats 来源横幅）**，随 8b-4a 并入跟进批改名 + 两钉复跑。独立评审未派（静态先行、动态
+  抽验避让裁定 23 全量 parity）。
+
+### 六、CI（本节推送后回填）
