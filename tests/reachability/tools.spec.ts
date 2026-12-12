@@ -8,10 +8,13 @@
 // useCodeEditorDocument + CodeMirror 挂载）。CLI 面不在本 spec：产品树尚未挂载 CliSurface
 // （#pane-cli 是 ImmersiveLayer 的空容器、ProjectLayer 的 CLI 工具节点由 supCli 门控且 App
 // 不传）——审计口径见该批报告，防御性包装已在 CliSurface 产品分支落地。
-// 8b-4a 追加（2026-12-12）：T06 = c26-plugin-node 产品钉（L1 工具格渲染真实插件虚线节点——
+// 8b-4a 追加（2026-12-12）：U01 = c26-plugin-node 产品钉（L1 工具格渲染真实插件虚线节点——
 // 隔离实例的 bundled 种子插件 project-stats 经 PluginsProvider→usePlugins 既有出口进 tools，
-// Q9「产品显示真实插件」）+ T07 = c27-stats-source 产品钉（Stats 面数据来源横幅随
+// Q9「产品显示真实插件」）+ U02 = c27-stats-source 产品钉（Stats 面数据来源横幅随
 // data-sup=c27-stats-source 可见、副标题为真实来源说明——Q12/Q13；加载/兜底语义沿 T04 面）。
+// 两钉原号 T06/T07（并入时的实现提交与 8b-4a 评审报告用旧号）——git-dialogs.spec.ts 的
+// T06/T07（L99/L131，C20 行在先占用）不动，本文件改 U01/U02 归位（9b-乙 S 族裁定先例：
+// 编号族与文件对齐、不跨文件绞号）。
 // 数据纪律（shell.spec / chat.spec 同款）：不依赖「实例干净」——项目与会话由测试自建
 // （夹具目录 + 项目 + 会话都带唯一前缀，afterAll 只删自己创建的）。files 树需要真实文件行，
 // 自建一个只含一个 .ts 文件的夹具目录（WORKSPACES_ROOT 缺省 = home，server/shared/utils.ts:313
@@ -239,7 +242,7 @@ test('T05 files C19 可达：工具行/视图三键/搜索/右键菜单随真实
 // 既有出口 → toPluginToolVM 泛化形状 → ProjectLayer tools，渲染零改动）。断言可见
 // （toBeVisible——C01 盲区先例）+ data-sup=c26-plugin-node 如实登记（节点族可见性不依赖
 // data-sup——渲染不带 .sup 类，属性与可见性各走各的通道，supState.ts 头注「c26/c27」段）。
-test('T06 c26-plugin-node 可达：L1 工具格渲染真实插件虚线节点（bundled project-stats），data-sup 如实登记', async ({ page }) => {
+test('U01 c26-plugin-node 可达：L1 工具格渲染真实插件虚线节点（bundled project-stats），data-sup 如实登记', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoSessionL0(page);
@@ -267,7 +270,7 @@ test('T06 c26-plugin-node 可达：L1 工具格渲染真实插件虚线节点（
 // c27-stats-source 的产品钉（8b-4a）：Stats 面数据来源横幅随 data-sup 可见（Q12 neutral 变体）+
 // 副标题为真实来源说明（Q13：产品不显示「数值为示意」）+ 真实项目路径进横幅文案。加载/兜底
 // 语义随面在（rpc 成败两态横幅都在——横幅说明兜底语义本身）。
-test('T07 c27-stats-source 可达：Stats 面数据来源横幅可见（真实路径进文案），副标题为真实来源', async ({ page }) => {
+test('U02 c27-stats-source 可达：Stats 面数据来源横幅可见（真实路径进文案），副标题为真实来源', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await gotoSessionL0(page);
