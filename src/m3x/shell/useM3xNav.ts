@@ -27,8 +27,10 @@ import { toolDisplayName, type ConstellationVM, type NodeVM } from '@/m3x/viewmo
 
 // ---------------- URL ↔ SSOT 词表 ----------------
 
-/** URL 里的工具段（§4.3 表锁定）：SSOT 的 term 在 URL 里是 terminal，其余同名。 */
-export type M3xTool = 'terminal' | 'files' | 'git' | 'board' | 'stats'
+/** URL 里的工具段（§4.3 表锁定）：SSOT 的 term 在 URL 里是 terminal，其余同名。cli 为 8b-4b
+ *  追加（C01 CLI 挂载方案 B 的裁定 2 原文：「CLI 只从 L1 工具格与 ⌘K 进入」——L1 节点点击走
+ *  openTool('cli')，需要一条工具路由落 #pane-cli；SSOT §4.3 只画了五工具，本段按裁定扩一词）。 */
+export type M3xTool = 'terminal' | 'files' | 'git' | 'board' | 'stats' | 'cli'
 
 export type M3xRoute =
   | { name: 'canvas' }                                  // /
@@ -36,11 +38,14 @@ export type M3xRoute =
   | { name: 'session'; sessionId: string }              // /session/:sessionId
   | { name: 'tool'; projectId: string; tool: M3xTool }  // /project/:projectId/:tool
 
-// SSOT L1917：TOOL_PANE={term:'term',files:'files',git:'git',board:'board',stats:'stats'}
-const TOOL_PANE: Readonly<Record<string, string>> = { term: 'term', files: 'files', git: 'git', board: 'board', stats: 'stats' }
+// SSOT L1917：TOOL_PANE={term:'term',files:'files',git:'git',board:'board',stats:'stats'}。
+// cli: 'cli' 为 8b-4b 追加（C01 挂载方案 B 裁定 2：L1 工具格与 ⌘K 进入 → openTool('cli') 要能
+// 落 #pane-cli；dock 无 cli 钮，五钮不变——updateDock 的映射表不含 cli，pane='cli' 时五钮全灭，
+// 与设计侧一致）。fixture 的 c01-cli 驱动分支（openNode + setPane('cli')）不受影响。
+const TOOL_PANE: Readonly<Record<string, string>> = { term: 'term', files: 'files', git: 'git', board: 'board', stats: 'stats', cli: 'cli' }
 
-const ROUTE_TOOL_TO_TID: Readonly<Record<M3xTool, string>> = { terminal: 'term', files: 'files', git: 'git', board: 'board', stats: 'stats' }
-const TID_TO_ROUTE_TOOL: Readonly<Record<string, M3xTool>> = { term: 'terminal', files: 'files', git: 'git', board: 'board', stats: 'stats' }
+const ROUTE_TOOL_TO_TID: Readonly<Record<M3xTool, string>> = { terminal: 'term', files: 'files', git: 'git', board: 'board', stats: 'stats', cli: 'cli' }
+const TID_TO_ROUTE_TOOL: Readonly<Record<string, M3xTool>> = { term: 'terminal', files: 'files', git: 'git', board: 'board', stats: 'stats', cli: 'cli' }
 
 export function parseM3xPath(pathname: string): M3xRoute {
   const seg = pathname.split('?')[0].split('/').filter(Boolean)
@@ -90,7 +95,10 @@ export function trailOf(projects: ReadonlyArray<ConstellationVM>, route: M3xRout
   }
   if (route.name === 'tool') {
     const p = findConstellation(projects, route.projectId)
-    return { l1Name: p?.name ?? '', trailProj: p?.name ?? '', trailNode: toolDisplayName(ROUTE_TOOL_TO_TID[route.tool]) }
+    // cli 的 trail 末段用设计侧标签「CLI」（sup-01 的 #trailNodeCli 文案；产品不设 data-sup=c01-cli
+    // ——切片换轨不可用，#trailNode 直出同一标签。TOOL_NAMES 在 viewmodels 且不含 cli，这里就地取）。
+    const node = route.tool === 'cli' ? 'CLI' : toolDisplayName(ROUTE_TOOL_TO_TID[route.tool])
+    return { l1Name: p?.name ?? '', trailProj: p?.name ?? '', trailNode: node }
   }
   return { l1Name: '', trailProj: '', trailNode: '' }
 }
@@ -412,6 +420,8 @@ export function useM3xNav(projects: ConstellationVM[]) {
 
   const openTool = useCallback((tool: string, projectId?: string) => {
     const tid = tool === 'terminal' ? 'term' : tool
+    // 'cli' 自 8b-4b 起在 TOOL_PANE（C01 挂载方案 B 裁定 2：L1 工具格与 ⌘K 进入）——ProjectLayer
+    // 的 sup CLI 节点与 ⌘K 工具条目都走这里落 #pane-cli；dock 无 cli 钮，五钮不变。
     if (!(tid in TOOL_PANE)) return
     const proj = (projectId ? findConstellation(projectsRef.current, projectId) : null) ?? currentProject() ?? projectsRef.current[0] ?? null
     if (!proj) {

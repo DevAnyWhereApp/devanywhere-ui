@@ -5,9 +5,7 @@
 // shell.spec 的 N04 钉住（496f278）；本 spec 按 X1-412 集成修复批的审计结论把其余四条
 // 产品路径（files / git / board / stats）钉住：走到交互 → 目标 DOM 在、#app 仍有子元素
 // （整树卸载后为 0）、pageerror 为空。files 额外钉住编辑器子路径（点文件行 →
-// useCodeEditorDocument + CodeMirror 挂载）。CLI 面不在本 spec：产品树尚未挂载 CliSurface
-// （#pane-cli 是 ImmersiveLayer 的空容器、ProjectLayer 的 CLI 工具节点由 supCli 门控且 App
-// 不传）——审计口径见该批报告，防御性包装已在 CliSurface 产品分支落地。
+// useCodeEditorDocument + CodeMirror 挂载）。
 // 8b-4a 追加（2026-12-12）：U01 = c26-plugin-node 产品钉（L1 工具格渲染真实插件虚线节点——
 // 隔离实例的 bundled 种子插件 project-stats 经 PluginsProvider→usePlugins 既有出口进 tools，
 // Q9「产品显示真实插件」）+ U02 = c27-stats-source 产品钉（Stats 面数据来源横幅随
@@ -15,6 +13,10 @@
 // 两钉原号 T06/T07（并入时的实现提交与 8b-4a 评审报告用旧号）——git-dialogs.spec.ts 的
 // T06/T07（L99/L131，C20 行在先占用）不动，本文件改 U01/U02 归位（9b-乙 S 族裁定先例：
 // 编号族与文件对齐、不跨文件绞号）。
+// 8b-4b 追加（2026-12-12）：U03 = CLI 挂载方案 B 的产品钉（12-10 拍板第 2 条裁定原文：CLI 只从
+// L1 工具格与 ⌘K 进入、dock 五钮不变；施工口径①②）——L1 sup CLI 节点可见 → openTool('cli')
+// 落 #pane-cli → 产品面先列本项目的真实会话（不自动选会话：cli-bar 不在、选中前零连接）→
+// 点选进会话态（cli-bar + 真实 provider 名）→ 断开 / 重启 / 绕过开关可达。
 // 数据纪律（shell.spec / chat.spec 同款）：不依赖「实例干净」——项目与会话由测试自建
 // （夹具目录 + 项目 + 会话都带唯一前缀，afterAll 只删自己创建的）。files 树需要真实文件行，
 // 自建一个只含一个 .ts 文件的夹具目录（WORKSPACES_ROOT 缺省 = home，server/shared/utils.ts:313
@@ -29,8 +31,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { retireSpec } from './support/fixtures';
 import { recordProject, recordSession } from './support/ledger';
 
-// 本文件 5 例的墙钟预算 120s（chat.spec 同款）：gotoWarm 重试 + files 树要过多轮 dev
-// StrictMode 挂载循环（前几轮 in-flight 请求被自己 abort，最后一轮 200）需要富余。
+// 本文件 8 例（T01–T05 + U01–U03）的墙钟预算 120s（chat.spec 同款）：gotoWarm 重试 + files 树
+// 要过多轮 dev StrictMode 挂载循环（前几轮 in-flight 请求被自己 abort，最后一轮 200）需要富余。
 test.setTimeout(120_000);
 
 const COMPACT = { width: 390, height: 844 }; // 手机档：浮动 dock 仅 compact 可见（切片 s12/s21）
@@ -297,6 +299,60 @@ test('U02 c27-stats-source 可达：Stats 面数据来源横幅可见（真实�
   const subtitle = page.locator('#pane-stats .statswrap .t-body-s');
   await expect(subtitle).toContainText(`rpc /stats · ${fixtureDir}`);
   await expect(subtitle, '产品模式不显示「数值为示意」').not.toContainText('数值为示意');
+
+  await expectTreeAlive(page);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+// U03 = CLI 挂载方案 B 的产品钉（8b-4b，裁定 2 原文三件套）：L1 工具格 CLI 节点进 #pane-cli、
+// 真实会话列表渲染、断开/重启/绕过开关可达。施工口径① = 面开先列本项目的真实会话（不替用户
+// 自动选会话：cli-bar 不在 = 未进入会话态、无 PTY 连接），点选才进会话态；口径② = 中间态不新画
+// （断开后的「已断开」是 Shell 的既有真实态文案）。会话 = beforeAll 自建的真实会话（claude，
+// resume 由服务端 spawn——无输入不产生回合，断开按钮收尾）。
+test('U03 CLI 面可达：L1 CLI 节点 → #pane-cli 真实会话列表 → 点选进会话态，断开/重启/绕过开关可达', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoSessionL0(page);
+
+  // trail 回 L1（T04/U01 同款）；项目没到的竞态由 toPass 重试兜住。
+  await page.locator('#l0 [data-trail="1"]').click();
+  await expect(page.locator('#canvas')).toHaveAttribute('data-level', '1', { timeout: 10_000 });
+  await expect(page.locator('#l1Tools')).toBeVisible({ timeout: 10_000 });
+
+  // L1 工具格的 sup CLI 节点（App 传 supCli——挂载方案 B 的 L1 入口半边；可见断言）。
+  const cliNode = page.locator('#l1Tools [data-tool="cli"]');
+  await expect(cliNode).toBeVisible({ timeout: 20_000 });
+  await expect(cliNode).toContainText('CLI');
+
+  // 点节点 → openTool('cli') → TOOL_PANE.cli 门户 → #pane-cli.on + 项目级会话列表
+  // （真实数据 = beforeAll 自建的唯一会话；裁定①：不自动选会话——cli-bar 不在）。
+  await expect(async () => {
+    await cliNode.click();
+    await expect(page.locator('#pane-cli')).toHaveClass(/on/, { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+  const listRows = page.locator('#pane-cli [data-clisess]');
+  await expect(listRows.first()).toBeVisible({ timeout: 15_000 });
+  await expect(listRows, '本项目真实会话列表 = beforeAll 自建的唯一会话').toHaveCount(1);
+  await expect(page.locator('#pane-cli .cli-bar'), '不替用户自动选会话（会话态状态条不在）').toHaveCount(0);
+
+  // 点选唯一会话 → 会话态：cli-bar 在、provider 名真实（claude）。
+  await listRows.first().click();
+  const bar = page.locator('#pane-cli .cli-bar');
+  await expect(bar).toBeVisible({ timeout: 15_000 });
+  await expect(bar, '会话名的 provider 段 = 真实 provider').toContainText('claude · ');
+
+  // 断开可达：点断开 → 真实态「已断开」（口径②：不新画中间态，Shell 既有 zh 文案）。
+  await bar.locator('button', { hasText: '断开' }).click();
+  await expect(bar.locator('.statuschip')).toContainText('已断开', { timeout: 10_000 });
+
+  // 重启钮与绕过开关可达（可见 + 可交互）：绕过翻转 aria-checked（断开态下只翻偏好旗标）。
+  const restartBtn = bar.locator('button', { hasText: '重启' });
+  await expect(restartBtn).toBeVisible();
+  const bypass = bar.locator('[role="switch"]');
+  await expect(bypass).toBeVisible();
+  const before = await bypass.getAttribute('aria-checked');
+  await bypass.click();
+  await expect(bypass).not.toHaveAttribute('aria-checked', before!);
 
   await expectTreeAlive(page);
   expect(errors, '页面不应有未捕获异常').toEqual([]);
