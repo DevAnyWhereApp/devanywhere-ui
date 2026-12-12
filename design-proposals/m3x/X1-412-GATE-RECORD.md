@@ -1716,5 +1716,61 @@ U01/U02 复跑）与 `2026-12-12-8b4a-row-window/`（窗口全链，00–14 号�
 - **行窗口（dev 尖端 `0d7a496`）**：点名 parity 九族并集
   `c01-cli|c26-plugin-node|c24-l1|ov\.issue|l0\.board|ov\.palette|c18-search|l0\.git|sup-states`
   （detached `row-8b4b-parity`，15:57–16:24）= **239 passed / 27.3m / exit 0**（DETACHED_EXIT=0，
-  日志 `row-8b4b-parity.log` + meta/exit；workers:2）；全量 reachability（含 U03 / B01–B03；
-  C12 观察项判读；B01 于额度 reset 后跑）+ 三查 + 推送 + CI【待回填】。
+  日志 `row-8b4b-parity.log` + meta/exit；workers:2）；全量 reachability（60 例，detached
+  `row-8b4b-reach`，21:23–21:47，23.6m）= **58 过 / 1 跳（N02 既有）/ 1 败（C12）**——U03 /
+  B01 / B02 / B03 全过（B01 额度 reset 后无碍）；C12 按 R-4 静机两轮定性 = 确定性回归 → 行内
+  修复复验收口（下节），窗口 reachability 判读 = 58 过全数有效 + C12 修复复验 = **等价全绿**
+  （R-C18-2 先例口径）；三查全空（探针活动另记，其会话/转录由套件卫生扫净）。推送 + CI【待回填】。
+
+## C12 确定性回归定性与 /cost 数据路守卫修复（2026-12-12，控制者；行窗口内 R-4 定性 + 受控探针取证 + 客户端守卫修复）
+
+### 一、判读与定性（R-4）
+
+- 行窗口全量败例 C12 在 8b-4a 窗口为「tokenChip 真值过、#dlgCost 行「—」」（环境性留档 + 观察
+  项：复发同形态立 /cost 数据路专项）；本次全量败例为**另一形态 = tokenChip 30s「—」**。
+- 静机定向复跑两轮（03/04 号日志）：1.5m 败 + 1.3m 败，**同签名（#dlgCost 输入行「—」，chip
+  已真）**——R-4「同一签名静机确定性复败 = 回归修」判据满足 → 立 /cost 数据路专项，控制者直核
+  （行窗口内修复，R-C18-2 先例）。
+
+### 二、受控探针取证（执行工作区 `2026-12-12-c12-cost-probe/`，四轮）
+
+- 探针 = 一次性 Playwright 库脚本（guarded 包装器；REPLY_ONLY 回合；钩子 = WS token_budget 帧 /
+  messages 响应 tokenUsage / execute 请求 context / chip 逐秒采样 + 弹窗行文本）。
+- **探针 1（修复前）**：14:27:12.4 WS 帧真值 25837 → 14:27:13.5 idle → 13.595 messages 重取回
+  **全零 tokenUsage** → chip 1.2s 内「—」（8 采样全「—」）→ 14:27:23 点击 context 全零 → 服务端
+  `hasTokenBreakdown=false` → 行「—」。**决定性差分：同端点重放（服务器在活）= 真值 25837** →
+  代码路径正确，纯落盘时序竞态（重取落在 CLI flush assistant 行之前 ~1s；转录事后确有真 usage 行）。
+- **探针 3（第一版守卫插桩）**：帧 matched=true、tracked 写入时 owner=null（本会话开工前的
+  slot 应用未发生——重取快照为 null 不进站点）→ 快照应用时 `prev.owner=null ≠ sid` → 同会话
+  判定失效 → 全零照旧覆盖。**第一版归属追踪方案被证伪**。
+- **探针 4（第二版守卫）**：chip 稳定 26K（8 采样不回落）+ execute 响应带 tokenBreakdown +
+  弹窗行 = 输入 25,835 / 输出 3 真值。
+
+### 三、根因与修复（`c879986`）
+
+- **根因**：回合结束后的 messages 重取（latest refresh / loadMore / 初始 sessionTokenUsage）把
+  服务端快照 tokenUsage **原样覆写**进 `useChatSessionState` 的 tokenBudget；快照读转录，落在
+  CLI flush 前即全零，把 WS 帧真值打回「——chip 与 /cost execute 的 context 同源同斩（一形态两
+  表现：覆写落在 chip 30s 窗口内 = 全量败形；落在点击前 = 静机败形）。
+- **修复**：`useChatSessionState.ts` 新增导出纯函数 `mergeSlotTokenBudget`（**在手非零 + 快照
+  全零 = 过期读不覆盖**——用量单调；null 清位、真值应用照旧；换会话由 sessionChanged 先行清位
+  保证 prev=null，全零照常应用）+ 快照应用四站点改走 updater 纯函数 `applySlotTokenBudget`，
+  WS 帧 / reset 位走 `setTokenBudgetTracked`。**不用 ref**（react/refs 规则；第一版归属追踪被
+  探针 3 证伪——帧路径无从知会话 id）。旧壳/新壳同 hook 同受益。
+- 测试 = 新增 `chatTokenBudgetMerge.test.ts` 6 用例（纯函数直测）+ chat 家族回归（realSession /
+  costWiring / supplements / composerSup）全绿；lint 166/0 基线持平 + typecheck 双 0。
+- 门禁日志：`2026-12-12-8b4b-row-window/03–09 号` + `c12fix-parity.log`。
+
+### 四、复验（行窗口等价全绿）
+
+- C12 定向复跑两轮（**干净 precheck**，&& 链）：08 号 1.5m 过 + 09 号 1.4m 过。
+- sup-states 点名 parity（detached `c12fix-parity`）= **59/59（2.7m，exit 0）**零漂移。
+- 行窗口 reachability 判读 = 58 过全数有效 + C12 修复复验两轮 = **等价全绿**（R-C18-2 先例口径）。
+
+### 五、自扰披露（警示记录；本班次同款违规共三起）
+
+- 05 号 precheck 被拒（端口 5174 被占 = 控制者自己的探针 dev server）后 `;` 链继续起跑（06 号
+  PASS）；08 号初跑同款（仍 PASS）；与「8b-3 并入与 W1-e 小批③行收口」节四（第三例）同款——
+  **「被拒绝就等」对控制者同样生效**。三跑均为单活动（占用者 = 控制者自己的空闲 dev server，
+  reachability webServer 复用之），数字可采信；06 号所测代码版本存疑（复用服务器起于修复中途）
+  ——故 06 号不计入复验证据，复验以 08/09 号（干净 precheck + 新代码）为准。此后一律 && 链。

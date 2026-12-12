@@ -47,7 +47,9 @@
   `3af9bdf`（8b-4b① CLI 挂载方案 B 并入：U03 23.3s + 点名 parity 95/95；DEV-043 登记）→
   `0d7a496`（8b-4b② 看板 Issue 详情 + snackbar 四面 + ⌘K Git 分区并入：143/143 + B02/B03 过、
   B01 额度红预登记形态；含跟进批 `e87005f`——gitPane snackbar 两测试修 + checkout 行钮反馈缺口
-  产品补齐）。
+  产品补齐）→ `3c5cce6`（8b-4b 行收口台账：DEV-043 + 两车道门禁/合并/行窗口 parity 239 落账）→
+  `c879986`（C12 确定性回归收口：会话快照过期全零 tokenUsage 不覆写 WS 真值——mergeSlotTokenBudget
+  守卫 + 受控探针四轮取证，GATE-RECORD「C12 确定性回归定性」节）。
 - 原三条车道 worktree 与全部历史分支已清理（§7 台账）；`main` 此后只作发布线，不接功能提交。
 - **2026-12-10 起 dev 已推送远端**（`a17f5fe` 起；仓库为公开）。此后由控制者在合并窗口后推送 dev
   以触发 CI（EXECUTION-RULES 规则七第 8 条）。
@@ -127,7 +129,10 @@ VM 真 messageCount 修复、
   + checkout 行钮反馈缺口产品补齐；R1b 标记 = 1368 等价全绿〔GATE-RECORD「12-12 接手与
   R1b」节〕）→ **8b-4b② 跟进小批**（⌘K files/commits provider 注册 = App.tsx 调
   useFileTreeData/useGitPanelController；P3-6 project prop = ToolPanes 一行 + BoardSurface 回读
-  ——两项都卡①独占文件，①②已并入，控制者直核收口）→ **演示数据清批两小批**
+  ——两项都卡①独占文件，①②已并入，控制者直核收口）→ **8b-4b 行窗口**（2026-12-12：点名
+  parity 九族并集 239 过 + 全量 reachability 58过/1跳/C12 败→R-4 静机两轮定性=确定性回归→
+  行内守卫修复 `c879986` + C12 定向复验两轮过 + sup-states 59/59 = **等价全绿**；三查全空；
+  GATE-RECORD「C12 确定性回归定性」节；推送 + CI 待回填）→ **演示数据清批两小批**
   （R-13：工具格副标题 / 设置面，简报草稿 `2026-12-12-r13-{tools-sub,settings}-brief.md`
   ——架构 = c27 播种先例，GATE-RECORD「12-12 接手与 R1b」节四）→ **文件树四动作**（R-14）→
   **自定义时间表单**（R-15）→ **插件页签容器**（R-16，不推回写批）→ W1-e④（**范围更正 =
