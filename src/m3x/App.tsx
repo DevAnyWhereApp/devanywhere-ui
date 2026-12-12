@@ -4,6 +4,7 @@ import { t as i18nT } from 'i18next'
 import type { TFunction } from 'i18next'
 
 import { AuthProvider } from '@/modules/auth'
+import { useFileTreeData } from '@/modules/file-tree/hooks/useFileTreeData'
 import { PluginsProvider, usePlugins } from '@/modules/plugins'
 import { useProjectsState } from '@/modules/project-workspace/hooks/useProjectsState'
 import { restoreSessionPure, toggleStarProjectPure } from '@/modules/sidebar/hooks/useSidebarController'
@@ -17,10 +18,10 @@ import { ConfirmDialog } from '@/m3x/overlays/ConfirmDialog'
 import { RenameDialog } from '@/m3x/overlays/RenameDialog'
 import { AuthGate } from '@/m3x/overlays/AuthGate'
 import { FeedbackHost, showSnackbar } from '@/m3x/overlays/feedback'
-import { Palette, makePaletteProviders, type PaletteMode, type PaletteSources } from '@/m3x/overlays/Palette'
+import { Palette, makePaletteProviders, type PaletteFilesData, type PaletteGitSnapshot, type PaletteMode, type PaletteSources } from '@/m3x/overlays/Palette'
 import { useDialogs, type DialogKind } from '@/m3x/overlays/useDialogs'
 import { WizardDialog, type WizardWorkspaceType } from '@/m3x/overlays/WizardDialog'
-import type { ArchivedSessionListItem, CommandModalPayload, CostCommandData, HelpCommandData, LLMProvider, ModelCommandData, StatusCommandData, WizardStep } from '@/shared/types'
+import type { ArchivedSessionListItem, CommandModalPayload, CostCommandData, FileTreeNode, GitRemoteStatus, HelpCommandData, LLMProvider, ModelCommandData, StatusCommandData, WizardStep } from '@/shared/types'
 import { SettingsDialog } from '@/m3x/settings/SettingsDialog'
 import { DesignFixture } from '@/m3x/fixture/DesignFixtureRoute'
 import { CanvasTopBar } from '@/m3x/shell/CanvasTopBar'
@@ -84,6 +85,19 @@ const ML_PROVIDER_ICONS: ReadonlyArray<{ id: LLMProvider; icon?: string; mg?: st
 // viewmodels 的 TOOL_NAMES/TOOL_META 是 SSOT 静态五件的对账锁定表，不动（本车道不改 viewmodels），
 // 条目就地组装。go 经 makePaletteProviders 的 tools provider 消费 sources.tools——无渲染期取数。
 const CLI_PALETTE_TOOL: ToolVM = { id: 'cli', name: 'CLI', icon: 'i-terminal', accent: 2, sub: 'agent 命令行 · 会话名 · 绕过开关', dashed: false }
+
+// —— 8b-4b③（lane/8b4b3 2026-12-12）：⌘K 文件 / 提交 · 分支两分区的条目上限与快照回包形状 ——
+// 上限登记口径（简报原文：文件 50 / 提交 10 / 本地分支 12）；上限的权威落点在 Palette 的 provider
+// （PALETTE_FILES_CAP / PALETTE_COMMITS_CAP），快照装配按同口径截断（commits 的 limit 直接落在
+// api 调用上）。回包形状 = git 端点的裸 JSON + error 字段（useGitPanelController 的 readJson 同款，
+// 非 success 包封——readApiJson 是 envelope 通道，git 端点不走它）。
+const PALETTE_FILES_CAP = 50
+const PALETTE_COMMITS_LIMIT = 10
+const PALETTE_LOCAL_BRANCHES_CAP = 12
+type GitBranchesBody = { branches?: string[]; localBranches?: string[]; error?: string }
+type GitCommitsBody = { commits?: ReadonlyArray<{ hash: string; message: string }>; error?: string }
+const snapshotJson = async <T,>(response: Response): Promise<T | null> =>
+  response.ok ? ((await response.json().catch(() => null)) as T | null) : null
 
 // 新建会话流程第一步的适配（任务 5）：与旧壳 composer 同一端点（POST /api/providers/sessions，
 // initialMessage 缺省不传——画布上的新会话节点不带首条消息），返回值收窄成 useCanvasActions 的形状。
@@ -817,10 +831,95 @@ function M3xWorkspace({ size }: { size: Size }) {
     setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])
   }, [theme, setTheme])
 
-  // ⌘K 的 providers（makePaletteProviders 的现役回调组装；Git/文件/提交不注册——数据源随车道②
-  // 的 8b-4b② 接线，本批不越界）。条目数据源与 providers 各自 useMemo：Palette 内部按它们记忆化
-  // 条目列表，无渲染期取数 → setState 的环。tools = 五固定件 + CLI 条目（8b-4b：裁定 2 的 ⌘K
-  // 进入半边；L1 工具格的插件节点不进 ⌘K 工具区——同前批口径，插件条目随车道②对齐）。
+  // —— 8b-4b③（lane/8b4b3 2026-12-12）：⌘K 文件 / 提交 · 分支两分区的门控数据源 ——
+  // 上下文项目解析（简报口径）：route project/tool → session 所属项目（constellations 查找）→
+  // l1Sticky 记忆的上一个项目 → constellations[0]，再映射回 legacyProjects 的 Project（VM id =
+  // projectId，viewmodels.toConstellationVM 的既定映射）。paletteOpen 门控：只在 ⌘K 打开时取数
+  // （简报修订理由 1——预研否掉「App 级常驻 controller」方案：它会在每次进项目路由拉 status +
+  // 逐文件 diff + branches + remoteStatus，与 GitSurface 自持实例双份请求，commits 还需
+  // activeView='history' 常驻）。
+  const paletteContextVm = useMemo(() => {
+    const r = nav.route
+    if (r.name === 'project' || r.name === 'tool') return findConstellation(constellations, r.projectId)
+    if (r.name === 'session') return findNodeVM(constellations, r.sessionId)?.proj ?? null
+    return l1Sticky ?? constellations[0] ?? null
+  }, [constellations, l1Sticky, nav.route])
+  const paletteContextProject = useMemo(
+    () => (paletteContextVm ? projects.find((p) => p.projectId === paletteContextVm.id) ?? null : null),
+    [paletteContextVm, projects],
+  )
+  const paletteContextProjectId = paletteContextProject?.projectId ?? null
+  // 文件分区：useFileTreeData 的 paletteOpen 门控实例（null = 门控关/无项目——hook 内部清位、不发
+  // 请求；hook 自带 abort 与「过期响应不落位」）。文件的 DFS 路径展开在 memo 里做（无副作用）。
+  const paletteFilesProject = paletteOpen ? paletteContextProject : null
+  const { files: paletteFileTree } = useFileTreeData(paletteFilesProject)
+  const paletteFilesData = useMemo<PaletteFilesData | null>(() => {
+    if (!paletteFilesProject) return null
+    // 行文案 = 项目相对路径（SSOT L2814-2815 的 'src/modules/...' 形状）：服务端回包的 node.path
+    // 是绝对路径，按项目 fullPath 前缀剥除；不在项目根下的（异常形状）如实保留原路径。
+    const base = paletteFilesProject.fullPath.endsWith('/') ? paletteFilesProject.fullPath : `${paletteFilesProject.fullPath}/`
+    const paths: string[] = []
+    const walk = (nodes: ReadonlyArray<FileTreeNode>): void => {
+      for (const node of nodes) {
+        if (paths.length >= PALETTE_FILES_CAP) return
+        if (node.type === 'file') paths.push(node.path.startsWith(base) ? node.path.slice(base.length) : node.path)
+        if (node.children?.length) walk(node.children)
+      }
+    }
+    walk(paletteFileTree)
+    return { projectId: paletteFilesProject.projectId, paths }
+  }, [paletteFileTree, paletteFilesProject])
+  // 提交 · 分支分区：api 快照（branches / remoteStatus / commits limit 10）。abort + seq 守卫
+  // （BoardSurface detail effect 先例）；setState 全落异步回调（usePaletteModes 的 ref 中转纪律
+  // ——effect 不直呼 setState）；remote-status 的既有出口签名不收 signal，由 seq 守卫丢弃过期
+  // 响应。取数触发走「打开中且有上下文项目」，每次打开重取（不残留上一次的过期行）。
+  const [paletteGitSnapshot, setPaletteGitSnapshot] = useState<PaletteGitSnapshot | null>(null)
+  const gitSnapshotSeqRef = useRef(0)
+  const gitSnapshotLoadRef = useRef<(projectId: string, signal: AbortSignal) => Promise<void>>(async () => {})
+  useEffect(() => {
+    gitSnapshotLoadRef.current = async (projectId, signal) => {
+      const seq = ++gitSnapshotSeqRef.current
+      try {
+        const [branchesBody, remoteBody, commitsBody] = await Promise.all([
+          api.git.branches(projectId, { signal }).then((r) => snapshotJson<GitBranchesBody>(r)),
+          api.git.remoteStatus(projectId).then((r) => snapshotJson<GitRemoteStatus>(r)),
+          api.git.commits(projectId, { limit: PALETTE_COMMITS_LIMIT }, { signal }).then((r) => snapshotJson<GitCommitsBody>(r)),
+        ])
+        if (seq !== gitSnapshotSeqRef.current || signal.aborted) return
+        setPaletteGitSnapshot({
+          projectId,
+          currentBranch: remoteBody?.branch ?? '',
+          localBranches: (branchesBody?.localBranches ?? branchesBody?.branches ?? []).slice(0, PALETTE_LOCAL_BRANCHES_CAP),
+          commits: (commitsBody?.commits ?? []).map((c) => ({ hash: c.hash, message: c.message })),
+        })
+      } catch {
+        // 拉取失败/中止：分区如实空（规则五②不显示假数据）；被新序号顶掉的旧响应不回写。
+        if (seq === gitSnapshotSeqRef.current) setPaletteGitSnapshot(null)
+      }
+    }
+  })
+  useEffect(() => {
+    const ac = new AbortController()
+    if (paletteOpen && paletteContextProjectId) {
+      void gitSnapshotLoadRef.current(paletteContextProjectId, ac.signal)
+    }
+    return () => {
+      ac.abort()
+      gitSnapshotSeqRef.current += 1 // 关闭/换项目：作废在飞响应（重开重取）
+    }
+  }, [paletteOpen, paletteContextProjectId])
+  // 快照按「打开中 + 项目对得上」门控进 providers：面板关闭或项目已切换时旧快照不进（行如实空，
+  // 分区只有标题——不显示过期项目的行，规则五②）。
+  const paletteGitForProviders =
+    paletteOpen && paletteContextProjectId !== null && paletteGitSnapshot?.projectId === paletteContextProjectId
+      ? paletteGitSnapshot
+      : null
+
+  // ⌘K 的 providers（makePaletteProviders 的现役回调组装；Git 三条快捷动作 8b-4b② 注册，文件 /
+  // 提交 · 分支两分区 8b-4b③ 注册——真实数据 = 上方门控块的 deps.files / deps.gitSnapshot）。
+  // 条目数据源与 providers 各自 useMemo：Palette 内部按它们记忆化条目列表，无渲染期取数 →
+  // setState 的环。tools = 五固定件 + CLI 条目（8b-4b：裁定 2 的 ⌘K 进入半边；L1 工具格的插件
+  // 节点不进 ⌘K 工具区——同前批口径，插件条目随车道②对齐）。
   const paletteSources = useMemo<PaletteSources>(
     () => ({ projects: constellations, tools: [...FIXED_TOOLS, CLI_PALETTE_TOOL] }),
     [constellations],
@@ -839,10 +938,12 @@ function M3xWorkspace({ size }: { size: Size }) {
         notify: showSnackbar,
         openProject: (projectId) => nav.openProject(projectId),
         openNode: (sessionId) => nav.openNode(sessionId),
-        openTool: (toolId, projectId) => nav.openTool(toolId, projectId),
+        openTool: (toolId, projectId, opts) => nav.openTool(toolId, projectId, opts),
+        files: paletteFilesData,
+        gitSnapshot: paletteGitForProviders,
       }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [constellations, canvas, dialogs.openDialog, cycleTheme, nav.route, nav.openProject, nav.openNode, nav.openTool, onDockFabAction],
+    [constellations, canvas, dialogs.openDialog, cycleTheme, nav.route, nav.openProject, nav.openNode, nav.openTool, onDockFabAction, paletteFilesData, paletteGitForProviders],
   )
 
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
@@ -1008,7 +1109,7 @@ function M3xWorkspace({ size }: { size: Size }) {
           ImmersiveLayer 的 .l0pane 容器；term/files/git/board/stats 五面已全部接上，CLI 面随 8b-4b
           接上（C01 挂载方案 B 裁定 2）。onStatsSup（8b-4a）：c27 真值的单写者通道（StatsSurface →
           本状态 → useSupState 第 13 参 tools）。 */}
-      <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} onGitSup={reportGitSup} onStatsSup={reportStatsSup} />
+      <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} onGitSup={reportGitSup} onStatsSup={reportStatsSup} gitViewHint={nav.gitViewHint} />
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}
       <Dock onDock={onDock} onFabAction={onDockFabAction} />
