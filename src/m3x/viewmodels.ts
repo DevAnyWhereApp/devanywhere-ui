@@ -206,6 +206,36 @@ const TOOL_NAMES: Readonly<Record<string, string>> = {
   stats: 'Stats',
 }
 
+// c26 泛化条目（8b-4a 2026-12-12；批准草案 design-X1-412-sup-01-draft-c19-c27.html data-note
+// 「数据形状对照」原文：「泛化 = TOOL_META 追加 'plugin:docs': { icon:'i-file', accent:0,
+// dashed:true } 形状的条目（构建时；键名 plugin:* 前缀即泛化机制），渲染零改动——
+// .tool-node.dashed 既有规则直接生效」。插件名是运行时数据（Q9 批准：「泛化示例 Docs 只进演示，
+// 产品显示真实插件」），静态键表放不下——泛化形状收在这里，toToolVM 按 plugin: 前缀取用；
+// TOOL_META 本体不动（SSOT 静态五件的原值表，viewmodels.test toStrictEqual 锁定）。
+export const PLUGIN_TOOL_META: { icon: string; accent: AccentIndex; dashed: true } = {
+  icon: 'i-file',
+  accent: 0,
+  dashed: true,
+}
+
+/** 插件名 → 工具节点 id（草案 data-note 的键名前缀机制：plugin:docs 形状的真实插件对应）。 */
+export const pluginToolId = (name: string): string => `plugin:${name}`
+
+/** 真实插件 → ToolVM（c26 产品节点，App 从 usePlugins 的既有出口派生）：展示名 displayName
+ *  （缺省回退 name），sub = 「插件页签 · plugin:<name>」（草案节点 sub「插件页签示例 ·
+ *  plugin:docs」的动态副标题槽位对应——「示例」字样不进产品，规则五②）。停用插件不产节点
+ *  （调用方按 enabled 过滤）。 */
+export function toPluginToolVM(p: { name: string; displayName?: string }): ToolVM {
+  return {
+    id: pluginToolId(p.name),
+    name: p.displayName || p.name,
+    icon: PLUGIN_TOOL_META.icon,
+    accent: PLUGIN_TOOL_META.accent,
+    sub: `插件页签 · plugin:${p.name}`,
+    dashed: PLUGIN_TOOL_META.dashed,
+  }
+}
+
 /**
  * 工具节点的展示名（SSOT TOOLS 字面量里的 name；trail 的 #trailNode 与后续任务复用）。
  */
@@ -216,7 +246,9 @@ export const toolDisplayName = (id: string): string => TOOL_NAMES[id] ?? id
  * 由调用方在后续期接入；本期固定装置直接用 demo-data 的 subs。
  */
 export function toToolVM(id: string, sub: string): ToolVM {
-  const meta = TOOL_META[id]
+  // c26 泛化条目（8b-4a）：plugin: 前缀的 id 取插件虚线节点形状（PLUGIN_TOOL_META——批准草案
+  // data-note「键名 plugin:* 前缀即泛化机制」），其余照 SSOT 静态表。
+  const meta = id.startsWith('plugin:') ? PLUGIN_TOOL_META : TOOL_META[id]
   return {
     id,
     name: TOOL_NAMES[id] ?? id,
