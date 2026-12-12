@@ -54,9 +54,12 @@ export const DEMO_ISSUE = {
 export type BoardSort = '更新时间' | '编号' | '评论'
 
 /**
- * SSOT L2695-2698 的 pick() 逐字移植：
- * - q（调用方先 trim）：标题子串 `x.t.indexOf(q)>=0` 或 `('#'+x.n).indexOf(q)===0` 的 #num 前缀
- *   （大小写敏感；裸数字不命中——'#207'.indexOf('207')===1）；
+ * SSOT L2695-2698 的 pick() 移植（8b-4b② 搜索口径更正一处，登记车道报告）：
+ * - q（调用方先 trim）：标题子串或 `('#'+x.n).indexOf(q)===0` 的 #num 前缀（裸数字不命中——
+ *   '#207'.indexOf('207')===1）。标题子串原为 SSOT 原样的 `x.t.indexOf(q)`（大小写敏感），与
+ *   旧壳 GithubBoardPanel 的搜索口径（search.trim().toLowerCase() 两侧 lower）不一致——批 1 评审
+ *   P3-5 裁定按 GithubBoardPanel 口径修正：两侧 toLowerCase 后子串匹配（大小写不敏感）；#num
+ *   前缀数字不受大小写影响，照原样；
  * - label：以「全部」开头时豁免，否则 `x.l.indexOf(label)>=0`；
  * - 三键：更新时间 = 编号降序（d=b.n-a.n）、编号 = 升序（a.n-b.n）、评论 = 升序（a.c-b.c）；
  *   asc 逐键取反（`return asc?-d:d`）。
@@ -70,7 +73,8 @@ export function pickBoardIssues(
 ): BoardIssue[] {
   const out = issues.slice()
   if (q) {
-    const kept = out.filter((x) => x.t.indexOf(q) >= 0 || (`#${x.n}`).indexOf(q) === 0)
+    const needle = q.toLowerCase()
+    const kept = out.filter((x) => x.t.toLowerCase().indexOf(needle) >= 0 || (`#${x.n}`).indexOf(q) === 0)
     out.length = 0
     out.push(...kept)
   }

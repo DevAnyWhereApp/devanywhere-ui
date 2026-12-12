@@ -27,6 +27,7 @@ import { api, readApiJson } from '@/shared/api';
 import { ThemeProvider } from '@/shared/context/ThemeContext';
 import type { Project, TerminalConnectionStatus, TerminalTabMeta } from '@/shared/types';
 import { attachTerminalCommands, takePendingTerminalNewTabs } from '@/m3x/tools/terminal/terminalCommands';
+import { showSnackbar } from '@/m3x/overlays/feedback';
 
 export type DemoTab = {
   id: number;
@@ -583,12 +584,13 @@ function TerminalTabBody({
   }, [isConnected, isConnecting, isInitialized, onStatusChange, tab.id]);
 
   // 重开窗口到期：PTY 真正终止（close 帧）后交给面板清理 recentlyClosed（旧 TerminalTabContent 同款）。
-  // startRing 到期的 SSOT snack 文案按第 7 期 7.5 并轨前的口径走 console.info（评审跟进 P3-③）。
+  // 8b-4b② snackbar 面收口：到期的用户可见反馈走统一反馈 showSnackbar（原按 7.5 并轨前的口径
+  // 走 console.info——评审跟进 P3-③ 的临时代码，随本批接到产品；console.info 是演示口径的形态）。
   useEffect(() => {
     if (!isPendingClose) return;
     const expiryTimer = window.setTimeout(() => {
       sendSocketMessage(wsRef.current, { type: 'close' });
-      console.info('重开窗口已关闭 · PTY 已终止（{type:"close"}）');
+      showSnackbar('重开窗口已关闭 · PTY 已终止');
       onExpired(tab.id);
     }, REOPEN_WINDOW_MS);
     return () => {

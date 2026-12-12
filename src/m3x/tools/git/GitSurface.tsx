@@ -12,7 +12,9 @@
 // data-act 跳视图/newbranch）；data-gop 全家族（L2677-2684）；.chg 单选（L2685-2687，#pane-git 全部
 // .chg 同一互斥）；#btnWtNew（L2688 openDlg——通用对话框体系归第 7 期 7.1，产品模式接既有
 // NewWorktreeModal，演示模式 console.info 记录并轨点）。
-// snack 车道口径：一律 console.info + 预留 onSnack 回调 prop（snackbar 本体随第 7 期 7.5 并轨）。
+// snack 车道口径（8b-4b② 收口）：产品动作反馈接统一反馈 @/m3x/overlays/feedback 的 showSnackbar
+// （controller 的 operationError 通道 + commit / 分支切换结果——原「预留接线随 7.5 并轨」的缝）；
+// 演示模式保留 console.info + 预留 onSnack 回调 prop（非产品路径形态）。
 //
 // 两种模式（演示模式 props 家族，各表面同名约定；不传 demo = 产品模式）：
 // - 演示模式：渲染 fixture/states.tsx 的 DEMO_GIT 字面量（SSOT L1430-1456 的更改/历史/分支/worktree
@@ -21,12 +23,13 @@
 //   generateCommitMessage 首次接 UI；useWorktreesController 的 open/merge/remove/create）；确认类
 //   动作（删分支/合并/移除/新建）已换 .dlg 外观（C20 施工批 2026-12-10：tools/git/dialogs.tsx 四
 //   组件 + WorktreeDialog 复用；DEC-13 确认行为保留，props 同签名，见 dialogs.tsx 头注）。
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useGitPanelController } from '@/modules/git-panel/hooks/useGitPanelController'
 import { useWorktreesController } from '@/modules/git-panel/hooks/useWorktreesController'
 import { getAllChangedFiles } from '@/modules/git-panel/utils/gitPanelUtils'
+import { showSnackbar } from '@/m3x/overlays/feedback'
 import { WorktreeDialog } from '@/m3x/overlays/WorktreeDialog'
 import type { GitSupTruth } from '@/m3x/shell/supState'
 import { GitConfirmDialog, GitMergeWorktreeDialog, GitNewBranchDialog, GitRemoveWorktreeDialog } from '@/m3x/tools/git/dialogs'
@@ -100,7 +103,8 @@ export type GitSurfaceProps = {
   /** 产品模式的宿主项目（旧数据层 Project：controller 的 projectId 来源）。演示模式忽略。 */
   project?: Project | null
   demo?: DemoGit
-  /** snack 回调（预留：snackbar 本体随第 7 期 7.5 并轨；缺省仅 console.info，演示模式消费）。 */
+  /** snack 回调（演示模式的非产品口径预留：缺省仅 console.info；产品路径走 showSnackbar 统一
+   *  反馈——8b-4b② 收口，本 prop 不再承载产品通道）。 */
   onSnack?: (msg: string) => void
   /** c20 两态真值上报（C20 施工批，interactive/sessionHasMessages 同款单写者通道的发射端）：
    *  Git 面确认弹窗 / 新建分支弹窗开即回执真值、关与卸载回执假值（supState.ts 头注「c20 两态」
@@ -146,8 +150,8 @@ export function GitSurface(props: GitSurfaceProps): JSX.Element {
   if (props.demo !== undefined) {
     return <GitDemoSurface demo={props.demo} onSnack={props.onSnack} />
   }
-  // 产品模式本批不接 snack 行（SSOT 的 snack 文案是演示样例；产品动作反馈走 controller 通道，
-  // 预留接线随第 7 期 7.5 / C20 任务 8 并轨——files P3-1 同款口径）。
+  // 产品模式动作反馈走统一 snackbar（8b-4b② 收口）：GitProductSurface 内接 controller 的
+  // operationError 通道与 commit / 分支切换结果（见该组件内的 snack 注记）。
   return <GitProductSurface project={props.project ?? null} onGitSup={props.onGitSup} />
 }
 
@@ -540,6 +544,18 @@ function GitProductSurface({ project, onGitSup }: { project: Project | null; onG
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   useMenuOutsideClose(closeMenu)
 
+  // 8b-4b② snackbar 面：controller 的 operationError 是 fetch/pull/push/stage/unstage/删分支等
+  // 动作失败的用户反馈通道（原先只在 controller 里置值、壳里无人消费——完全不可见）。变化即
+  // snack（ref 记上一次值防重放；effect 里只写外部 store、不 setState）。
+  const prevOpErrorRef = useRef<string | null>(null)
+  useEffect(() => {
+    const message = controller.operationError
+    if (message !== null && message !== prevOpErrorRef.current) {
+      showSnackbar(`Git 操作失败：${message}`)
+    }
+    prevOpErrorRef.current = message
+  }, [controller.operationError])
+
   // c20 两态真值上报（C20 施工批，W1-c2 的 onComposerSup 同款单写者纪律）：Git 面确认弹窗 /
   // 新建分支弹窗开即回执真值，关闭沿与卸载回执假值；真值在 GitSurface 内派生（弹窗开态是本组件
   // 的 state），经 ToolPanes 的 onGitSup 透传到 App 的 useSupState 第 8 参（supState.ts 头注
@@ -644,9 +660,10 @@ function GitProductSurface({ project, onGitSup }: { project: Project | null; onG
       closeMenu()
       setBranchOverride(name)
       void controller.switchBranch(name).then((ok) => {
-        // 成功即对齐 controller 回值（currentBranch 已更新）；失败保留乐观值由 controller 的
-        // operationError 通道反馈（错误态展示 SSOT 未画，随任务 8/C 系补稿定稿）。
+        // 成功即对齐 controller 回值（currentBranch 已更新）；失败保留乐观值并 snack（switchBranch
+        // 不走 operationError 通道——8b-4b② 起失败可见）。
         if (ok) setBranchOverride('')
+        else showSnackbar(`分支切换失败：${name}`)
       })
     },
     onNewBranch: () => {
@@ -669,7 +686,14 @@ function GitProductSurface({ project, onGitSup }: { project: Project | null; onG
     },
     onCommit: () => {
       void controller.commitChanges(commitMsg, allPaths).then((ok) => {
-        if (ok) setCommitMsg('')
+        // SSOT L2670 的提交反馈语义（演示文案是样例；产品用真实结果文案——规则五②）：
+        // 成功清 textarea + snack「已提交」；失败 snack（commitChanges 不走 operationError 通道）。
+        if (ok) {
+          setCommitMsg('')
+          showSnackbar('已提交')
+        } else {
+          showSnackbar('提交失败')
+        }
       })
     },
     onWtNew: () => setNewWtOpen(true),

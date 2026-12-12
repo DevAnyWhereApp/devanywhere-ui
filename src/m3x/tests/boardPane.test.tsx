@@ -14,21 +14,27 @@
 //   是 SSOT 静态样例 L1707-1710；产品模式 body=null / comments=[]，url 按 #ghRepo 解析——
 //   「产品模式的真实正文 / 评论拉取」不在收口范围）；
 // - 产品模式消费 useGithubIssuesColumns（load/columns 接口面，逻辑层零改动）；
+// - 8b-4b② 产品接线：点卡即开（body=null →「—」/ comments=null →「评论 · —」）+ 详情真值经
+//   api.githubIssues.issue（既有出口）合并（正文/评论/真实状态——P3-4；标题剥引号——P3-3；
+//   失败停在「—」不显示假数据）；repoOf 边界修复（trim + 严格「owner/repo」）与产品反馈走统一
+//   snackbar（格式不符 / 拉取失败——FeedbackHost 挂载呈现 .snackbar.show）；搜索大小写口径
+//   （P3-5：与 GithubBoardPanel 一致的不敏感匹配）。
 // - s10-board.css / s06-chat.css / s15-dialogs.css 切片锚点（组件零样式）。
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { installKeyboard, type KeyboardHandlers } from '@/m3x/shell/keyboard'
+import { FeedbackHost } from '@/m3x/overlays/feedback'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { BoardSurface } from '@/m3x/tools/board/BoardSurface'
 import { DEMO_BOARD, DEMO_ISSUE, pickBoardIssues } from '@/m3x/tools/board/boardModel'
 import { ToolPanes } from '@/m3x/tools/ToolPanes'
-import type { GithubIssueView } from '@/shared/types'
+import type { GithubIssueDetail, GithubIssueView } from '@/shared/types'
 
 // ToolPanes / fixture/states 静态引入 TerminalSurface → useShellRuntime → useShellTerminal →
 // @xterm 全链；本文件不渲染终端表面，惰性桩把 @xterm 的 jsdom canvas 探针 stderr 挡掉
@@ -36,6 +42,25 @@ import type { GithubIssueView } from '@/shared/types'
 vi.mock('@/modules/shell/hooks/useShellTerminal', () => ({
   useShellTerminal: () => ({ isInitialized: false, clearTerminalScreen() {}, disposeTerminal() {} }),
 }))
+
+// 8b-4b②：详情拉取通道的定向桩（api.githubIssues.issue 既有出口）。缺省拒绝 = 「—」路径
+// （拉取失败/未到不显示假数据）；详情合并用例用 mockResolvedValue 喂 GithubIssueDetail 同形载荷
+// （readApiJson 吃 Response 形状：{ ok, status, json }）。
+const { issueApi } = vi.hoisted(() => {
+  const issue = vi.fn((): Promise<Response> => Promise.reject(new Error('api.githubIssues.issue 未在本用例 mock（缺省拒绝 = 「—」路径）')))
+  return { issueApi: { issue } }
+})
+vi.mock('@/shared/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/shared/api')>()
+  return {
+    ...actual,
+    api: { ...actual.api, githubIssues: { ...actual.api.githubIssues, issue: issueApi.issue } },
+  }
+})
+
+/** 详情应答的 Response 形状（readApiJson 契约：ok + json().success）。 */
+const detailResponse = (detail: GithubIssueDetail): Response =>
+  ({ ok: true, status: 200, json: async () => ({ success: true, ...detail }) }) as unknown as Response
 
 // ---------------- 产品模式的注入桩（useGithubIssuesColumns 接口面，逻辑层零改动） ----------------
 
@@ -47,9 +72,10 @@ const { hookMode, fakeHook } = vi.hoisted(() => {
     columns: null as { open: Record<string, unknown>; closed: Record<string, unknown> } | null,
     install(): void {
       this.load = vi.fn(noop)
+      issueApi.issue.mockClear()
     },
-    column(issues: unknown[], isLoading: boolean): Record<string, unknown> {
-      return { issues, page: 1, hasMore: false, isLoading, error: null, loaded: issues.length > 0 || isLoading }
+    column(issues: unknown[], isLoading: boolean, error: unknown = null): Record<string, unknown> {
+      return { issues, page: 1, hasMore: false, isLoading, error, loaded: issues.length > 0 || isLoading }
     },
     result(columns: { open: Record<string, unknown>; closed: Record<string, unknown> }): Record<string, unknown> {
       return { columns, rateLimit: null, load: this.load, loadMore: vi.fn(noop) }
@@ -83,7 +109,8 @@ const productIssue = (over: Partial<GithubIssueView>): GithubIssueView => ({
 })
 let productColumns: { open: Record<string, unknown>; closed: Record<string, unknown> } | null
 
-/** 产品模式挂载（先整表换入假 hook 载荷）。 */
+/** 产品模式挂载（先整表换入假 hook 载荷）。8b-4b② 起同树挂 FeedbackHost：产品反馈走统一
+ *  snackbar（格式不符 / 拉取失败 / 详情「—」路径的可见断言都吃 #snackbar）。 */
 const renderProduct = (openIssues: GithubIssueView[], closedIssues: GithubIssueView[] = [], isLoading = false): void => {
   fakeHook.install()
   hookMode.current = 'fake'
@@ -94,6 +121,7 @@ const renderProduct = (openIssues: GithubIssueView[], closedIssues: GithubIssueV
   render(
     <div id="paneBoardHost">
       <BoardSurface />
+      <FeedbackHost />
     </div>,
   )
 }
@@ -171,6 +199,17 @@ test('pickBoardIssues：label 过滤（「全部」前缀豁免——L2697 字�
   expect(pickBoardIssues(open, '', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([214, 207, 192, 188, 169])
   expect(pickBoardIssues(open, '', 'bug', '更新时间', false).map((x) => x.n)).toStrictEqual([207])
   expect(pickBoardIssues(DEMO_BOARD.closed, '', 'feature', '更新时间', false).map((x) => x.n)).toStrictEqual([169])
+})
+
+test('pickBoardIssues：搜索大小写不敏感（8b-4b② P3-5——旧壳 GithubBoardPanel 同口径；#num 前缀照旧）', () => {
+  const open = DEMO_BOARD.open
+  // 大写查询命中小写标题（'FIX' → 207 的 'fix: run stop…'）
+  expect(pickBoardIssues(open, 'FIX', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([207])
+  // 混合大小写命中（'FEAT' → 192/169 的 'feat: …'，更新时间键 = 编号降序）
+  expect(pickBoardIssues(open, 'FEAT', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([192, 169])
+  // 大小写不敏感不改变 #num 前缀语义（'#2' 命中 214/207；裸数字仍不命中）
+  expect(pickBoardIssues(open, '#2', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([214, 207])
+  expect(pickBoardIssues(open, '207', '全部 label', '更新时间', false).map((x) => x.n)).toStrictEqual([])
 })
 
 test('pickBoardIssues：三键排序（更新时间=编号降序、编号/评论=升序——L2698 字面）', () => {
@@ -431,9 +470,10 @@ test('产品模式：columns 两列 + 点卡新载荷（正文空 / 评论·0 / 
   expect(document.getElementById('dlgIssueNum')!.textContent).toBe('301')
   expect(document.getElementById('dlgIssueTitle')!.textContent).toBe('feat: 产品模式看板')
   expect(document.getElementById('dlgIssueLabel')!.textContent).toBe('feature')
-  // 产品模式不许把 SSOT 样例正文/评论挂在真实 issue 上（body=null / comments=[]）
-  expect(dlg.querySelector('.dlg-body')!.textContent, '正文空').toBe('')
-  expect(dlg.querySelector('.set-sec')!.textContent, '评论 · 0').toBe('评论 · 0')
+  // 产品模式不许把 SSOT 样例正文/评论挂在真实 issue 上：点卡载荷 body=null / comments=null——
+  // 8b-4b② 语义 = 详情未到/不可得显示「—」（规则五②），不显示假数据。
+  expect(dlg.querySelector('.dlg-body')!.textContent, '详情未到：正文「—」').toBe('—')
+  expect(dlg.querySelector('.set-sec')!.textContent, '详情未到：评论不可得「评论 · —」').toBe('评论 · —')
   // url 按 #ghRepo 解析（默认值 bai/devanywhere-ui）：外链按钮派发 window.open
   fireEvent.click(dlg.querySelector('.dlg-actions [data-demo]')!)
   expect(openSpy.mock.calls[0]).toStrictEqual(['https://github.com/bai/devanywhere-ui/issues/301', '_blank', 'noopener,noreferrer'])
@@ -446,6 +486,76 @@ test('产品模式：columns.isLoading → loadbar show + Load 禁用（加载�
   renderProduct([], [], true)
   expect(document.getElementById('ghLoadBar')!.classList.contains('show')).toBe(true)
   expect((document.getElementById('ghLoad')! as HTMLButtonElement).disabled).toBe(true)
+})
+
+// ---------------- 8b-4b② 产品接线：Issue 详情真值 / repoOf 边界 / 统一 snackbar ----------------
+
+test('产品 Issue 详情（8b-4b② 首项）：api.githubIssues.issue 真值合并——正文/评论进对话框、状态 chip 换真实 state（P3-4）、标题剥引号（P3-3）', async () => {
+  renderProduct(
+    [productIssue({ number: 301, title: 'feat: "引号" 标题', state: 'open', body: null, comments: 2 })],
+    [],
+  )
+  issueApi.issue.mockResolvedValueOnce(detailResponse({
+    issue: productIssue({ number: 301, title: 'feat: "引号" 标题', state: 'closed', body: '真实正文第一行\n第二行', comments: 2 }),
+    comments: [
+      { id: 1, user: 'bai', createdAt: '2026-12-01T00:00:00Z', body: '真实评论一' },
+      { id: 2, user: 'lin', createdAt: '2026-12-02T00:00:00Z', body: null },
+    ],
+    rateLimit: { limit: null, remaining: null, resetAt: null },
+  }))
+  fireEvent.click(document.querySelector('#openList [data-num="301"]')!)
+  // 点卡即开（卡面真值；真值到达前「—」/「评论 · —」）；title 回填剥引号（P3-3）
+  expect(document.getElementById('dlgIssueNum')!.textContent).toBe('301')
+  expect(document.getElementById('dlgIssueTitle')!.textContent, 'P3-3：对话框标题剥引号').toBe('feat: 引号 标题')
+  expect(document.getElementById('dlgIssueState')!.textContent, 'detail 到达前 = 列映射即时值').toBe('Open')
+  // detail 真值合并（api.githubIssues.issue 的既有出口；owner/repo 取 #ghRepo 解析）
+  await waitFor(() => expect(document.getElementById('dlgIssueState')!.textContent, 'P3-4：状态 chip 反映真实状态').toBe('Closed'))
+  expect(document.getElementById('dlgIssueState')!.className, 'closed → off 修饰类').toBe('statuschip off')
+  expect(document.querySelector('.dlg-body')!.textContent).toBe('真实正文第一行第二行')
+  expect(document.querySelector('.set-sec')!.textContent).toBe('评论 · 2')
+  expect([...document.querySelectorAll('.set-row .rn')].map((r) => r.textContent)).toStrictEqual(['bai', 'lin'])
+  expect([...document.querySelectorAll('.set-row .rs')].map((r) => r.textContent)).toStrictEqual(['真实评论一', ''])
+  expect(issueApi.issue.mock.calls, '既有出口按（owner, repo, number）调用一次').toStrictEqual([['bai', 'devanywhere-ui', 301]])
+})
+
+test('产品 Issue 详情拉取失败（8b-4b②）：停在「—」（规则五②不显示假数据），对话框本体不吞', async () => {
+  renderProduct([productIssue({ number: 302 })], [])
+  issueApi.issue.mockRejectedValueOnce(new Error('boom'))
+  fireEvent.click(document.querySelector('#openList [data-num="302"]')!)
+  expect(document.getElementById('dlgIssue'), '对话框已开').toBeTruthy()
+  await waitFor(() => expect(issueApi.issue.mock.calls.length).toBe(1))
+  expect(document.querySelector('.dlg-body')!.textContent, '正文「—」').toBe('—')
+  expect(document.querySelector('.set-sec')!.textContent, '评论不可得「评论 · —」').toBe('评论 · —')
+})
+
+test('repoOf 边界（8b-4b②）：多斜杠/空段/URL 一律 null（Load 不派发 + snackbar 可见反馈）；trim 后合法值放行', () => {
+  renderProduct([], [])
+  const repoInput = document.getElementById('ghRepo')! as HTMLInputElement
+  const setRepo = (v: string): void => { fireEvent.change(repoInput, { target: { value: v } }) }
+  for (const bad of ['a/b/c', '/repo', 'owner/', ' ', 'https://github.com/o/r']) {
+    setRepo(bad)
+    fireEvent.click(document.getElementById('ghLoad')!)
+    expect(fakeHook.load.mock.calls.length, `${bad} 不派发 load`).toBe(0)
+    expect(document.getElementById('snackbar')!.className, `${bad} → snackbar 呈现`).toBe('snackbar show')
+  }
+  expect(document.getElementById('snackText')!.textContent).toBe('仓库需要「owner/repo」形式，已忽略本次 Load')
+  setRepo('  bai/devanywhere-ui  ')
+  fireEvent.click(document.getElementById('ghLoad')!)
+  expect(fakeHook.load.mock.calls, 'trim 后的合法值放行').toStrictEqual([['bai', 'devanywhere-ui']])
+})
+
+test('Issues 拉取失败（8b-4b②）：hook 列错误 → snackbar 可见反馈（SSOT 未画错误态，不新画 DOM）', () => {
+  fakeHook.install()
+  hookMode.current = 'fake'
+  productColumns = {
+    open: fakeHook.column([], false, new Error('rate limit exceeded')),
+    closed: fakeHook.column([], false),
+  }
+  fakeHook.columns = productColumns
+  document.body.innerHTML = '<div id="canvas"></div>'
+  render(<div id="paneBoardHost"><BoardSurface /><FeedbackHost /></div>)
+  expect(document.getElementById('snackbar')!.className, '失败反馈可见').toBe('snackbar show')
+  expect(document.getElementById('snackText')!.textContent).toBe('Issues 拉取失败：rate limit exceeded')
 })
 
 // ---------------- 切片锚点：样式全来自生成切片（组件零样式规则） ----------------

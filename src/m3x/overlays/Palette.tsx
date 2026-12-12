@@ -16,9 +16,14 @@
 // - paletteGo（L2829–2833）→ goItem：先 onToggle(false)（状态关闭，同 Esc ③/④ 的纪律——
 //   摘类会让 DOM 与状态失配）再 it.go()。
 // - Enter（L2847–2849）→ #svInput 上的 keydown，触发第一个未隐藏条目。
-// - Git / 文件 / 提交 · 分支三个 provider 是可选的（PaletteProviders.git?/files?/commits?）：
-//   数据源随第 6 期面板落地（跨任务接线登记表行），注册前产品入口不渲染这三个分区；
-//   固定装置喂 SSOT 同值演示数据做对账（fixture/states.tsx PaletteState）。
+// - Git / 文件 / 提交 · 分支三个 provider 是可选的（PaletteProviders.git?/files?/commits?）。
+//   8b-4b②（2026-12-12）起产品入口注册 Git 分区（makePaletteProviders 内：fetch/pull/push 三个
+//   快捷动作，go = 现役 openTool('git')——SSOT L2810-2813 的分区本体；原型 snack 文案带「演示」
+//   字样属演示样例，产品不显示假文案，go 落到 Git 面的真实动作钮上）；文件 / 提交 · 分支两分区
+//   的真实数据（项目文件列表 / 提交·分支行）需要 useFileTreeData / useGitPanelController 这类
+//   项目级 hooks 在 App 的 paletteProviders 组装点调用——本批不动 App.tsx（车道①独占），BLOCKED
+//   申报等①并入后再接（车道报告登记）。固定装置喂 SSOT 同值演示数据做对账（fixture/states.tsx
+//   PaletteState 的同名键覆盖本文件的注册，对账 DOM 不变）。
 //
 // C18 任务 8b（sup-01 c18-search-*，CP2 批准的补稿）：.sv-modes 四模式（画布节点 / 最近对话 /
 // 对话内容 / 已归档，sup-01 L3546-3550 逐字）+ 三个模式列表块（.sup-sv-recent / .sup-sv-content /
@@ -165,8 +170,20 @@ export function makePaletteProviders(deps: PaletteProductDeps): PaletteProviders
     tools: (s) => s.tools.map((t) => ({
       icon: t.icon, label: t.name, sub: t.sub, go: () => { deps.openTool(t.id, s.projects[0]?.id) },
     })),
-    // Git / 文件 / 提交（SSOT L2810–2820）不在此注册：数据源随第 6 期面板落地（接线登记表行），
-    // 注册前产品入口不渲染这三个分区；固定装置的演示 provider 见 fixture/states.tsx PaletteState。
+    // SSOT L2810-2813 逐项（icon/label/sub 逐字）：Git 分区的三个快捷动作（8b-4b② 注册——第 6 期
+    // Git 面已落地）。go = 现役 openTool('git')（不带项目 = nav 缺省，SSOT 同参）；原型的
+    // snack('已 fetch（演示）') 等文案是演示样例（「演示」二字不进产品，规则五②），产品落点 =
+    // Git 面里真实的 fetch/pull/push 动作钮，不预支未发生的动作结果。
+    git: () => [
+      { icon: 'i-fetch', label: '从远程获取', sub: 'fetch', go: () => { deps.openTool('git') } },
+      { icon: 'i-pull', label: '拉取', sub: 'pull', go: () => { deps.openTool('git') } },
+      { icon: 'i-push', label: '推送', sub: 'push', go: () => { deps.openTool('git') } },
+    ],
+    // 文件 / 提交 · 分支（SSOT L2814-2820）暂不注册：真实数据（项目文件列表 / 提交·分支行）需要
+    // useFileTreeData / useGitPanelController 在 App 的 paletteProviders 组装点调用——BLOCKED
+    // 申报（8b-4b② 车道不动 App.tsx），等车道①并入后由控制者排再接线。注册前产品入口不渲染
+    // 这两个分区；固定装置的演示 provider 见 fixture/states.tsx PaletteState（同名键覆盖，对账
+    // DOM 不变）。
   }
 }
 

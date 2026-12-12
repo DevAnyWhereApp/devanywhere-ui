@@ -60,7 +60,8 @@ type Deps = ReturnType<typeof makeDeps>
 
 const providersOf = (deps: Deps): PaletteProviders => makePaletteProviders(deps)
 
-// 固定装置口径的全分区 providers（Git / 文件 / 提交 = SSOT L2810-2820 字面量；产品侧第 6 期前不注册）
+// 固定装置口径的全分区 providers（文件 / 提交 = SSOT L2814-2820 字面量，产品侧 BLOCKED 期不注册；
+// Git 分区 8b-4b② 起产品已注册——此处同名覆盖维持固定装置的 no-op go 口径，条目与产品同值）
 const withDemoGitFilesCommits = (base: PaletteProviders): PaletteProviders => ({
   ...base,
   git: () => [
@@ -137,13 +138,24 @@ test('buildPaletteItems：星座 · 项目（sub = <N> 会话）、会话节点�
   )
 })
 
-test('产品 providers 不注册 Git / 文件 / 提交（第 6 期落地前不渲染这三个分区，登记表行）', () => {
-  const providers = providersOf(makeDeps())
-  expect(providers.git).toBeUndefined()
+test('产品 providers 注册 Git 分区（8b-4b②：fetch/pull/push 快捷动作，SSOT L2810-2813 逐字）；文件 / 提交 · 分支仍不注册（真实数据需 App 组装点调项目级 hooks——BLOCKED，登记表行）', () => {
+  const deps = makeDeps()
+  const providers = providersOf(deps)
   expect(providers.files).toBeUndefined()
   expect(providers.commits).toBeUndefined()
+  // Git 分区三条：icon/label/sub 与 SSOT L2810-2813 逐字一致，go 派发 openTool('git')（不带项目，
+  // nav 缺省——SSOT 同参；原型的「演示」snack 文案不进产品）。
+  expect(providers.git).toBeDefined()
   const entries = buildPaletteItems(providers, SOURCES)
-  expect(sectionsOf(entries)).toStrictEqual(['操作', '星座 · 项目', '会话节点', '工具节点 · devanywhere-ui'])
+  expect(sectionsOf(entries)).toStrictEqual(['操作', '星座 · 项目', '会话节点', '工具节点 · devanywhere-ui', 'Git'])
+  const gitItems = (providers.git as () => PaletteItem[])()
+  expect(gitItems.map((it) => [it.icon, it.label, it.sub])).toStrictEqual([
+    ['i-fetch', '从远程获取', 'fetch'],
+    ['i-pull', '拉取', 'pull'],
+    ['i-push', '推送', 'push'],
+  ])
+  gitItems.forEach((it) => it.go())
+  expect(deps.openTool.mock.calls).toStrictEqual([['git'], ['git'], ['git']])
 })
 
 test('buildPaletteItems：Git / 文件 / 提交 · 分支（fixture 演示口径）的条目与 SSOT L2810-2820 逐字一致', () => {
@@ -236,7 +248,7 @@ test('过滤：子串命中（q.trim().toLowerCase() 对条目 textContent 的�
   fireEvent.change(input, { target: { value: ' Vite ' } })
   const hits = items().filter((el) => el.style.display !== 'none')
   expect(hits.map((el) => el.getAttribute('data-pi'))).toStrictEqual(['12']) // 升级 Vite 到 7.0
-  expect(items().filter((el) => el.style.display === 'none').length).toBe(21) // 产品 providers 共 22 条目
+  expect(items().filter((el) => el.style.display === 'none').length).toBe(24) // 产品 providers 共 25 条目（8b-4b② 起 Git 分区 3 条在场）
   fireEvent.change(input, { target: { value: '' } })
   expect(items().every((el) => el.style.display === 'flex'), '清空后全显示').toBe(true)
 })

@@ -282,6 +282,20 @@ test('IssueDialog：在 GitHub 查看 → window.open(url, _blank, noreferrer/no
   openSpy.mockRestore()
 })
 
+test('IssueDialog：8b-4b②「拿不到显示—」语义——body 空 → 正文「—」；comments null（详情不可得）→「评论 · —」不显示假计数；comments []（拉到了确实 0 条）→「评论 · 0」', () => {
+  const h = render(
+    <IssueDialog open issue={{ ...ISSUE, body: null, comments: null }} onClose={noop} />,
+  )
+  expect(h.container.querySelector('.dlg-body')!.textContent, '正文不可得 =「—」单文本节点（规则五②）').toBe('—')
+  expect(h.container.querySelector('.set-sec')!.textContent, '评论不可得不显示假计数').toBe('评论 · —')
+  expect(h.container.querySelectorAll('.set-row').length, '不可得时不渲染评论行').toBe(0)
+
+  h.rerender(<IssueDialog open issue={{ ...ISSUE, body: '', comments: [] }} onClose={noop} />)
+  expect(h.container.querySelector('.dlg-body')!.textContent, '空正文同为「—」').toBe('—')
+  expect(h.container.querySelector('.set-sec')!.textContent, '拉到了、确实 0 条照常计数').toBe('评论 · 0')
+  expect(h.container.querySelectorAll('.set-row').length).toBe(0)
+})
+
 test('IssueDialog：关闭后焦点还原到打开前的元素（DialogLayer 恒挂载还焦契约，对照 dialogLayer.test）', async () => {
   document.body.innerHTML = '<button id="outside">外部按钮</button>'
   const outside = document.getElementById('outside') as HTMLElement

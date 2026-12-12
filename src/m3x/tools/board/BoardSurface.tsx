@@ -6,21 +6,29 @@
 // 移植，见 GhCard）。ID/class 名逐字符对照（DOM 契约 §4.2），组件零样式规则（样式全部来自生成的
 // 切片 s10-board.css；wave-svg/wavy-label 来自 s06-chat.css）。
 //
-// 行为 = SSOT L2689-2717：搜索（L2710 input：标题子串或 #num 前缀——pickBoardIssues 字面移植）；
-// label 过滤（L2711）；三键排序（L2712：更新时间=编号降序、编号/评论=升序）；方向翻转（L2713：
-// data-asc ↔ rotate(180deg)）；刷新不清空搜索与过滤（L2714）；Load 流程（L2715-2718：loadbar
-// show→按钮禁用→数据就绪收起——产品真实走 hook.load，演示 = 固定 1300ms / RM 200ms 定时）；Issue
-// 卡点击打开 #dlgIssue 且回填（L2703-2707）。
-// snack 车道口径：一律 console.info + 预留 onSnack 回调 prop（snackbar 本体随第 7 期 7.5 并轨）。
+// 行为 = SSOT L2689-2717：搜索（L2710 input：标题子串或 #num 前缀——pickBoardIssues 移植；搜索
+// 大小写口径 8b-4b② 按 GithubBoardPanel 更正为不敏感，见 boardModel.ts）；label 过滤（L2711）；
+// 三键排序（L2712：更新时间=编号降序、编号/评论=升序）；方向翻转（L2713：data-asc ↔
+// rotate(180deg)）；刷新不清空搜索与过滤（L2714）；Load 流程（L2715-2718：loadbar show→按钮禁用
+// →数据就绪收起——产品真实走 hook.load，演示 = 固定 1300ms / RM 200ms 定时）；Issue 卡点击打开
+// #dlgIssue 且回填（L2703-2707）。
+// snack 车道口径（8b-4b② 收口）：统一反馈接 @/m3x/overlays/feedback 的 showSnackbar（模块级
+// store 唯一入口，App 已挂 FeedbackHost——只消费）——产品路径的反馈走 snackbar（#ghRepo 格式
+// 不符、Issues 拉取失败），演示模式保留 console.info（非产品路径形态）。
 //
 // 两种模式（演示模式 props 家族，各表面同名约定；不传 demo = 产品模式）：
 // - 演示模式：渲染 DEMO_BOARD 字面量（SSOT L2690-2691 的 GH_O/GH_C），不发网络请求；点卡后的
 //   正文/评论按 SSOT 静态样例（DEMO_ISSUE，L1707-1710——原型点击后正文与评论不变）。
 // - 产品模式：消费既有 useGithubIssuesColumns（src/modules/github-board/，逻辑层零改动——只消费
-//   load/columns 接口面）；owner/repo 从 #ghRepo 输入解析（「owner/repo」格式，SSOT 行为）；列数据
-//   经 toBoardIssues 映射进同一条 pickBoardIssues/GhCard 渲染路径；点卡载荷 body=null/comments=[]
-// （收口批裁定：产品模式不把 SSOT 样例正文/评论挂在真实 issue 上；真实 detail 拉取不在收口范围，
-// 旧 GithubIssueDetailModal 用的是 api.githubIssues.issue——见合并报告「后续」）。
+//   load/columns 接口面）；owner/repo 从 #ghRepo 输入解析（「owner/repo」格式，SSOT 行为；8b-4b②
+//   repoOf 边界修复 = trim 后严格「owner/repo」，多斜杠/空段/URL 一律 null）；列数据经
+//   toBoardIssues 映射进同一条 pickBoardIssues/GhCard 渲染路径。**Issue 详情（8b-4b② 首项）**：
+//   点卡即开（卡面真值：编号/标题（剥引号——批 1 评审 P3-3）/label/列状态），详情经既有
+//   api.githubIssues.issue（旧 GithubIssueDetailModal 同款出口，src/modules/github-board/ 既有
+//   hook 链的取数通道）拉正文/评论真值，到达后合并进开着的对话框；拉取未到/失败显示「—」
+//   （body=null / comments=null——IssueDialog 的 8b-4b② 语义），不显示假数据；状态 chip 用
+//   detail 回包的真实 state（批 1 评审 P3-4）。product prop（P3-6）的接线 = ToolPanes 侧传参，
+//   本批不动 ToolPanes（车道①独占）——BLOCKED 申报，见车道报告。
 //
 // #dlgIssue 的落位与并轨（集成收口批 CP5 议程⑨）：对话框本体 = p7 的 overlays/IssueDialog
 //（DialogLayer 基座，收起态不渲染 DOM；p6 的 tools/board 最小版已退役），开态留在本表面的局部
@@ -34,9 +42,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
-import { IssueDialog, type IssueDialogIssue } from '@/m3x/overlays/IssueDialog'
+import { showSnackbar } from '@/m3x/overlays/feedback'
+import { IssueDialog, type IssueDialogComment, type IssueDialogIssue } from '@/m3x/overlays/IssueDialog'
 import { useGithubIssuesColumns } from '@/modules/github-board/hooks/useGithubIssuesColumns'
-import type { GithubIssueView, Project } from '@/shared/types'
+import { api, readApiJson } from '@/shared/api'
+import type { GithubIssueDetail, GithubIssueView, Project } from '@/shared/types'
 
 import { DEMO_BOARD, DEMO_ISSUE, pickBoardIssues, type BoardIssue } from './boardModel'
 
@@ -53,14 +63,17 @@ export type BoardSurfaceProps = {
 }
 
 /** 卡点击的 #dlgIssue 载荷构造（L2703-2708 + 收口批 A3 裁定）：numText = data-num 原值（裸数字串）；
- * state 按列 Open/Closed（p6 口径，overlays 组件头注登记的 closed 映射）；label = 首个 label；
- * url 按 #ghRepo 的 owner/repo 解析（解析不出 = null，「在 GitHub 查看」不动）。 */
-const issuePayloadOf = (x: BoardIssue, col: 'open' | 'closed', demoBody: string | null, demoComments: IssueDialogIssue['comments']): IssueDialogIssue => {
+ * state 按列 Open/Closed（p6 口径，overlays 组件头注登记的 closed 映射；产品模式 detail 回包后
+ * 换真实 state——P3-4）；label = 首个 label；title 剥引号（P3-3：GhCard 的 data-title/title 走
+ * 同款 replace(/"/g,'')，对话框标题回填原来漏了——8b-4b② 补齐）；url 按 #ghRepo 的 owner/repo
+ * 解析（解析不出 = null，「在 GitHub 查看」不动）。comments：演示 = SSOT 静态样例数组；产品 =
+ * null（详情未到/失败 =「评论 · —」，IssueDialog 8b-4b② 语义）。 */
+const issuePayloadOf = (x: BoardIssue, col: 'open' | 'closed', demoBody: string | null, demoComments: IssueDialogComment[] | null): IssueDialogIssue => {
   const repo = repoOf()
   return {
     number: x.n,
     numText: String(x.n),
-    title: x.t,
+    title: x.t.replace(/"/g, ''),
     state: col === 'open' ? 'Open' : 'Closed',
     label: x.l[0] ?? '',
     body: demoBody,
@@ -145,11 +158,15 @@ const toBoardIssues = (issues: readonly GithubIssueView[]): BoardIssue[] =>
     c: i.comments,
   }))
 
-/** #ghRepo 的「owner/repo」解析；格式不符返回 null（Load/刷新直接不动）。 */
+/** #ghRepo 的「owner/repo」解析；格式不符返回 null（Load/刷新直接不动）。
+ * 8b-4b② 边界修复（HANDOFF L136 的 repoOf 边界输入；定位勘正：函数在 BoardSurface 本地，不在
+ * viewmodels.ts——报告登记）：trim 后严格「owner/repo」——两侧无空白、无多余「/」（owner/repo
+ * 名都不含斜杠），首尾斜杠、多斜杠（'a/b/c'）、空段、完整 URL（'https://github.com/o/r'）一律
+ * null。旧实现按第一个「/」切片：不 trim（前后空格进 owner/repo）、'a/b/c' 切出 repo='b/c'。 */
 const repoOf = (): readonly [string, string] | null => {
   const raw = (document.getElementById('ghRepo') as HTMLInputElement | null)?.value ?? ''
-  const at = raw.indexOf('/')
-  return at > 0 && at < raw.length - 1 ? [raw.slice(0, at), raw.slice(at + 1)] : null
+  const m = /^([^/\s]+)\/([^/\s]+)$/.exec(raw.trim())
+  return m ? [m[1], m[2]] : null
 }
 
 function BoardProductSurface(): JSX.Element {
@@ -170,25 +187,70 @@ function BoardProductSurface(): JSX.Element {
   const onLoad = (): void => {
     const repo = repoOf()
     if (!repo) {
-      console.warn('[board] #ghRepo 需要「owner/repo」形式，已忽略本次 Load')
+      // 8b-4b②：产品反馈走统一 snackbar（原 console.warn 用户不可见——演示模式才保留 console 口径）。
+      showSnackbar('仓库需要「owner/repo」形式，已忽略本次 Load')
       return
     }
     setPendingLoad(true)
     load(repo[0], repo[1])
   }
   // 产品刷新 = 重拉两列（GithubBoardPanel.refresh 同语义）；搜索与过滤是 React 状态，天然不清空
-  // （L2714 语义）。产品 snack 通道随 7.5 并轨（P3-1 缝，GitSurface 同款）。
+  // （L2714 语义）。刷新时格式不符同样给出可见反馈（原实现静默 return）。
   const onRefresh = (): void => {
     const repo = repoOf()
-    if (!repo) return
+    if (!repo) {
+      showSnackbar('仓库需要「owner/repo」形式，已忽略本次刷新')
+      return
+    }
     load(repo[0], repo[1])
   }
   const onOpenCard = (x: BoardIssue, col: 'open' | 'closed'): void => {
-    // 产品模式不挂 SSOT 样例正文/评论（收口批裁定：body=null / comments=[]；真实 detail 拉取
-    // 属「后续」——旧 GithubIssueDetailModal 用 api.githubIssues.issue，见合并报告）。
-    setIssue(issuePayloadOf(x, col, null, []))
+    // 产品模式不挂 SSOT 样例正文/评论（收口批裁定）：点卡即开（卡面真值），comments=null =
+    // 「详情未到」；真值由下方 detail effect 拉取后合并（8b-4b② 首项——旧 GithubIssueDetailModal
+    // 同款 api.githubIssues.issue 出口）。拉取失败停在「—」（body=null / comments=null）。
+    setIssue(issuePayloadOf(x, col, null, null))
   }
   const onCloseIssue = (): void => setIssue(null)
+
+  // ---- Issue 详情真值（8b-4b② 首项）：api.githubIssues.issue（既有出口）拉正文/评论/真实状态，
+  // 到达后合并进开着的对话框。递增序号丢弃旧响应（useGithubIssuesColumns 的 loadId 同款手法——
+  // 连点两卡时后到先走）；失败静默停在「—」（规则五②：不显示假数据）。
+  const openNumber = issue?.number ?? null
+  const detailSeqRef = useRef(0)
+  useEffect(() => {
+    if (openNumber === null) return
+    const repo = repoOf()
+    if (!repo) return
+    const seq = ++detailSeqRef.current
+    api.githubIssues
+      .issue(repo[0], repo[1], openNumber)
+      .then((response) => readApiJson<GithubIssueDetail & { success: true }>(response))
+      .then((data) => {
+        if (seq !== detailSeqRef.current) return
+        setIssue((prev) =>
+          prev !== null && prev.number === openNumber
+            ? {
+                ...prev,
+                body: data.issue.body,
+                // P3-4：状态 chip 反映真实状态——detail 回包的 state（GitHub 的 open/closed）换
+                // 展示文案；列映射只是 detail 到达前的即时值。
+                state: data.issue.state.trim().toLowerCase() === 'open' ? 'Open' : 'Closed',
+                comments: data.comments.map((c) => ({ user: c.user, body: c.body })),
+              }
+            : prev,
+        )
+      })
+      .catch(() => {
+        // 拉取失败：保持「—」（body=null / comments=null 已在点卡载荷上），不打假数据。
+      })
+  }, [openNumber])
+
+  // ---- Issues 拉取失败的用户可见反馈（8b-4b② snackbar 面）：SSOT 未画错误态（不新画 DOM），
+  // 统一反馈是既有通道。error 对象每次失败新建（hook 的 ApiRequestError），空依赖陷阱不存在。
+  useEffect(() => {
+    const error = columns.open.error ?? columns.closed.error
+    if (error) showSnackbar(`Issues 拉取失败：${error.message}`)
+  }, [columns.open.error, columns.closed.error])
 
   return (
     <BoardShell

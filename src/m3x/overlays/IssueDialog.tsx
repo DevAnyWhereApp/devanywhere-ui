@@ -13,6 +13,12 @@ export type IssueDialogComment = { user: string; body: string | null }
  * label 取单个（SSOT 的 lpill 只有一颗；board 卡点开时也是 data-label=l[0]，SSOT L2706）。
  * numText = #dlgIssueNum 的展示串（集成收口批 CP5 议程⑨）：SSOT 的卡点击回填是 data-num 原值
  * （裸数字串，L2704 字面），静态默认稿是 '#214'（L1705）——number 保留给外链与 key，两个值并存。
+ *
+ * 8b-4b②（2026-12-12）产品接线语义：body/comments 取 api.githubIssues.issue 的真值（BoardSurface
+ * 产品面拉取后喂入）；拿不到时按规则五②显示「—」——body 为 null/空串时 .dlg-body 渲染单个「—」
+ * 文本节点；comments 为 null 表示「不可得」（拉取未到/失败——.set-sec 渲染「评论 · —」，不显示
+ * 假计数），空数组表示「拉到了、确实 0 条」（照常渲染「评论 · 0」）。演示模式两处都不变（固定
+ * 装置喂非空数组与非空正文）。
  */
 export type IssueDialogIssue = {
   number: number
@@ -22,7 +28,7 @@ export type IssueDialogIssue = {
   label: string
   body: string | null
   url: string | null
-  comments: IssueDialogComment[]
+  comments: IssueDialogComment[] | null
 }
 
 type IssueDialogProps = {
@@ -49,7 +55,10 @@ export function IssueDialog({ open, issue, onClose }: IssueDialogProps) {
   // DialogLayer 本身返回 null，不渲染任何 DOM。
   const shown = open && issue !== null
   const stateClass = issue && issue.state.trim().toLowerCase() === 'open' ? 'ok' : 'off'
-  const bodyLines = (issue?.body ?? '').split('\n')
+  // 8b-4b②：正文拿不到（null/空串）显示「—」（规则五②；SSOT 的 .dlg-body 空正文形态未画）。
+  // 单文本节点（W2 相位教训同款：内插处不做 JSX 多节点拼接）。
+  const bodyText = issue?.body ?? ''
+  const bodyLines = bodyText === '' ? ['—'] : bodyText.split('\n')
 
   return (
     <DialogLayer
@@ -72,8 +81,8 @@ export function IssueDialog({ open, issue, onClose }: IssueDialogProps) {
               <Fragment key={i}>{line}{i < bodyLines.length - 1 && <br />}</Fragment>
             ))}
           </div>
-          <div className="set-sec">评论 · {issue.comments.length}</div>
-          {issue.comments.map((c) => (
+          <div className="set-sec">评论 · {issue.comments === null ? '—' : issue.comments.length}</div>
+          {(issue.comments ?? []).map((c) => (
             <div className="set-row" key={`${c.user}:${c.body ?? ''}`}>
               <span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span>
               <span className="rt"><span className="rn">{c.user}</span><span className="rs">{c.body}</span></span>

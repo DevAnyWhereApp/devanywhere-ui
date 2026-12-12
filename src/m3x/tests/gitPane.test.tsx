@@ -20,6 +20,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { DEMO_GIT } from '@/m3x/fixture/demoGit'
+import { FeedbackHost } from '@/m3x/overlays/feedback'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
 import { GitMergeWorktreeDialog, GitRemoveWorktreeDialog } from '@/m3x/tools/git/dialogs'
 import { GitSurface } from '@/m3x/tools/git/GitSurface'
@@ -248,6 +249,8 @@ const renderProduct = (): void => {
       <div id="paneGitHost">
         <GitSurface project={LEGACY_PROJECT} />
       </div>
+      {/* 8b-4b② snackbar 面的产品反馈断言宿主（#snackbar.show） */}
+      <FeedbackHost />
     </div>,
   )
 }
@@ -262,6 +265,8 @@ const renderProductReal = (): void => {
       <div id="paneGitHost">
         <GitSurface project={LEGACY_PROJECT} />
       </div>
+      {/* 8b-4b② snackbar 面的产品反馈断言宿主（#snackbar.show） */}
+      <FeedbackHost />
     </div>,
   )
 }
@@ -607,6 +612,49 @@ test('data-gop 直接键派发：fetch/pull/push/publish/refresh/stage/unstage �
   ])
   clickGop('unstage')
   expect(c.unstageFiles).toHaveBeenCalledWith(['src/modules/terminal/TerminalPanel.tsx'])
+})
+
+// ---------------- 8b-4b②：产品动作反馈走统一 snackbar ----------------
+
+test('8b-4b② snackbar 面：controller.operationError 变化 → snackbar 可见反馈；提交成功 →「已提交」+ 清 textarea；切换失败 →「分支切换失败」', async () => {
+  const productTree = (
+    <div id="canvas">
+      <div id="paneGitHost">
+        <GitSurface project={LEGACY_PROJECT} />
+      </div>
+      <FeedbackHost />
+    </div>
+  )
+  // operationError：挂载后模拟 controller 置错误 + 重渲染（hook 的 setState 等价驱动）→ effect 看到
+  // 非空且异于上次值 → snack 一次
+  fake.install()
+  const h = render(productTree)
+  ;(fake.controller as { operationError: string | null }).operationError = 'Push failed'
+  h.rerender(productTree)
+  expect(document.getElementById('snackbar')!.className, '操作失败反馈呈现').toBe('snackbar show')
+  expect(document.getElementById('snackText')!.textContent).toBe('Git 操作失败：Push failed')
+
+  // 提交成功：填 textarea → 点提交 → snack「已提交」+ textarea 清空
+  cleanup()
+  fake.install()
+  const c = fake.controller as unknown as { commitChanges: (m: string, f: string[]) => Promise<boolean>; operationError: string | null }
+  c.commitChanges = vi.fn(async () => true)
+  renderProduct()
+  const textarea = document.querySelector('#commitBox textarea')! as HTMLTextAreaElement
+  fireEvent.change(textarea, { target: { value: 'fix: 测试提交' } })
+  fireEvent.click(document.getElementById('btnCommit')!)
+  await waitFor(() => expect(document.getElementById('snackText')!.textContent).toBe('已提交'))
+  expect(textarea.value, '成功后 textarea 清空（既有语义）').toBe('')
+
+  // 切换失败：switchBranch 返回 false → snack（switchBranch 不走 operationError 通道）
+  cleanup()
+  fake.install()
+  const c2 = fake.controller as unknown as { switchBranch: (n: string) => Promise<boolean> }
+  c2.switchBranch = vi.fn(async () => false)
+  renderProduct()
+  fireEvent.click(viewButton('branches'))
+  fireEvent.click(chgRow('main').querySelector('[data-gop="checkout"]')! as HTMLElement)
+  await waitFor(() => expect(document.getElementById('snackText')!.textContent).toBe('分支切换失败：main'))
 })
 
 test('data-gop checkout / branchdel：切换直接调 switchBranch；删除走既有确认弹窗（DEC-13）后 deleteBranch', async () => {
