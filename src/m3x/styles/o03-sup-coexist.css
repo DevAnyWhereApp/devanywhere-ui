@@ -1,0 +1,16 @@
+/* o03 —— C18 元素与 c26-plugin-node 的画布共存（2026-12-12 窗口跟进批；DEV-042 登记）。
+   背景：C18 筛选条与归档卡带 .sup、设计侧只在 c18-l1 放出（s22-sup.css L159–160）；8b-4a 的
+   c26-plugin-node 在项目路由持画布级 data-sup，触发 [data-sup] .sup 基线把邻列 C18 元素一并
+   藏掉（R-C18-2 全量+静机两轮三连败实证）——项目有 enabled 插件时归档/恢复能力不可达 = 功能
+   丢失。修法 = 产品侧同族放出规则（选择器形制与 L159–160 同形；「产品侧扩展、同族外观」口径，
+   C20 两扩展弹窗先例）：c26 持有期间 C18 元素照常放出。
+   设计侧归一（sup-01 c26 段补同形两句，或 C18 元素摘 .sup）归 R3 回写批——skeleton 的类列表
+   比对要求两侧 .sup 同在（tests/design-parity/skeleton.ts:24），bare 化须设计稿同步改并重提取
+   重钉；本文件届时随之收编（o02-safe-area 的 C25 整合同款路径）。 */
+
+/* 同形于 s22-sup.css L159（#canvas[data-sup="c18-l1"] .sess-filters{display:flex}） */
+#canvas[data-sup="c26-plugin-node"] .sess-filters{display:flex}
+
+/* 同形于 s22-sup.css L160（#canvas[data-sup="c18-l1"] .big-node.sup{display:flex}）；
+   收窄到 .archived——活动会话卡不带 .sup 从不被基线压制 */
+#canvas[data-sup="c26-plugin-node"] #l1 .big-node.archived{display:flex}

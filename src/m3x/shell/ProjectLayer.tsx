@@ -83,8 +83,12 @@ export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSess
   return (
     <div id="l1Body">
       <div className="sess-col" id="l1Sess">
-        {/* C18 筛选条（sup-01 L1476-1481 逐字）：role=tablist + 四胶囊（全部 on 默认；运行中带 dot-ok），
-            .cnt 计数按数据；点击切过滤（组件内状态，aria-selected / .on 跟随）。仅在有归档会话时渲染。 */}
+        {/* C18 筛选条（sup-01 L1476-1481 逐字）：role=tablist + 四胶囊（全部 on 默认；运行中带 dot-ok）。
+            .cnt 计数按数据；点击切过滤（组件内状态，aria-selected / .on 跟随）。仅在有归档会话时渲染。
+            可见性备注（2026-12-12 窗口跟进批）：本元素带 .sup、设计侧只在 c18-l1 放出；产品里 8b-4a 的
+            c26 在项目路由持画布级 data-sup 会触发 [data-sup] .sup 基线把本条与归档卡一并藏掉
+            （R-C18-2 三连败实证）——产品侧经 o03 放出规则同放（o03-sup-coexist.css，同族外观、
+            DEV-042 登记；bare 化与设计侧归一归 R3 回写批：skeleton 类列表比对要求两侧 .sup 同在）。 */}
         {archived.length > 0 && (
           <div className="sess-filters sup" role="tablist" aria-label="会话筛选">
             {FILTERS.map((f) => (
@@ -130,7 +134,8 @@ export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSess
         ))}
         {/* C18 归档卡（sup-01 L1482-1487 逐字）：.big-node.archived 的 div（非 button，无 data-l1node /
             ring / bn-open / od-body），bn-t 不带 title 属性；bn-restore（btn btn-outlined sm）→
-            onRestoreSession。跟在全部活动会话之后。 */}
+            onRestoreSession。跟在全部活动会话之后。可见性备注同上（o03 放出规则 + DEV-042，
+            c26 持有期间由产品侧同放；R-C18-2 三连败实证的即此卡）。 */}
         {showArchived && archived.map((a) => (
           <div
             key={a.id}

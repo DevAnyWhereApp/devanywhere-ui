@@ -9,6 +9,7 @@ import '@/modules/i18n'
 import '@/m3x/generated/index.css'
 import '@/m3x/styles/o01-root.css'
 import '@/m3x/styles/o02-safe-area.css'
+import '@/m3x/styles/o03-sup-coexist.css'
 import 'katex/dist/katex.min.css'
 
 // 首帧之前把 spring 曲线与 effects 时长写到 :root（SSOT L1834–1851），否则第一帧的过渡会用 CSS 里的 fallback
