@@ -14,6 +14,36 @@ import type { SearchTarget } from '@/modules/chat/utils/searchTargetLocator';
 
 const INITIAL_VISIBLE_MESSAGES = 100;
 
+/** Budget 读数（used 直读，缺/非数取 0）——与会话展示层的换算同语义（m3x SessionChatPane
+ *  tokenBudgetUsed：used>0 或 breakdown.input+output>0）。 */
+function tokenBudgetUsedOf(budget: Record<string, unknown> | null | undefined): number {
+  if (!budget) return 0;
+  const direct = Number(budget.used);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const breakdown = budget.breakdown && typeof budget.breakdown === 'object'
+    ? (budget.breakdown as Record<string, unknown>)
+    : null;
+  const input = Number(breakdown?.input);
+  const output = Number(breakdown?.output);
+  const summed = (Number.isFinite(input) ? input : 0) + (Number.isFinite(output) ? output : 0);
+  return summed > 0 ? summed : 0;
+}
+
+/**
+ * 会话消息快照的 tokenUsage 合并决策（C12 2026-12-12 探针定性）：回合结束后的 messages 重取
+ * 可能落在 CLI 把 assistant usage 行 flush 进转录之前（探针实测：idle 后 ~100ms 的重取拿全零、
+ * 1.1s 前的 WS 帧有真值 25821，同端点稍后重放为真值）。用量单调，「在手非零 + 快照全零」
+ * 必然是过期读——不覆盖；其余（无数据 null、真值）照旧应用。换会话场景由 sessionChanged 的
+ * 先行清位保证 prev=null，全零快照照常应用（见 reset 位）。
+ */
+export function mergeSlotTokenBudget(
+  prev: Record<string, unknown> | null,
+  next: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  if (next === null) return next;
+  return tokenBudgetUsedOf(next) === 0 && tokenBudgetUsedOf(prev) > 0 ? prev : next;
+}
+
 /** Messages kept below a search hit so it lands mid-viewport rather than at the edge. */
 const SEARCH_TARGET_CONTEXT_MESSAGES = 20;
 
@@ -199,7 +229,16 @@ export function useChatSessionState({
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [totalMessages, setTotalMessages] = useState(0);
   const [isUserScrolledUp, setIsUserScrolledUp] = useState(false);
-  const [tokenBudget, setTokenBudget] = useState<Record<string, unknown> | null>(null);
+  // C12 守卫（2026-12-12 探针定性）：快照应用过 mergeSlotTokenBudget 的「过期全零不覆盖在
+  // 手非零真值」守卫；WS 帧与各 reset 位走 setTokenBudgetTracked（直写）。updater 全纯函数。
+  const [tokenBudget, setTokenBudgetState] = useState<Record<string, unknown> | null>(null);
+
+  const setTokenBudgetTracked = useCallback((value: Record<string, unknown> | null) => {
+    setTokenBudgetState(prev => (prev === value ? prev : value));
+  }, []);
+  const applySlotTokenBudget = useCallback((next: Record<string, unknown> | null) => {
+    setTokenBudgetState(prev => mergeSlotTokenBudget(prev, next));
+  }, []);
   const [visibleMessageCount, setVisibleMessageCount] = useState(INITIAL_VISIBLE_MESSAGES);
   const [allMessagesLoaded, setAllMessagesLoaded] = useState(false);
   const [isLoadingAllMessages, setIsLoadingAllMessages] = useState(false);
@@ -277,7 +316,7 @@ export function useChatSessionState({
     setHasMoreMessages(false);
     setTotalMessages(0);
     
-    setTokenBudget(null);
+    setTokenBudgetTracked(null);
     setVisibleMessageCount(INITIAL_VISIBLE_MESSAGES);
     setAllMessagesLoaded(false);
     allMessagesLoadedRef.current = false;
@@ -300,7 +339,7 @@ export function useChatSessionState({
       clearTimeout(loadAllFinishedTimerRef.current);
       loadAllFinishedTimerRef.current = null;
     }
-  }, [newSessionTrigger, onSessionIdle, resetStreamingState]);
+  }, [newSessionTrigger, onSessionIdle, resetStreamingState, setTokenBudgetTracked]);
 
   /* ---------------------------------------------------------------- */
   /*  Derive processing state for the viewed session                  */
@@ -343,7 +382,7 @@ export function useChatSessionState({
       setTotalMessages(slot.total);
       messagesOffsetRef.current = slot.offset;
       if (slot.tokenUsage !== undefined) {
-        setTokenBudget((slot.tokenUsage as Record<string, unknown> | null) ?? null);
+        applySlotTokenBudget((slot.tokenUsage as Record<string, unknown> | null) ?? null);
       }
     }
     return !result.deferred;
@@ -482,7 +521,7 @@ export function useChatSessionState({
         setTotalMessages(slot.total);
         messagesOffsetRef.current = slot.offset;
         if (slot.tokenUsage !== undefined) {
-          setTokenBudget((slot.tokenUsage as Record<string, unknown> | null) ?? null);
+          applySlotTokenBudget((slot.tokenUsage as Record<string, unknown> | null) ?? null);
         }
 
         if (prependedCount === 0) {
@@ -515,7 +554,7 @@ export function useChatSessionState({
         setIsLoadingMoreMessages(false);
       }
     },
-    [hasMoreMessages, isActive, isLoadingMoreMessages, selectedProject, selectedSession, sessionStore],
+    [hasMoreMessages, isActive, isLoadingMoreMessages, selectedProject, selectedSession, sessionStore, applySlotTokenBudget],
   );
 
   const handleScroll = useCallback(async () => {
@@ -697,7 +736,7 @@ export function useChatSessionState({
       messagesOffsetRef.current = 0;
       setHasMoreMessages(false);
       setTotalMessages(0);
-      setTokenBudget(null);
+      setTokenBudgetTracked(null);
       lastLoadedSessionKeyRef.current = null;
       return;
     }
@@ -744,7 +783,7 @@ export function useChatSessionState({
     if (loadAllFinishedTimerRef.current) clearTimeout(loadAllFinishedTimerRef.current);
 
     if (sessionChanged) {
-      setTokenBudget(null);
+      setTokenBudgetTracked(null);
     }
 
     setCurrentSessionId(selectedSessionId);
@@ -766,7 +805,7 @@ export function useChatSessionState({
         setTotalMessages(slot.total);
         messagesOffsetRef.current = slot.offset;
         if (slot.tokenUsage !== undefined) {
-          setTokenBudget((slot.tokenUsage as Record<string, unknown> | null) ?? null);
+          applySlotTokenBudget((slot.tokenUsage as Record<string, unknown> | null) ?? null);
         }
       }
       setIsLoadingSessionMessages(false);
@@ -953,7 +992,7 @@ export function useChatSessionState({
   // Initial token usage fetch for providers with file-backed usage data.
   useEffect(() => {
     if (!selectedSession?.id) {
-      setTokenBudget(null);
+      setTokenBudgetTracked(null);
       return;
     }
     const fetchInitialTokenUsage = async () => {
@@ -962,16 +1001,16 @@ export function useChatSessionState({
         const response = await api.providers.sessionTokenUsage(selectedSession.id);
         if (response.ok) {
           const payload = await response.json();
-          setTokenBudget(payload.data ?? null);
+          applySlotTokenBudget((payload.data ?? null) as Record<string, unknown> | null);
         } else {
-          setTokenBudget(null);
+          setTokenBudgetTracked(null);
         }
       } catch (error) {
         console.error('Failed to fetch initial token usage:', error);
       }
     };
     fetchInitialTokenUsage();
-  }, [selectedSession?.id]);
+  }, [selectedSession?.id, setTokenBudgetTracked, applySlotTokenBudget]);
 
   const visibleMessages = useMemo(() => {
     if (chatMessages.length <= visibleMessageCount) return chatMessages;
@@ -1113,7 +1152,7 @@ export function useChatSessionState({
     isUserScrolledUp,
     setIsUserScrolledUp,
     tokenBudget,
-    setTokenBudget,
+    setTokenBudget: setTokenBudgetTracked,
     visibleMessageCount,
     visibleMessages,
     loadEarlierMessages,
