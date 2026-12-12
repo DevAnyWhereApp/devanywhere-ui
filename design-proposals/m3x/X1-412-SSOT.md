@@ -41,7 +41,13 @@
   `ba0a757`（12-12 收尾拍板：中断全量定性 + CI 回填/签名族重定基线 + R-1…R-21 落账）→
   `771519a`/`e9296d2`（R-1/R-2 小批：九分片 + detached-gate 落地）→ `9988b23`（8b-4a 并入：
   Q13 + c26/c27 产品成立 + supState 第 13 参 tools）→ `c8107fe`（跟进批：T06/T07→U01/U02）→
-  `aece7d8`（窗口跟进：R-C18-2 确定性回归收口 = c26 基线副作用，o03 同族放出规则 + DEV-042）。
+  `aece7d8`（窗口跟进：R-C18-2 确定性回归收口 = c26 基线副作用，o03 同族放出规则 + DEV-042）→
+  `f97c198`（8b-4a 行收口台账 + 8b-4b 两车道现场同步）→ `f353657`（12-12 接手与 R1b 台账：
+  补充指令核验生效 + R1b 全量 1368 = 1367 过 + entry 布置依赖复跑 2/2 = 等价全绿）→
+  `3af9bdf`（8b-4b① CLI 挂载方案 B 并入：U03 23.3s + 点名 parity 95/95；DEV-043 登记）→
+  `0d7a496`（8b-4b② 看板 Issue 详情 + snackbar 四面 + ⌘K Git 分区并入：143/143 + B02/B03 过、
+  B01 额度红预登记形态；含跟进批 `e87005f`——gitPane snackbar 两测试修 + checkout 行钮反馈缺口
+  产品补齐）。
 - 原三条车道 worktree 与全部历史分支已清理（§7 台账）；`main` 此后只作发布线，不接功能提交。
 - **2026-12-10 起 dev 已推送远端**（`a17f5fe` 起；仓库为公开）。此后由控制者在合并窗口后推送 dev
   以触发 CI（EXECUTION-RULES 规则七第 8 条）。
@@ -113,11 +119,17 @@ VM 真 messageCount 修复、
   留痕；GATE-RECORD「P-2 行收口」节）→ ~~**8b-4a**~~（**2026-12-12 并入收口**：`9988b23` +
   跟进批 `c8107fe` U01/U02 + 行窗口过 + 窗口内 R-C18-2 确定性回归收口 `aece7d8`〔c26 基线
   副作用 → o03 同族放出规则 + DEV-042，设计侧归一归 R3〕；自扰披露第四例随行记档；GATE-RECORD
-  「8b-4a 并入与行收口」节）→ **8b-4b 拆两并行车道**（R-5：① CLI 挂载方案 B；② Issue 详情 +
-  snackbar 五面〔终端/CLI 两面为 12-12 增补〕+ ⌘K 三分区数据源）——两车道已实现（lane/8b4b-cli
-  / lane/8b4b-board，自 `c8107fe` 切出）、等 R1b 结束标记跑门禁；②钉号 B01–B03、①的 U03 起；
-  ① BLOCKED（CLI sup 节点 bare 化三件事 + c24-l1 可见性张力）随 8b-4b 行裁 → **演示数据清批两小批**
-  （R-13：工具格副标题 / 设置面，排 8b-4b 后、W1-e④ 前）→ **文件树四动作**（R-14）→
+  「8b-4a 并入与行收口」节）→ ~~**8b-4b 拆两并行车道**~~（**2026-12-12 并入**：① CLI 挂载
+  方案 B `3af9bdf`〔U03 23.3s + 点名 parity 95/95；BLOCKED 裁定 = as-is，DEV-043 登记、
+  设计侧归 R3 与 DEV-042 同桌〕；② Issue 详情 + snackbar 四面 + ⌘K Git 分区 `0d7a496`
+  〔143/143 + B02/B03 过；B01 两败 = GitHub 匿名额度本机 IP 耗尽，lane 报告 §7 预登记形态，
+  reset 后行窗口全量复验〕；含跟进批 `e87005f`——rerender bail-out / install 抹 mock 两测试修
+  + checkout 行钮反馈缺口产品补齐；R1b 标记 = 1368 等价全绿〔GATE-RECORD「12-12 接手与
+  R1b」节〕）→ **8b-4b② 跟进小批**（⌘K files/commits provider 注册 = App.tsx 调
+  useFileTreeData/useGitPanelController；P3-6 project prop = ToolPanes 一行 + BoardSurface 回读
+  ——两项都卡①独占文件，①②已并入，控制者直核收口）→ **演示数据清批两小批**
+  （R-13：工具格副标题 / 设置面，简报草稿 `2026-12-12-r13-{tools-sub,settings}-brief.md`
+  ——架构 = c27 播种先例，GATE-RECORD「12-12 接手与 R1b」节四）→ **文件树四动作**（R-14）→
   **自定义时间表单**（R-15）→ **插件页签容器**（R-16，不推回写批）→ W1-e④（**范围更正 =
   仅转录媒体两态**；Markdown 扩展 C13 另立小批排④后——收尾拍板更正二）→ 自动化受限档 v1
   （R-6，做法由 P-1 的 spike 给出）→ 9c 剩余（项目重命名）。

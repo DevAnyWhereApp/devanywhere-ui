@@ -1692,9 +1692,29 @@ U01/U02 复跑）与 `2026-12-12-8b4a-row-window/`（窗口全链，00–14 号�
   （lane/8b4b-board）——判定依据 = 台账上节四「实现完成」+ 车道②报告完整性 + 本控制者对两
   diff 的通读（① 七文件自洽；② numstat 与报告 §4 一致）。
 
-### 五、8b-4b 行窗口（本节以下待回填）
+### 五、8b-4b 行窗口
 
-- 车道门禁（各自 worktree，串行 precheck，日志落 `2026-12-12-8b4b-{cli,board}-gates/`）：
-  【待回填】。
-- 行窗口（合并后 dev 尖端）：点名 parity 并集 + 全量 reachability（C12 观察项判读）+ 三查 +
-  推送 + CI：【待回填】。
+- **车道①门禁**（15:07–15:20，worktree lane-8b4b-cli，日志 `2026-12-12-8b4b-cli-gates/`）：
+  lint 166/0（01）+ 双 tsc 0（02）+ 任务 vitest cliPane/viewmodels/supState **143/143**（03）+
+  点名 parity `c01-cli|c26-plugin-node|c24-l1|sup-states` **95/95**（9.4m，04）+ U03 **23.3s 过**
+  （06，05 号时间戳；收尾卫生自抹）+ 三查全空。接手对账发现的「gates 目录空」以本批新日志关闭。
+- **车道②门禁**（15:17–15:45，worktree lane-8b4b-board，日志 `2026-12-12-8b4b-board-gates/`）：
+  lint 166/0（01）+ 双 tsc 0（02）+ 任务 vitest 七文件 **226/226**（03/03b）。**首跑 1 败 =
+  gitPane snackbar 三段用例**，暴露两处测试缺陷（rerender 同元素引用触发 React bail out →
+  effect 永不触发，串跑时被模块级 store 残留 snack 遮成假过；renderProduct() 内部首行
+  fake.install() 抹掉先设 mock）与**一处产品缺口**（onGop 'checkout' 行按钮对 switchBranch
+  结果 fire-and-forget，切换失败完全静默——chip 菜单路径有反馈、行按钮没有）→ **跟进批
+  `e87005f`** 两修一补（树改工厂 + waitFor 文本判别；mock 移到 renderProduct 之后；checkout
+  分支补同语义反馈），重立全绿。点名 parity `ov\.issue|l0\.board|ov\.palette|c18-search|
+  sup-states` **143/143**（16.0m，04）+ **B02/B03 过**（06）。**B01 两败 = GitHub 匿名额度
+  本机 IP 耗尽**：`curl /rate_limit` 实证 `core remaining=0 used=60`（reset ≈ 16:16）——车道②
+  报告 §7 预登记的外部依赖风险形态（每轮列表两页烧到额度尾、详情一发 403；列表与详情同一代理
+  通道，非产品缺陷），处置 = 额度恢复后行窗口全量复验。三查全空。
+- **合并**（15:52）：① = `3af9bdf`、② = `0d7a496`（--no-ff；两车道文件域零交集，numstat 与
+  各自提交一致，零丢失机械核对过）。合并后 typecheck 0 + 并集 vitest 快检六文件全过 +
+  **DEV-043 登记随①**（DEVIATIONS 主表，deviations.test 过）。
+- **行窗口（dev 尖端 `0d7a496`）**：点名 parity 九族并集
+  `c01-cli|c26-plugin-node|c24-l1|ov\.issue|l0\.board|ov\.palette|c18-search|l0\.git|sup-states`
+  （detached `row-8b4b-parity`，15:57–16:24）= **239 passed / 27.3m / exit 0**（DETACHED_EXIT=0，
+  日志 `row-8b4b-parity.log` + meta/exit；workers:2）；全量 reachability（含 U03 / B01–B03；
+  C12 观察项判读；B01 于额度 reset 后跑）+ 三查 + 推送 + CI【待回填】。
