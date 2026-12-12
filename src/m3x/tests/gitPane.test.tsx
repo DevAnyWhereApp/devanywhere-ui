@@ -617,7 +617,12 @@ test('data-gop 直接键派发：fetch/pull/push/publish/refresh/stage/unstage �
 // ---------------- 8b-4b②：产品动作反馈走统一 snackbar ----------------
 
 test('8b-4b② snackbar 面：controller.operationError 变化 → snackbar 可见反馈；提交成功 →「已提交」+ 清 textarea；切换失败 →「分支切换失败」', async () => {
-  const productTree = (
+  // 树用工厂每次新建：rerender 传同一元素引用会触发 React bail out（不重渲 → hook 不重跑 →
+  // effect 依赖不重估 → snack 永不发）。12-12 行窗口鉴别实验：隔离单跑第一段 className =
+  // 'snackbar'（snack 未呈现），全文件串跑又被前用例「已提交」残留（模块级 store 2600ms 只摘
+  // .show 不清文本，feedback.test 隔离先例 = 不信任跨用例 store 状态）遮成假过——两处一并修：
+  // rerender 传新元素 + waitFor 文本判别（effect 不发则超时败，比假绿诚实）。
+  const productTreeOf = (): JSX.Element => (
     <div id="canvas">
       <div id="paneGitHost">
         <GitSurface project={LEGACY_PROJECT} />
@@ -628,18 +633,19 @@ test('8b-4b② snackbar 面：controller.operationError 变化 → snackbar 可�
   // operationError：挂载后模拟 controller 置错误 + 重渲染（hook 的 setState 等价驱动）→ effect 看到
   // 非空且异于上次值 → snack 一次
   fake.install()
-  const h = render(productTree)
+  const h = render(productTreeOf())
   ;(fake.controller as { operationError: string | null }).operationError = 'Push failed'
-  h.rerender(productTree)
+  h.rerender(productTreeOf())
+  await waitFor(() => expect(document.getElementById('snackText')!.textContent).toBe('Git 操作失败：Push failed'))
   expect(document.getElementById('snackbar')!.className, '操作失败反馈呈现').toBe('snackbar show')
-  expect(document.getElementById('snackText')!.textContent).toBe('Git 操作失败：Push failed')
 
-  // 提交成功：填 textarea → 点提交 → snack「已提交」+ textarea 清空
+  // 提交成功：填 textarea → 点提交 → snack「已提交」+ textarea 清空。mock 必须放在
+  // renderProduct() 之后——它内部第一行就是 fake.install()，先设的 mock 会被整表抹掉
+  // （第二段原写法靠「默认值恰好同为 true」侥幸过，第三段则是真败）。
   cleanup()
-  fake.install()
-  const c = fake.controller as unknown as { commitChanges: (m: string, f: string[]) => Promise<boolean>; operationError: string | null }
-  c.commitChanges = vi.fn(async () => true)
   renderProduct()
+  const c = fake.controller as unknown as { commitChanges: (m: string, f: string[]) => Promise<boolean> }
+  c.commitChanges = vi.fn(async () => true)
   const textarea = document.querySelector('#commitBox textarea')! as HTMLTextAreaElement
   fireEvent.change(textarea, { target: { value: 'fix: 测试提交' } })
   fireEvent.click(document.getElementById('btnCommit')!)
@@ -648,10 +654,9 @@ test('8b-4b② snackbar 面：controller.operationError 变化 → snackbar 可�
 
   // 切换失败：switchBranch 返回 false → snack（switchBranch 不走 operationError 通道）
   cleanup()
-  fake.install()
+  renderProduct()
   const c2 = fake.controller as unknown as { switchBranch: (n: string) => Promise<boolean> }
   c2.switchBranch = vi.fn(async () => false)
-  renderProduct()
   fireEvent.click(viewButton('branches'))
   fireEvent.click(chgRow('main').querySelector('[data-gop="checkout"]')! as HTMLElement)
   await waitFor(() => expect(document.getElementById('snackText')!.textContent).toBe('分支切换失败：main'))

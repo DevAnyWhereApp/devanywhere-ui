@@ -629,8 +629,16 @@ function GitProductSurface({ project, onGitSup }: { project: Project | null; onG
       case 'stage': void controller.stageFiles(changes.map((row) => row.path)); break
       case 'unstage': void controller.unstageFiles(staged.map((row) => row.path)); break
       case 'checkout':
+        // 与 onBranchSelect 同语义（8b-4b② 行窗口补——首跑 gitPane snackbar 面用例抓到的缺口：
+        // 行按钮路径原先 fire-and-forget，切换失败完全静默；chip 菜单路径有反馈、行按钮没有）。
+        // 成功对齐 controller 回值（override 复用同一复位），失败保留乐观值并 snack（switchBranch
+        // 不走 operationError 通道）。
         if (ctx.branch) {
-          void controller.switchBranch(ctx.branch)
+          const target = ctx.branch
+          void controller.switchBranch(target).then((ok) => {
+            if (ok) setBranchOverride('')
+            else showSnackbar(`分支切换失败：${target}`)
+          })
         }
         break
       // DEC-13：保留既有确认行为——删分支走 ConfirmActionModal（BranchesView 同款请求形状）。
