@@ -2,8 +2,8 @@
 // DOM 逐元素等于 SSOT renderL1（L2178-2208）套进静态骨架 L1151-1157：
 //   #l1Body > .sess-col#l1Sess（标题行「会话节点 · N」+ 每会话一个 button.big-node）
 //          + div > .l1-col-t「工具节点 · 本项目」+ .tool-grid#l1Tools（每工具一个 button.tool-node）。
-// 数据来自任务 1 的视图模型（ConstellationVM / ToolVM，工具用 FIXED_TOOLS——SSOT L1910-1916
-// 的固定副标题，真实的分支状态 / 改动数在后续期接入）；事件层是 renderL1 的 click 绑定
+// 数据来自任务 1 的视图模型（ConstellationVM / ToolVM）；副标题自 R-13①（2026-12-12）按真值重排
+// （files/git/board 三段后缀接真、拿不到「—」，见下方 R-13① 段）；事件层是 renderL1 的 click 绑定
 // （L2194-2196 big-node → openNode、L2205-2207 tool-node → openTool）的 React 化。
 //
 // C18 任务 8a（sup-01 c18-l1，CP2 批准的补稿）：项目有归档会话时，#l1Sess 顶部多
@@ -11,12 +11,20 @@
 // 静态中文逐字取 sup-01 L1476-1481），归档会话以 .big-node.archived 渲染（虚线卡 + bn-restore
 // 「恢复」，sup-01 L1482-1487）。渲染规则：项目没有归档会话时不渲染筛选条与归档卡——演示数据
 // 因此不触发 l1.project 的结构差。胶囊过滤是组件内状态（默认「全部」；已归档视图只显示归档卡）。
-import { useState, type CSSProperties } from 'react'
+//
+// R-13①（2026-12-12）：工具格副标题接真——files/git/board 三段后缀由 ToolSubTruth 派生
+// （withToolSubs，格式与 sup-01 设计稿句式一致），真值缺位显示「—」（规则五②）。真值来源：
+// 传了 toolSubTruth（固定装置播种 sup-01 设计稿字面还原的数据；对账零取数）就直接用，否则
+// useToolSubTruth 按项目自取真实出口（api.git.status / api.git.remoteStatus /
+// loadGithubBoardConfig + api.githubIssues.list，全既有导出）。term/stats 与 CLI 插件节点
+// 的副标题不在此机制内。DOM 结构零改动（skeleton 口径不变）——只有 .tn-s 的文本随真值变。
+import { useMemo, useState, type CSSProperties } from 'react'
 
 import { EmptySessions } from '@/m3x/shell/EmptyStates'
+import { useToolSubTruth } from '@/m3x/shell/useToolSubTruth'
 import { Icon } from '@/m3x/ui/Icon'
 import { StatusChip } from '@/m3x/ui/StatusChip'
-import { acc, type AccentIndex, type ConstellationVM, type ToolVM } from '@/m3x/viewmodels'
+import { acc, withToolSubs, type AccentIndex, type ConstellationVM, type ToolSubTruth, type ToolVM } from '@/m3x/viewmodels'
 
 /** 归档会话卡的数据形状（sup-01 c18-l1 的两张卡）。msgs 产品侧无数据源时可缺省（不渲染计数）。 */
 export type ArchivedSessionCardVM = {
@@ -44,6 +52,9 @@ export type ProjectLayerProps = {
   archivedSessions?: ReadonlyArray<ArchivedSessionCardVM>
   /** C18 任务 8a：bn-restore → restoreSessionPure（App 接 api.restoreSession + 刷新）。 */
   onRestoreSession?: (sessionId: string) => void
+  /** R-13①：副标题真值播种（固定装置 / 对账 = sup-01 设计稿字面还原的数据，零取数）。
+      缺省 = 产品模式——useToolSubTruth 按项目自取真实出口，拿不到的段显示「—」。 */
+  toolSubTruth?: ToolSubTruth
 }
 
 export type SessionFilter = 'all' | 'run' | 'attn' | 'archived'
@@ -64,9 +75,12 @@ const FILTERS: ReadonlyArray<{ key: SessionFilter; label: string; dotOk?: boolea
   { key: 'archived', label: '已归档' },
 ]
 
-export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSession, supCli, archivedSessions, onRestoreSession }: ProjectLayerProps) {
+export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSession, supCli, archivedSessions, onRestoreSession, toolSubTruth }: ProjectLayerProps) {
   const archived = archivedSessions ?? []
   const [filter, setFilter] = useState<SessionFilter>('all')
+  // R-13①：副标题真值——播种态（固定装置）零取数直用 seed；产品态按项目自取（useToolSubTruth）。
+  const subTruth = useToolSubTruth(project.id, toolSubTruth)
+  const subTools = useMemo(() => withToolSubs(tools, subTruth), [tools, subTruth])
   // 过滤：全部 → 全部活动会话；运行中 / 需注意 → 按状态；已归档 → 活动卡不显示（归档卡只在此视图出现）
   const visibleSessions = filter === 'all' ? project.sessions
     : filter === 'run' ? project.sessions.filter((n) => n.st === 'run')
@@ -168,7 +182,7 @@ export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSess
       <div>
         <div className="l1-col-t">工具节点 · 本项目</div>
         <div className="tool-grid" id="l1Tools">
-          {tools.map((t) => (
+          {subTools.map((t) => (
             <button
               key={t.id}
               className={t.dashed ? 'tool-node dashed' : 'tool-node'}
