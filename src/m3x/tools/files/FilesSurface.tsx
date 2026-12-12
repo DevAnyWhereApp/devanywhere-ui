@@ -33,6 +33,7 @@ import type { ChangeEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'reac
 import { useTranslation } from 'react-i18next'
 import CodeMirror from '@uiw/react-codemirror'
 
+import { showSnackbar } from '@/m3x/overlays/feedback'
 import { useFileTreeData } from '@/modules/file-tree/hooks/useFileTreeData'
 import { useExpandedDirectories } from '@/modules/file-tree/hooks/useExpandedDirectories'
 import { useCodeEditorDocument } from '@/modules/code-editor/hooks/useCodeEditorDocument'
@@ -460,9 +461,12 @@ function FilesProductSurface({ project }: { project: Project | null }): JSX.Elem
   const [menu, setMenu] = useState<{ isFile: boolean; path: string; x: number; y: number } | null>(null)
   const uploadInputRef = useRef<HTMLInputElement>(null)
   const uploadDirRef = useRef('')
-  const showToast = (message: string, type: 'success' | 'error'): void => {
-    // snack 本体随 7.5 并轨 / 8b-4（onSnack 预留同口径），本批 console.info。
-    console.info(`[files:${type}] ${message}`)
+  const showToast = (message: string, _type: 'success' | 'error'): void => {
+    // 8b-4b② snackbar 面收口：产品反馈走统一反馈 showSnackbar（@/m3x/overlays/feedback 的模块级
+    // store 唯一入口，App 已挂 FeedbackHost——只消费）；消息来自 useFileTreeUpload /
+    // useFileTreeOperations 的真实动作回执。type 形参保留（hooks 契约不变），snackbar 单行
+    // 中性文案不区分色（SSOT snack() 同款）。
+    showSnackbar(message)
   }
   const uploads = useFileTreeUpload({ selectedProject: project, onRefresh: refreshFiles, showToast })
   const ops = useFileTreeOperations({ selectedProject: project, onRefresh: refreshFiles, showToast })
