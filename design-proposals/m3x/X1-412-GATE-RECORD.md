@@ -1560,3 +1560,74 @@ W1-e③（代提交 59f3aa5 + 评审 APPROVED_WITH_FOLLOWUPS 零 P0/P1；P2×1 �
   `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"` →
   `node scripts/detached-gate.mjs --label r1b-fullparity -- bash scripts/parity-shards.sh all`
   → 实测 `ps -p <pid>` → 冻结根 checkout → 结束判据 = `r1b-fullparity.exit` = 0。
+
+## 8b-4a 并入与行收口（2026-12-12，控制者；合并 + U01/U02 跟进批 + 合并窗口 + 一确定性回归修复（v1 否决 / v2 收口）+ 自扰披露第四例）
+
+接续「12-12 收尾拍板」与「R-1/R-2 落地小批」。日志目录：`2026-12-12-8b4a-gates/`（合并后门禁 +
+U01/U02 复跑）与 `2026-12-12-8b4a-row-window/`（窗口全链，00–14 号）。
+
+### 一、合并与跟进批
+
+- **8b-4a = `9988b23`**（--no-ff，lane/8b4 `7a1ca85`，评审 APPROVED 零 P0/P1/P2）。supState.ts
+  头注同锚插入 1 处冲突按「两边全保、段序随合并顺序」解（HEAD 侧 W1-e③ c16/c14 段在前、车道侧
+  8b-4a c26/c27 产品条件段在后）；签名/类型区自动并（supStateFor 第 13 参 tools）。合并后立即
+  typecheck 0 + 点名 vitest **111/111**（supState + chatComposerSup + statsPane + viewmodels）。
+- **跟进批 = `c8107fe`**：T06/T07 改名 **U01/U02**（评审 §3 影响面四行，头注补沿革；断言零改动），
+  两钉复跑 **18.0s + 13.3s 过**（隔离实例，卫生回查干净）。
+
+### 二、合并窗口（点名 parity 并集 → 全量 reachability → 三查）
+
+- **点名 parity 并集 = 203 例（c26-plugin-node|c27-stats-source|c20-git|sup-states|ov\.settings，
+  workers:2，detached 起跑 R-2 首次实战）= 199 过 / 4 败**。4 败（ov.settings.agents @ medium
+  spring+sky、appear @ compact spring+sky）同签名 `waitForSelector: Target page…has been closed`
+  （harness.ts:209，页面被中途关闭非像素差异），耗时 32–34s vs 常态 20–27s，位置集中在开跑前 5
+  分钟 = **与两车道 npm ci 并发的负载竞态**。**自扰披露第四例**：precheck 在起跑时点通过，两车道
+  npm ci 是其后才压上——排程失误，如实记档；处置 = 静机定向复跑两轮 **4/4 × 2 全过**（04/05 号），
+  并集等价全绿 199+4。
+- **全量 reachability = 53 过 / 1 跳（N02）/ 2 败**（22.3m，07 号；全程盯、precheck 过、时间戳
+  06 号）。两败例处置：
+  - **C12 = 环境性（R-4 留档）**：全量败 + 静机复跑第一轮败（08 号）+ 第二轮 **41.5s 过**
+    （09 号）——非确定性；且败例签名是新模式（tokenChip 真值断言**已过**、#dlgCost 输入行仍
+    「—」：胶囊走 WS 帧真值、弹窗行走服务端 /cost，服务端落账时序方差）。**观察项**：R1b 复发
+    同形态则立 /cost 数据路专项定性。
+  - **R-C18-2 = 确定性回归（三连败同签名）**：全量 + 静机第一轮（86.1s）+ 第二轮（18.9s）均败于
+    归档卡 `toBeVisible`（locator resolved 但 hidden）。见下节。
+- **三查全过**：porcelain 净（跟进批提交后）；两夹具目录 0 条目；memory 目录 = 3 个**空骨架**
+  （0 文件，真实回合 CLI 的 cwd scaffolding，无失控写入——按「空骨架 ≠ 写入」口径记档）。
+
+### 三、R-C18-2 确定性回归与修复（v1 被否决 / v2 = `aece7d8` 收口）
+
+- **根因**：8b-4a 的 c26-plugin-node 产品成立条件 =「项目路由 + ≥1 enabled 插件」（supStateFor
+  project 分支，无 pane/层限定），在项目路由**持画布级 data-sup**——触发生成 CSS 的
+  `[data-sup] .sup{display:none}` 全局基线，把 L1 邻列的 C18 筛选条/归档卡（带 `.sup`，设计侧
+  只在 c18-l1 放出，s22-sup.css:159–160）一并藏掉。L1 双列同屏（#l1Sess + #l1Tools 无 pane
+  切换），c26 无 pane 限定可补——架构性副作用。隔离实例 seed 了 bundled project-stats（enabled），
+  故每个项目路由的 c26 都成立 → 必现。8b-4a 前产品从不持 c26（8b-3 只登记固定装置 override），
+  C18 批（4afb9dc）引入的 `.sup` 类从此无暴露面——纯合并后新交互，非旧缺陷复发。
+- **修复 v1（否决，未提交）**：C18 两元素 bare 化摘 `.sup`（c15/W1-e③ 先例）——定向 reachability
+  12/12 过，但点名 parity **c18-l1 12/12 全红**：W1 结构比对的是**类列表**
+  （`sess-filters sup` vs `sess-filters`，skeleton.ts:24），bare 化须设计稿同步改 + 重提取重钉。
+  教训留档：**对账件共用组件的类名改动必须先核 skeleton 口径**；车道①就 CLI sup 节点同期独立
+  发现同款机制并 BLOCKED 申报（其简报先于本教训送达）。
+- **修复 v2（`aece7d8`，收口）**：产品侧 `o03-sup-coexist.css` 两行**同族放出规则**（选择器形制
+  与 s22-sup L159–160 同形，main.tsx 级联序接入；「产品侧扩展、同族外观」= 裁定 7 先例）+
+  **DEV-042** 登记 + 设计侧归一归 R3 回写批（届时 o03 随 C25 整合同款路径收编）。验证链：
+  lint 166/0 基线持平 + typecheck 0 + 点名 vitest 全过 + 定向 reachability（session-mgmt 5 +
+  tools 7）**12/12**（10/11 号）+ 点名 parity（c18-l1 12 + c26/c27 24 + sup-states 59）
+  **95/95（7.4m）**——R-C18-2 复验过、c18-l1 骨架比对恢复、c26/c27 对账零扰动。
+- **窗口判据**：点名 parity 等价全绿（203 全量并集 + 95 修复批复核）✓ + reachability 等价全绿
+  （53 全量 + C12 定向复验 + R-C18-2 修复复验）✓ + 三查全空 ✓ + CI 见下节回填。
+
+### 四、8b-4b 车道现场（在飞）
+
+- 车道①（CLI 挂载，lane/8b4b-cli）与②（Issue 详情 + snackbar 四面 + ⌘K 数据源，lane/8b4b-board）
+  均自 `c8107fe` 切出、实现完成、静态门禁绿（lint 166/0、双 tsc 0），等 R1b 结束标记后跑门禁
+  （简报的机器协调条款）。②申报钉号 **B01–B03**（B 族不与①的 U 族冲突）。
+- **车道① BLOCKED 申报（待 8b-4b 行收口时裁定）**：CLI sup 节点的 `.sup` 类是 c01-cli/c26 两态
+  的对账契约本体（skeleton 类列表），bare 化三件事 = states.ts c01-cli/c26 interact 设计侧摘
+  `.sup`、C18 bare 机制族收编口径、cliPane.test 断言同步——与 DEV-042 的 R3 归一同一张桌子。
+  其如实申报的可见性矩阵第 3 条（c24-l1 空项目下 CLI sup 节点被基线藏掉 vs 裁定「没有会话显示
+  空态」的张力）一并到时裁定。
+- 本行推送后：lane/8b4（8b-4a）worktree 与分支删除；lane/8b4b-* 两车道继续。
+
+### 五、CI（本节推送后回填）
