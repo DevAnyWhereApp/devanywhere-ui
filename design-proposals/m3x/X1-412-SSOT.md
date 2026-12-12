@@ -165,14 +165,14 @@ R1 各批明细：
 - 门禁分层（规则一 + 规则七）：实现代理批内只跑任务级 vitest/grep parity/lint/typecheck/本批 spec；
   合并窗口按「行」开，控制者跑点名 parity 的并集 + 全量 reachability；`test:client` / `geometry` /
   `design:check` / 构建泄漏检查由 CI 的 `gate` 与 `geometry` 两个阻断作业承担（推 dev 触发）。
-- 全量 parity：`workers: 2`、分片脚本 `scripts/parity-shards.sh`（12-07 实测四片 A612/B180/
-  C388/D58；**R-1 预裁重画八片**：A 拆四、C 拆二、单片 ≤200 例——重画随控制者小批落地，见
-  GATE-RECORD「12-12 收尾拍板」节）、Playwright 墙钟 5400s、`@180ms` 不自动重试；只在建基线、
-  CP 闸门与最终验收、串行队列一段重提取完成之后跑，连续多个重提取只跑一次。R1 的 W1-d2、9b、
-  8b-3 段的全量已于 12-11 随会话中断——按「没跑过」处理，R1b 改在 8b-4a 并入后脱离会话跑
-  （R-2/R-3）；此后全量 parity 只剩三次：R1b、第 8 期 8.7 总扫（覆盖回写批重钉）、10.6 终验
-  （收尾拍板更正一）。**任何预计超过 30 分钟的门禁一律脱离会话起跑（R-2），运行期间冻结根
-  checkout。**
+- 全量 parity：`workers: 2`、分片脚本 `scripts/parity-shards.sh`（**R-1 已落地 = 九片**
+  `771519a`：A1–A4 / B / C1–C3 / D，单片 ≤200 上限按 `--list` 实数勘正执行——c30 并入 A4、
+  l0 拆三；`check` 模式做例数 + 并集逐例相等机器校验，见 GATE-RECORD「R-1/R-2 落地小批」节）、
+  Playwright 墙钟 5400s、`@180ms` 不自动重试；只在建基线、CP 闸门与最终验收、串行队列一段重提取
+  完成之后跑，连续多个重提取只跑一次。R1 的 W1-d2、9b、8b-3 段的全量已于 12-11 随会话中断——
+  按「没跑过」处理，R1b 改在 8b-4a 并入后脱离会话跑（R-2/R-3）；此后全量 parity 只剩三次：
+  R1b、第 8 期 8.7 总扫（覆盖回写批重钉）、10.6 终验（收尾拍板更正一）。**任何预计超过 30 分钟
+  的门禁一律经 `scripts/detached-gate.mjs` 脱离会话起跑（R-2 已落地），运行期间冻结根 checkout。**
 - 并行分工（规则七）：一个控制者 + 同时最多两个实现代理，短命 worktree 按目录分工；串行队列 S 与
   并行队列 P 见 §4。
 - 测试进程：一律经 `scripts/guarded-test.mjs` 包装器；组件测试禁 `node:assert`（oxlint 强制）；

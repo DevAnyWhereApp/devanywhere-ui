@@ -1532,3 +1532,31 @@ W1-e③（代提交 59f3aa5 + 评审 APPROVED_WITH_FOLLOWUPS 零 P0/P1；P2×1 �
   已更正的两处、台账首表只有第 0–4 期、计划 §7.5 的第 3/5/6/7 期状态行、SSOT §3 三处旧文）在
   CP6 收口时一次性更新；⑤ 10.6 终验报告附各产品面走通证据供用户肉眼验收（CP4 已有 11-30 确认
   记录，Chat 接线后的肉眼验收并入这次呈报）。
+
+## R-1/R-2 落地小批（2026-12-12，控制者；只动 scripts/，独立评审从简 = 控制者自查 + check 模式机器校验）
+
+提交 `ba0a757`（收尾拍板）之后的同一会话施工，`771519a`。日志目录
+`2026-12-12-r1-scripts/`（01 = 分片 check、02–04 = detached 烟测三件）。
+
+- **R-1 落地 = `parity-shards.sh` 四片改九片**。按 `--list` 实数对指令原文两处勘正（均为
+  指令自己给出的规则所致，非改裁定）：
+  1. A 四区间（c0x / c1[0-4] / c1[5-9] / c2[0-9]）合计 729，与 A 族 742 相差的 13 例**查明
+     归属 = c30-rename 全族**（12 组合 + 1 sup-states 驱动检查；c30–c39 在四区间之外）——并入
+     A4（`'c2[0-9]-|c3[0-9]-'`，209 例 ≈ 34 分 < 包装器 5400s 墙钟；后续逼近 200 再拆）。
+  2. C 拆两片与「单片 ≤200」冲突：l0 实数 **320** > 200——按「按 --list 实数让单片不超过
+     200 例」拆三：C1 `l0\.chat` 156 / C2 `l0\.` 除 chat 164 / C3 `l1\.|l2\.` 68。
+  - 九片实数（check 模式，1368 合计）：A1 195 / A2 156 / A3 182 / A4 209 / B 180 / C1 156 /
+    C2 164 / C3 68 / D 58；**并集与全量 --list 逐例相等 ✓**（R-1 验收条款兑现）。
+- **R-2 落地 = `scripts/detached-gate.mjs`**。detached spawn（新进程组 + 新会话）起跑命令串，
+  日志与结束标记落执行工作区；`trap EXIT` 写 `<label>.exit` + 日志尾行 `DETACHED_EXIT=<code>`
+  （命令串内嵌 exit 也兜住——首版烟测暴露此缺陷后重写）；同 label 活进程防重复起跑、死 pid
+  可覆盖；参数经环境变量传入免引号注入。烟测三件全过：① 跨 shell 实测「父已退、门禁在跑」
+  （子进程 PPID=1、独立 pgid，02 号即首测日志）；② 非零退出标记 = 3；③ 成功路径标记 = 0；
+  守卫拒起 exit 1。用法见脚本头注；真实门禁命令仍走既有包装器（`npm run parity` 内置
+  precheck + guarded-test），本脚本只负责「会话死了门禁不死」。
+- 门禁：lint 166 警 / 0 错（基线持平）、typecheck 0。评审从简（指令原文）：控制者自查 diff +
+  check 模式机器校验 + 烟测三件，未派独立评审代理。
+- **R1b 起跑配方**（下一次全量 parity，8b-4a 并入后）：precheck 过 →
+  `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"` →
+  `node scripts/detached-gate.mjs --label r1b-fullparity -- bash scripts/parity-shards.sh all`
+  → 实测 `ps -p <pid>` → 冻结根 checkout → 结束判据 = `r1b-fullparity.exit` = 0。
