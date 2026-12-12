@@ -13,7 +13,7 @@ import { findConstellation, findNodeVM, useM3xNav, trailOf } from '@/m3x/shell/u
 import { useSupState, type SupStateId } from '@/m3x/shell/supState'
 import { STRESS_KINDS, STRESS_TRANSCRIPT_KINDS, TOOL_FILES_STRESS_KINDS, TOOL_GIT_STRESS_KINDS, type StressKind, type StressTranscriptKind, type ToolFilesStressKind, type ToolGitStressKind } from '@/m3x/fixture/stress'
 import { useFixtureConstellations } from '@/m3x/fixture/fixtureConstellations'
-import { FIXED_TOOLS, type ConstellationVM } from '@/m3x/viewmodels'
+import { FIXED_TOOLS, type ConstellationVM, type ToolSubTruth } from '@/m3x/viewmodels'
 import { C24EmptyChatPane, BoardState, ChatBatch10dState, ChatPanelState, ChatPermState, ChatQueueState, ChatScheduledState, ChatState, ChatStressTranscriptState, ChatSupplementsState, ChatThinkingState, CliState, ConfirmState, ConstHeadState, CostState, FabMenuState, FilesState, GitConfirmC20State, GitNewBranchC20State, GitState, IssueState, LoginState, ModelMenuState, PaletteSearchState, PaletteState, PluginNodeSupState, RenameState, SettingsState, SettingsSupState, SetupState, SnackbarState, StatsState, StatsSupState, StressState, TerminalState, ToolStressState, WizardStep1State, WizardStep2State, WorktreeState, WorldState } from '@/m3x/fixture/states'
 import { CommandResultSup } from '@/m3x/chat/supplements/CommandResultSup'
 import { ImageLightboxSup } from '@/m3x/chat/supplements/MessageMediaSup'
@@ -30,6 +30,22 @@ const C18_DEMO_ARCHIVED = [
   { id: 'demo-arch-1', title: '调研：流式渲染的帧预算', provider: 'claude', icon: 'i-claude', msgs: 14, accent: 1 as const },
   { id: 'demo-arch-2', title: '整理 CI 的缓存策略', provider: 'zcode', icon: 'i-zcode', msgs: 6, accent: 3 as const },
 ]
+
+// R-13①（2026-12-12）：L1 工具格副标题的播种真值 = sup-01 设计稿实测字面（L2320）还原的数据——
+// 「6 个改动文件 / feat/terminal-v2 ↑2↓1 / Open 5 · Closed 3」。产品渲染面（ProjectLayer →
+// withToolSubs）喂这组值即逐字节复现设计稿字符串：skeleton 比对含元素直接文本
+// （tests/design-parity/skeleton.ts:20-24，own 进签名），产品单侧改文案 = 含 #l1Tools 的钉子全红，
+// 因此 parity 侧走「固定装置播种复现设计稿字面」（lane6-report-8b4a Q13/c27 先例）。
+// 播种在场时 useToolSubTruth 零取数——固定装置不发任何网络请求（计划 §3.3）不变。
+// 产品入口（App 的 ProjectLayer）不传此 prop → 副标题走真实出口，拿不到的段显示「—」（规则五②）。
+// 放在本文件：唯一消费点在下方 ProjectLayer 挂载（states.tsx 的 only-export-components 约束，C18_DEMO_ARCHIVED 同款口径）。
+const FIXTURE_TOOL_TRUTH: ToolSubTruth = {
+  filesChanged: 6,
+  gitBranch: 'feat/terminal-v2',
+  gitAheadBehind: '↑2↓1',
+  boardOpen: 5,
+  boardClosed: 3,
+}
 
 // 压力装置态首帧测量的起点（l2.stress 专用）：固定装置页是懒加载的独立 chunk，本模块开始求值
 // 就是固定装置挂载流程的起点——从这里到 StressState 的 useLayoutEffect 强制布局完成，
@@ -509,6 +525,9 @@ export default function DesignFixturePage() {
             // PluginNodeSupState），React 侧按状态名一并门控（[data-sup] .sup 基线在无属性时不生效，
             // 缺省不渲染，l1 既有对账不受影响）。
             supCli={state === 'c01-cli' || state === 'c26-plugin-node'}
+            // R-13①：副标题播种真值（FIXTURE_TOOL_TRUTH = sup-01 设计稿字面还原的数据）——
+            // ProjectLayer 渲染出与设计稿逐字节相同的 .tn-s 文本；缺省时产品侧才走真实出口。
+            toolSubTruth={FIXTURE_TOOL_TRUTH}
           />
         )}
         {/* C26（8b-3 登记批 2026-12-12）：Docs 插件节点经 PanePortal 进 #l1Tools 末位（React 子级

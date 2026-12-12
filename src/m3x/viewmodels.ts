@@ -262,6 +262,8 @@ export function toToolVM(id: string, sub: string): ToolVM {
 // SSOT L1910-1916 TOOLS 字面量的副标题（s 字段）。副标题是动态数据的占位（git 分支状态、
 // files 改动数等，后续期接入），本期产品入口与固定装置用同一组固定值（任务 6 补充说明裁定 2）；
 // src/m3x/tests/l1.test.tsx 把这组值与 generated/demo-data.json 的 TOOLS 逐字段钉死。
+// R-13①（2026-12-12）起产品入口经下方 withToolSubs 按真值重排（三段后缀接真，拿不到「—」）；
+// 本组字面量仍逐字保留 = 固定装置播种的等值锚 + l1.test / demo-data.json 的钉子。
 const FIXED_TOOL_SUBS: Readonly<Record<string, string>> = {
   term: 'v2 · 2 个标签 · zsh/bash',
   files: '树 + 编辑器 · 6 个改动文件',
@@ -273,6 +275,72 @@ const FIXED_TOOL_SUBS: Readonly<Record<string, string>> = {
 /** 五个工具节点的 VM（SSOT TOOLS 的顺序：term/files/git/board/stats，经 toToolVM 组装）。 */
 export const FIXED_TOOLS: ReadonlyArray<ToolVM> =
   Object.keys(FIXED_TOOL_SUBS).map((id) => toToolVM(id, FIXED_TOOL_SUBS[id]))
+
+// ---------------- 工具格副标题接真（R-13① 2026-12-12；GATE-RECORD「12-12 收尾拍板」§五 R-13） ----------------
+
+/**
+ * 三段演示后缀的真值载荷（files「N 个改动文件」/ git「分支 ↑a↓b」/ board「Open N · Closed M」）。
+ * 字段缺省 / null = 该面真值拿不到（接口失败 / 项目非 git 仓库 / 未配置看板仓库 / 请求在途）→
+ * 副标题的后缀位显示「—」（规则五②不显示假数据；GATE-RECORD R-13「拿不到显示『—』或中性说明」）。
+ * 真值出口 = src/m3x/shell/useToolSubTruth.ts（api.git.status / api.git.remoteStatus /
+ * loadGithubBoardConfig + api.githubIssues.list，全部既有导出）。
+ */
+export type ToolSubTruth = {
+  filesChanged?: number | null
+  gitBranch?: string | null
+  gitAheadBehind?: string | null
+  boardOpen?: number | null
+  boardClosed?: number | null
+}
+
+// 三段后缀的句式前缀（与 FIXED_TOOL_SUBS 的前缀逐字同源；等值由
+// 「withToolSubs(FIXED_TOOLS, 播种真值) === FIXED_TOOLS」的测试钉死——前缀漂移当场红）。
+const TOOL_SUB_PREFIX: Record<'files' | 'git' | 'board', string> = {
+  files: '树 + 编辑器',
+  git: '四视图',
+  board: 'GitHub Issues',
+}
+
+/** 单个固定件的真值副标题；不在接真机制内的 id 返回 null（保持 VM 的 sub 原值）。 */
+const toolSubOf = (id: string, truth: ToolSubTruth | undefined): string | null => {
+  if (id === 'files') {
+    const n = truth?.filesChanged
+    return n == null ? `${TOOL_SUB_PREFIX.files} · —` : `${TOOL_SUB_PREFIX.files} · ${n} 个改动文件`
+  }
+  if (id === 'git') {
+    const branch = truth?.gitBranch
+    if (branch == null) return `${TOOL_SUB_PREFIX.git} · —`
+    // 无 upstream（gitAheadBehind 为空串）时省略 ↑↓ 段——GitSurface branchChip 同语义。
+    const aheadBehind = truth?.gitAheadBehind ? ` ${truth.gitAheadBehind}` : ''
+    return `${TOOL_SUB_PREFIX.git} · ${branch}${aheadBehind}`
+  }
+  if (id === 'board') {
+    const open = truth?.boardOpen
+    const closed = truth?.boardClosed
+    return open == null || closed == null
+      ? `${TOOL_SUB_PREFIX.board} · —`
+      : `${TOOL_SUB_PREFIX.board} · Open ${open} · Closed ${closed}`
+  }
+  return null
+}
+
+/**
+ * 五固定件的副标题按真值重排（R-13① 施工面）：files/git/board 三段后缀由 ToolSubTruth 派生，
+ * 格式与设计稿句式一致（design-X1-412-sup-01.html L2320 实测字面「树 + 编辑器 · 6 个改动文件」/
+ * 「四视图 · feat/terminal-v2 ↑2↓1」/「GitHub Issues · Open 5 · Closed 3」）；term/stats 两段中性
+ * 功能描述与 cli / plugin:* 节点不在此机制内，保持传入 VM 的 sub 原值。
+ * 真值缺位（含加载中）的后缀位 = 「—」，拿到真值即换真数据。
+ * 播种真值（固定装置喂 sup-01 设计稿字面还原的数据）时输出与 FIXED_TOOLS 逐字节相等——parity
+ * 「固定装置播种复现设计稿字面字符串」的机制位（skeleton own 文本进比对签名，skeleton.ts:20-24；
+ * lane6-report-8b4a Q13/c27 先例）。FIXED_TOOL_SUBS 本体不动（SSOT 字面量 + l1.test /
+ * demo-data.json 逐字段钉）。
+ */
+export function withToolSubs(tools: ReadonlyArray<ToolVM>, truth: ToolSubTruth | undefined): ReadonlyArray<ToolVM> {
+  return tools.map((t) => {
+    const sub = toolSubOf(t.id, truth)
+    return sub === null || sub === t.sub ? t : { ...t, sub }
+  })
+}
 
 // ---------------- 画布布局偏好（拖动后的持久化，走 writeUserPreference 服务端同步） ----------------
 

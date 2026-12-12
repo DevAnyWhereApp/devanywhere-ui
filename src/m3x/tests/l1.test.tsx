@@ -8,7 +8,19 @@ import { expect, test, vi } from 'vitest'
 
 import demo from '@/m3x/generated/demo-data.json'
 import { ProjectLayer } from '@/m3x/shell/ProjectLayer'
-import { FIXED_TOOLS, type ConstellationVM, type NodeVM, type ToolVM } from '@/m3x/viewmodels'
+import { FIXED_TOOLS, type ConstellationVM, type NodeVM, type ToolSubTruth, type ToolVM } from '@/m3x/viewmodels'
+
+// R-13①（2026-12-12）：副标题真值播种 = sup-01 设计稿字面还原的数据（与固定装置
+// DesignFixturePage 的 FIXTURE_TOOL_TRUTH 同值）——ProjectLayer 对这份播种渲染出与 SSOT 模板
+// 逐字节相同的副标题。产品模式不播种：走 useToolSubTruth 真实出口，拿不到「—」（jsdom 无后端，
+// 不播种的渲染一律「—」，所以本文件的 DOM 逐字符对账全部显式播种）。
+const SEED: ToolSubTruth = {
+  filesChanged: 6,
+  gitBranch: 'feat/terminal-v2',
+  gitAheadBehind: '↑2↓1',
+  boardOpen: 5,
+  boardClosed: 3,
+}
 
 // ---------------- 演示 VM（与 SSOT PROJECTS[0] 数据字面量同值，见 demo-data.json） ----------------
 
@@ -74,7 +86,7 @@ const l1Body = (p: ConstellationVM, tools: ReadonlyArray<ToolVM>) =>
 
 const noop = () => {}
 const renderLayer = (p: ConstellationVM, tools: ReadonlyArray<ToolVM> = FIXED_TOOLS) =>
-  renderToStaticMarkup(<ProjectLayer project={p} tools={tools} onOpenNode={noop} onOpenTool={noop} />)
+  renderToStaticMarkup(<ProjectLayer project={p} tools={tools} onOpenNode={noop} onOpenTool={noop} toolSubTruth={SEED} />)
 
 // ---------------- 测试 ----------------
 
@@ -124,7 +136,7 @@ test('0 会话：#l1Sess 只有标题行「会话节点 · 0」+ C24 空态卡�
 test('big-node click → onOpenNode(sessionId)；tool-node click → onOpenTool(id)（L2194-2196 / L2205-2207）', () => {
   const onOpenNode = vi.fn()
   const onOpenTool = vi.fn()
-  render(<ProjectLayer project={DUI} tools={FIXED_TOOLS} onOpenNode={onOpenNode} onOpenTool={onOpenTool} />)
+  render(<ProjectLayer project={DUI} tools={FIXED_TOOLS} onOpenNode={onOpenNode} onOpenTool={onOpenTool} toolSubTruth={SEED} />)
 
   fireEvent.click(document.querySelector('[data-l1node="dui-3"]')!)
   fireEvent.click(document.querySelector('[data-l1node="dui-1"]')!)

@@ -14,6 +14,8 @@ import {
   toNodeVM,
   toPluginToolVM,
   toToolVM,
+  withToolSubs,
+  FIXED_TOOLS,
   PLUGIN_TOOL_META,
   pluginToolId,
   TOOL_META,
@@ -21,6 +23,7 @@ import {
   type CanvasLayout,
   type ConstellationVM,
   type NodeVM,
+  type ToolSubTruth,
 } from '@/m3x/viewmodels'
 import demo from '@/m3x/generated/demo-data.json'
 import type { LLMProvider, Project, ProjectSession } from '@/shared/types'
@@ -338,6 +341,51 @@ describe('acc 与 TOOL_META / toToolVM（SSOT L1910-1921）', () => {
     expect(toToolVM('plugin:docs', '插件页签示例 · plugin:docs')).toStrictEqual({
       id: 'plugin:docs', name: 'plugin:docs', icon: 'i-file', accent: 0, sub: '插件页签示例 · plugin:docs', dashed: true,
     })
+  })
+})
+
+// ---------------- R-13①：工具格副标题接真（withToolSubs，2026-12-12） ----------------
+describe('withToolSubs（R-13① 三段演示后缀接真值）', () => {
+  // 播种真值 = sup-01 设计稿实测字面（L2320）还原的数据（固定装置 FIXTURE_TOOL_TRUTH 同值）。
+  const SEED: ToolSubTruth = {
+    filesChanged: 6,
+    gitBranch: 'feat/terminal-v2',
+    gitAheadBehind: '↑2↓1',
+    boardOpen: 5,
+    boardClosed: 3,
+  }
+
+  it('播种真值 → 输出与 FIXED_TOOLS 逐字节相等（parity「固定装置播种复现设计稿字面」的等值锚：skeleton own 文本进比对签名）', () => {
+    expect(withToolSubs(FIXED_TOOLS, SEED)).toStrictEqual(FIXED_TOOLS)
+    // 元素身份也保持（等值走同一对象引用，渲染层 memo 不空转）。
+    expect(withToolSubs(FIXED_TOOLS, SEED)[0]).toBe(FIXED_TOOLS[0])
+  })
+
+  it('真值在手：files/git/board 三段按设计稿句式派生，term/stats 与 cli/plugin 节点保持 VM sub 原值', () => {
+    const withCli = [...FIXED_TOOLS, toToolVM('cli', 'agent 命令行 · 会话名 · 绕过开关'), toPluginToolVM({ name: 'docs' })]
+    const out = withToolSubs(withCli, SEED)
+    expect(out.find((t) => t.id === 'files')!.sub).toBe('树 + 编辑器 · 6 个改动文件')
+    expect(out.find((t) => t.id === 'git')!.sub).toBe('四视图 · feat/terminal-v2 ↑2↓1')
+    expect(out.find((t) => t.id === 'board')!.sub).toBe('GitHub Issues · Open 5 · Closed 3')
+    expect(out.find((t) => t.id === 'term')!.sub).toBe('v2 · 2 个标签 · zsh/bash')
+    expect(out.find((t) => t.id === 'stats')!.sub).toBe('bundled 插件节点')
+    expect(out.find((t) => t.id === 'cli')!.sub).toBe('agent 命令行 · 会话名 · 绕过开关')
+    expect(out.find((t) => t.id === 'plugin:docs')!.sub).toBe('插件页签 · plugin:docs')
+  })
+
+  it('真值缺位 / 请求在途：后缀位「—」（规则五②），句式前缀保持中性', () => {
+    const out = withToolSubs(FIXED_TOOLS, undefined)
+    expect(out.find((t) => t.id === 'files')!.sub).toBe('树 + 编辑器 · —')
+    expect(out.find((t) => t.id === 'git')!.sub).toBe('四视图 · —')
+    expect(out.find((t) => t.id === 'board')!.sub).toBe('GitHub Issues · —')
+  })
+
+  it('逐段独立：git 在手而 board 缺位 → git 真值 + board「—」；无 upstream（空串 aheadBehind）省略 ↑↓ 段', () => {
+    const partial: ToolSubTruth = { gitBranch: 'main', gitAheadBehind: '' }
+    const out = withToolSubs(FIXED_TOOLS, partial)
+    expect(out.find((t) => t.id === 'git')!.sub).toBe('四视图 · main')
+    expect(out.find((t) => t.id === 'files')!.sub).toBe('树 + 编辑器 · —')
+    expect(out.find((t) => t.id === 'board')!.sub).toBe('GitHub Issues · —')
   })
 })
 
