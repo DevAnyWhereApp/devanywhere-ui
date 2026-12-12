@@ -78,6 +78,13 @@ const ML_PROVIDER_ICONS: ReadonlyArray<{ id: LLMProvider; icon?: string; mg?: st
   { id: 'kimi', mg: 'K' },
 ]
 
+// CLI 的 ⌘K 条目（8b-4b，C01 挂载方案 B 裁定 2 的「⌘K 进入」半边）：id='cli' 与 ProjectLayer 的
+// sup 工具节点同词（go → nav.openTool('cli', 第一个项目)，与既有五工具同一条 SSOT paletteGo 口径）。
+// icon/accent/sub = L1 sup 节点同款（i-terminal / a3 / sup-01 L1501 副标题原文——展示词一致）；
+// viewmodels 的 TOOL_NAMES/TOOL_META 是 SSOT 静态五件的对账锁定表，不动（本车道不改 viewmodels），
+// 条目就地组装。go 经 makePaletteProviders 的 tools provider 消费 sources.tools——无渲染期取数。
+const CLI_PALETTE_TOOL: ToolVM = { id: 'cli', name: 'CLI', icon: 'i-terminal', accent: 2, sub: 'agent 命令行 · 会话名 · 绕过开关', dashed: false }
+
 // 新建会话流程第一步的适配（任务 5）：与旧壳 composer 同一端点（POST /api/providers/sessions，
 // initialMessage 缺省不传——画布上的新会话节点不带首条消息），返回值收窄成 useCanvasActions 的形状。
 // 第二步（registerOptimisticSession）与删除（sidebarSharedProps.onSessionDelete）直接复用 useProjectsState。
@@ -810,11 +817,12 @@ function M3xWorkspace({ size }: { size: Size }) {
     setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])
   }, [theme, setTheme])
 
-  // ⌘K 的 providers（makePaletteProviders 的现役回调组装；Git/文件/提交不注册——第 6 期面板落地前
-  // 产品入口不渲染这三个分区，跨任务接线登记表行）。条目数据源与 providers 各自 useMemo：
-  // Palette 内部按它们记忆化条目列表，无渲染期取数 → setState 的环。
+  // ⌘K 的 providers（makePaletteProviders 的现役回调组装；Git/文件/提交不注册——数据源随车道②
+  // 的 8b-4b② 接线，本批不越界）。条目数据源与 providers 各自 useMemo：Palette 内部按它们记忆化
+  // 条目列表，无渲染期取数 → setState 的环。tools = 五固定件 + CLI 条目（8b-4b：裁定 2 的 ⌘K
+  // 进入半边；L1 工具格的插件节点不进 ⌘K 工具区——同前批口径，插件条目随车道②对齐）。
   const paletteSources = useMemo<PaletteSources>(
-    () => ({ projects: constellations, tools: FIXED_TOOLS }),
+    () => ({ projects: constellations, tools: [...FIXED_TOOLS, CLI_PALETTE_TOOL] }),
     [constellations],
   )
   const paletteProviders = useMemo(
@@ -938,6 +946,11 @@ function M3xWorkspace({ size }: { size: Size }) {
             tools={l1Tools}
             onOpenNode={(sessionId) => nav.openNode(sessionId)}
             onOpenTool={(toolId) => nav.openTool(toolId, l1Project.id)}
+            /* supCli（8b-4b，C01 挂载方案 B 裁定 2）：产品 L1 工具格的 sup CLI 节点常驻（L1 的
+               入口半边；点击 → onOpenTool('cli') → TOOL_PANE 的 cli 门户 → #pane-cli）。可见性
+               仍按设计吃 data-sup 切片（c24-l1 空项目态 / ⌘K 模式态隐、c26/c01-cli 放出——
+               [data-sup] .sup 基线与放出规则原样生效），App 只负责「产品树挂着这个节点」。 */
+            supCli
             onNewSession={() => void canvas.newSessionNode()}
             // C18 任务 8a：本项目的归档会话（sess-filters 计数与归档卡；无归档则不渲染）。
             // msgs 无数据源（archived 接口不带计数）→ 不渲染计数；accent 缺省 a1。
@@ -991,10 +1004,10 @@ function M3xWorkspace({ size }: { size: Size }) {
           />
         )}
       </ImmersiveLayer>
-      {/* 五个工具表面的挂载总线（第 6 期任务 1，SSOT L2226-2243 openTool 的落点）：经 PanePortal 进
-          ImmersiveLayer 的 .l0pane 容器；term/files/git/board/stats 五面已全部接上（CLI 面的挂载随
-          第 6 期 8b-4）。onStatsSup（8b-4a）：c27 真值的单写者通道（StatsSurface → 本状态 →
-          useSupState 第 13 参 tools）。 */}
+      {/* 六个工具表面的挂载总线（第 6 期任务 1，SSOT L2226-2243 openTool 的落点）：经 PanePortal 进
+          ImmersiveLayer 的 .l0pane 容器；term/files/git/board/stats 五面已全部接上，CLI 面随 8b-4b
+          接上（C01 挂载方案 B 裁定 2）。onStatsSup（8b-4a）：c27 真值的单写者通道（StatsSurface →
+          本状态 → useSupState 第 13 参 tools）。 */}
       <ToolPanes route={nav.route} pane={nav.pane} projects={constellations} legacyProjects={projects} onGitSup={reportGitSup} onStatsSup={reportStatsSup} />
       {/* Compact 浮动工具 dock（SSOT L1538-1552）：display 由切片控制（仅 compact），高亮由引擎的
           updateDock 驱动（L2266-2272）；点击派发见 onDock / onDockFabAction。 */}

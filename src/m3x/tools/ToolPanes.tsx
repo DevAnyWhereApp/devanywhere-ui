@@ -1,10 +1,12 @@
-// src/m3x/tools/ToolPanes.tsx —— 五个工具表面的挂载总线（X1-412 第 6 期任务 1）。
+// src/m3x/tools/ToolPanes.tsx —— 六个工具表面的挂载总线（X1-412 第 6 期任务 1）。
 // App.tsx 只加一行 <ToolPanes route={nav.route} pane={nav.pane} projects={constellations}
 // legacyProjects={projects} />（接口合同的三 props 之外，legacyProjects 是产品模式 PTY 的
 // fullPath 来源、demoTerminal 是固定装置的演示模式入口，均缺省不传）；
 // 表面经 PanePortal（createPortal）挂进第 3 期 ImmersiveLayer 常驻渲染的 .l0pane#pane-<id> 容器，
-// 不改 ImmersiveLayer 的六 pane 骨架。term/files/git/board/stats 五面已逐个接上（第 6 期任务 1–6；
-// CLI 面的产品挂载随 8b-4）。
+// 不改 ImmersiveLayer 的六 pane 骨架。term/files/git/board/stats 五面已逐个接上（第 6 期任务 1–6）；
+// CLI 面随 8b-4b 接上（C01 挂载方案 B 裁定 2：L1 工具格与 ⌘K 进入 → openTool('cli') → pane-cli
+// 门户；产品面无演示模式——固定装置的 c01-cli 载体经 fixture/states.tsx 的 CliState 直挂
+// PanePortal，不经本总线）。
 import { useState } from 'react'
 
 import type { GitSupTruth, ToolsSupTruth } from '@/m3x/shell/supState'
@@ -14,6 +16,7 @@ import type { ConstellationVM } from '@/m3x/viewmodels'
 
 import { PanePortal } from './PanePortal'
 import { BoardSurface, type DemoBoard } from './board/BoardSurface'
+import { CliSurface } from './cli/CliSurface'
 import { FilesSurface, type DemoFiles } from './files/FilesSurface'
 import { GitSurface, type DemoGit } from './git/GitSurface'
 import { StatsSurface, type DemoStats } from './stats/StatsSurface'
@@ -84,6 +87,14 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
   if (isStatsRoute && !statsVisited) setStatsVisited(true)
   const statsMounted = props.demoStats !== undefined ? isStatsRoute : statsVisited
 
+  // CLI 表面（8b-4b 追加，C01 挂载方案 B 裁定 2）：同一 keep-alive 口径（openTool('cli') 只切
+  // .on，pane 内容保留——选中的会话与 PTY 链路跨 pane 切换不销毁）。无 demo 模式（固定装置的
+  // c01-cli 载体不经本总线，见文件头）；产品面 = 项目级会话列表 + 选中后的 CLI 会话。
+  const isCliRoute = props.route.name === 'tool' && props.route.tool === 'cli'
+  const [cliVisited, setCliVisited] = useState(isCliRoute)
+  if (isCliRoute && !cliVisited) setCliVisited(true)
+  const cliMounted = cliVisited
+
   // 当前路由项目的旧数据层 Project（PTY 用）：只有 project/tool 路由带 projectId；离开后保持
   // sticky（App.tsx 的 l1Sticky 同款官方模式）——L2 会话路由不清终端的宿主项目，keep-alive 不破。
   const [projectSticky, setProjectSticky] = useState<Project | null>(null)
@@ -141,6 +152,17 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
             projectPath={project?.fullPath ?? null}
             demo={props.demoStats}
             onStatsSup={props.onStatsSup}
+          />
+        </PanePortal>
+      )}
+      {cliMounted && (
+        <PanePortal paneId="pane-cli">
+          {/* key = 项目 id：切换项目重建会话列表（迁移期口径同五面：CLI 是项目级工具，会话列表
+              不跨项目保留；选中态与 PTY 随 remount 归零，回到「不自动选会话」的列表态——裁定①）。
+              产品面只传 project：会话由用户在面内挑选（裁定①「不替用户自动选会话」）。 */}
+          <CliSurface
+            key={project?.projectId ?? 'none'}
+            project={project}
           />
         </PanePortal>
       )}

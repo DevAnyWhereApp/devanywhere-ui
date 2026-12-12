@@ -184,10 +184,11 @@ export function ProjectLayer({ project, tools, onOpenNode, onOpenTool, onNewSess
             </button>
           ))}
           {/* C01 补稿（sup-01 L1501 原文，逐字符）：CLI 工具节点——#l1Tools 末位，.sup 门控类 +
-              --na:var(--a3) + 逐字文案。显示由 #canvas[data-sup="c01-cli"] #l1Tools .tool-node.sup
-              的切片规则放出（s22-sup.css）；data-sup 缺席时 [data-sup] .sup 基线规则不生效，所以
-              React 侧一并按 supCli 门控（缺省不渲染，l1 的既有对账不受影响）。点击仍走 onOpenTool
-              ——'cli' 不在 TOOL_PANE，引擎 openTool 对它是 no-op（裁定②：CLI 不走五工具 URL 表）。 */}
+              --na:var(--a3) + 逐字文案。显示由 #canvas[data-sup="c01-cli"]（与 c26 同款放出规则）
+              #l1Tools .tool-node.sup 的切片规则放出（s22-sup.css）；data-sup 缺席时 [data-sup] .sup
+              基线规则不生效，所以 React 侧一并按 supCli 门控（缺省不渲染，l1 的既有对账不受影响；
+              产品入口由 App 传 supCli——8b-4b 起常挂）。点击仍走 onOpenTool——'cli' 自 8b-4b 起在
+              TOOL_PANE（挂载方案 B 裁定 2：L1 工具格与 ⌘K 进入），引擎 openTool('cli') 落 #pane-cli。 */}
           {supCli && (
             <button
               className="tool-node sup"

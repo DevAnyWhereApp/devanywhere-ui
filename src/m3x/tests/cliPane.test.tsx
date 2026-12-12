@@ -1,12 +1,15 @@
-// src/m3x/tests/cliPane.test.tsx —— 第 6 期任务 2：CLI 会话面（C01 补稿状态 c01-cli）。
-// 事实源 = design-X1-412-sup-01.html：
+// src/m3x/tests/cliPane.test.tsx —— 第 6 期任务 2：CLI 会话面（C01 补稿状态 c01-cli）；8b-4b 产品接线。
+// 事实源 = design-X1-412-sup-01.html + C01 挂载方案 B 的裁定 2 原文（12-10 拍板第 2 条）：
 // - 演示模式 renderToStaticMarkup 与手抄 sup-01 L1773-1781 期望串逐字符相等（动画全在 CSS）；
-// - 绕过权限段仅 provider === 'claude' 渲染（ShellHeader showBypassToggle 同款判定）；
-// - 断开 / 重启回调可达（断开 = disconnectFromShell({suppressAutoConnect:true})；重启 = Shell.tsx:40
-//   的两段式——isRestarting 摘链后由效果补 connectToShell({forceRestart:true})，直连调用会被
-//   useShellConnection 的「已连接即 return」守卫吞掉）；
+// - 产品模式（8b-4b 裁定①）：面开先列项目真实会话、不自动选会话（选中前 runtime 不挂、零连接）、
+//   没有会话出空态；选中后进会话态——绕过权限段仅 provider === 'claude' 渲染（ShellHeader
+//   showBypassToggle 同款判定）、断开 / 重启回调可达（断开 = disconnectFromShell({suppressAutoConnect:true})；
+//   重启 = Shell.tsx:40 的两段式——isRestarting 摘链后由效果补 connectToShell({forceRestart:true})，
+//   直连调用会被 useShellConnection 的「已连接即 return」守卫吞掉）；
+// - snackbar CLI 面（8b-4b）：isClaudeThemeOutdated → showSnackbar（统一反馈唯一入口）+ console.info 兜底；
 // - sup CLI 工具节点 / trailNodeCli / #pane-cli 三处追加的位置与门控语义；
-// - setPane('cli')：#pane-cli.on 写出、dock 高亮不受影响（TOOL_PANE 无 cli，updateDock 无匹配）；
+// - openTool('cli')（8b-4b 裁定 2）：TOOL_PANE 有 cli，路由 /project/dui/cli、pane 落 cli；
+//   setPane('cli')：#pane-cli.on 写出、dock 高亮不受影响（dock 无 cli 钮，updateDock 无匹配）；
 // - supState override='c01-cli' 如实设 data-sup；s22-sup.css 的 C01 放出规则在切片（display 语义）。
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -25,6 +28,10 @@ import { useSupState, type SupStateId } from '@/m3x/shell/supState'
 import { CliSurface } from '@/m3x/tools/cli/CliSurface'
 import { FIXED_TOOLS, type ConstellationVM, type NodeVM } from '@/m3x/viewmodels'
 import type { Project, ProjectSession } from '@/shared/types'
+
+// showSnackbar 桩（snackbar CLI 面：8b-4b 把主题过期提示接统一反馈；console.info 兜底保留）。
+const { showSnackbarMock } = vi.hoisted(() => ({ showSnackbarMock: vi.fn() }))
+vi.mock('@/m3x/overlays/feedback', () => ({ showSnackbar: showSnackbarMock }))
 
 // ---------------- 产品模式的注入桩（terminalPane.test 同款口径） ----------------
 
@@ -98,8 +105,17 @@ const FAKE_PROJECT = {
   fullPath: '/tmp/dui',
 } as Project
 
-const session = (provider?: string) =>
-  ({ id: 's1', title: '修复 Chat 流式 Markdown 抖动', __provider: provider }) as ProjectSession
+// 产品面的会话列表（8b-4b 裁定①：project.sessions 是面的数据源——旧数据层 Project 同形）。
+const session = (provider?: string, id = 's1', title = '修复 Chat 流式 Markdown 抖动') =>
+  ({ id, title, __provider: provider }) as ProjectSession
+const PROJECT_WITH_SESSIONS = {
+  ...FAKE_PROJECT,
+  sessions: [session('claude'), session('zcode', 's2', 'zcode 会话')],
+} as Project
+const EMPTY_PROJECT = { ...FAKE_PROJECT, sessions: [] } as Project
+
+/** 产品面进会话态的统一动作：在列表里点选第一个会话（裁定①「不替用户自动选会话」——面内点选）。 */
+const pickFirstSession = () => fireEvent.click(document.querySelector('[data-clisess="s1"]')!)
 
 const noop = () => {}
 
@@ -133,11 +149,47 @@ test('演示模式 DOM 与 sup-01 L1773-1781（.cliwrap 手抄）逐字符相等
   )
 })
 
-// ---------------- 产品模式：绕过开关门控 / 断开 / 重启 / 偏好翻转 ----------------
+// ---------------- 产品模式：会话列表态（裁定①）→ 会话态（断开 / 重启 / 绕过 / statuschip） ----------------
+
+test('列表态：面开先列项目真实会话，不自动选会话（runtime 不挂、零连接），选中后才挂会话态', () => {
+  render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+  // 列表态 DOM：无 cli-bar（会话态才画状态条）、两行会话（真实数据）+ 计数头
+  expect(document.querySelector('.cli-bar'), '选中前不出会话态状态条').toBeNull()
+  expect(document.querySelector('[aria-label="CLI 会话列表"]')).toBeTruthy()
+  expect(document.querySelectorAll('[data-clisess]')).toHaveLength(2)
+  expect(document.querySelector('[data-clisess="s1"]')?.textContent).toContain('修复 Chat 流式 Markdown 抖动')
+  expect(document.querySelector('[data-clisess="s1"]')?.textContent).toContain('claude')
+  expect(document.querySelector('[data-clisess="s2"]')?.textContent).toContain('zcode 会话')
+  expect(runtimeMock.connectCalls, '选中前零连接（不替用户自动选会话）').toStrictEqual([])
+  // 点选第一行 → 会话态：cli-bar 出现、真实会话名。autoConnect 的接线在真实 useShellRuntime
+  // （jsdom 桩不承担——terminalPane.test 同款口径），选中即续上由 U03 reachability 钉在真链路上验证。
+  pickFirstSession()
+  expect(document.querySelector('.cli-bar')).toBeTruthy()
+  expect(document.querySelector('.cli-name')?.textContent).toBe('claude · 修复 Chat 流式 Markdown 抖动')
+})
+
+test('空态：项目没有会话时显示空态卡（裁定①），不出列表也不出会话态', () => {
+  render(<CliSurface project={EMPTY_PROJECT} />)
+  expect(document.querySelector('.cli-bar')).toBeNull()
+  expect(document.querySelectorAll('[data-clisess]')).toHaveLength(0)
+  const empty = document.querySelector('.empty')
+  expect(empty, '没有会话显示空态').toBeTruthy()
+  expect(empty?.textContent).toContain('这个项目还没有会话')
+  expect(runtimeMock.connectCalls).toStrictEqual([])
+})
+
+test('列表行缺数据如实显示「—」（裁定②：不显示假数据），zcode 会话行不走 i-claude 图标', () => {
+  const sparse = { ...FAKE_PROJECT, sessions: [{ id: 's9' } as ProjectSession] } as Project
+  render(<CliSurface project={sparse} />)
+  const row = document.querySelector('[data-clisess="s9"]')!
+  expect(row.textContent).toContain('—')
+  expect(row.querySelector('use')?.getAttribute('href')).toBe('#i-chat')
+})
 
 test('绕过权限段仅 provider === "claude" 渲染（session.__provider 优先，回退全局选择）', () => {
   providerMock.provider = 'claude'
-  render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
+  render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+  pickFirstSession()
   expect(document.querySelector('.cli-bypass'), 'claude → 渲染整段 .cli-bypass').toBeTruthy()
   expect(
     document.querySelector('[role="switch"]')?.getAttribute('aria-checked'),
@@ -147,19 +199,22 @@ test('绕过权限段仅 provider === "claude" 渲染（session.__provider 优�
   )
   cleanup()
 
-  render(<CliSurface session={session('zcode')} project={FAKE_PROJECT} />)
+  render(<CliSurface project={{ ...FAKE_PROJECT, sessions: [session('zcode')] }} />)
+  pickFirstSession()
   expect(document.querySelector('.cli-bypass'), 'zcode → 不渲染').toBeNull()
   cleanup()
 
   // session 未带 __provider 时回退 readSelectedProvider（Shell.tsx:214 同款）
-  render(<CliSurface session={session(undefined)} project={FAKE_PROJECT} />)
+  render(<CliSurface project={{ ...FAKE_PROJECT, sessions: [session(undefined)] }} />)
+  pickFirstSession()
   expect(document.querySelector('.cli-bypass'), '全局选择 = claude → 渲染').toBeTruthy()
 })
 
 test('断开钮 → disconnectFromShell({ suppressAutoConnect: true })（Shell.tsx handleDisconnectShell 锚点）', () => {
   runtimeMock.isConnected = true
   runtimeMock.disconnectCalls = []
-  render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
+  render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+  pickFirstSession()
   const btn = [...document.querySelectorAll('.cli-bar button')].find((b) => b.textContent === '断开')!
   fireEvent.click(btn)
   expect(runtimeMock.disconnectCalls).toStrictEqual([{ suppressAutoConnect: true }])
@@ -172,7 +227,9 @@ test('重启钮 → 摘链后 connectToShell({ forceRestart: true })（Shell.tsx
     runtimeMock.isInitialized = true
     runtimeMock.isConnecting = false
     runtimeMock.connectCalls = []
-    render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
+    render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+    pickFirstSession()
+    runtimeMock.connectCalls = []
     const btn = [...document.querySelectorAll('.cli-bar button')].find((b) => b.textContent === '重启')!
     fireEvent.click(btn)
     // 200ms 重启档（Shell.tsx:17 SHELL_RESTART_DELAY_MS）走完、isRestarting 落下 → 效果补连
@@ -191,7 +248,8 @@ test('绕过开关：偏好翻转（aria-checked）+ 连接中翻转触发重启
     settingsMock.skipPermissions = true
     runtimeMock.isConnected = true
     runtimeMock.connectCalls = []
-    render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
+    render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+    pickFirstSession()
     const sw = document.querySelector('[role="switch"]') as HTMLElement
     expect(sw.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(sw)
@@ -210,7 +268,8 @@ test('绕过开关：偏好翻转（aria-checked）+ 连接中翻转触发重启
 
 test('statuschip：已连接 = ok；重启中 = warn；断开 = off（SSOT 只画已连接，其余沿用 Shell 的 zh 文案）', () => {
   runtimeMock.isConnected = true
-  const { container } = render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
+  const { container } = render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+  pickFirstSession()
   const chip = () => container.querySelector('.cli-bar .statuschip')!
   expect(chip().className).toBe('statuschip ok')
   expect(chip().textContent).toBe('已连接')
@@ -224,9 +283,33 @@ test('statuschip：已连接 = ok；重启中 = warn；断开 = off（SSOT 只�
 
   cleanup()
   runtimeMock.isConnected = false
-  render(<CliSurface session={session('claude')} project={FAKE_PROJECT} />)
+  render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+  pickFirstSession()
+  runtimeMock.isConnected = false
   expect(document.querySelector('.cli-bar .statuschip')!.className).toBe('statuschip off')
   expect(document.querySelector('.cli-bar .statuschip')!.textContent).toBe('已断开')
+})
+
+test('snackbar CLI 面：isClaudeThemeOutdated → showSnackbar（统一反馈唯一入口）+ console.info 兜底保留', () => {
+  const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+  try {
+    runtimeMock.isClaudeThemeOutdated = true
+    render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+    pickFirstSession()
+    // isClaudeThemeOutdated 的 effect 以真值挂载即触发（state 初值在）——两个去向都要在
+    expect(showSnackbarMock).toHaveBeenCalledWith('重启以将新主题应用到 Claude Code')
+    expect(infoSpy).toHaveBeenCalledWith('重启以将新主题应用到 Claude Code')
+    // 条件不成立不报（真实状态才显示——裁定②同向）
+    showSnackbarMock.mockClear()
+    infoSpy.mockClear()
+    runtimeMock.isClaudeThemeOutdated = false
+    render(<CliSurface project={PROJECT_WITH_SESSIONS} />)
+    pickFirstSession()
+    expect(showSnackbarMock).not.toHaveBeenCalled()
+    expect(infoSpy).not.toHaveBeenCalled()
+  } finally {
+    infoSpy.mockRestore()
+  }
 })
 
 // ---------------- 三处追加：pane-cli / trailNodeCli / sup CLI 工具节点 ----------------
@@ -273,7 +356,7 @@ test('sup CLI 工具节点：supCli 时渲染在 #l1Tools 末位（sup-01 L1501 
   expect(onOpenTool.mock.calls).toStrictEqual([['cli']])
 })
 
-// ---------------- setPane('cli')：#pane-cli.on 写出；dock 高亮不受影响 ----------------
+// ---------------- openTool('cli') / setPane('cli')：#pane-cli.on；dock 高亮不受影响 ----------------
 
 const PaneHarness = ({ projects }: { projects: ConstellationVM[] }) => {
   const nav = useM3xNav(projects)
@@ -285,11 +368,12 @@ const PaneHarness = ({ projects }: { projects: ConstellationVM[] }) => {
       <ImmersiveLayer pane={nav.pane} projName={sel.trailProj} nodeName={sel.trailNode} supCli />
       <Dock onDock={() => {}} onFabAction={() => {}} />
       <button id="paneCliBtn" onClick={() => nav.setPane('cli')}>cli</button>
+      <button id="openCliToolBtn" onClick={() => nav.openTool('cli', 'dui')}>open cli</button>
     </div>
   )
 }
 
-test('setPane("cli")：#pane-cli.on 写出；dock 五钮全灭（TOOL_PANE 无 cli，updateDock 无匹配）', async () => {
+test('setPane("cli")：#pane-cli.on 写出；dock 五钮全灭（dock 无 cli 钮，updateDock 对 cli 无匹配）', async () => {
   await act(async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -302,6 +386,27 @@ test('setPane("cli")：#pane-cli.on 写出；dock 五钮全灭（TOOL_PANE 无 c
   })
   expect(document.getElementById('pane-cli')!.classList.contains('on'), '#pane-cli.on（setPane 直写 + React 状态同值）').toBe(true)
   expect(document.querySelectorAll('#dock .dock-btn.on').length, 'dock 高亮不受影响').toBe(0)
+})
+
+test('openTool("cli")：TOOL_PANE 有 cli（8b-4b 裁定 2）——路由 /project/dui/cli、pane 落 cli、dock 五钮全灭', async () => {
+  await act(async () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <PaneHarness projects={VMS} />
+      </MemoryRouter>,
+    )
+  })
+  await act(async () => {
+    fireEvent.click(document.getElementById('openCliToolBtn')!)
+  })
+  expect(document.getElementById('pane-cli')!.classList.contains('on'), '#pane-cli.on（openTool → TOOL_PANE.cli）').toBe(true)
+  expect(document.querySelectorAll('#dock .dock-btn.on').length, 'dock 五钮不变（无 cli 钮）').toBe(0)
+})
+
+test('trailOf：tool/cli 路由的 trail 末段 = CLI（设计侧 #trailNodeCli 同标签；五工具仍走 toolDisplayName）', () => {
+  expect(trailOf(VMS, { name: 'tool', projectId: 'dui', tool: 'cli' }))
+    .toStrictEqual({ l1Name: 'devanywhere-ui', trailProj: 'devanywhere-ui', trailNode: 'CLI' })
+  expect(trailOf(VMS, { name: 'tool', projectId: 'dui', tool: 'terminal' }).trailNode).toBe('Terminal')
 })
 
 // ---------------- supState：override='c01-cli' 如实设 data-sup ----------------
@@ -344,9 +449,11 @@ afterEach(() => {
   runtimeMock.isConnected = false
   runtimeMock.isInitialized = true
   runtimeMock.isConnecting = false
+  runtimeMock.isClaudeThemeOutdated = false
   runtimeMock.connectCalls = []
   runtimeMock.disconnectCalls = []
   providerMock.provider = 'claude'
   settingsMock.skipPermissions = false
+  showSnackbarMock.mockClear()
   vi.restoreAllMocks()
 })
