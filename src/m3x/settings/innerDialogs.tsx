@@ -4,7 +4,7 @@ import ProviderLoginModal from '@/modules/provider-auth/ProviderLoginModal'
 import { useMcpServers } from '@/modules/mcp/hooks/useMcpServers'
 import McpServerFormModal from '@/modules/mcp/McpServerFormModal'
 import ProviderSkills from '@/modules/skills/ProviderSkills'
-import type { LLMProvider, McpProject, SkillsProject } from '@/shared/types'
+import type { LLMProvider, McpProject, ProviderMcpServer, SkillsProject } from '@/shared/types'
 import { DialogLayer } from '@/m3x/overlays/DialogLayer'
 
 // 9b-乙（2026-12-11）：C22 三个内层对话框的产品通道（批准草案 design-X1-412-sup-01-draft-c17-c23.html，
@@ -45,23 +45,26 @@ export function ProviderLoginDialog({ open, provider, onComplete, onClose }: {
 
 /** C22-b：MCP 表单内层对话框（#dlgMcpForm）。宿主节点经 render 期回调 ref 建立（首次 commit
  *  前节点不存在，portal 目标晚一拍挂上）；McpServerFormModal 的表单逻辑（useMcpServerForm）
- *  与提交链（useMcpServers.submitForm = 既有增改出口）原样。 */
-export function McpFormDialog({ open, provider, projects, onClose }: {
+ *  与提交链（useMcpServers.submitForm = 既有增改出口）原样。R-13②：editingServer 可选上行
+ *  （agents 面真实行的「改」；缺省 null = 添加——既有调用点零变化）。 */
+export function McpFormDialog({ open, provider, projects, editingServer = null, onClose }: {
   open: boolean
   provider: LLMProvider
   projects: McpProject[]
+  editingServer?: ProviderMcpServer | null
   onClose: () => void
 }) {
   return (
-    <DialogLayer id="dlgMcpForm" open={open} variant="wide" ariaLabel="添加 MCP 服务器" onClose={onClose}>
-      {open && <McpFormInner provider={provider} projects={projects} onClose={onClose} />}
+    <DialogLayer id="dlgMcpForm" open={open} variant="wide" ariaLabel={editingServer ? '编辑 MCP 服务器' : '添加 MCP 服务器'} onClose={onClose}>
+      {open && <McpFormInner key={editingServer ? `${editingServer.scope}:${editingServer.workspacePath || 'global'}:${editingServer.name}` : 'add'} provider={provider} projects={projects} editingServer={editingServer} onClose={onClose} />}
     </DialogLayer>
   )
 }
 
-function McpFormInner({ provider, projects, onClose }: {
+function McpFormInner({ provider, projects, editingServer, onClose }: {
   provider: LLMProvider
   projects: McpProject[]
+  editingServer: ProviderMcpServer | null
   onClose: () => void
 }) {
   // 既有增改出口（useMcpServers）：submitForm 落库 + 缓存失效 + 刷新；kimi 的写路径被服务端
@@ -83,12 +86,12 @@ function McpFormInner({ provider, projects, onClose }: {
         <McpServerFormModal
           provider={provider}
           mode="provider"
-          editingServer={null}
+          editingServer={editingServer}
           currentProjects={projects}
           container={host}
           onClose={onClose}
-          onSubmit={async (formData, editingServer) => {
-            await mcp.submitForm(formData, editingServer)
+          onSubmit={async (formData, editing) => {
+            await mcp.submitForm(formData, editing)
             onClose()
           }}
         />

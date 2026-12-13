@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useMcpServers } from '@/modules/mcp/hooks/useMcpServers'
+import { useProviderSkills } from '@/modules/skills/hooks/useProviderSkills'
 import { useRemoteAccess } from '@/modules/p2pnet-settings/useRemoteAccess'
 import { useCredentialsSettings } from '@/modules/settings/hooks/useCredentialsSettings'
 import { useDesktopNotifications } from '@/modules/settings/hooks/useDesktopNotifications'
@@ -18,13 +20,14 @@ import { requestConfirm } from '@/m3x/overlays/feedback'
 import type { M3xTheme } from '@/m3x/theme'
 import { cx } from '@/m3x/ui/cx'
 import type { SettingsSupTruth } from '@/m3x/shell/supState'
-import type { LLMProvider, Project, SettingsMainTab } from '@/shared/types'
+import type { LLMProvider, McpProject, Project, ProviderMcpServer, SettingsMainTab } from '@/shared/types'
 
 import { McpFormDialog, ProviderLoginDialog, SkillsAddDialog } from './innerDialogs'
 import { MAIN_TAB_TO_SECTION, SECTION_TITLES, SECTION_TO_MAIN_TAB, type SettingsSectionId } from './sections'
 import { useSavesFlash } from './savesFlash'
 import { SettingsNav } from './SettingsNav'
 import { AboutPane, AgentsPane, ApiPane, AppearPane, GitPane, NotifPane, RemotePane, SecurityPane } from './panes'
+import type { AgentsPaneProps, SettingsMcpRow, SettingsSkillRow } from './panes'
 
 // 第 7 期任务 2：设置对话框（上位计划 §7.5 任务 7.2）——DOM 对照 SSOT L1567–1672 的
 // #dlgSettingsLayer（.set-nav 八个 ni[data-sec] + .set-head/.set-body 八个 data-pane）。
@@ -76,6 +79,18 @@ const PROVIDER_PILLS: Array<{ prov: LLMProvider; label: string; icon?: string }>
   { prov: 'kimi', label: 'Kimi' },
 ]
 
+// 「来源注入可用」行的族映射（旧壳 AgentCategoryContentSection 的 SOURCE_FAMILIES_BY_AGENT 同值：
+// claude 说 anthropic 面、codex/opencode 说 openai 面、kimi 两族都吃；cursor 是 login-only、zcode
+// 的模型来源消费是登记在案的顺延跟进——两者无族，永不出该行）。
+const PROVIDER_SOURCE_FAMILIES: Record<LLMProvider, readonly ('anthropic' | 'openai')[] | null> = {
+  claude: ['anthropic'],
+  cursor: null,
+  codex: ['openai'],
+  opencode: ['openai'],
+  kimi: ['anthropic', 'openai'],
+  zcode: null,
+}
+
 /** .set-head 的 SSOT 转录（L1581）：h2#setTitle + .saves#setSaves + data-dlg-close 关闭钮。 */
 function SetHead({ sec, savesShow }: { sec: SettingsSectionId; savesShow: boolean }) {
   return (
@@ -112,6 +127,18 @@ function SetBody({ sec, switched, panes }: { sec: SettingsSectionId; switched: b
 
 // ---------------- 固定装置路径（demo 数据 = SSOT 字面量同值，逐字面量转录 L1583–1671） ----------------
 
+// R-13②：设计稿 ov.settings.agents 的演示行字面（design-X1-refine-412.html L1611-1614 / 1616-1618
+// 逐字）——设计稿逐字画了的演示行，fixture 必须播种复现（skeleton 比对含元素直接文本与 data-*；
+// panes.tsx 不再持有演示字面，数据供给归本路径）。来源注入 / 订阅覆盖两枚状态章同理（L1597-1599）。
+const DEMO_MCP_ROWS: SettingsMcpRow[] = [
+  { key: 'demo-github-mcp', icon: 'i-github', name: 'github-mcp', sub: '已连接 · 12 个工具 · scope: user', switchOn: true, switchLabel: '启用 github-mcp' },
+  { key: 'demo-filesystem-mcp', icon: 'i-folder', name: 'filesystem-mcp', sub: '未启用 · scope: project', switchOn: false, switchLabel: '启用 filesystem-mcp' },
+]
+const DEMO_SKILL_ROWS: SettingsSkillRow[] = [
+  { key: 'demo-commit-message-generator', icon: 'i-bolt', name: 'commit-message-generator', sub: '按 diff 生成 Conventional Commits', switchOn: true, switchLabel: '启用 commit-message-generator' },
+  { key: 'demo-pr-reviewer', icon: 'i-bolt', name: 'pr-reviewer', sub: 'PR 评审清单', switchOn: false, switchLabel: '启用 pr-reviewer' },
+]
+
 function SettingsDialogDemo({ open, section = 'agents', theme = 'spring', onClose }: SettingsDialogDemoData & { open: boolean; onClose: () => void }) {
   const [sec, setSec] = useState<SettingsSectionId>(section)
   // 「已切换」态（SetBody 的 SSOT L2734 语义）：demo.section 非 agents = 对账 designSetup 已点过
@@ -134,8 +161,13 @@ function SettingsDialogDemo({ open, section = 'agents', theme = 'spring', onClos
               onProvChange={setProv}
               sub={sub}
               onSubChange={setSub}
+              accountTitle="Claude"
               accountLine="登录为 user@example.dev · 订阅 Pro"
               accountAuthed
+              sourceInjected
+              subscriptionOverrideVariable="ANTHROPIC_API_KEY"
+              mcpRows={DEMO_MCP_ROWS}
+              skillRows={DEMO_SKILL_ROWS}
             />
           ),
           appear: (
@@ -156,6 +188,7 @@ function SettingsDialogDemo({ open, section = 'agents', theme = 'spring', onClos
             <ApiPane
               tokens={[{ id: 'demo-pat', title: 'PAT ·••• 6f2a', sub: 'repo · workflow · 2027-01-01 到期' }]}
               onRequestDelete={() => {}}
+              demoMode
             />
           ),
           notif: (
@@ -169,6 +202,7 @@ function SettingsDialogDemo({ open, section = 'agents', theme = 'spring', onClos
               onSoundTest={() => {}}
               events={{ actionRequired: true, stop: true, error: true }}
               onEventToggle={() => {}}
+              demoMode
             />
           ),
           remote: (
@@ -179,6 +213,7 @@ function SettingsDialogDemo({ open, section = 'agents', theme = 'spring', onClos
               onLogout={() => {}}
               onShowQr={() => {}}
               onRestartEngine={() => {}}
+              demoMode
             />
           ),
           security: <SecurityPane authRequired={false} isSaving={false} onToggle={() => {}} />,
@@ -190,6 +225,65 @@ function SettingsDialogDemo({ open, section = 'agents', theme = 'spring', onClos
 }
 
 // ---------------- 产品路径（逻辑绑旧 hooks，展示层同一套） ----------------
+
+// R-13② 产品数据桥：agents 面的真列表与真动作（useMcpServers / useProviderSkills 既有出口）。
+// 挂在设置层 DialogLayer 之内——层关 = 不渲染 = 不发请求（固定装置走 demo 分支，不经过本组件，
+// 「固定装置不发网络请求」纪律不变）。内层表单/添加对话框各自持有 hook 实例（innerDialogs 的
+// 既有形状），落库只失效并刷新共享的模块级缓存；本实例的刷新由挂载点的 key 承担（调用方以
+// 两个内层开态拼 key，开/关沿重挂 = 走 hook 自身的挂载拉取，命中的是内层实例落库后的新缓存——
+// useMcpServers 的 refreshServers 未在既有出口里，规则五⑥不自行加导出）。
+function AgentsPaneLive({ mcpProjects, onEditMcpRequest, ...paneProps }: Omit<AgentsPaneProps, 'mcpRows' | 'skillRows' | 'mcpPending' | 'skillsPending' | 'onEditMcp' | 'onDeleteMcp'> & {
+  mcpProjects: McpProject[]
+  /** 「改」：行 → 打开 MCP 表单内层对话框（editingServer 随行对象上行，McpFormDialog 预填）。 */
+  onEditMcpRequest: (server: ProviderMcpServer) => void
+}) {
+  const activeProv = paneProps.activeProv as LLMProvider
+  const mcp = useMcpServers({ selectedProvider: activeProv, currentProjects: mcpProjects })
+  const skills = useProviderSkills({ selectedProvider: activeProv, currentProjects: mcpProjects })
+
+  // 行映射（真值，规则五②）：
+  // - MCP 行副文案 = transport · scope[: 项目名]（设计稿的「scope: …」措辞 + 旧壳 McpServers
+  //   的 transport 徽标语义）；「已连接 · N 个工具」无逻辑层出口，不撒谎。devanywhere-* 托管行
+  //   旧壳只读（isManagedServer 同谓词），不供改删。
+  // - Skills 行 = command（旧壳卡片主标识）· description · scope。
+  // - 启用开关：两族均无逻辑层出口，产品行不渲染（BLOCKED 申报随报告，不留假行为）。
+  const serverKey = (server: ProviderMcpServer) =>
+    `${server.scope}:${server.workspacePath || 'global'}:${server.name}`
+  const mcpRows: SettingsMcpRow[] = mcp.servers.map((server) => {
+    const managed = server.name.startsWith('devanywhere-')
+    return {
+      key: serverKey(server),
+      name: server.name,
+      sub: `${server.transport || 'stdio'} · scope: ${server.scope}${server.projectDisplayName ? ` · ${server.projectDisplayName}` : ''}`,
+      editable: !managed,
+      deletable: !managed,
+    }
+  })
+  const skillRows: SettingsSkillRow[] = skills.skills.map((skill) => ({
+    key: `${skill.command}:${skill.sourcePath}:${skill.projectPath || 'global'}`,
+    name: skill.command || skill.name,
+    sub: `${skill.description || skill.name || '—'} · scope: ${skill.scope}`,
+  }))
+
+  return (
+    <AgentsPane
+      {...paneProps}
+      mcpRows={mcpRows}
+      mcpPending={mcp.isLoading || mcp.isLoadingProjectScopes}
+      onEditMcp={(key) => {
+        const server = mcp.servers.find((candidate) => serverKey(candidate) === key)
+        if (server) onEditMcpRequest(server)
+      }}
+      onDeleteMcp={(key) => {
+        const server = mcp.servers.find((candidate) => serverKey(candidate) === key)
+        // deleteServer 内置 requestConfirm 统一确认原语（拒绝则不删）。
+        if (server) void mcp.deleteServer(server)
+      }}
+      skillRows={skillRows}
+      skillsPending={skills.isLoading || skills.isLoadingProjectScopes}
+    />
+  )
+}
 
 function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCredential, projects, onSettingsSup }: {
   open: boolean
@@ -349,12 +443,45 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
   // 允许规则「查看」→ 揭示 ctrl.claudePermissions 的真实存储规则；模型来源「管理」→ api.modelSources.list
   // 既有只读出口的揭示（写路径无出口，登记任务报告）；「管理」（账户行）无逻辑层出口，保持 data-demo
   // 占位（BLOCKED 申报，规则五⑥不自行改逻辑层）；MCP「添加」/ Skills 拖入行 → 两个内层对话框
-  // （innerDialogs.tsx，裁定 6 经 DialogLayer 承载进 #canvas）。
+  // （innerDialogs.tsx，裁定 6 经 DialogLayer 承载进 #canvas）。R-13②（2026-12-12）：MCP/Skills
+  // 真列表与行级改删、两枚真值状态章、账户行标题随胶囊——见 AgentsPaneLive 与上方 sourceInjected 块。
   const [activeProv, setActiveProv] = useState<LLMProvider>('claude')
   const [agentSub, setAgentSub] = useState<'account' | 'perm' | 'mcp' | 'skills'>('account')
-  const claudeStatus = ctrl.providerAuthStatus.claude
+  // R-13②（审计 K3 附带项）：账户行标题与登录态跟随 provider 胶囊（原写死「Claude」、固定取 claude）。
+  const activeStatus = ctrl.providerAuthStatus[activeProv]
+  const activeProvLabel = PROVIDER_PILLS.find((p) => p.prov === activeProv)?.label ?? activeProv
   const [viewRules, setViewRules] = useState(false)
   const [modelSources, setModelSources] = useState<Array<{ name: string; family: string; endpoint: string }> | undefined>(undefined)
+
+  // 来源注入可用（R-13② 假状态章①接真）：旧壳 AgentCategoryContentSection / AccountContent 同一
+  // 语义——api.modelSources.list 只读出口的注册表「族可用」（claude=anthropic、codex/opencode=openai、
+  // kimi=两族；cursor/zcode 无映射，永不出该行）∧ 原生未认证（已登录时该行不出现）。读失败保持
+  // 全 false——不撒谎可用。
+  const [familyAvailability, setFamilyAvailability] = useState<{ anthropic: boolean; openai: boolean }>({ anthropic: false, openai: false })
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    api.modelSources.list()
+      .then((response) => readApiJson<{ data: { sources: Array<{ anthropicBaseUrl: string | null; openaiBaseUrl: string | null }> } }>(response))
+      .then((envelope) => {
+        if (cancelled) return
+        setFamilyAvailability({
+          anthropic: envelope.data.sources.some((source) => source.anthropicBaseUrl !== null),
+          openai: envelope.data.sources.some((source) => source.openaiBaseUrl !== null),
+        })
+      })
+      .catch(() => {
+        if (!cancelled) setFamilyAvailability({ anthropic: false, openai: false })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open])
+  const activeFamilies = PROVIDER_SOURCE_FAMILIES[activeProv]
+  const sourceInjected = activeFamilies !== null
+    && activeFamilies.some((family) => familyAvailability[family])
+    && activeStatus?.loading !== true
+    && activeStatus?.authenticated !== true
 
   // 默认权限模式（设置缺口②）：SSOT 的 defPermMode select 落在「按 Provider 能力下发」的既有
   // 产品键 permissionMode-last-<provider>（useChatProviderState.ts:419 在新建会话时回读同键、按
@@ -375,8 +502,11 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
   // C22 两个内层对话框的开态（open 态在设置面持有；真值经下方 onSettingsSup 上报）。kimi 的 MCP
   // 写路径（McpServers.supportsServerWrites 同款）与 opencode/kimi 的 skills facet（旧壳
   // AgentCategoryContentSection 同一谓词）不存在，入口按同一谓词关掉——行词汇维持 SSOT 原样。
+  // R-13②：editingMcpServer = agents 面真实行的「改」目标（行对象上行 → McpFormDialog 预填；
+  // 「添加」恒为 null）。内层关闭时一并复位（下方 open 沿复位块）。
   const [mcpFormOpen, setMcpFormOpen] = useState(false)
   const [skillsOpen, setSkillsOpen] = useState(false)
+  const [editingMcpServer, setEditingMcpServer] = useState<ProviderMcpServer | null>(null)
   const mcpProjectsList = useMemo<Array<{ projectId: string; displayName?: string; fullPath?: string; path?: string }>>(
     () => (projects ?? []).map((p) => ({ projectId: p.projectId, displayName: p.displayName, fullPath: p.fullPath, path: p.path })),
     [projects],
@@ -413,6 +543,7 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
     if (!open) {
       setMcpFormOpen(false)
       setSkillsOpen(false)
+      setEditingMcpServer(null)
       setConfirmingDeviceId(null)
     }
   }
@@ -446,14 +577,18 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
         <SetHead sec={sec} savesShow={savesShow} />
         <SetBody sec={sec} switched={switched} panes={{
           agents: (
-            <AgentsPane
+            <AgentsPaneLive
+              key={`${mcpFormOpen ? 'f' : '-'}${skillsOpen ? 's' : '-'}`}
               pills={PROVIDER_PILLS.map((p) => ({ ...p, authed: ctrl.providerAuthStatus[p.prov]?.authenticated === true }))}
               activeProv={activeProv}
               onProvChange={(prov) => setActiveProv(prov as LLMProvider)}
               sub={agentSub}
               onSubChange={setAgentSub}
-              accountLine={claudeStatus?.authenticated ? `登录为 ${claudeStatus.email ?? '…'}` : '未登录'}
-              accountAuthed={claudeStatus?.authenticated === true}
+              accountTitle={activeProvLabel}
+              accountLine={activeStatus?.authenticated ? `登录为 ${activeStatus.email ?? '…'}` : '未登录'}
+              accountAuthed={activeStatus?.authenticated === true}
+              sourceInjected={sourceInjected}
+              subscriptionOverrideVariable={activeStatus?.subscriptionOverride?.variable}
               defPermMode={defPermMode}
               onDefPermModeChange={changeDefPermMode}
               onLogin={() => ctrl.openLoginForProvider(activeProv)}
@@ -477,8 +612,13 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
                 })()
               }}
               modelSources={modelSources}
-              onAddMcp={activeProv !== 'kimi' ? () => setMcpFormOpen(true) : undefined}
+              onAddMcp={activeProv !== 'kimi' ? () => { setEditingMcpServer(null); setMcpFormOpen(true) } : undefined}
               onAddSkill={activeProv !== 'opencode' && activeProv !== 'kimi' ? () => setSkillsOpen(true) : undefined}
+              mcpProjects={mcpProjectsList}
+              onEditMcpRequest={(server) => {
+                setEditingMcpServer(server)
+                setMcpFormOpen(true)
+              }}
             />
           ),
           appear: (
@@ -583,7 +723,7 @@ function SettingsDialogProduct({ open, initialTab, onClose, onRequestDeleteCrede
       onComplete={ctrl.handleLoginComplete}
       onClose={() => ctrl.setShowLoginModal(false)}
     />
-    <McpFormDialog open={mcpFormOpen} provider={activeProv} projects={mcpProjectsList} onClose={() => setMcpFormOpen(false)} />
+    <McpFormDialog open={mcpFormOpen} provider={activeProv} projects={mcpProjectsList} editingServer={editingMcpServer} onClose={() => setMcpFormOpen(false)} />
     <SkillsAddDialog open={skillsOpen} provider={activeProv} projects={mcpProjectsList} onClose={() => setSkillsOpen(false)} />
     </>
   )
