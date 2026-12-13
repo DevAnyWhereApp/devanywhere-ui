@@ -27,8 +27,11 @@
 //   api.githubIssues.issue（旧 GithubIssueDetailModal 同款出口，src/modules/github-board/ 既有
 //   hook 链的取数通道）拉正文/评论真值，到达后合并进开着的对话框；拉取未到/失败显示「—」
 //   （body=null / comments=null——IssueDialog 的 8b-4b② 语义），不显示假数据；状态 chip 用
-//   detail 回包的真实 state（批 1 评审 P3-4）。product prop（P3-6）的接线 = ToolPanes 侧传参，
-//   本批不动 ToolPanes（车道①独占）——BLOCKED 申报，见车道报告。
+//   detail 回包的真实 state（批 1 评审 P3-4）。**product prop（P3-6）已接线（8b-4b③
+//   lane/8b4b3 2026-12-12）**：ToolPanes 传宿主项目，产品面的 #ghRepo 缺省仓从硬编码
+//   'bai/devanywhere-ui' 换成 loadGithubBoardConfig(project.projectId) 回读（清一处 R-13 邻类
+//   假数据——规则五②；无持久化配置 = 空输入，Load/刷新给格式 snackbar）；输入本体不动
+//   （不受控、defaultValue 只在挂载时落），演示模式 defaultValue 不动（l0.board 对账逐字不变）。
 //
 // #dlgIssue 的落位与并轨（集成收口批 CP5 议程⑨）：对话框本体 = p7 的 overlays/IssueDialog
 //（DialogLayer 基座，收起态不渲染 DOM；p6 的 tools/board 最小版已退役），开态留在本表面的局部
@@ -45,6 +48,7 @@ import { createPortal } from 'react-dom'
 import { showSnackbar } from '@/m3x/overlays/feedback'
 import { IssueDialog, type IssueDialogComment, type IssueDialogIssue } from '@/m3x/overlays/IssueDialog'
 import { useGithubIssuesColumns } from '@/modules/github-board/hooks/useGithubIssuesColumns'
+import { loadGithubBoardConfig } from '@/modules/github-board/githubBoardStorage'
 import { api, readApiJson } from '@/shared/api'
 import type { GithubIssueDetail, GithubIssueView, Project } from '@/shared/types'
 
@@ -55,8 +59,8 @@ import { DEMO_BOARD, DEMO_ISSUE, pickBoardIssues, type BoardIssue } from './boar
 export type DemoBoard = Record<string, never>
 
 export type BoardSurfaceProps = {
-  /** 表面家族公共签名（产物清单 <BoardSurface project demo? />）；看板的 owner/repo 来自 #ghRepo
-   * 输入（SSOT 行为），产品模式不读 project，演示模式忽略。 */
+  /** 表面家族公共签名（产物清单 <BoardSurface project demo? />）；P3-6（8b-4b③）起产品模式读
+   *  project——#ghRepo 缺省仓经 loadGithubBoardConfig(projectId) 回读；演示模式忽略。 */
   project?: Project | null
   /** 演示模式 props（不传 = 产品模式）。 */
   demo?: DemoBoard
@@ -86,7 +90,7 @@ export function BoardSurface(props: BoardSurfaceProps): JSX.Element {
   if (props.demo !== undefined) {
     return <BoardDemoSurface />
   }
-  return <BoardProductSurface />
+  return <BoardProductSurface project={props.project ?? null} />
 }
 
 // ---------------- 演示模式：SSOT L2690-2691 字面量（不发请求） ----------------
@@ -134,6 +138,7 @@ function BoardDemoSurface(): JSX.Element {
       loading={loading}
       asc={asc}
       issue={issue}
+      repoSeed="bai/devanywhere-ui"
       onSearch={setQ}
       onLabel={setLabel}
       onSort={setSort}
@@ -169,8 +174,17 @@ const repoOf = (): readonly [string, string] | null => {
   return m ? [m[1], m[2]] : null
 }
 
-function BoardProductSurface(): JSX.Element {
+function BoardProductSurface({ project }: { project: Project | null }): JSX.Element {
   const { columns, load } = useGithubIssuesColumns()
+  // P3-6（8b-4b③）：#ghRepo 的缺省仓 = 该项目持久化的 owner/repo（localStorage 的
+  // githubBoard:config:<projectId>，旧壳 GithubBoardPanel 同一持久层——src/modules 既有出口只消费）；
+  // 无配置 = 空输入（不落硬编码假仓——规则五②，Load/刷新走 repoOf 的格式 snackbar）。挂载时读
+  // 一次（defaultValue 只在挂载落——不受控输入本体不动；面板不随项目 key 重建是 ToolPanes 的
+  // 迁移期口径，换项目后输入保持用户上次的值）。
+  const [repoSeed] = useState(() => {
+    const config = project ? loadGithubBoardConfig(project.projectId) : null
+    return config ? `${config.owner}/${config.repo}` : ''
+  })
   const [q, setQ] = useState('')
   const [label, setLabel] = useState('全部 label')
   const [sort, setSort] = useState('更新时间')
@@ -259,6 +273,7 @@ function BoardProductSurface(): JSX.Element {
       loading={loading}
       asc={asc}
       issue={issue}
+      repoSeed={repoSeed}
       onSearch={setQ}
       onLabel={setLabel}
       onSort={setSort}
@@ -290,6 +305,9 @@ type BoardShellProps = {
   loading: boolean
   asc: boolean
   issue: IssueDialogIssue | null
+  /** #ghRepo 的缺省值（SSOT L1476 字面 'bai/devanywhere-ui'）：演示模式 = 字面（l0.board 对账
+   *  逐字不变）；产品模式 = 项目持久化配置回读（P3-6，无配置 = 空串）。 */
+  repoSeed: string
 } & BoardShellActions
 
 const GhCard = ({ x, col, onOpen }: { x: BoardIssue; col: 'open' | 'closed'; onOpen: BoardShellActions['onOpenCard'] }): JSX.Element => (
@@ -317,7 +335,7 @@ const GhCard = ({ x, col, onOpen }: { x: BoardIssue; col: 'open' | 'closed'; onO
 )
 
 const BoardShell = ({
-  open, closed, loading, asc, issue, onSearch, onLabel, onSort, onDir, onLoad, onRefresh, onOpenCard, onCloseIssue,
+  open, closed, loading, asc, issue, repoSeed, onSearch, onLabel, onSort, onDir, onLoad, onRefresh, onOpenCard, onCloseIssue,
 }: BoardShellProps): JSX.Element => {
   // #dlgIssue 挂到 #canvas（SSOT L1702 同层；uSES 快照在每次提交后复查，宿主出现即重挂——
   // PanePortal 同款手法；服务端快照恒 null，SSR 不产出对话框标记）。
@@ -330,8 +348,10 @@ const BoardShell = ({
     <>
     <div className="ghwrap">
       <div className="gh-toolbar">
-        {/* SSOT L1475-1481：输入/select 皆非受控（DOM 持值，重渲染不丢；SSOT 同为 DOM 值驱动）。 */}
-        <input id="ghRepo" name="ghRepo" defaultValue="bai/devanywhere-ui" aria-label="owner/repo" title="owner/repo" style={{ minWidth: '0', flex: 1, maxWidth: '220px' }} />
+        {/* SSOT L1475-1481：输入/select 皆非受控（DOM 持值，重渲染不丢；SSOT 同为 DOM 值驱动）。
+            defaultValue：演示模式 = SSOT 字面 'bai/devanywhere-ui'（l0.board 对账逐字，BoardDemoSurface
+            传入）；产品模式 = 项目持久化配置回读（P3-6，BoardProductSurface 传入），无配置 = 空串。 */}
+        <input id="ghRepo" name="ghRepo" defaultValue={repoSeed} aria-label="owner/repo" title="owner/repo" style={{ minWidth: '0', flex: 1, maxWidth: '220px' }} />
         <button className="btn btn-filled sm" id="ghLoad" disabled={loading} onClick={onLoad}>
           <svg className="ic s16"><use href="#i-download" /></svg>
           Load

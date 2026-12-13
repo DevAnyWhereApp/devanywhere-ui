@@ -46,6 +46,10 @@ export type ToolPanesProps = {
    *  App 的 useSupState 第 13 参 tools（onGitSup 同款单写者通道；supState.ts 头注「c26/c27」段）。
    *  演示模式不消费。 */
   onStatsSup?: (truth: ToolsSupTruth) => void
+  /** 8b-4b③（2026-12-12）：openTool 第三参的一次性 history hint（nav.gitViewHint）——⌘K 提交行
+   *  的 switchGitView('history') 语义（SSOT L2818）经它落到 GitSurface 的 desiredView（「props
+   *  变化调整 state」官方模式消费；无 hint = undefined，不动 Git 面的视图状态）。 */
+  gitViewHint?: 'history' | null
 }
 
 export function ToolPanes(props: ToolPanesProps): JSX.Element {
@@ -135,13 +139,16 @@ export function ToolPanes(props: ToolPanesProps): JSX.Element {
             project={project}
             demo={props.demoGit}
             onGitSup={props.onGitSup}
+            desiredView={props.gitViewHint ?? undefined}
           />
         </PanePortal>
       )}
       {boardMounted && (
         <PanePortal paneId="pane-board">
-          {/* 看板的 owner/repo 来自 #ghRepo 输入（SSOT 行为），不随项目 key 重建；演示模式按路由直出。 */}
-          <BoardSurface demo={props.demoBoard} />
+          {/* 看板的 owner/repo 来自 #ghRepo 输入（SSOT 行为），不随项目 key 重建；演示模式按路由直出。
+              project（8b-4b③ P3-6）：产品面的 #ghRepo 缺省仓经 loadGithubBoardConfig(projectId) 回读
+              （项目持久化的 owner/repo 种子）；输入本体不动（不受控、defaultValue 只在挂载时落）。 */}
+          <BoardSurface project={project} demo={props.demoBoard} />
         </PanePortal>
       )}
       {statsMounted && (

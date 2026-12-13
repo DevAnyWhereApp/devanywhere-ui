@@ -6,7 +6,9 @@
 // L537-539 同样在切片，无 JS 参与）。
 //
 // 行为 = SSOT L2656-2686：switchGitView（L2657-2661：bgroup .on 互斥、四视图显隐、#commitBox.show
-// 仅 changes）；#aiCommit（L2663-2668：演示 = L2665 固定文案 + L2667 snack 原文；产品 = 首次接真实
+// 仅 changes；产品视图状态另接 desiredView prop——8b-4b③ 起 nav 的 openTool 第三参一次性 history
+// hint 经 ToolPanes 透传，⌘K 提交行的 switchGitView('history') 语义直达，见 GitProductSurface）；
+// #aiCommit（L2663-2668：演示 = L2665 固定文案 + L2667 snack 原文；产品 = 首次接真实
 // generateCommitMessage，useGitPanelController.ts:612-638，失败路径返回 null 时按钮不动）；textarea
 // input ↔ #btnCommit.disabled（L2669）；提交（L2670）；分支菜单（L2671-2676：sel 迁移 + #branchTxt +
 // data-act 跳视图/newbranch）；data-gop 全家族（L2677-2684）；.chg 单选（L2685-2687，#pane-git 全部
@@ -110,6 +112,11 @@ export type GitSurfaceProps = {
    *  Git 面确认弹窗 / 新建分支弹窗开即回执真值、关与卸载回执假值（supState.ts 头注「c20 两态」
    *  段）。ToolPanes 透传；App 端接入 useSupState 第 8 参随控制者跟进。 */
   onGitSup?: (truth: GitSupTruth) => void
+  /** 8b-4b③（2026-12-12）：nav 的 openTool 第三参一次性 history hint（⌘K 提交行的
+   *  switchGitView('history') 语义，SSOT L2818）经 ToolPanes 透传。产品面用「props 变化调整
+   *  state」官方模式消费（Palette prevOpen / ToolPanes visited 同款，不经 effect setState）；
+   *  演示模式忽略（demo.view 是固定装置的初始视图通道）。 */
+  desiredView?: GitView
 }
 
 /** data-gop 动作的行上下文：changes/分支行带 branch，worktree 行带 path（产品模式定位键）。 */
@@ -152,7 +159,7 @@ export function GitSurface(props: GitSurfaceProps): JSX.Element {
   }
   // 产品模式动作反馈走统一 snackbar（8b-4b② 收口）：GitProductSurface 内接 controller 的
   // operationError 通道与 commit / 分支切换结果（见该组件内的 snack 注记）。
-  return <GitProductSurface project={props.project ?? null} onGitSup={props.onGitSup} />
+  return <GitProductSurface project={props.project ?? null} onGitSup={props.onGitSup} desiredView={props.desiredView} />
 }
 
 // ---------------- 共享渲染壳：.gitwrap 整段（SSOT L1399-1466，两模式同一 DOM） ----------------
@@ -524,9 +531,17 @@ const rowStatusOf = (path: string, status: GitStatusResponse | null): FileStatus
 const aheadBehindOf = (remoteStatus: GitRemoteStatus | null): string =>
   remoteStatus?.hasUpstream ? `↑${remoteStatus.ahead ?? 0}↓${remoteStatus.behind ?? 0}` : ''
 
-function GitProductSurface({ project, onGitSup }: { project: Project | null; onGitSup?: (truth: GitSupTruth) => void }): JSX.Element {
+function GitProductSurface({ project, onGitSup, desiredView }: { project: Project | null; onGitSup?: (truth: GitSupTruth) => void; desiredView?: GitView }): JSX.Element {
   const { t } = useTranslation()
-  const [view, setView] = useState<GitView>('changes')
+  // 初始视图吃挂载时在场的 hint（⌘K 提交行首次直开 = history 在位）；后续到达的 hint 用「props
+  // 变化调整 state」官方模式消费（渲染期受守卫的 setState——React 立即重渲染并丢弃第一次输出，
+  // App 的 l1Sticky / ToolPanes 的 visited 同款；不经 effect setState）。
+  const [view, setView] = useState<GitView>(desiredView ?? 'changes')
+  const [prevDesiredView, setPrevDesiredView] = useState<GitView | undefined>(desiredView)
+  if (desiredView !== undefined && desiredView !== prevDesiredView) {
+    setPrevDesiredView(desiredView)
+    setView(desiredView)
+  }
   const [menuOpen, setMenuOpen] = useState(false)
   // 分支名的乐观更新（SSOT L2673 语义）：切换即更 #branchTxt，controller 回值到达后（事件回调里）
   // 对齐回落——不走 effect setState（set-state-in-effect 口径）。

@@ -118,6 +118,10 @@ export function useM3xNav(projects: ConstellationVM[]) {
 
   const [route, setRoute] = useState<M3xRoute>(() => parseM3xPath(location.pathname))
   const [pane, setPaneState] = useState('chat')
+  // 8b-4b③：openTool 第三参的一次性 history hint（⌘K 提交行 → Git 面 history 视图直达）。
+  // 状态而非 ref：hint 要作为 props 流到 ToolPanes → GitSurface（desiredView），消费方用
+  // 「props 变化调整 state」模式吃它的变化；null = 本次 openTool 不带 view 诉求。
+  const [gitViewHint, setGitViewHint] = useState<'history' | null>(null)
   // pane 的同步镜像：updateDock（L2266-2272）在动作里同步调用，而 setPaneState 的提交要等渲染——
   // SSOT 的 setPane 是 state.pane=id 之后再 updateDock，读到的已是新值；闭包里的 pane 是旧值。
   // setPaneDom 的每个调用点（applyOpenNode / applyOpenTool / setPane）都伴一次 setPaneState，
@@ -418,11 +422,16 @@ export function useM3xNav(projects: ConstellationVM[]) {
     push(target, instant ? 'instant' : 'animate')
   }, [applyOpenNode, push])
 
-  const openTool = useCallback((tool: string, projectId?: string) => {
+  const openTool = useCallback((tool: string, projectId?: string, opts?: { gitView?: 'history' }) => {
     const tid = tool === 'terminal' ? 'term' : tool
     // 'cli' 自 8b-4b 起在 TOOL_PANE（C01 挂载方案 B 裁定 2：L1 工具格与 ⌘K 进入）——ProjectLayer
     // 的 sup CLI 节点与 ⌘K 工具条目都走这里落 #pane-cli；dock 无 cli 钮，五钮不变。
     if (!(tid in TOOL_PANE)) return
+    // 8b-4b③ 的 history hint（⌘K 提交行 go 的 switchGitView('history') 语义，SSOT L2818）：一次性
+    // 值挂在 nav 的状态上（不进 URL——M3xRoute 是 URL 派生联合，view 不入 route），经 ToolPanes
+    // 透传给 GitSurface 的 desiredView prop（官方「props 变化调整 state」模式消费）。无 opts 的
+    // openTool（dock/L1 节点等）如实清 null——hint 不跨调用残留。
+    setGitViewHint(opts?.gitView ?? null)
     const proj = (projectId ? findConstellation(projectsRef.current, projectId) : null) ?? currentProject() ?? projectsRef.current[0] ?? null
     if (!proj) {
       // 启动窗口内项目列表未到（CP5 议程⑯登记的产品边角：FAB「终端」点了没反应）——不带显式
@@ -550,6 +559,7 @@ export function useM3xNav(projects: ConstellationVM[]) {
 
   const level: Level = route.name === 'canvas' ? 2 : route.name === 'project' ? 1 : 0
 
-  // trailTo1 随任务 7 暴露：键盘 Esc 链的层级 0 分支「等同点 [data-trail="1"]」（补充说明 §1.3）
-  return { route, level, openProject, openNode, openTool, toCanvas, setPane, pane, trailTo1 }
+  // trailTo1 随任务 7 暴露：键盘 Esc 链的层级 0 分支「等同点 [data-trail="1"]」（补充说明 §1.3）；
+  // gitViewHint 随 8b-4b③ 暴露（ToolPanes 透传给 GitSurface 的 desiredView）。
+  return { route, level, openProject, openNode, openTool, toCanvas, setPane, pane, trailTo1, gitViewHint }
 }
