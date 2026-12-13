@@ -1776,3 +1776,103 @@ U01/U02 复跑）与 `2026-12-12-8b4a-row-window/`（窗口全链，00–14 号�
   **「被拒绝就等」对控制者同样生效**。三跑均为单活动（占用者 = 控制者自己的空闲 dev server，
   reachability webServer 复用之），数字可采信；06 号所测代码版本存疑（复用服务器起于修复中途）
   ——故 06 号不计入复验证据，复验以 08/09 号（干净 precheck + 新代码）为准。此后一律 && 链。
+
+## 12-14 接手与三车道并后收口（2026-12-14，控制者；r13b 续跑代提交 + 两合并 + 残留小批 + 行窗口 + R1d 清单落账）
+
+接手指令 = 《X1-412 收尾指令（2026-12-12 版）》+《补充》。接手现场（§9.2）：dev = origin/dev
+之后两提交未推（`30e223a`/`e69ca67` = R-13①，前手并完即死于会话重置，无台账节）；lane/8b4b3
+（`32a61f7`，已评审未并）、lane/r13b（前手 12-13 00:29 门禁全绿后死于提交前——killed 形态，
+无提交无报告，改动在途；门禁日志 `2026-12-12-r13b-gates/`）、lane-r13a（已并入待清）。
+ps 无残留 runner。执行工作区接手详录 = `2026-12-12-takeover-notes.md` 同目录本日文件
+`2026-12-14-row1314-window/`（ledger 草稿 + r1d 清单 + 窗口日志）。
+
+### 一、R-13② 续跑代提交（§9.2 续跑协议）
+
+- 磁盘产物核对 = 4 修改 + 1 新测试文件，与简报 `2026-12-12-r13-settings-brief.md` 范围一致、
+  无清单外文件；**mtime 链（最后文件 00:10 < 首门禁日志 00:11）证明门禁跑的即当前树**，数字
+  沿用前手日志：lint 166/0 + 双 tsc 0 + vitest 62/62 + 点名 parity `ov\.settings|sup-states`
+  **155/155（15.1m）**。代提交 = `db9c60e`；控制者补写车道报告（lane-report-r13b.md）。
+- 独立评审 **APPROVED_WITH_FOLLOWUPS 零 P0/P1/P2**（`2026-12-14-r13b-review.md`；P3×3：
+  P3-1 报告分文件数字误报补正 = panes.tsx +112/−22〔−39 为全批总数，评审逐行证真无他车道内容〕；
+  P3-2 parity 日志无显式 exit 尾行标记如实记档〔155 passed 零 failed〕；P3-3 游离合并 d909d58
+  核实 settings 五文件与 db9c60e 字节一致）。BLOCKED 两条随报告登记：MCP/Skills 行启用开关无
+  逻辑层出口 → 产品行不渲染（规则五②不留假行为），归 R3 与 agents「管理」钮同桌。
+
+### 二、两合并与事故披露（自扰披露第五例）
+
+- 8b-4b②跟进小批 = **`2c10063`**（lane/8b4b3，评审 APPROVED_WITH_FOLLOWUPS 零 P0/P1/P2 在先；
+  P3-1「首次尝试被拒无日志留存」按评审建议如实落账；P3-2 = 行窗口并集加采 `l0\.board` 已履行）。
+  合并后 typecheck 0 + 并集 vitest 51/51。
+- **事故**：第一次 merge 在车道 worktree 目录里执行、误落在 lane/r13b（游离合并 `d909d58`，
+  parents = db9c60e + 32a61f7）——「显式 cd 到根 checkout」纪律违例（branch 校验输出已示
+  lane/r13b 而未拦住）。处置按「不 reset」铁律追加式修复：dev 上正经合并（2c10063）；d909d58
+  因 merge-base = 32a61f7 两侧同含 8b4b3 内容而**零内容差**，后续合并 lane/r13b 干净收敛
+  （评审 P3-3 独立核实）；误导性 message 以本披露与 2c10063 提交信息内的同款披露为正典。
+- R-13② = **`c6d05d0`**（--no-ff，5 文件 +467/−39 零冲突）；合并后 typecheck 0 + 并集 vitest
+  （settingsAgentsRows 6 + settingsDialog 32 + palette 21）= 59/59。
+
+### 三、三车道残留小批（R-13① 移交项收口，控制者直核；`5a01543`）
+
+- **⌘K 工具行**：App 的 paletteSources/paletteProviders 原直喂 FIXED_TOOLS（SSOT 演示字面
+  「· 6 个改动文件」进产品）→ `withToolSubs` 真值重排（与 L1 工具格同一机制）；真值项目 =
+  条目 go 目标 projects[0]（SSOT L2809 同参，所见即所开）；零项目以空播种抑制取数。⌘K 的
+  parity 态由固定装置直喂 FIXED_TOOLS（fixture/states.tsx）不经本 memo——对账零影响。
+- **OrbitView tooltip**：新 `OrbitToolsRow` 走 useToolSubTruth 每项目真值；World 加
+  toolSubTruthByProject 播种 prop 透传。**title 不进 parity 骨架签名**（skeleton.ts 只比
+  data-*）——播种只服务单测字节级模板契约（ORBIT_SEED / WORLD_TOOL_TRUTH = FIXTURE_TOOL_TRUTH
+  同值）；新增产品形状测试（不播种 = Files/Git/看板 三段后缀「—」、term 中性段原样）。
+- **行为修正（同行申报）**：orb-tool click 项目来源 `constellations[0].id` → 本行星座 p.id
+  （设计稿 PROJECTS[0] = 单演示项目时代写法；reachability 零 orb-tool 钉，实勘无契约依赖）。
+- App.tsx L1 壳注释「工具副标题本期用 SSOT 的固定值」更正为 R-13① 真值口径（残留清单第四项）。
+- 门禁：lint 166/0 持平 + typecheck 双 0 + vitest **90/90**（orbitView/world/palette/l1/
+  viewmodels/toolSubTruth 六文件；日志 `2026-12-14-residual-gates/`）。
+
+### 四、行窗口（dev 尖端 `5a01543` 起；判读 = 等价全绿，R-C18-2 先例口径）
+
+- **点名 parity 十族并集 335 例**（`ov\.palette|c18-search|l0\.git|l0\.board|ov\.settings|
+  sup-states|c24-l1|c26-plugin-node|c27-stats-source|l2\.world`，workers:2，detached
+  `row1314-parity`，01:42 前后起跑）= **335 passed / 36.2m / DETACHED_EXIT=0**（日志
+  row1314-parity.log + meta/exit；l2.world 十二态本机全绿——CI 平台分叉签名不涉本机）。
+- **全量 reachability 首跑**（detached `row1314-reach`，隔离 env 链内 source；时间戳
+  `2026-12-14-row1314-window/01-reach.timestamp`）= **54 过 / 1 跳（N02 既有）/ 6 败**（22.4m，
+  DETACHED_EXIT=1）。**本次是 R-13① 并入后第一次全量 reach**（前手并完即死），覆盖面含
+  R-13① + 8b4b3 + R-13② + 残留批四批。
+- **R-4 定性全链**（静机定向复跑两轮 `row1314-reach-retry1/2`）：
+  - retry1：R-C18-1/2 ✓（负载性翻绿）；retry2：C09 ✓——**C09 / R-C18-1 / R-C18-2 = 负载性，
+    环境性留档**（R-4「复跑过 = 环境性」）。
+  - **C25 / C26 / R-C18-3 三连败同签名 = 确定性 → 回归修**（R-4 判据）：
+    - **C25/C26 根因**：`useSlashCommands` 的表 = **两段串行**装载（`api.commands.list` 响应后
+      再拉 `api.providers.skills`，两段齐才 `setSlashCommands`）；测试装载门（openSessionForCommands）
+      只等第一段响应。门过 → 发送 → 拦截表仍空 → builtin 命令走真回合。**C25 快照决定性证据**：
+      真模型回执 `/status isn't available in this environment.` + 徽标已 79（第二段已提交）。
+      /help 硬编码兜底故 C24 恒不踩空。32afac9 静机跑赢时序；本窗口起每次挂载新增真值探针
+      （R-13① ProjectLayer + 残留批 App 层 useToolSubTruth = 每项目 +2 git 后端调用）压输窄窗。
+      **处置 = 布置问题修门**（12-12 同根因先例）：门 v2 等 `#btnSlash .nbadge` 真实计数在场
+      （与拦截同一状态源，SessionChatPane「空表如实空」注释自证；列表真空 = 如实超时红，不掩盖）。
+    - **R-C18-3 根因**：星标翻转 = api 写 + 静默刷新，默认 5s 窗三次同签名超窗（retry1 呈基线
+      污染形态 = 前次失败的迟到翻转改写了 before）。处置 = 放宽墙钟 5s→15s（12-10 卫生批
+      「只放宽墙钟、断言未动」先例），断言与双向翻转语义零改动；finally 恢复原样兜污染。
+  - **修复复跑 `row1314-reach-fix`** = C25 29.0s / C26 15.7s / R-C18-3 13.3s **4/4 全过**
+    （修复提交 = `ee4ae38`；批内 lint 166/0 + typecheck 双 0，02/03 号日志）。
+- **跑后三查全空**：porcelain 空（修复提交后）、两夹具目录 0 条目、memory 目录新增 0。
+- **行窗口判读 = 等价全绿**：parity 335/335 + reach 60/60 有效（54 首跑过 + 3 确定性修复复验过
+  + 3 环境性复跑过）+ N02 既有条件跳过 + 三查全空。推送与 CI 见下。
+
+### 五、R1d 缺钉清单落账（收尾指令 R1.d + 增补②③履行）
+
+- **14 类缺钉**（逐条勘察依据：执行工作区 `2026-12-14-row1314-window/r1d-missing-pins.md`）：
+  N03 预览环与拖动重排、N07 主题过渡、N08 动效子集、N09 终端倒计时、N10 AI 提交信息（R-8
+  补稿路线）、N12 节点数据、R02 工具卡 diff/Checklist/分组/计划四形态、R10 appear/git/api/
+  notif/about 五分区 + 通知分区、C30 会话重命名钉、C28/C29 向导走完创建→星座落位、C18 运行中/
+  需注意筛选、终端关闭/重开/搜索、Git 提交流、会话删除确认。**N05/N06/C25 归第 8 期**随施工
+  交付。分批派并行车道，与 R-14/R-15/R-16 交错。
+- **旧壳能力对账**（增补③）：旧壳模块清单已勘（src/modules 20 模块），逐模块详对在 R-14/
+  R-15/R-16 派单间隙做，结果并入台账。
+
+### 六、worktree 清理与谱系
+
+- 推送 CI 绿后删除：lane-r13a（e69ca67 并入）、lane-8b4b3（2c10063 并入）、lane-r13b（c6d05d0
+  并入）三 worktree 与分支。
+- 谱系（自 32afac9）：`a4d02c3`（8b-4b 行收口台账 + CI 48987631314 双绿回填）→ `30e223a`/
+  `e69ca67`（R-13①）→ `2c10063`（8b4b3）→ `c6d05d0`（R-13②）→ `5a01543`（残留收口）→
+  `ee4ae38`（布置修复）→（本台账提交）。SSOT §2/§3/§4 同批同步。

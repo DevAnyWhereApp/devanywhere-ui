@@ -49,7 +49,16 @@
   B01 额度红预登记形态；含跟进批 `e87005f`——gitPane snackbar 两测试修 + checkout 行钮反馈缺口
   产品补齐）→ `3c5cce6`（8b-4b 行收口台账：DEV-043 + 两车道门禁/合并/行窗口 parity 239 落账）→
   `c879986`（C12 确定性回归收口：会话快照过期全零 tokenUsage 不覆写 WS 真值——mergeSlotTokenBudget
-  守卫 + 受控探针四轮取证，GATE-RECORD「C12 确定性回归定性」节）。
+  守卫 + 受控探针四轮取证，GATE-RECORD「C12 确定性回归定性」节）→ `a4d02c3`（8b-4b 行窗口正式
+  闭合：CI 48987631314 双绿回填 + ②跟进小批派单登记）→ `30e223a`/`e69ca67`（R-13① 工具格副标题
+  接真并入：ToolSubTruth/withToolSubs 真值派生「—」兜底 + fixture 播种；评审 APPROVED；
+  残留移交控制者）→ `2c10063`（8b-4b②跟进小批并入：⌘K 文件/提交·分支分区真实数据 + P3-6 +
+  Git history 直达 + 新钉 B04；评审 APPROVED_WITH_FOLLOWUPS 零 P0/P1/P2）→ `c6d05d0`
+  （R-13② 设置面演示字面全清接真并入：两行假 MCP/两行假技能 props 双路径 + 两枚真值状态章 +
+  accountTitle 随胶囊；评审 APPROVED_WITH_FOLLOWUPS 零 P0/P1/P2）→ `5a01543`（三车道残留收口：
+  ⌘K 工具行 + OrbitView tooltip 接 ToolSubTruth 真值 + App 过时注释更正；控制者直核）→
+  `ee4ae38`（行窗口布置修复：斜杠装载门 v2 等 nbadge 计数 + R-C18-3 断言窗 5s→15s；
+  GATE-RECORD「12-14 接手与三车道并后收口」节）。
 - 原三条车道 worktree 与全部历史分支已清理（§7 台账）；`main` 此后只作发布线，不接功能提交。
 - **2026-12-10 起 dev 已推送远端**（`a17f5fe` 起；仓库为公开）。此后由控制者在合并窗口后推送 dev
   以触发 CI（EXECUTION-RULES 规则七第 8 条）。
@@ -60,7 +69,7 @@
 |---|---|---|
 | 第 0–4 期 | 完成，CP1–CP4 通过 | — |
 | 第 5 期 Chat | 对账完成；产品接线：5.1、W1-a（权限卡/问答/elicitation）、**W1-b（工具卡注册表）**、**W1-c 整行（指示器/排队/转向 `5f8ab3f` + 定时/附件 `67d86a9`+`340cdb0`）**、**W1-d 整行（瞬态/空态/小项 `f9e120e`+`2363a8d`+`4422715`+跟进 `6a7366a`：用量胶囊真实值+/cost 三行/斜杠真实命令表/fork/编辑重发/C02 选择器/EmptyTranscript 卡/404 snackbar/工具失败卡）**、**W1-d2（C15 断线 chip，`924cbf7`）** 已接；**W1-e 小批①（转录行类五组件）已接（`56169d0`，12-11）**：C19–C23 钉子全量实跑全过；**小批②（对话框类两组件）已接（`19f7273`，12-12）**：C24–C27 + keyboard 链④ gate 扩 .sup（跟进批 28c3952）；③（composer 类，12-12 派单 lane/w1e-3）④ 待接 | 12-09/10：W1-b 核验完成并修复 c24-transcript 恒成立 P1（`689b218`/`71197be`）；W1-c1 评审 APPROVED + 合并窗口全绿（1462/36/26过2跳）；W1-c2 评审 APPROVED + supStateFor 第 7 参 composer + 裁决跟进（withQCard opt-out，对账零变化）+ 合并窗口全绿（1477/36/29过1跳）；W1-d 评审 APPROVED_WITH_FOLLOWUPS（P1-a fork 取证更正见台账）+ 合并窗口全绿（1496/36/32过2跳2败均环境性复跑过）；W1-d2 评审 CHANGES_REQUESTED→P1 收口 + en 键路径 A（`8210f7b`）+ 窗口 65/65、reachability 37/2/0（GATE-RECORD「W1-d2 行收口」节）；12-11：W1-e① 续跑收口（评审 AWF 零 P0/P1、窗口 42过/1跳/1败C17→定向复跑过、自扰披露见台账） |
-| 第 6 期 工具面 | 6.1/6.3/6.4、8b-1（C19 编辑器能力）完成；**C20 整批完成**（施工 `faf14c4`+`91e65b3` + 控制者跟进 `50e3ae8`/评审跟进 `7f9865b`；独立评审 APPROVED_WITH_FOLLOWUPS 零 P0；合并窗口全绿；DEV-041 登记）；6.2 CLI 面未挂产品、6.5 Issue 详情未接（归 8b-4） | 8b-2 起步（fc5bdf0 设计稿增量）→ **首步收口（2aae6c4：稿架三件 + c20 两态登记 + 重提取重钉）** → **行收口（2026-12-10：评审 + 跟进批 + 窗口 89/89 + reachability 35 过 2 跳 1 已知红；GATE-RECORD「C20 行收口」节）** |
+| 第 6 期 工具面 | 6.1/6.3/6.4、8b-1（C19 编辑器能力）完成；**C20 整批完成**（施工 `faf14c4`+`91e65b3` + 控制者跟进 `50e3ae8`/评审跟进 `7f9865b`；独立评审 APPROVED_WITH_FOLLOWUPS 零 P0；合并窗口全绿；DEV-041 登记）；**6.2 CLI 挂载方案 B 已接（`3af9bdf`，U03 23.3s）**、**6.5 Issue 详情已接（`0d7a496`，B01–B03 + `32a61f7`/`2c10063` 补 B04 与 ⌘K 文件/提交分区）** | 8b-2 起步（fc5bdf0 设计稿增量）→ **首步收口（2aae6c4：稿架三件 + c20 两态登记 + 重提取重钉）** → **行收口（2026-12-10：评审 + 跟进批 + 窗口 89/89 + reachability 35 过 2 跳 1 已知红；GATE-RECORD「C20 行收口」节）** |
 | 第 7 期 设置 | 7.1–7.7、**8b（⌘K 四模式）** 完成；**9b-乙 设置缺口四项已接真（`f1e0b93`，12-12：agents 登录/允许规则查看/模型来源只读揭示 + defPermMode 落 permissionMode-last 键 + api 令牌含 requestConfirm + security 开启 reload 同旧壳）；agents 账户「管理」钮 BLOCKED 归 R3**；7.9 与项目重命名占位未做（9c） | 8b 并入（b0cee10：.sv-modes 胶囊三模式接真实数据源，c18-search-* 三态正向对账 DEV-033）；12-11/12：9b-甲 并入 + 9b-乙 行收口（评审 AWF 零 P0 + S 族终裁 + S02 remote 补验；GATE-RECORD「9b-乙并入与 W1-e 小批②行收口」节） |
 | 第 8 期 | 未开工；子计划 `plans/X1-412-phase-8.md` 已备（四批拓扑） | — |
 | 第 9、10 期 | 未开工 | — |
@@ -132,12 +141,12 @@ VM 真 messageCount 修复、
   ——两项都卡①独占文件，①②已并入，控制者直核收口）→ **8b-4b 行窗口**（2026-12-12：点名
   parity 九族并集 239 过 + 全量 reachability 58过/1跳/C12 败→R-4 静机两轮定性=确定性回归→
   行内守卫修复 `c879986` + C12 定向复验两轮过 + sup-states 59/59 = **等价全绿**；三查全空；
-  GATE-RECORD「C12 确定性回归定性」节；推送 + CI 待回填）→ **②跟进小批（lane/8b4b3）**（⌘K
-  files/commits + P3-6 + Git history 直达 + B04；简报 `2026-12-12-8b4b-followup-brief.md`——
-  控制者口径修订：预研实测 ~8 文件超出「≤4 文件直核」预估，改派车道 + 独立评审，修订三条
-  理由见简报头）→ **演示数据清批两小批**
-  （R-13：工具格副标题 / 设置面，简报草稿 `2026-12-12-r13-{tools-sub,settings}-brief.md`
-  ——架构 = c27 播种先例，GATE-RECORD「12-12 接手与 R1b」节四）→ **文件树四动作**（R-14）→
+  GATE-RECORD「C12 确定性回归定性」节；推送 + CI 待回填）→ **②跟进小批（lane/8b4b3）已并入
+  `2c10063` 收口**（⌘K files/commits + P3-6 + Git history 直达 + B04；评审 APPROVED_WITH_
+  FOLLOWUPS 零 P0/P1/P2）→ **演示数据清批两小批已并入收口**（R-13① = `30e223a`/`e69ca67`
+  工具格副标题〔残留 ⌘K 工具行/OrbitView tooltip/App 注释由控制者残留批 `5a01543` 收口〕；
+  R-13② = `db9c60e`/`c6d05d0` 设置面〔评审 APPROVED_WITH_FOLLOWUPS 零 P0/P1/P2〕）→
+  **文件树四动作**（R-14，简报 `2026-12-14-r14-brief.md` 已立，行窗口闭后派单）→
   **自定义时间表单**（R-15）→ **插件页签容器**（R-16，不推回写批）→ W1-e④（**范围更正 =
   仅转录媒体两态**；Markdown 扩展 C13 另立小批排④后——收尾拍板更正二）→ 自动化受限档 v1
   （R-6，做法由 P-1 的 spike 给出）→ 9c 剩余（项目重命名）。
