@@ -699,3 +699,81 @@ test('9b P2-2（CP5 议程⑪ 备案验证）：开「需要登录」成功后�
     if (locationDesc) Object.defineProperty(window, 'location', locationDesc)
   }
 })
+
+// ---------------- R-13②（2026-12-12）：设置面演示字面全清（两行假 MCP / 两行假技能 /
+// 两枚假状态章 / data-demo 六钮 / 账户行「Claude」标题）。设计稿逐字画了的演示行由
+// SettingsDialogDemo 播种复现（fixture 数据面）；产品路径接 useMcpServers / useProviderSkills /
+// providerAuthStatus 真值，不留假数据假行为。 ----------------
+
+// 对账哨兵（fixture 对账零变化的硬判据）：demo 路径仍渲染设计稿字面的演示行与占位标记。
+test('R13② 对账哨兵：demo 路径播种设计稿字面（假 MCP/技能行、两枚状态章、六钮 data-demo）', () => {
+  renderDemo('agents')
+  // 子页签先点开 mcp / skills（隐藏子树的文本照样在 DOM，直接断言全文）
+  const agentsText = document.querySelector('#setBody [data-pane="agents"]')!.textContent!
+  expect(agentsText).toContain('github-mcp')
+  expect(agentsText).toContain('已连接 · 12 个工具 · scope: user')
+  expect(agentsText).toContain('filesystem-mcp')
+  expect(agentsText).toContain('未启用 · scope: project')
+  expect(agentsText).toContain('commit-message-generator')
+  expect(agentsText).toContain('按 diff 生成 Conventional Commits')
+  expect(agentsText).toContain('pr-reviewer')
+  expect(agentsText).toContain('PR 评审清单')
+  expect(agentsText).toContain('来源注入可用')
+  expect(agentsText).toContain('订阅被 API key 覆盖')
+  expect(agentsText).toContain('检测到 ANTHROPIC_API_KEY，订阅额度将被绕过')
+  // 演示行的启用开关形状（设计稿逐字：aria-label + aria-checked）
+  expect(document.querySelector('[aria-label="启用 github-mcp"]')!.getAttribute('aria-checked')).toBe('true')
+  expect(document.querySelector('[aria-label="启用 filesystem-mcp"]')!.getAttribute('aria-checked')).toBe('false')
+  expect(document.querySelector('[aria-label="启用 commit-message-generator"]')).toBeTruthy()
+  expect(document.querySelector('[aria-label="启用 pr-reviewer"]')!.getAttribute('aria-checked')).toBe('false')
+  // 六钮（api 删除令牌 / Web Push / 提示音测试 / remote 三钮）对账侧保留 data-demo（设计稿字面）
+  cleanup()
+  renderDemo('notif')
+  expect(document.querySelector('#setBody [data-pane="notif"] button[data-demo]')!.textContent).toBe('退订')
+  expect(document.querySelectorAll('#setBody [data-pane="notif"] button[data-demo]').length).toBe(2)
+  cleanup()
+  renderDemo('remote')
+  expect(document.querySelectorAll('#setBody [data-pane="remote"] button[data-demo]').length, 'remote 三钮 data-demo').toBe(3)
+  cleanup()
+  renderDemo('api')
+  expect(document.querySelector('#setBody [data-pane="api"] button[data-demo][aria-label="删除令牌"]'), '删除令牌钮 data-demo').toBeTruthy()
+})
+
+// 产品哨兵：agents 面零演示字面——假 MCP/技能行、假状态章不出现；真列表空态 = 「—」。
+test('R13② 产品哨兵：agents 面零演示字面，MCP/Skills 真列表（mock 空数据）落「—」空态且无假开关', async () => {
+  const h = renderProduct()
+  fireEvent.click(document.querySelector('#setNav .ni[data-sec="agents"]')!)
+  fireEvent.click(document.querySelector('#provSub [data-sub="mcp"]')!)
+  await waitFor(() => {
+    const mcpPane = document.querySelector('#setBody [data-subpane="mcp"]')!
+    expect(mcpPane.textContent, '演示行不进产品').not.toContain('github-mcp')
+    expect(mcpPane.textContent, '空列表 = 「—」空态（useMcpServers 真空数据到达后）').toContain('—')
+    expect(mcpPane.querySelector('.switch'), '无启用出口 = 行不带假开关').toBeNull()
+  })
+  fireEvent.click(document.querySelector('#provSub [data-sub="skills"]')!)
+  await waitFor(() => {
+    const skillsPane = document.querySelector('#setBody [data-subpane="skills"]')!
+    expect(skillsPane.textContent, '演示技能行不进产品').not.toContain('commit-message-generator')
+    expect(skillsPane.textContent, 'Skills 空态「—」（拖入行仍在）').toContain('—')
+    expect(skillsPane.querySelector('.switch')).toBeNull()
+  })
+  // 账户面：两枚假状态章不出现（mock 注册表 anthropic 族可用 + 未认证 → 来源注入行可出现，
+  // 这是真值语义——断言的对象是「订阅覆盖」章只在真 override 在场才渲染）
+  fireEvent.click(document.querySelector('#provSub [data-sub="account"]')!)
+  const accountText = document.querySelector('#setBody [data-subpane="account"]')!.textContent!
+  expect(accountText, '假「注意」章不进产品（providerAuthStatus 无 override）').not.toContain('订阅被 API key 覆盖')
+  expect(accountText, '账户行标题随 provider 胶囊（缺省 claude = Claude）').toContain('Claude')
+  h.unmount()
+})
+
+// 账户行标题随 provider 胶囊切换（审计 K3 附带项接真：原写死「Claude」、固定取 claude 状态）。
+test('R13② 账户行标题与登录态随 provider 胶囊切换（providerAuthStatus[activeProv] 真值）', async () => {
+  const h = renderProduct()
+  const accountTextOf = () => document.querySelector('#setBody [data-subpane="account"]')!.textContent!
+  expect(accountTextOf(), '缺省胶囊 = Claude').toContain('Claude')
+  fireEvent.click(document.querySelector('#provPills .ppill[data-prov="zcode"]')!)
+  expect(accountTextOf(), '点 zcode 胶囊 → 标题跟随（cursor/zcode 无来源族 → 注入行不出）').toContain('ZCode')
+  fireEvent.click(document.querySelector('#provPills .ppill[data-prov="kimi"]')!)
+  expect(accountTextOf(), '点 kimi 胶囊 → 标题跟随').toContain('Kimi')
+  h.unmount()
+})

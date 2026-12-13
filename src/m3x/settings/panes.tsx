@@ -10,10 +10,69 @@ import { cx } from '@/m3x/ui/cx'
 // SSOT 里 data-demo 占位按钮的处置逐行登记在车道报告（本批换真实动作的：Web Push
 // 退订/订阅、提示音测试、remote 三钮、security 开关；9b-乙（2026-12-11）换真实动作的：
 // agents 登录钮 / 允许规则查看 / 模型来源管理（只读揭示）/ defPermMode select / MCP 添加 /
-// Skills 拖入行 / api 令牌添加；账户「管理」钮无逻辑层出口，保持 data-demo 占位（BLOCKED 申报）。
-// 各新 prop 全部可选：demo 路径不传 = 渲染与 9b-甲 逐字节一致（fixture 对账零变化的硬判据）。
-// 产品的补稿元素不带 .sup 系列类（c15 chip ③ 类名归一先例）：可见性由「真实数据在场才渲染」
-// 承载，data-sup 与可见性各走各的通道（supState.ts 头注设置面段）。
+// Skills 拖入行 / api 令牌添加；账户「管理」钮无逻辑层出口，保持 data-demo 占位（BLOCKED 申报，
+// 归 R3 回写批，R-9【12-12 补充更正】）。
+// R-13②（2026-12-12）演示字面全清：agents 的两行假 MCP / 两行假技能 / 两枚假状态章 /
+// 账户行写死「Claude」全部改为 props 供给（对账路径由 SettingsDialogDemo 喂设计稿字面，
+// 产品路径喂 useMcpServers / useProviderSkills / providerAuthStatus 真值）；仍带真动作的
+// 六钮（api 删除令牌、Web Push、提示音测试、remote 三钮）改经 demoMode 标记保留对账侧的
+// data-demo 属性（设计稿逐字画了的占位标记，fixture 必须复现）——产品侧动作已真，摘除
+// 撒谎的占位标记。产品的补稿元素不带 .sup 系列类（c15 chip ③ 类名归一先例）：可见性由
+// 「真实数据在场才渲染」承载，data-sup 与可见性各走各的通道（supState.ts 头注设置面段）。
+
+/** MCP 子页签的行数据（对账 = 设计稿字面两行；产品 = useMcpServers.servers 的映射）。 */
+export type SettingsMcpRow = {
+  key: string
+  /** 行头图标（sprite id，不带 #）。设计稿演示行 = i-github / i-folder；真实数据无图标位，不传。 */
+  icon?: string
+  name: string
+  /** 行副文案。对账 = 设计稿字面；产品 = transport · scope[: 项目名] 真值。 */
+  sub: string
+  /** 设计稿的启用开关形状（仅对账演示行携带）。产品的启用/停用无逻辑层出口，不传 =
+   *  产品行不渲染开关（规则五②不留假行为；BLOCKED 申报随报告）。 */
+  switchOn?: boolean
+  switchLabel?: string
+  /** 产品真实行的既有出口 affordance（改 = openForm、删 = deleteServer；对账行不传）。 */
+  editable?: boolean
+  deletable?: boolean
+}
+
+/** Skills 子页签的行数据（对账 = 设计稿字面两行；产品 = useProviderSkills.skills 的映射）。 */
+export type SettingsSkillRow = {
+  key: string
+  icon?: string
+  name: string
+  sub: string
+  /** 同 SettingsMcpRow.switchOn：产品的技能启停无逻辑层出口，不传（BLOCKED 申报随报告）。 */
+  switchOn?: boolean
+  switchLabel?: string
+}
+
+/** 行渲染（两子页签共用；对账行喂设计稿字面 = DOM 与静态转录逐字节一致）。 */
+function DataRows({ rows, empty, onEdit, onDelete }: {
+  rows: Array<SettingsMcpRow | SettingsSkillRow>
+  /** 行空且非加载中 = 「—」空态（规则五②；文件内 modelSources/permRules 空列表同款形状）。 */
+  empty: boolean
+  onEdit?: (key: string) => void
+  onDelete?: (key: string) => void
+}) {
+  return (
+    <>
+      {rows.map((r) => (
+        <div className="set-row" key={r.key}>
+          {r.icon && <span className="ic-l"><svg className="ic"><use href={`#${r.icon}`} /></svg></span>}
+          <span className="rt"><span className="rn">{r.name}</span><span className="rs">{r.sub}</span></span>
+          {r.switchOn === undefined
+            ? null
+            : <button className={cx('switch', r.switchOn && 'on')} role="switch" aria-checked={r.switchOn} aria-label={r.switchLabel}><span className="thumb" /></button>}
+          {'editable' in r && r.editable && <button className="icon-btn small" title={`编辑 ${r.name}`} aria-label={`编辑 ${r.name}`} onClick={() => onEdit?.(r.key)}><svg className="ic s16"><use href="#i-edit" /></svg></button>}
+          {'deletable' in r && r.deletable && <button className="icon-btn small" title={`删除 ${r.name}`} aria-label={`删除 ${r.name}`} onClick={() => onDelete?.(r.key)}><svg className="ic s16"><use href="#i-delete" /></svg></button>}
+        </div>
+      ))}
+      {rows.length === 0 && empty && <div className="t-body-s" style={{ color: 'var(--on-surface-var)', marginTop: 6 }}>—</div>}
+    </>
+  )
+}
 
 type ProviderPill = { prov: string; label: string; icon?: string; authed: boolean }
 
@@ -41,12 +100,14 @@ const Switch = ({ on, label, id, dataPref, onChange }: {
 
 // ---------------- agents（SSOT L1583–1621：provPills + provSub 四子页签） ----------------
 
-export function AgentsPane({ pills, activeProv, onProvChange, sub, onSubChange, accountLine, accountAuthed, defPermMode, onDefPermModeChange, onLogin, onViewRules, permRules, onManageSources, modelSources, onAddMcp, onAddSkill }: {
+export type AgentsPaneProps = {
   pills: ProviderPill[]
   activeProv: string
   onProvChange: (prov: string) => void
   sub: 'account' | 'perm' | 'mcp' | 'skills'
   onSubChange: (sub: 'account' | 'perm' | 'mcp' | 'skills') => void
+  /** 账户行标题（产品 = 随 provider 胶囊切换的 label；对账 = 设计稿字面「Claude」。审计 K3 附带项）。 */
+  accountTitle: string
   /** 账户行的 rs（产品 = 登录态 + 邮箱；对账 = SSOT 字面量「登录为 user@example.dev · 订阅 Pro」）。 */
   accountLine: string
   accountAuthed: boolean
@@ -67,7 +128,25 @@ export function AgentsPane({ pills, activeProv, onProvChange, sub, onSubChange, 
   onAddMcp?: () => void
   /** Skills 拖入行点击：打开 Skills 添加内层对话框（c22-skills，Q7 取 A 底层段维持）。 */
   onAddSkill?: () => void
-}) {
+  /** —— 以上 R-13②（2026-12-12）：演示字面改 props 供给（真值/设计稿字面双路径）—— */
+  /** 来源注入可用行（真值行，真实数据在场才渲染——旧壳 AccountContent 同语义：原生未认证
+   *  ∧ 注册表族可用；产品侧由 SettingsDialogProduct 从 api.modelSources.list + providerAuthStatus
+   *  派生；对账 = 设计稿静态行恒真）。缺省 = 行不渲染（不显示假状态）。 */
+  sourceInjected?: boolean
+  /** 订阅被 API key 覆盖行（真值行：providerAuthStatus.subscriptionOverride 在场才渲染）；
+   *  rs 文案的变量位用真值（设计稿字面 = ANTHROPIC_API_KEY）。缺省 = 行不渲染。 */
+  subscriptionOverrideVariable?: 'ANTHROPIC_API_KEY' | 'ANTHROPIC_AUTH_TOKEN'
+  /** MCP/Skills 列表行（对账 = 设计稿字面；产品 = useMcpServers / useProviderSkills 真列表）。
+   *  空 + 非 pending = 「—」空态（设计稿既有形状，不新画）。 */
+  mcpRows: SettingsMcpRow[]
+  mcpPending?: boolean
+  onEditMcp?: (key: string) => void
+  onDeleteMcp?: (key: string) => void
+  skillRows: SettingsSkillRow[]
+  skillsPending?: boolean
+}
+
+export function AgentsPane({ pills, activeProv, onProvChange, sub, onSubChange, accountTitle, accountLine, accountAuthed, defPermMode, onDefPermModeChange, onLogin, onViewRules, permRules, onManageSources, modelSources, onAddMcp, onAddSkill, sourceInjected, subscriptionOverrideVariable, mcpRows, mcpPending, onEditMcp, onDeleteMcp, skillRows, skillsPending }: AgentsPaneProps) {
   return (
     <>
       <div className="pillbar" id="provPills">
@@ -86,14 +165,18 @@ export function AgentsPane({ pills, activeProv, onProvChange, sub, onSubChange, 
         ))}
       </div>
       <div data-subpane="account" style={sub === 'account' ? undefined : { display: 'none' }}>
-        <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span><span className="rt"><span className="rn">Claude</span><span className="rs">{accountLine}</span></span>{accountAuthed
+        <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span><span className="rt"><span className="rn">{accountTitle}</span><span className="rs">{accountLine}</span></span>{accountAuthed
           ? <span className="statuschip ok">已认证</span>
           : <span className="statuschip">未登录</span>}<button className="btn btn-text sm" data-demo="">管理</button></div>
         <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-terminal" /></svg></span><span className="rt"><span className="rn">登录 / 重新登录</span><span className="rs">打开内嵌终端运行 claude /login（ProviderLoginModal）</span></span>{onLogin
           ? <button className="btn btn-tonal sm" onClick={onLogin}>登录</button>
           : <button className="btn btn-tonal sm" data-demo="">登录</button>}</div>
-        <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-bolt" /></svg></span><span className="rt"><span className="rn">来源注入可用</span><span className="rs">检测到宿主注入的凭据，可免登录使用</span></span><span className="statuschip ok">可用</span></div>
-        <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-shield-alert" /></svg></span><span className="rt"><span className="rn">订阅被 API key 覆盖</span><span className="rs">检测到 ANTHROPIC_API_KEY，订阅额度将被绕过</span></span><span className="statuschip warn">注意</span></div>
+        {sourceInjected && (
+          <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-bolt" /></svg></span><span className="rt"><span className="rn">来源注入可用</span><span className="rs">检测到宿主注入的凭据，可免登录使用</span></span><span className="statuschip ok">可用</span></div>
+        )}
+        {subscriptionOverrideVariable && (
+          <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-shield-alert" /></svg></span><span className="rt"><span className="rn">订阅被 API key 覆盖</span><span className="rs">检测到 {subscriptionOverrideVariable}，订阅额度将被绕过</span></span><span className="statuschip warn">注意</span></div>
+        )}
         <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-token" /></svg></span><span className="rt"><span className="rn">模型来源（Model Sources）</span><span className="rs">Anthropic / OpenAI 兼容端点 · 自定义模型管理</span></span>{onManageSources
           ? <button className="btn btn-text sm" onClick={onManageSources}>管理</button>
           : <button className="btn btn-text sm" data-demo="">管理</button>}</div>
@@ -126,8 +209,7 @@ export function AgentsPane({ pills, activeProv, onProvChange, sub, onSubChange, 
         )}
       </div>
       <div data-subpane="mcp" style={sub === 'mcp' ? undefined : { display: 'none' }}>
-        <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-github" /></svg></span><span className="rt"><span className="rn">github-mcp</span><span className="rs">已连接 · 12 个工具 · scope: user</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="启用 github-mcp"><span className="thumb" /></button></div>
-        <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-folder" /></svg></span><span className="rt"><span className="rn">filesystem-mcp</span><span className="rs">未启用 · scope: project</span></span><button className="switch" role="switch" aria-checked="false" aria-label="启用 filesystem-mcp"><span className="thumb" /></button></div>
+        <DataRows rows={mcpRows} empty={!mcpPending} onEdit={onEditMcp} onDelete={onDeleteMcp} />
         {onAddMcp
           ? <button className="btn btn-tonal sm" style={{ marginTop: 6 }} onClick={onAddMcp}><svg className="ic s16"><use href="#i-add" /></svg>添加 MCP 服务器</button>
           : <button className="btn btn-tonal sm" style={{ marginTop: 6 }} data-demo=""><svg className="ic s16"><use href="#i-add" /></svg>添加 MCP 服务器</button>}
@@ -135,8 +217,7 @@ export function AgentsPane({ pills, activeProv, onProvChange, sub, onSubChange, 
       </div>
       <div data-subpane="skills" style={sub === 'skills' ? undefined : { display: 'none' }}>
         <div className="set-row" style={{ border: '1.5px dashed var(--outline)', background: 'transparent', justifyContent: 'center', padding: 22, cursor: onAddSkill ? 'pointer' : undefined }} onClick={onAddSkill}><span className="rt" style={{ textAlign: 'center' }}><span className="rn">拖入 SKILL.md 或文件夹安装</span><span className="rs">≤ 30MB · 安装位置可选 · scope 徽标</span></span></div>
-        <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-bolt" /></svg></span><span className="rt"><span className="rn">commit-message-generator</span><span className="rs">按 diff 生成 Conventional Commits</span></span><button className="switch on" role="switch" aria-checked="true" aria-label="启用 commit-message-generator"><span className="thumb" /></button></div>
-        <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-bolt" /></svg></span><span className="rt"><span className="rn">pr-reviewer</span><span className="rs">PR 评审清单</span></span><button className="switch" role="switch" aria-checked="false" aria-label="启用 pr-reviewer"><span className="thumb" /></button></div>
+        <DataRows rows={skillRows} empty={!skillsPending} />
       </div>
     </>
   )
@@ -239,7 +320,7 @@ export function GitPane({ name, email, onNameChange, onEmailChange }: {
 
 // ---------------- api（SSOT L1645–1648：令牌列表 + 添加；删除 → 任务 5 的 requestConfirm） ----------------
 
-export function ApiPane({ tokens, onRequestDelete, onAddClick, showAddForm, newToken, onNewTokenChange, onAddSubmit, onAddCancel }: {
+export function ApiPane({ tokens, onRequestDelete, onAddClick, showAddForm, newToken, onNewTokenChange, onAddSubmit, onAddCancel, demoMode }: {
   tokens: Array<{ id: string; title: string; sub: string }>
   onRequestDelete: (id: string) => void
   /** —— 以下 9b-乙 可选接线（demo 路径不传 = SSOT 静态原样）—— */
@@ -251,11 +332,14 @@ export function ApiPane({ tokens, onRequestDelete, onAddClick, showAddForm, newT
   onNewTokenChange?: (key: 'name' | 'token' | 'description', value: string) => void
   onAddSubmit?: () => void
   onAddCancel?: () => void
+  /** 对账路径标记（R-13②）：删除钮动作已真（既有 deleteCredential 链），设计稿仍逐字画了
+   *  data-demo 占位标记——对账侧保留（fixture 复现设计稿），产品侧摘除（不撒谎占位）。 */
+  demoMode?: boolean
 }) {
   return (
     <>
       {tokens.map((t) => (
-        <div className="set-row" key={t.id}><span className="ic-l"><svg className="ic"><use href="#i-key" /></svg></span><span className="rt"><span className="rn">{t.title}</span><span className="rs">{t.sub}</span></span><button className="icon-btn small" data-demo="" title="删除令牌" aria-label="删除令牌" onClick={() => onRequestDelete(t.id)}><svg className="ic s16"><use href="#i-delete" /></svg></button></div>
+        <div className="set-row" key={t.id}><span className="ic-l"><svg className="ic"><use href="#i-key" /></svg></span><span className="rt"><span className="rn">{t.title}</span><span className="rs">{t.sub}</span></span><button className="icon-btn small" data-demo={demoMode ? '' : undefined} title="删除令牌" aria-label="删除令牌" onClick={() => onRequestDelete(t.id)}><svg className="ic s16"><use href="#i-delete" /></svg></button></div>
       ))}
       {onAddClick
         ? <button className="btn btn-tonal sm" style={{ marginTop: 6 }} onClick={onAddClick}><svg className="ic s16"><use href="#i-add" /></svg>添加 GitHub 令牌</button>
@@ -278,7 +362,7 @@ export function ApiPane({ tokens, onRequestDelete, onAddClick, showAddForm, newT
 
 // ---------------- notif（SSOT L1650–1657：通道 + 提示音 + 事件类型） ----------------
 
-export function NotifPane({ desktopOn, onDesktopToggle, pushSubscribed, onPushToggle, soundOn, onSoundToggle, onSoundTest, events, onEventToggle, desktopConnected }: {
+export function NotifPane({ desktopOn, onDesktopToggle, pushSubscribed, onPushToggle, soundOn, onSoundToggle, onSoundTest, events, onEventToggle, desktopConnected, demoMode }: {
   desktopOn: boolean
   onDesktopToggle: (next: boolean) => void
   pushSubscribed: boolean
@@ -293,12 +377,15 @@ export function NotifPane({ desktopOn, onDesktopToggle, pushSubscribed, onPushTo
    *  产品不带 .sup 系列类（c15 ③ 类名归一）——徽标随真实通道状态在场，data-sup 的 c23 登记
    *  只作对账契约（sup-01 的徽标附在 c23 状态：Q9 批准原文）。 */
   desktopConnected?: boolean
+  /** 对账路径标记（R-13②）：Web Push / 提示音测试两钮动作已真，设计稿仍逐字画了 data-demo
+   *  占位标记——对账侧保留（fixture 复现设计稿），产品侧摘除。 */
+  demoMode?: boolean
 }) {
   return (
     <>
       <div className="set-row"><span className="rt"><span className="rn">桌面应用通知</span><span className="rs">经 socket 通道推送</span></span>{desktopConnected && <span className="statuschip ok" title="useDesktopNotifications connected">已连接</span>}<Switch on={desktopOn} label="桌面通知" onChange={onDesktopToggle} /></div>
-      <div className="set-row"><span className="rt"><span className="rn">Web Push</span></span>{pushSubscribed && <span className="statuschip ok">已订阅</span>}<button className="btn btn-text sm" data-demo="" onClick={onPushToggle}>{pushSubscribed ? '退订' : '订阅'}</button></div>
-      <div className="set-row"><span className="rt"><span className="rn">完成提示音</span></span><Switch on={soundOn} label="提示音" onChange={onSoundToggle} /><button className="btn btn-text sm" data-demo="" onClick={onSoundTest}>测试</button></div>
+      <div className="set-row"><span className="rt"><span className="rn">Web Push</span></span>{pushSubscribed && <span className="statuschip ok">已订阅</span>}<button className="btn btn-text sm" data-demo={demoMode ? '' : undefined} onClick={onPushToggle}>{pushSubscribed ? '退订' : '订阅'}</button></div>
+      <div className="set-row"><span className="rt"><span className="rn">完成提示音</span></span><Switch on={soundOn} label="提示音" onChange={onSoundToggle} /><button className="btn btn-text sm" data-demo={demoMode ? '' : undefined} onClick={onSoundTest}>测试</button></div>
       <div className="set-sec">事件类型</div>
       <div className="set-row"><span className="rt"><span className="rn">需要我处理</span></span><Switch on={events.actionRequired} label="需要我处理" onChange={(v) => onEventToggle('actionRequired', v)} /></div>
       <div className="set-row"><span className="rt"><span className="rn">运行已停止</span></span><Switch on={events.stop} label="运行已停止" onChange={(v) => onEventToggle('stop', v)} /></div>
@@ -309,7 +396,7 @@ export function NotifPane({ desktopOn, onDesktopToggle, pushSubscribed, onPushTo
 
 // ---------------- remote（SSOT L1659–1662：账号 / 配对手机 / 网络面板，RemoteAccessTab 数据） ----------------
 
-export function RemotePane({ accountSub, pairSub, netSub, onLogout, onShowQr, onRestartEngine, devices, selfDeviceId, confirmingDeviceId, onConfirmPress, onDeviceUnbind, onDeviceCancel }: {
+export function RemotePane({ accountSub, pairSub, netSub, onLogout, onShowQr, onRestartEngine, devices, selfDeviceId, confirmingDeviceId, onConfirmPress, onDeviceUnbind, onDeviceCancel, demoMode }: {
   accountSub: string
   pairSub: string
   netSub: string
@@ -328,13 +415,16 @@ export function RemotePane({ accountSub, pairSub, netSub, onLogout, onShowQr, on
   onConfirmPress?: (deviceId: string) => void
   onDeviceUnbind?: (deviceId: string) => void
   onDeviceCancel?: () => void
+  /** 对账路径标记（R-13②）：remote 三钮（退出 / 显示二维码 / 重启引擎）动作已真，设计稿仍逐字
+   *  画了 data-demo 占位标记——对账侧保留（fixture 复现设计稿），产品侧摘除。 */
+  demoMode?: boolean
 }) {
   const roleLabel = (role: string) => (role === 'phone' ? '手机' : '电脑')
   return (
     <>
-      <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span><span className="rt"><span className="rn">账号</span><span className="rs">{accountSub}</span></span><button className="btn btn-text sm" data-demo="" onClick={onLogout}>退出</button></div>
-      <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-qr" /></svg></span><span className="rt"><span className="rn">配对手机</span><span className="rs">{pairSub}</span></span><button className="btn btn-tonal sm" data-demo="" onClick={onShowQr}><svg className="ic s16"><use href="#i-qr" /></svg>显示二维码</button></div>
-      <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-network" /></svg></span><span className="rt"><span className="rn">网络面板</span><span className="rs">{netSub}</span></span><button className="btn btn-text sm" data-demo="" onClick={onRestartEngine}>重启引擎</button></div>
+      <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-person" /></svg></span><span className="rt"><span className="rn">账号</span><span className="rs">{accountSub}</span></span><button className="btn btn-text sm" data-demo={demoMode ? '' : undefined} onClick={onLogout}>退出</button></div>
+      <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-qr" /></svg></span><span className="rt"><span className="rn">配对手机</span><span className="rs">{pairSub}</span></span><button className="btn btn-tonal sm" data-demo={demoMode ? '' : undefined} onClick={onShowQr}><svg className="ic s16"><use href="#i-qr" /></svg>显示二维码</button></div>
+      <div className="set-row"><span className="ic-l"><svg className="ic"><use href="#i-network" /></svg></span><span className="rt"><span className="rn">网络面板</span><span className="rs">{netSub}</span></span><button className="btn btn-text sm" data-demo={demoMode ? '' : undefined} onClick={onRestartEngine}>重启引擎</button></div>
       {devices && devices.length > 0 && (
         <div>
           <div className="set-sec">设备</div>
