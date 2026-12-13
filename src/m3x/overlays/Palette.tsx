@@ -19,11 +19,13 @@
 // - Git / 文件 / 提交 · 分支三个 provider 是可选的（PaletteProviders.git?/files?/commits?）。
 //   8b-4b②（2026-12-12）起产品入口注册 Git 分区（makePaletteProviders 内：fetch/pull/push 三个
 //   快捷动作，go = 现役 openTool('git')——SSOT L2810-2813 的分区本体；原型 snack 文案带「演示」
-//   字样属演示样例，产品不显示假文案，go 落到 Git 面的真实动作钮上）；文件 / 提交 · 分支两分区
-//   的真实数据（项目文件列表 / 提交·分支行）需要 useFileTreeData / useGitPanelController 这类
-//   项目级 hooks 在 App 的 paletteProviders 组装点调用——本批不动 App.tsx（车道①独占），BLOCKED
-//   申报等①并入后再接（车道报告登记）。固定装置喂 SSOT 同值演示数据做对账（fixture/states.tsx
-//   PaletteState 的同名键覆盖本文件的注册，对账 DOM 不变）。
+//   字样属演示样例，产品不显示假文案，go 落到 Git 面的真实动作钮上）。8b-4b③ 跟进小批
+//   （lane/8b4b3，2026-12-12）起文件 / 提交 · 分支两分区注册：真实数据（项目文件树路径 /
+//   api 快照的提交·当前分支）由 App 的 paletteProviders 组装点门控注入（deps.files / deps.gitSnapshot，
+//   ⌘K 打开才取——lane/8b4b-board 报告 §3 BLOCKED 的接续），两 provider 恒注册、分区标题无条件
+//   穿插（与 Git 分区一致）；数据未到 = 分区空（只有标题），不显示假数据（规则五②）。固定装置
+//   喂 SSOT 同值演示数据做对账（fixture/states.tsx PaletteState 的同名键覆盖本文件的注册，对账
+//   DOM 不变）。
 //
 // C18 任务 8b（sup-01 c18-search-*，CP2 批准的补稿）：.sv-modes 四模式（画布节点 / 最近对话 /
 // 对话内容 / 已归档，sup-01 L3546-3550 逐字）+ 三个模式列表块（.sup-sv-recent / .sup-sv-content /
@@ -78,6 +80,23 @@ export type PaletteEntry = PaletteSection | PaletteItem
 export type PaletteSources = {
   projects: ReadonlyArray<ConstellationVM>
   tools: ReadonlyArray<ToolVM>
+}
+
+/** 文件分区的真实数据源（8b-4b③：App 组装点经 useFileTreeData 的 paletteOpen 门控实例注入）。
+ *  paths = 项目文件树的 DFS 文件路径展开（目录不进行——SSOT 文件行是文件路径形状，L2814-2815）。 */
+export type PaletteFilesData = { projectId: string; paths: ReadonlyArray<string> }
+
+/** 提交 · 分支分区的真实数据源（8b-4b③：App 的 api 快照——api.git.branches / remoteStatus /
+ *  commits limit 10，⌘K 打开才取）。currentBranch 出自 remote-status 回包的 branch 字段
+ *  （服务端 getCurrentBranchName 真值）；hash 截 7 位 + message 首行拼行文案（SSOT L2818 的
+ *  「a3f21c7 fix: 流式渲染抖动」形状）。 */
+export type PaletteGitSnapshot = {
+  projectId: string
+  currentBranch: string
+  /** 本地分支快照（上限 12 登记口径；现行产品形状只出当前分支一行——非当前分支没有真实的
+   *  ahead/behind，不造假 sub，〔仅当前分支〕见简报）。 */
+  localBranches: ReadonlyArray<string>
+  commits: ReadonlyArray<{ hash: string; message: string }>
 }
 
 /** 计划 Produces 接口：四个必选 provider + 第 6 期落地后注册的三个可选 provider。 */
@@ -137,11 +156,23 @@ export type PaletteProductDeps = {
   cycleTheme: () => void
   onBubble: (node: NodeVM, proj: ConstellationVM) => void
   notify: (message: string) => void
-  /** useM3xNav 的 openProject / openNode / openTool（openTool 第二参照 SSOT 固定第一个项目）。 */
+  /** useM3xNav 的 openProject / openNode / openTool（openTool 第二参照 SSOT 固定第一个项目；
+   *  第三可选参 = 8b-4b③ 的 history hint——提交行 go 要落 Git 面的 history 视图，SSOT L2818
+   *  的 switchGitView('history') 语义，见 useM3xNav）。 */
   openProject: (projectId: string) => void
   openNode: (sessionId: string) => void
-  openTool: (toolId: string, projectId?: string) => void
+  openTool: (toolId: string, projectId?: string, opts?: { gitView?: 'history' }) => void
+  /** 文件分区数据源（8b-4b③；null/缺省 = 门控关或未拿到——分区只有标题）。 */
+  files?: PaletteFilesData | null
+  /** 提交 · 分支分区数据源（8b-4b③ 的 api 快照；null/缺省 = 同上）。 */
+  gitSnapshot?: PaletteGitSnapshot | null
 }
+
+// 8b-4b③ 两分区的条目上限（登记口径，简报原文：文件 50 / 提交 10 / 本地分支 12）。上限落在本
+// 文件（provider 是唯一的数据出口）；本地分支 12 是快照数据的防御性边界——现行形状只出当前分支
+// 一行（deps.gitSnapshot.localBranches 的截断在 App 组装点，这里不再二次截）。
+const PALETTE_FILES_CAP = 50
+const PALETTE_COMMITS_CAP = 10
 
 // oxlint-disable-next-line react/only-export-components
 export function makePaletteProviders(deps: PaletteProductDeps): PaletteProviders {
@@ -179,11 +210,30 @@ export function makePaletteProviders(deps: PaletteProductDeps): PaletteProviders
       { icon: 'i-pull', label: '拉取', sub: 'pull', go: () => { deps.openTool('git') } },
       { icon: 'i-push', label: '推送', sub: 'push', go: () => { deps.openTool('git') } },
     ],
-    // 文件 / 提交 · 分支（SSOT L2814-2820）暂不注册：真实数据（项目文件列表 / 提交·分支行）需要
-    // useFileTreeData / useGitPanelController 在 App 的 paletteProviders 组装点调用——BLOCKED
-    // 申报（8b-4b② 车道不动 App.tsx），等车道①并入后由控制者排再接线。注册前产品入口不渲染
-    // 这两个分区；固定装置的演示 provider 见 fixture/states.tsx PaletteState（同名键覆盖，对账
-    // DOM 不变）。
+    // SSOT L2814-2815（8b-4b③ 注册）：文件分区，行形状 i-file/路径/打开 逐字，go = openTool('files',
+    // 上下文项目)。真实数据 = App 门控注入的文件树路径（deps.files）；未拿到 = 空（分区只有标题，
+    // 规则五②）。条目上限 50（PALETTE_FILES_CAP，登记口径）。
+    files: () => (deps.files?.paths ?? []).slice(0, PALETTE_FILES_CAP).map((p) => ({
+      icon: 'i-file', label: p, sub: '打开', go: () => { deps.openTool('files', deps.files!.projectId) },
+    })),
+    // SSOT L2817-2820（8b-4b③ 注册）：提交 · 分支分区。提交行 = i-commit/短 hash+首行/commit，
+    // go = openTool('git', 项目, { gitView: 'history' })——SSOT 的 switchGitView('history') 语义
+    // （L2818）经 nav 的一次性 hint 落到 Git 面（不进 URL）；分支行 = i-branch/名/当前，仅当前
+    // 分支出行（非当前分支没有真实的 ahead/behind——不造假 sub，简报口径）；条目上限：提交 10
+    // （PALETTE_COMMITS_CAP）。数据未到 = 空（分区只有标题）。
+    commits: () => {
+      const snap = deps.gitSnapshot
+      const rows: PaletteItem[] = (snap?.commits ?? []).slice(0, PALETTE_COMMITS_CAP).map((c) => ({
+        icon: 'i-commit',
+        label: `${c.hash.slice(0, 7)} ${c.message.split('\n', 1)[0] ?? ''}`,
+        sub: 'commit',
+        go: () => { deps.openTool('git', snap!.projectId, { gitView: 'history' }) },
+      }))
+      if (snap?.currentBranch) {
+        rows.push({ icon: 'i-branch', label: snap.currentBranch, sub: '当前', go: () => { deps.openTool('git', snap.projectId) } })
+      }
+      return rows
+    },
   }
 }
 

@@ -31,10 +31,11 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { installKeyboard, type KeyboardHandlers } from '@/m3x/shell/keyboard'
 import { FeedbackHost } from '@/m3x/overlays/feedback'
 import { ImmersiveLayer } from '@/m3x/shell/ImmersiveLayer'
+import { saveGithubBoardConfig } from '@/modules/github-board/githubBoardStorage'
 import { BoardSurface } from '@/m3x/tools/board/BoardSurface'
 import { DEMO_BOARD, DEMO_ISSUE, pickBoardIssues } from '@/m3x/tools/board/boardModel'
 import { ToolPanes } from '@/m3x/tools/ToolPanes'
-import type { GithubIssueDetail, GithubIssueView } from '@/shared/types'
+import type { GithubIssueDetail, GithubIssueView, Project } from '@/shared/types'
 
 // ToolPanes / fixture/states 静态引入 TerminalSurface → useShellRuntime → useShellTerminal →
 // @xterm 全链；本文件不渲染终端表面，惰性桩把 @xterm 的 jsdom canvas 探针 stderr 挡掉
@@ -109,18 +110,31 @@ const productIssue = (over: Partial<GithubIssueView>): GithubIssueView => ({
 })
 let productColumns: { open: Record<string, unknown>; closed: Record<string, unknown> } | null
 
+/** 产品模式的宿主项目桩（P3-6，8b-4b③：#ghRepo 缺省仓经 loadGithubBoardConfig(projectId) 从
+ *  localStorage 回读——旧壳 GithubBoardPanel 同一持久层）。 */
+const PRODUCT_PROJECT: Project = { projectId: 'board-prod-proj', displayName: '看板项目', fullPath: '/demo/board-prod' }
+
 /** 产品模式挂载（先整表换入假 hook 载荷）。8b-4b② 起同树挂 FeedbackHost：产品反馈走统一
- *  snackbar（格式不符 / 拉取失败 / 详情「—」路径的可见断言都吃 #snackbar）。 */
-const renderProduct = (openIssues: GithubIssueView[], closedIssues: GithubIssueView[] = [], isLoading = false): void => {
+ *  snackbar（格式不符 / 拉取失败 / 详情「—」路径的可见断言都吃 #snackbar）。repoSeed（P3-6）：
+ *  项目持久化配置的种子，缺省 = bai/devanywhere-ui（既有 url/load 断言原值）；null = 无配置
+ *  （#ghRepo 空串——产品不显示硬编码假仓）。 */
+const renderProduct = (
+  openIssues: GithubIssueView[],
+  closedIssues: GithubIssueView[] = [],
+  isLoading = false,
+  repoSeed: { owner: string; repo: string } | null = { owner: 'bai', repo: 'devanywhere-ui' },
+): void => {
   fakeHook.install()
   hookMode.current = 'fake'
   productColumns = { open: fakeHook.column(openIssues, isLoading), closed: fakeHook.column(closedIssues, isLoading) }
   fakeHook.columns = productColumns
+  if (repoSeed === null) window.localStorage.removeItem(`githubBoard:config:${PRODUCT_PROJECT.projectId}`)
+  else saveGithubBoardConfig(PRODUCT_PROJECT.projectId, repoSeed)
   // 产品模式同样先种 #canvas 宿主（#dlgIssue portal 落位）。
   document.body.innerHTML = '<div id="canvas"></div>'
   render(
     <div id="paneBoardHost">
-      <BoardSurface />
+      <BoardSurface project={PRODUCT_PROJECT} />
       <FeedbackHost />
     </div>,
   )
@@ -553,9 +567,26 @@ test('Issues 拉取失败（8b-4b②）：hook 列错误 → snackbar 可见反�
   }
   fakeHook.columns = productColumns
   document.body.innerHTML = '<div id="canvas"></div>'
-  render(<div id="paneBoardHost"><BoardSurface /><FeedbackHost /></div>)
+  render(<div id="paneBoardHost"><BoardSurface project={null} /><FeedbackHost /></div>)
   expect(document.getElementById('snackbar')!.className, '失败反馈可见').toBe('snackbar show')
   expect(document.getElementById('snackText')!.textContent).toBe('Issues 拉取失败：rate limit exceeded')
+})
+
+// ---------------- P3-6（8b-4b③）：#ghRepo 缺省仓 = 项目持久化配置回读 ----------------
+
+test('P3-6 缺省仓回读：有配置 → owner/repo 进 #ghRepo 并驱动 Load；无配置 → 空输入（不显示硬编码假仓）+ Load 给格式反馈', () => {
+  // 有配置（旧壳 GithubBoardPanel 同一持久层 githubBoard:config:<projectId>）：
+  renderProduct([], [], false, { owner: 'acme', repo: 'widget' })
+  expect((document.getElementById('ghRepo')! as HTMLInputElement).value, '持久化配置回读为缺省值').toBe('acme/widget')
+  fireEvent.click(document.getElementById('ghLoad')!)
+  expect(fakeHook.load, 'Load 消费回读值').toHaveBeenCalledWith('acme', 'widget')
+  // 无配置：空输入（原硬编码 'bai/devanywhere-ui' 已清——规则五②），Load 走格式 snackbar。
+  renderProduct([], [], false, null)
+  const reinstalledLoad = fakeHook.load // install 重建 mock（上段的调用不并入本段计数）
+  expect((document.getElementById('ghRepo')! as HTMLInputElement).value, '无配置 = 空串').toBe('')
+  fireEvent.click(document.getElementById('ghLoad')!)
+  expect(reinstalledLoad.mock.calls.length, '空输入不派发 load（格式反馈是唯一的反馈面）').toBe(0)
+  expect(document.getElementById('snackText')!.textContent).toBe('仓库需要「owner/repo」形式，已忽略本次 Load')
 })
 
 // ---------------- 切片锚点：样式全来自生成切片（组件零样式规则） ----------------
@@ -599,6 +630,7 @@ afterEach(() => {
   cleanup()
   document.body.innerHTML = ''
   document.body.style.overflow = ''
+  window.localStorage.clear() // P3-6 的配置种子按用例自清（不串用例）
   hookMode.current = 'fake'
   productColumns = null
   fakeHook.columns = null

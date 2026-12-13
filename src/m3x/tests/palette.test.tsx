@@ -8,7 +8,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import demo from '@/m3x/generated/demo-data.json'
 import { PaletteSearchState } from '@/m3x/fixture/states'
-import { Palette, buildPaletteItems, makePaletteProviders, type PaletteItem, type PaletteProviders, type PaletteSources } from '@/m3x/overlays/Palette'
+import { Palette, buildPaletteItems, makePaletteProviders, type PaletteFilesData, type PaletteGitSnapshot, type PaletteItem, type PaletteProviders, type PaletteSources } from '@/m3x/overlays/Palette'
 import { toConstellationVM, FIXED_TOOLS, type ConstellationVM, type NodeVM } from '@/m3x/viewmodels'
 import type { LLMProvider } from '@/shared/types'
 
@@ -41,7 +41,9 @@ const VMS: ReadonlyArray<ConstellationVM> = PROJECTS.map((p, i) =>
 
 const SOURCES: PaletteSources = { projects: VMS, tools: FIXED_TOOLS }
 
-// makePaletteProviders 的 spy 依赖（每个用例自建，逐项断言派发）
+// makePaletteProviders 的 spy 依赖（每个用例自建，逐项断言派发；files/gitSnapshot = 8b-4b③ 的
+// 两分区数据源成员，缺省 null = 分区空。返回类型走推断——vi.fn 的 mock 类型保真，赋给
+// PaletteProductDeps 形参靠结构相容）。
 const makeDeps = (currentSession: () => { node: NodeVM; proj: ConstellationVM } | null = () => null) => ({
   constellations: VMS,
   tools: FIXED_TOOLS,
@@ -55,13 +57,17 @@ const makeDeps = (currentSession: () => { node: NodeVM; proj: ConstellationVM } 
   openProject: vi.fn(),
   openNode: vi.fn(),
   openTool: vi.fn(),
+  files: null as PaletteFilesData | null,
+  gitSnapshot: null as PaletteGitSnapshot | null,
 })
 type Deps = ReturnType<typeof makeDeps>
 
 const providersOf = (deps: Deps): PaletteProviders => makePaletteProviders(deps)
 
-// 固定装置口径的全分区 providers（文件 / 提交 = SSOT L2814-2820 字面量，产品侧 BLOCKED 期不注册；
-// Git 分区 8b-4b② 起产品已注册——此处同名覆盖维持固定装置的 no-op go 口径，条目与产品同值）
+// 固定装置口径的全分区 providers（Git = SSOT L2810-2813 / 文件 / 提交 = SSOT L2814-2820 字面量，
+// go 一律 no-op——固定装置静态对账不点击）。产品侧 8b-4b②/③ 起三分区均已注册（Git 三条同值；
+// 文件 / 提交·分支持真实数据行），固定装置用同名键覆盖维持 SSOM 字面值与 no-op go——ov.palette
+// 对账 DOM 不变（fixture/states.tsx PaletteState 同款覆盖）。
 const withDemoGitFilesCommits = (base: PaletteProviders): PaletteProviders => ({
   ...base,
   git: () => [
@@ -138,16 +144,20 @@ test('buildPaletteItems：星座 · 项目（sub = <N> 会话）、会话节点�
   )
 })
 
-test('产品 providers 注册 Git 分区（8b-4b②：fetch/pull/push 快捷动作，SSOT L2810-2813 逐字）；文件 / 提交 · 分支仍不注册（真实数据需 App 组装点调项目级 hooks——BLOCKED，登记表行）', () => {
+test('产品 providers 注册三分区（8b-4b② Git + 8b-4b③ 文件/提交·分支——分区标题无条件穿插；无数据 = 分区空，不显示假数据）', () => {
   const deps = makeDeps()
   const providers = providersOf(deps)
-  expect(providers.files).toBeUndefined()
-  expect(providers.commits).toBeUndefined()
   // Git 分区三条：icon/label/sub 与 SSOT L2810-2813 逐字一致，go 派发 openTool('git')（不带项目，
   // nav 缺省——SSOT 同参；原型的「演示」snack 文案不进产品）。
   expect(providers.git).toBeDefined()
+  // 文件 / 提交 · 分支两分区（8b-4b③）恒注册：deps 无数据 → 空数组（buildPaletteItems 只出分区
+  // 标题——「拿不到 = 分区空（只有标题）」，规则五②）。
+  expect(providers.files).toBeDefined()
+  expect(providers.commits).toBeDefined()
   const entries = buildPaletteItems(providers, SOURCES)
-  expect(sectionsOf(entries)).toStrictEqual(['操作', '星座 · 项目', '会话节点', '工具节点 · devanywhere-ui', 'Git'])
+  expect(sectionsOf(entries)).toStrictEqual(['操作', '星座 · 项目', '会话节点', '工具节点 · devanywhere-ui', 'Git', '文件', '提交 · 分支'])
+  expect((providers.files as () => PaletteItem[])()).toStrictEqual([])
+  expect((providers.commits as () => PaletteItem[])()).toStrictEqual([])
   const gitItems = (providers.git as () => PaletteItem[])()
   expect(gitItems.map((it) => [it.icon, it.label, it.sub])).toStrictEqual([
     ['i-fetch', '从远程获取', 'fetch'],
@@ -156,6 +166,40 @@ test('产品 providers 注册 Git 分区（8b-4b②：fetch/pull/push 快捷动�
   ])
   gitItems.forEach((it) => it.go())
   expect(deps.openTool.mock.calls).toStrictEqual([['git'], ['git'], ['git']])
+})
+
+test('文件分区（8b-4b③）：行形状 i-file/路径/打开（SSOT L2814-2815 逐字），go 派发 openTool("files", 上下文项目)；条目上限 50', () => {
+  const deps = makeDeps()
+  deps.files = { projectId: 'dui', paths: Array.from({ length: 52 }, (_, i) => `src/mod/file-${i}.ts`) }
+  const items = (providersOf(deps).files as () => PaletteItem[])()
+  expect(items).toHaveLength(50) // 上限口径：文件 50（PALETTE_FILES_CAP）
+  expect(items[0]).toMatchObject({ icon: 'i-file', label: 'src/mod/file-0.ts', sub: '打开' })
+  items.forEach((it) => it.go())
+  expect(deps.openTool.mock.calls, '每行 go 派发 openTool("files", 上下文项目)').toStrictEqual(
+    Array.from({ length: 50 }, () => ['files', 'dui']),
+  )
+})
+
+test('提交 · 分支分区（8b-4b③）：提交行 = i-commit/短hash+首行/commit（go 带 history hint）+ 分支行 = i-branch/名/当前（仅当前分支）；提交上限 10', () => {
+  const deps = makeDeps()
+  deps.gitSnapshot = {
+    projectId: 'dui',
+    currentBranch: 'main',
+    localBranches: ['main', 'feat/a', 'feat/b'],
+    commits: Array.from({ length: 12 }, (_, i) => ({ hash: `abc123${i}def456`, message: `feat: 提交 ${i}\n\n正文段` })),
+  }
+  const items = (providersOf(deps).commits as () => PaletteItem[])()
+  // 提交行 10（上限口径：提交 10）+ 当前分支行 1 = 11；非当前分支不出行（〔仅当前分支〕——
+  // 非当前分支没有真实 ahead/behind，不造假 sub）。
+  expect(items).toHaveLength(11)
+  expect(items[0]).toMatchObject({ icon: 'i-commit', label: 'abc1230 feat: 提交 0', sub: 'commit' })
+  expect(items[10]).toMatchObject({ icon: 'i-branch', label: 'main', sub: '当前' })
+  items.slice(0, 10).forEach((it) => it.go())
+  expect(deps.openTool.mock.calls, '提交行 go = openTool("git", 项目, { gitView: "history" })（SSOT L2818 的 switchGitView 语义）').toStrictEqual(
+    Array.from({ length: 10 }, () => ['git', 'dui', { gitView: 'history' }]),
+  )
+  items[10]!.go()
+  expect(deps.openTool.mock.calls[10], '分支行 go = openTool("git", 项目)（不带 hint）').toStrictEqual(['git', 'dui'])
 })
 
 test('buildPaletteItems：Git / 文件 / 提交 · 分支（fixture 演示口径）的条目与 SSOT L2810-2820 逐字一致', () => {
@@ -248,7 +292,7 @@ test('过滤：子串命中（q.trim().toLowerCase() 对条目 textContent 的�
   fireEvent.change(input, { target: { value: ' Vite ' } })
   const hits = items().filter((el) => el.style.display !== 'none')
   expect(hits.map((el) => el.getAttribute('data-pi'))).toStrictEqual(['12']) // 升级 Vite 到 7.0
-  expect(items().filter((el) => el.style.display === 'none').length).toBe(24) // 产品 providers 共 25 条目（8b-4b② 起 Git 分区 3 条在场）
+  expect(items().filter((el) => el.style.display === 'none').length).toBe(24) // 产品 providers 共 25 条目（Git 3 条在场；files/commits 无数据 = 分区空不加条目）
   fireEvent.change(input, { target: { value: '' } })
   expect(items().every((el) => el.style.display === 'flex'), '清空后全显示').toBe(true)
 })

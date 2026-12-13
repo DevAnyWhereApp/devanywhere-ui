@@ -1,7 +1,8 @@
 /// <reference types="node" />
 // tests/reachability/board-snack-palette.spec.ts —— 8b-4b②（看板 Issue 详情 + snackbar 四面 +
-// ⌘K Git 分区）的产品可达性钉子。B 族（tools.spec 的 U01/U02 已被 8b-4a 占用、U03 起归 8b-4b①
-// CLI 车道——本文件另立 B 族避免撞号，族与文件对齐口径同 9b-乙 S 族先例）：
+// ⌘K Git 分区）与 8b-4b③ 跟进小批（lane/8b4b3：⌘K 文件 / 提交·分支两分区真实数据）的产品可达性
+// 钉子。B 族（tools.spec 的 U01/U02 已被 8b-4a 占用、U03 起归 8b-4b① CLI 车道——本文件另立 B 族
+// 避免撞号，族与文件对齐口径同 9b-乙 S 族先例）：
 // - B01 看板 Issue 详情可达：产品看板 Load 真实 GitHub 公开仓（microsoft/TypeScript，服务端
 //   既有只读代理 /api/github-issues，无令牌走匿名限额）→ 两列真卡片 → 点卡 → #dlgIssue 开且
 //   详情真值到达（正文非「—」——api.githubIssues.issue 的既有出口合并）→ 可见性级断言
@@ -10,9 +11,15 @@
 //   #snackText 真文案，可见性级 = toBeVisible + 包围盒——console 不可见的盲区先例）。
 // - B03 ⌘K Git 分区真实可达：⌘K 开产品 palette → Git 分区三条快捷动作在场（8b-4b② 注册）→
 //   点「从远程获取」→ openTool('git') 真派发（#pane-git.on + .gitwrap 渲染）。
+// - B04 ⌘K 文件 / 提交·分支两分区真实数据可达（8b-4b③，lane/8b4b3）：夹具项目带真实文件与
+//   git 仓（beforeAll 本地 git init + 一次真实提交）→ ⌘K → 文件分区有真实路径行 → 点行 →
+//   files pane 开；提交·分支分区有真实 commit / 当前分支行 → 点提交行 → git pane 开且 history
+//   视图在位（nav 的一次性 history hint → GitSurface desiredView——SSOT L2818 的
+//   switchGitView('history') 语义）。可见性级断言（toBeVisible / 包围盒，C01 盲区先例）。
 // 数据纪律（tools.spec 同款）：项目/会话由测试自建（唯一前缀 + 出生账本），afterAll 硬删自建件。
 // 已知外部依赖（登记车道报告）：B01 走 GitHub 匿名限额（60 req/h/IP，本用例 3 个请求——列表两页
 // + 详情一发）；限额打满时列错误走产品兜底（snackbar），用例会红——非产品缺陷，隔离复跑处置。
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,15 +32,32 @@ const COMPACT = { width: 390, height: 844 }; // 手机档：浮动 dock 仅 comp
 
 const RUN = `reach-board-snack-${Date.now()}`;
 const SPEC = 'board-snack-palette.spec.ts';
-// 夹具目录只需存在（board/palette 钉子不读文件树；项目 fullPath 是 create-project 的必要参数）。
+// B04 的 git 夹具：真实文件 + 真实提交（文件分区行与提交·分支分区行都吃真数据——规则五②）。
+const B04_COMMIT_MESSAGE = 'reach-b04: palette files/git snapshot fixture';
+const B04_BRANCH = 'main';
 const workspaceRoot = process.env.WORKSPACES_ROOT || os.homedir();
 const fixtureDir = path.join(workspaceRoot, `${RUN}-fixture`);
+
+/** 本地 git 夹具（B04）：README + src 文件落盘 → git init（-b main）→ 一次真实提交。
+ *  -c 显式 user：隔离环境的 DEVANYWHERE_HOME 不带全局 git 身份。 */
+const seedB04GitFixture = (): void => {
+  fs.writeFileSync(path.join(fixtureDir, 'README.md'), `# ${RUN}\n\nB04 文件分区的真实路径行夹具。\n`);
+  fs.mkdirSync(path.join(fixtureDir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(fixtureDir, 'src', 'reach-b04.ts'), 'export const reachB04 = true\n');
+  const git = (args: string[]): void => {
+    execFileSync('git', args, { cwd: fixtureDir, stdio: 'ignore' });
+  };
+  git(['init', '-b', B04_BRANCH]);
+  git(['-c', 'user.name=reach-b04', '-c', 'user.email=reach-b04@fixture.invalid', 'add', '.']);
+  git(['-c', 'user.name=reach-b04', '-c', 'user.email=reach-b04@fixture.invalid', 'commit', '-m', B04_COMMIT_MESSAGE]);
+};
 
 let projectId: string | null = null;
 let sessionId: string | null = null;
 
 test.beforeAll(async ({ request }: { request: import('@playwright/test').APIRequestContext }) => {
   fs.mkdirSync(fixtureDir, { recursive: true });
+  seedB04GitFixture();
 
   const created = await request.post('/api/projects/create-project', {
     data: { path: fixtureDir, customName: RUN },
@@ -187,6 +211,65 @@ test('B03 ⌘K Git 分区可达：⌘K 开产品 palette → Git 分区三条在
     await expect(page.locator('#pane-git')).toHaveClass(/on/, { timeout: 3_000 });
   }).toPass({ timeout: 20_000 });
   await expect(page.locator('#pane-git .gitwrap')).toBeAttached({ timeout: 15_000 });
+  await expectTreeAlive(page);
+  expect(errors, '页面不应有未捕获异常').toEqual([]);
+});
+
+// B04：⌘K 文件 / 提交·分支两分区真实数据可达（8b-4b③，lane/8b4b3）。会话路由的上下文项目 =
+// 夹具项目（真实文件 + 真实 git 提交）；paletteOpen 门控取数在面板打开时才发。
+test('B04 ⌘K 文件/提交·分支分区真实数据可达：真实路径行 → files pane；真实提交行 → git pane 且 history 视图在位', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await gotoSessionL0(page);
+
+  // ⌘K 开面板 → 文件分区标题 + 真实路径行（夹具落盘的 README.md / src/reach-b04.ts）。
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#searchview')).toHaveClass(/open/, { timeout: 10_000 });
+  const filesSec = page.locator('#svBody .sv-sec', { hasText: '文件' }).first();
+  await expect(filesSec).toBeVisible({ timeout: 15_000 });
+  const readmeRow = page.locator('#svBody .sv-item', { hasText: 'README.md' }).first();
+  await expect(readmeRow, '文件分区有真实路径行（门控取数在打开时发出）').toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#svBody .sv-item', { hasText: 'reach-b04.ts' })).toBeVisible();
+
+  // 点文件行 → paletteGo（先关面板）→ openTool('files', 项目) 真派发 → files pane 开且树里有真文件。
+  await readmeRow.click();
+  await expect(page.locator('#searchview')).not.toHaveClass(/open/, { timeout: 5_000 });
+  await expect(async () => {
+    await expect(page.locator('#pane-files')).toHaveClass(/on/, { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.locator('#pane-files'), 'files 面板挂载（项目文件树真数据可达）').toContainText('README.md', { timeout: 20_000 });
+
+  // 重开 ⌘K → 提交 · 分支分区：真实提交行（i-commit + 短 hash + 首行文案）与当前分支行（main/当前）。
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#searchview')).toHaveClass(/open/, { timeout: 10_000 });
+  const commitsSec = page.locator('#svBody .sv-sec', { hasText: '提交 · 分支' }).first();
+  await expect(commitsSec).toBeVisible({ timeout: 15_000 });
+  const commitRow = page.locator('#svBody .sv-item:has(svg.ic use[href="#i-commit"])').first();
+  await expect(commitRow, '提交·分支分区有真实提交行').toBeVisible({ timeout: 20_000 });
+  await expect(commitRow).toContainText(B04_COMMIT_MESSAGE);
+  // 分支行定位避开「工具节点」区同图标（FIXED_TOOLS 的 Git 行也是 i-branch）：按分支名 + 「当前」
+  // sub 收敛；且仅当前分支一行（〔仅当前分支〕——非当前分支不造假 sub）。
+  const branchRows = page.locator('#svBody .sv-item:has(svg.ic use[href="#i-branch"])', { hasText: B04_BRANCH });
+  await expect(branchRows, '当前分支行（remote-status 的 branch 真值）').toHaveCount(1);
+  await expect(branchRows).toContainText('当前');
+
+  // 点提交行 → openTool('git', 项目, { gitView: 'history' }) → git pane 开且 history 视图在位
+  // （bgroup 的 history 键 .on + #gview-history 可见 + 真实提交行渲染——nav 的一次性 hint 消费）。
+  await commitRow.click();
+  await expect(page.locator('#searchview')).not.toHaveClass(/open/, { timeout: 5_000 });
+  await expect(async () => {
+    await expect(page.locator('#pane-git')).toHaveClass(/on/, { timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.locator('#pane-git .gitwrap')).toBeAttached({ timeout: 15_000 });
+  const historyBtn = page.locator('#pane-git #gviews [data-gview="history"]');
+  await expect(historyBtn).toHaveClass(/on/, { timeout: 15_000 });
+  const historyView = page.locator('#pane-git #gview-history');
+  await expect(historyView).toBeVisible();
+  const historyBox = await historyView.boundingBox();
+  expect(historyBox, 'history 视图有非零包围盒（可见性级，C01 盲区先例）').not.toBeNull();
+  expect(historyBox!.height).toBeGreaterThan(0);
+  await expect(historyView, 'history 视图渲染真实提交（GitSurface 自持 controller 的真值）').toContainText(B04_COMMIT_MESSAGE, { timeout: 20_000 });
   await expectTreeAlive(page);
   expect(errors, '页面不应有未捕获异常').toEqual([]);
 });
