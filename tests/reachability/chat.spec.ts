@@ -1171,7 +1171,12 @@ const w1e2RunCommand = async (page: Page, command: string): Promise<void> => {
  *  /help 有硬编码兜底故 C24 不踩空，/status /models 裸依赖列表；静机跑赢时序、负载下输掉）。
  *  等待器必须在导航前安装（waitForResponse 只看未来响应）；到场后断言 ok——装载失败的页面
  *  会永久空表，如实红出来而非静默走真回合。C26/C27 的首轮拦截与 C24 同门（'/help' 别名不
- *  过此门也能拦，统一走门保一致）。 */
+ *  过此门也能拦，统一走门保一致）。
+ *  12-14 行窗口加强（C25/C26 三连败同签名定性后）：useSlashCommands 的表 = list 响应 **之后**
+ *  再串行拉 providers.skills，两段齐才 setSlashCommands——本门原先只等第一段响应，第二段未
+ *  提交时发送照旧走真回合（快照证据：徽标已 79、模型却回了「/status isn't available」）。
+ *  nbadge 的 count 与拦截是同一状态源（SessionChatPane「空表如实空」注释）——count 在场 =
+ *  拦截判定就绪；列表为空（0）会如实超时红，不掩盖。 */
 const openSessionForCommands = async (page: Page, sessionId: string): Promise<void> => {
   const listLoaded = page.waitForResponse(
     (res) => res.url().includes('/api/commands/list') && res.request().method() === 'POST',
@@ -1180,6 +1185,10 @@ const openSessionForCommands = async (page: Page, sessionId: string): Promise<vo
   await openSessionPane(page, sessionId);
   const resp = await listLoaded;
   expect(resp.ok(), '斜杠命令列表装载成功（拦截判定依赖）').toBe(true);
+  await expect(
+    page.locator('#pane-chat #btnSlash .nbadge'),
+    '斜杠拦截表已提交（nbadge 真实计数在场，两段串行装载齐）',
+  ).toHaveText(/[1-9]/, { timeout: 20_000 });
 };
 
 test('C24 /help 命令结果弹窗（W1-e 小批②）：产品命令链 → #dlgCmdHelp .dlg 可见（6 张真实命令卡）、data-sup=c04-help；Esc 经 useDialogs 关闭', async ({ page }) => {

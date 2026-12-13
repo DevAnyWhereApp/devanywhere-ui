@@ -219,13 +219,16 @@ test('R-C18-3 星标可达：星座头 const-star → 状态翻转（再点恢�
     await star.evaluate((el) => (el as HTMLElement).click());
   };
   try {
-    // 点击切换（toggleStarProjectPure → api → 静默刷新 → aria-pressed 回真值）
+    // 点击切换（toggleStarProjectPure → api → 静默刷新 → aria-pressed 回真值）。
+    // 12-14 行窗口放宽墙钟（12-10 卫生批「只放宽墙钟、断言未动」先例）：翻转走 api 写 + 静默
+    // 刷新，默认 5s 窗在实例会话累积后的整盘刷新下三次同签名超窗（全量 + 两轮定向复败），
+    // 15s 与同文件兄弟断言的窗口对齐；断言与双向翻转语义零改动。
     await domClick();
-    await expect(star, '点击后翻转').toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
+    await expect(star, '点击后翻转').toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true', { timeout: 15_000 });
 
     // 再点恢复原状（本用例不在共享实例上留下星标变更）
     await domClick();
-    await expect(star, '再点恢复原状').toHaveAttribute('aria-pressed', before === 'true' ? 'true' : 'false');
+    await expect(star, '再点恢复原状').toHaveAttribute('aria-pressed', before === 'true' ? 'true' : 'false', { timeout: 15_000 });
     expect(errors, '星标流程不应有未捕获异常').toEqual([]);
   } finally {
     if ((await star.getAttribute('aria-pressed')) !== before) {
