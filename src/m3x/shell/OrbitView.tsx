@@ -5,18 +5,25 @@
 // 迁入本组件，DOM 契约不变。详情面板是组件内部 state（真实 click 驱动，l1.project「走引擎」
 // 同一纪律）；工具行读 FIXED_TOOLS（SSOT renderOrbit 读全局 TOOLS 字面量，App 等价物）。
 // 静态中文逐字取自 SSOT（zh-CN 硬编码为常设裁定，i18n 第 9 期）；样式全来自切片，组件不写规则。
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { Icon } from '@/m3x/ui/Icon'
 import { StatusChip } from '@/m3x/ui/StatusChip'
-import { FIXED_TOOLS, acc, type ConstellationVM, type NodeVM } from '@/m3x/viewmodels'
+import { useToolSubTruth } from '@/m3x/shell/useToolSubTruth'
+import { FIXED_TOOLS, acc, withToolSubs, type ConstellationVM, type NodeVM, type ToolSubTruth } from '@/m3x/viewmodels'
 
 export type OrbitViewProps = {
   constellations: ConstellationVM[]
   /** od-open（L2143 的 openNode(n,p)）；产品入口接 nav.openNode。 */
   onOpenNode?: (sessionId: string, projectId: string) => void
-  /** orb-tool click（L2130 的 openTool(id, PROJECTS[0])，项目来源 = 第一个星座 id）。 */
+  /** orb-tool click（L2130 的 openTool(id, PROJECTS[0])；产品的项目来源 = 本行所属星座——
+   *  设计稿的 PROJECTS[0] 是单演示项目时代的写法，多项目语义下同行同项目）。 */
   onOpenTool?: (toolId: string, projectId: string) => void
+  /** R-13① 残留收口（三车道并后小项 2026-12-14）：orb-tool title 的播种真值（按项目 id；
+   *  固定装置 / 单测喂设计稿字面还原的数据——title 含 t.sub 字面，renderOrbit L2118 逐字节）。
+   *  缺省 = 产品态，OrbitToolsRow 每项目走 useToolSubTruth 真值，缺位后缀「—」。
+   *  title 属性不进 parity 骨架签名（skeleton.ts 只比 data-*），播种只服务单测的字节级模板契约。 */
+  toolSubTruthByProject?: Record<string, ToolSubTruth>
 }
 
 type OrbitDetail = { node: NodeVM; proj: ConstellationVM }
@@ -29,7 +36,37 @@ const STATUSCHIP_TEXT: Record<NodeVM['st'], string> = {
   idle: '空闲',
 }
 
-export function OrbitView({ constellations, onOpenNode, onOpenTool }: OrbitViewProps) {
+// R-13① 残留收口（三车道并后小项 2026-12-14）：orb-tool 的 title 原直读 FIXED_TOOLS 的 SSOT
+// 演示字面（「· 6 个改动文件」等假数据进产品）——改走与 ProjectLayer L1 工具格同一真值通道：
+// 播种态（固定装置 / 单测）零取数、输出与设计稿字面逐字节；产品态每项目自取真值
+// （useToolSubTruth），缺位后缀「—」（规则五②）。withToolSubs 只重排 files/git/board 三段后缀，
+// term/stats 中性描述保持原样——与 L1 工具格同一口径。
+function OrbitToolsRow({ projectId, seed, onOpenTool }: {
+  projectId: string
+  seed?: ToolSubTruth
+  onOpenTool?: (toolId: string, projectId: string) => void
+}) {
+  const truth = useToolSubTruth(projectId, seed)
+  const tools = useMemo(() => withToolSubs(FIXED_TOOLS, truth), [truth])
+  return (
+    <div className="orb-tools">
+      {tools.map((t) => (
+        <button
+          key={t.id}
+          className="orb-tool"
+          data-orbtool={t.id}
+          style={{ '--na': acc(t.accent) } as CSSProperties}
+          title={`${t.name} · ${t.sub}`}
+          onClick={() => onOpenTool?.(t.id, projectId)}
+        >
+          <Icon id={t.icon} size={20} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function OrbitView({ constellations, onOpenNode, onOpenTool, toolSubTruthByProject }: OrbitViewProps) {
   // 详情 = 内部 state（SSOT orbitDetail 的直接改写 innerHTML 在 React 里对应「状态驱动的模板」；
   // 每次点击都造新对象 → useLayoutEffect 的依赖必变，panein 每次切换都重启，与 SSOT 一致）
   const [detail, setDetail] = useState<OrbitDetail | null>(null)
@@ -104,20 +141,11 @@ export function OrbitView({ constellations, onOpenNode, onOpenTool }: OrbitViewP
                   </span>
                 </button>
               ))}
-              <div className="orb-tools">
-                {FIXED_TOOLS.map((t) => (
-                  <button
-                    key={t.id}
-                    className="orb-tool"
-                    data-orbtool={t.id}
-                    style={{ '--na': acc(t.accent) } as CSSProperties}
-                    title={`${t.name} · ${t.sub}`}
-                    onClick={() => onOpenTool?.(t.id, constellations[0].id)}
-                  >
-                    <Icon id={t.icon} size={20} />
-                  </button>
-                ))}
-              </div>
+              <OrbitToolsRow
+                projectId={p.id}
+                seed={toolSubTruthByProject?.[p.id]}
+                onOpenTool={onOpenTool}
+              />
             </div>
           ))}
         </div>

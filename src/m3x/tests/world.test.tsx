@@ -7,7 +7,16 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { seededRandom } from '@/m3x/motion/seededRandom'
 import { Stars } from '@/m3x/shell/Stars'
 import { World } from '@/m3x/shell/World'
-import { FIXED_TOOLS, type ConstellationVM, type NodeVM, type ToolVM } from '@/m3x/viewmodels'
+import { FIXED_TOOLS, type ConstellationVM, type NodeVM, type ToolSubTruth, type ToolVM } from '@/m3x/viewmodels'
+
+// 播种真值（= FIXTURE_TOOL_TRUTH / l1.test SEED 同值）：orb-tool 的 title 含 t.sub 字面
+// （SSOT renderOrbit L2118）——renderWorld 模板的字节级对账渲染显式播种（R-13① 残留收口：
+// 产品态不播种走 useToolSubTruth；title 不进 parity 骨架签名，播种只服务本文件的模板契约）。
+const WORLD_TOOL_TRUTH: Record<string, ToolSubTruth> = {
+  dui: { filesChanged: 6, gitBranch: 'feat/terminal-v2', gitAheadBehind: '↑2↓1', boardOpen: 5, boardClosed: 3 },
+  p2p: { filesChanged: 6, gitBranch: 'feat/terminal-v2', gitAheadBehind: '↑2↓1', boardOpen: 5, boardClosed: 3 },
+  eb: { filesChanged: 6, gitBranch: 'feat/terminal-v2', gitAheadBehind: '↑2↓1', boardOpen: 5, boardClosed: 3 },
+}
 
 // ---------------- 演示 VM（与 SSOT PROJECTS 数据字面量同值，见 demo-data.json） ----------------
 
@@ -207,7 +216,7 @@ afterEach(() => {
 // ---------------- 测试 ----------------
 
 test('World：三星座九节点的骨架逐字符等于 SSOT renderWorld 模板（剥离随机微漂后）', () => {
-  const actual = stripAnim(renderToStaticMarkup(<World constellations={WORLD} level={2} />))
+  const actual = stripAnim(renderToStaticMarkup(<World constellations={WORLD} level={2} toolSubTruthByProject={WORLD_TOOL_TRUTH} />))
   expect(actual).toBe(expectedWorldHtml())
 })
 

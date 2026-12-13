@@ -47,7 +47,8 @@ import { useWindowSize } from '@/m3x/shell/useWindowSize'
 import { SessionProtectionProvider, useSessionProtectionActions } from '@/shared/context/SessionProtectionContext'
 import { WebSocketProvider, useWebSocket } from '@/shared/context/WebSocketContext'
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings'
-import { readLayout, saveLayout, FIXED_TOOLS, toPluginToolVM, type ConstellationVM, type ToolVM } from '@/m3x/viewmodels'
+import { readLayout, saveLayout, FIXED_TOOLS, toPluginToolVM, withToolSubs, type ConstellationVM, type ToolSubTruth, type ToolVM } from '@/m3x/viewmodels'
+import { useToolSubTruth } from '@/m3x/shell/useToolSubTruth'
 import { composeConstellations } from '@/m3x/shell/composeConstellations'
 
 /**
@@ -85,6 +86,10 @@ const ML_PROVIDER_ICONS: ReadonlyArray<{ id: LLMProvider; icon?: string; mg?: st
 // viewmodels 的 TOOL_NAMES/TOOL_META 是 SSOT 静态五件的对账锁定表，不动（本车道不改 viewmodels），
 // 条目就地组装。go 经 makePaletteProviders 的 tools provider 消费 sources.tools——无渲染期取数。
 const CLI_PALETTE_TOOL: ToolVM = { id: 'cli', name: 'CLI', icon: 'i-terminal', accent: 2, sub: 'agent 命令行 · 会话名 · 绕过开关', dashed: false }
+
+// R-13① 残留收口（三车道并后小项 2026-12-14）：⌘K 无项目态（L0 且 0 项目）用空播种抑制
+// useToolSubTruth 的取数（seed 在场 = 直接返回、effect 早退），三段后缀位落「—」。
+const NO_PROJECT_TOOL_TRUTH: ToolSubTruth = {}
 
 // —— 8b-4b③（lane/8b4b3 2026-12-12）：⌘K 文件 / 提交 · 分支两分区的条目上限与快照回包形状 ——
 // 上限登记口径（简报原文：文件 50 / 提交 10 / 本地分支 12）；上限的权威落点在 Palette 的 provider
@@ -919,16 +924,25 @@ function M3xWorkspace({ size }: { size: Size }) {
   // 提交 · 分支两分区 8b-4b③ 注册——真实数据 = 上方门控块的 deps.files / deps.gitSnapshot）。
   // 条目数据源与 providers 各自 useMemo：Palette 内部按它们记忆化条目列表，无渲染期取数 →
   // setState 的环。tools = 五固定件 + CLI 条目（8b-4b：裁定 2 的 ⌘K 进入半边；L1 工具格的插件
-  // 节点不进 ⌘K 工具区——同前批口径，插件条目随车道②对齐）。
+  // 节点不进 ⌘K 工具区——同前批口径）。
+  // R-13① 残留收口（三车道并后小项 2026-12-14）：五固定件的 sub 原直读 FIXED_TOOLS 的 SSOT
+  // 演示字面——改走 withToolSubs 真值重排（与 L1 工具格同一机制）。真值项目 = 条目的 go 目标
+  // （tools provider 的 openTool 第二参固定 projects[0]，SSOT L2809 同参）——所见即所开。
+  // 零项目以空播种抑制取数；term/stats/cli 不在机制内保持原 sub。⌘K 的 parity 态
+  // （ov.palette / c18-search-*）由固定装置直喂 FIXED_TOOLS（fixture/states.tsx），不经过
+  // 本 memo——对账零影响。
+  const paletteProjectId = constellations[0]?.id ?? ''
+  const paletteSubTruth = useToolSubTruth(paletteProjectId, paletteProjectId === '' ? NO_PROJECT_TOOL_TRUTH : undefined)
+  const paletteTools = useMemo(() => withToolSubs(FIXED_TOOLS, paletteSubTruth), [paletteSubTruth])
   const paletteSources = useMemo<PaletteSources>(
-    () => ({ projects: constellations, tools: [...FIXED_TOOLS, CLI_PALETTE_TOOL] }),
-    [constellations],
+    () => ({ projects: constellations, tools: [...paletteTools, CLI_PALETTE_TOOL] }),
+    [constellations, paletteTools],
   )
   const paletteProviders = useMemo(
     () =>
       makePaletteProviders({
         constellations,
-        tools: FIXED_TOOLS,
+        tools: paletteTools,
         currentSession: () => (nav.route.name === 'session' ? findNodeVM(constellations, nav.route.sessionId) : null),
         newSessionNode: () => { void canvas.newSessionNode() },
         fabTerminal: () => onDockFabAction('terminal'),
@@ -943,7 +957,7 @@ function M3xWorkspace({ size }: { size: Size }) {
         gitSnapshot: paletteGitForProviders,
       }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [constellations, canvas, dialogs.openDialog, cycleTheme, nav.route, nav.openProject, nav.openNode, nav.openTool, onDockFabAction, paletteFilesData, paletteGitForProviders],
+    [constellations, canvas, dialogs.openDialog, cycleTheme, nav.route, nav.openProject, nav.openNode, nav.openTool, onDockFabAction, paletteFilesData, paletteGitForProviders, paletteTools],
   )
 
   // 键盘（installKeyboard）：句柄经 ref 同步到最新（引擎回调的身份随 pane/route 变化；事件里只读），
@@ -1034,7 +1048,8 @@ function M3xWorkspace({ size }: { size: Size }) {
         />
       </div>
       {/* L1 项目星座的壳（SSOT L1140-1158）：#l1Body（会话列 + 工具格）= 任务 6 的 ProjectLayer。
-          工具副标题本期用 SSOT 的固定值；8b-4a 起真实插件节点随 l1Tools 追加在五固定件之后
+          工具副标题 R-13① 起按真值重排（ProjectLayer 内 withToolSubs，「—」兜底；固定装置播种
+          FIXTURE_TOOL_TRUTH）；8b-4a 起真实插件节点随 l1Tools 追加在五固定件之后
           （c26 产品成立条件，Q9「产品显示真实插件」——toPluginToolVM 泛化形状）。 */}
       <div id="l1">
         {/* SSOT 的 #l1ProjName（L1147/L2169）在 toCanvas 后不清——trail2 退场帧里名字还在（W4 实测）。

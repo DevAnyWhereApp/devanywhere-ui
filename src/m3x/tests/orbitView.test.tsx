@@ -8,7 +8,15 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { OrbitView } from '@/m3x/shell/OrbitView'
-import { FIXED_TOOLS, type ConstellationVM, type NodeVM, type ToolVM } from '@/m3x/viewmodels'
+import { FIXED_TOOLS, type ConstellationVM, type NodeVM, type ToolSubTruth, type ToolVM } from '@/m3x/viewmodels'
+
+// 播种真值（= FIXTURE_TOOL_TRUTH / l1.test SEED 同值，等值由 viewmodels 测试钉死）：orb-tool 的
+// title 含 t.sub 字面（SSOT renderOrbit L2118 的 `t.name · t.s` 逐字节）——字节级对账的渲染全部
+// 显式播种（title 不进 parity 骨架签名，播种只服务本文件的模板契约）；产品态不播种走
+// useToolSubTruth（见「产品形状」测试，jsdom 无后端 = 后缀「—」）。
+const ORBIT_SEED: Record<string, ToolSubTruth> = {
+  dui: { filesChanged: 6, gitBranch: 'feat/terminal-v2', gitAheadBehind: '↑2↓1', boardOpen: 5, boardClosed: 3 },
+}
 
 // ---------------- 演示 VM（与 SSOT PROJECTS[0] 数据字面量同值，l1.test / world.test 同款） ----------------
 
@@ -93,7 +101,7 @@ beforeEach(() => {
 // ---------------- 测试 ----------------
 
 test('OrbitView：#orbit 骨架逐字符等于 SSOT renderOrbit（L2103-2132）+ 静态骨架（L1123-1129）', () => {
-  expect(renderToStaticMarkup(<OrbitView constellations={[DUI]} />)).toBe(orbitHtml([DUI]))
+  expect(renderToStaticMarkup(<OrbitView constellations={[DUI]} toolSubTruthByProject={ORBIT_SEED} />)).toBe(orbitHtml([DUI]))
 })
 
 test('orb-node 逐元素：st class、run 加 lg、--na、title、unread-badge 非零才渲染（L2109-2114）', () => {
@@ -104,11 +112,19 @@ test('orb-node 逐元素：st class、run 加 lg、--na、title、unread-badge �
   expect((html.match(/unread-badge/g) ?? []).length, 'dui-1（3）与 dui-3（2）有徽标，dui-2（0）没有').toBe(2)
 })
 
-test('orb-tools 五件：icon / accent / title=`名 · sub` 逐字符等于 SSOT TOOLS 字面量（L2117-2119）', () => {
-  const html = renderToStaticMarkup(<OrbitView constellations={[DUI]} />)
+test('orb-tools 五件：icon / accent / title=`名 · sub` 逐字符等于 SSOT TOOLS 字面量（L2117-2119，播种真值）', () => {
+  const html = renderToStaticMarkup(<OrbitView constellations={[DUI]} toolSubTruthByProject={ORBIT_SEED} />)
   expect(html.includes('<div class="orb-tools">')).toBeTruthy()
   for (const t of FIXED_TOOLS) expect(html.includes(orbTool(t)), `工具 ${t.id}`).toBeTruthy()
   expect((html.match(/class="orb-tool"/g) ?? []).length, '每项目五枚工具').toBe(5)
+})
+
+test('orb-tools title 产品形状（不播种）：真值缺位三段后缀「—」、term 中性段原样（R-13① 残留收口）', () => {
+  const html = renderToStaticMarkup(<OrbitView constellations={[DUI]} />)
+  expect(html.includes('title="Files · 树 + 编辑器 · —"'), 'files 后缀「—」').toBeTruthy()
+  expect(html.includes('title="Git · 四视图 · —"'), 'git 后缀「—」').toBeTruthy()
+  expect(html.includes('title="看板 · GitHub Issues · —"'), 'board 后缀「—」').toBeTruthy()
+  expect(html.includes(`title="Terminal · ${FIXED_TOOLS.find((t) => t.id === 'term')!.sub}"`), 'term 中性段不在接真机制内').toBeTruthy()
 })
 
 test('orb-node click → 详情面板：.empty 移除、容器 --na、innerHTML 逐字符等于 orbitDetail（L2133-2145）、空态文案消失', () => {

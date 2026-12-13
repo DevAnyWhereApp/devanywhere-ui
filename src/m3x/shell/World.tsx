@@ -15,7 +15,7 @@ import { OrbitView } from '@/m3x/shell/OrbitView'
 import { PreviewRing, type PreviewRingController } from '@/m3x/shell/PreviewRing'
 import type { ZoomLevel } from '@/m3x/shell/CanvasRoot'
 import type { NodeMenuAction } from '@/m3x/shell/Node'
-import type { ConstellationVM } from '@/m3x/viewmodels'
+import type { ConstellationVM, ToolSubTruth } from '@/m3x/viewmodels'
 
 export type WorldProps = {
   constellations: ConstellationVM[]
@@ -43,9 +43,12 @@ export type WorldProps = {
   onToggleProjectStar?: (projectId: string) => void
   onRenameProject?: (projectId: string) => void
   onArchiveProject?: (projectId: string) => void
+  /** R-13① 残留收口（三车道并后小项 2026-12-14）：orb-tool title 的播种真值（按项目 id），
+      透传 OrbitView——固定装置 / 单测喂设计稿字面还原数据；缺省 = 产品态每项目自取真值。 */
+  toolSubTruthByProject?: Record<string, ToolSubTruth>
 }
 
-export function World({ constellations, level, rng, onOpenProject, onOpenNode, onOpenTool, onRenameRequest, onNodeMenuAction, onBubbleRequest, onSaveNodePosition, onFabAction, onNewProject, onAddWorkspace, starredProjectIds, onToggleProjectStar, onRenameProject, onArchiveProject }: WorldProps) {
+export function World({ constellations, level, rng, onOpenProject, onOpenNode, onOpenTool, onRenameRequest, onNodeMenuAction, onBubbleRequest, onSaveNodePosition, onFabAction, onNewProject, onAddWorkspace, starredProjectIds, onToggleProjectStar, onRenameProject, onArchiveProject, toolSubTruthByProject }: WorldProps) {
   void level
   // 预览环控制器（第 4 期任务 4.2）：World 内部闭环，不出 World——方法经 ref 委托到 PreviewRing
   // 的 imperative handle，对象身份跨渲染稳定（Constellation/Node 的监听器闭包不重挂）。
@@ -88,7 +91,7 @@ export function World({ constellations, level, rng, onOpenProject, onOpenNode, o
           L2146-2150，第 4 期任务 4.1 的内容化）：#orbit 只在 medium 显示（s03 切片
           `#canvas[data-size="medium"] #orbit{display:flex}`，同时 #world 让位隐藏）。任务 8 立的
           静态骨架随本任务换成 OrbitView——容器 id 与空态文案迁入组件，DOM 契约不变。 */}
-      <OrbitView constellations={constellations} onOpenNode={onOpenNode} onOpenTool={onOpenTool} />
+      <OrbitView constellations={constellations} onOpenNode={onOpenNode} onOpenTool={onOpenTool} toolSubTruthByProject={toolSubTruthByProject} />
       {/* SSOT L1128-1135：.cv-fab.anchor 是 #world 的兄弟（#l2 尾部）；动作已接线（App 的 onFabAction） */}
       <FabMenu anchor="cv" onAction={onFabAction} />
       {/* SSOT L1138：#previewRing 在 #l2 尾部、.cv-fab.anchor 之后（第 4 期任务 4.2 的内容化）。
